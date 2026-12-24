@@ -39,6 +39,7 @@ public partial class Pass {
   public bool starterClaimed;
   public int ore,gear,food,kills,shops,inventory,sold;
   public bool yacht;
+  public bool harborRescued;
   public int quarryClears,quarryOrders;
   public long quarryReady;
   public long rentEnd,nextSale,nextMine,nextRuin,auctionEnd,shiftEnd;

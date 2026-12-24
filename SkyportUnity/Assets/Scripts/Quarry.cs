@@ -18,14 +18,14 @@ public partial class Pass {
  bool CanEnterQuarry=>Now>=life.quarryReady;
 
  void EnterQuarry(){
-  if(InQuarry||!CanEnterQuarry||hp<=0)return;
+  if(InQuarry||trial!=10&&!CanEnterQuarry||hp<=0)return;
   quarryReturn=hero.position;quarryFacing=hero.rotation;quarryYaw=orbit;
   CancelGarden();CancelFishing();Halt();
   LoadQuarryRoom(1);
  }
  void LoadQuarryRoom(int stage){
   if(quarryRoot!=null){quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}
-  quarryStage=stage;quarryHazard=0;
+  quarryStage=stage;quarryHazard=0;counterTarget=null;counterTime=0;
   quarryRoot=Node("Old quarry · "+stage,transform,QuarryCenter);
   var room=new Form();
   room.Block(new V(0,-.2f,-3.5f),new V(11,.4f,19),Hex(0x455264));
@@ -44,13 +44,13 @@ public partial class Pass {
    room.Quad(p+new V(-1,0,-2.55f),p+new V(-1,0,2.55f),p+new V(1,0,2.55f),p+new V(1,0,-2.55f),Hex(i%2==0?0x526071:0x4b5969));
   }
   room.Block(new V(0,1,5.45f),new V(2.5f,2,.28f),Hex(0xac8551));
-  room.Finish("Quarry chamber",quarryRoot,earth);
+  if(trial!=10)room.Finish("Quarry chamber",quarryRoot,earth);
   if(trial==0&&stage<3)quarryEnemies=stage==1?new[]{QuarryEnemy(1,-1.2f,0),QuarryEnemy(1,1.2f,2)}
     :new[]{QuarryEnemy(1,-1.6f,.3f),QuarryEnemy(1,1.6f,.3f),QuarryEnemy(2,0,2.8f)};
-  SetupTrial();
+  if(trial==10)SetupReef();else SetupTrial();
   velocity=V.zero;lift=0;orbit=0;page=0;aboard=inspect=false;
   hero.SetPositionAndRotation(QuarryCenter+V.back*4.15f,Quaternion.identity);
-  Play(Act.Idle,.1f);Talk(trial==0?QuarryRooms[stage-1]:trials[trial]);
+  Play(Act.Idle,.1f);Talk(trial==10?"潮落礁滩":trial==0?QuarryRooms[stage-1]:trials[trial]);
  }
  Mob QuarryEnemy(int kind,float x,float z,bool elite=false){
   var f=new Form();
@@ -78,9 +78,13 @@ public partial class Pass {
   return new Mob{obj=obj,surface=obj.GetComponent<Renderer>(),center=obj.position,kind=kind,hp=health,maxHp=health,baseScale=obj.localScale,cool=.7f};
  }
  void QuarryAdvance(){
-  if(!InQuarry||!QuarryClear||hp<=0)return;
+  if(!InQuarry||trial==10||!QuarryClear||hp<=0)return;
   if(trial==0&&quarryStage<3){hp=Min(100,hp+25);LoadQuarryRoom(quarryStage+1);return;}
+  if(trial==2&&dockJourney){
+   trial=4;hp=Min(100,hp+25);LoadQuarryRoom(1);return;
+  }
   if(!CanEnterQuarry)return;
+  if(trial==4&&dockJourney)life.harborRescued=true;
   life.quarryClears++;life.ore+=8;state.cash+=12;
   life.quarryReady=Now+Ticks(30);
   ExitQuarry("通关 · 矿石 +8 · 金币 +12");
@@ -88,6 +92,7 @@ public partial class Pass {
  }
  void ExitQuarry(string text){
   if(!InQuarry)return;
+  dockJourney=false;counterTarget=null;counterTime=0;
   trial=0;quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();
   quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);quarryRoot=null;
   hero.SetPositionAndRotation(quarryReturn,quarryFacing);orbit=quarryYaw;
@@ -95,14 +100,17 @@ public partial class Pass {
  }
  void QuarryHUD(){
   float w=W,h=Ht;
+  if(trial==10){ReefHUD();return;}
   if(trial!=0||quarryStage==3)TrialHUD();
   else Text(QuarryRooms[quarryStage-1]+"  "+quarryStage+"/3",w/2-170,97,22,cream,true,340);
   if(quarryStage==2&&!QuarryClear)Text("中央落石 · 留意提示，往两侧闪避",w/2-180,127,16,gold,true,360);
   if(Btn(w-208,100,178,48,"撤离 · 放弃本轮")){ExitQuarry("已撤离采石场");return;}
-  if(QuarryClear&&Btn(w/2-150,h-208,300,56,trial!=0||quarryStage==3?"结算并返回":"进入下一段",true))QuarryAdvance();
+  if(QuarryClear&&Btn(w/2-150,h-208,300,56,trial==2&&dockJourney?"前往废弃船坞":trial!=0||quarryStage==3?"结算并返回":"进入下一段",true))QuarryAdvance();
  }
  void QuarryTick(float dt){
+  counterTime=Max(0,counterTime-dt);
   if(!InQuarry)return;
+  if(trial==10){ReefTick(dt);return;}
   if(page==0&&Input.GetKeyDown(KeyCode.F)){
    if(QuarryClear)QuarryAdvance();else InteractTrial();
   }
@@ -147,7 +155,7 @@ public partial class Pass {
    hp=100;immune=0;Play(Act.Idle,.1f);
    attacker.recovery=attacker.cool=0;
    Threat(attacker,.01f);
-   Play(Act.Roll,.1f);
+   Play(Act.Roll,.1f);current.t=.2f;
    Threat(attacker,1.3f);
    Check(hp==100&&attacker.exposed,"rolling through strike opens counter");
    Play(Act.Idle,.1f);
@@ -202,7 +210,8 @@ public partial class Pass {
      Go(boss.obj.localPosition+V.back);
      swingId++;Sweep();Check(boss.hp==boss.maxHp,"armor lock "+id);
      if(id==4){
-      Go(nodes[0].localPosition);TrialTick(3.1f);Go(V.back*4);TrialTick(1.3f);
+      Go(nodes[0].localPosition);TrialTick(.1f);Go(V.back*4);
+      for(int frame=0;frame<45&&step==0;frame++)TrialTick(.05f);
       Check(step==1,"charge hits pillar");
      }else{Use(0);Use(1);Use(2);}
      Go(boss.obj.localPosition+V.back);
@@ -213,6 +222,32 @@ public partial class Pass {
     int previous=life.quarryClears;
     QuarryAdvance();Check(!InQuarry&&life.quarryClears==previous+1,"payout "+id);
    }
+   life.quarryReady=0;trial=2;dockJourney=true;hp=100;
+   EnterQuarry();
+   for(int i=0;i<120&&!finished;i++){
+    hero.position=vehicle.position;TrialTick(.1f);
+   }
+   Check(finished,"ship reaches dock");
+   QuarryAdvance();Check(trial==4&&InQuarry,"ship leads to crab");
+   var crab=quarryEnemies[0];
+   hero.position=nodes[0].position;
+   TrialTick(.05f);hero.position=QuarryCenter+V.back*4;
+   for(int i=0;i<45&&step==0;i++)TrialTick(.05f);
+   Check(step==1,"shipyard armor");
+   hero.SetPositionAndRotation(crab.obj.position+V.back,Quaternion.identity);
+   for(int i=0;i<crab.maxHp&&crab.hp>0;i++){swingId++;Sweep();}
+   Enemies(.75f);TrialTick(.1f);QuarryAdvance();
+   Check(life.harborRescued&&!InQuarry,"harbor unlock");
+   var loaded=JsonUtility.FromJson<Save>(JsonUtility.ToJson(state));
+   Check(loaded.life.harborRescued,"harbor persists");
+   trial=10;EnterQuarry();Check(InQuarry,"reef during cooldown");
+   hero.position=QuarryCenter;ReefTick(.2f);
+   Check(Abs(TrialPosition.z)>2.5f,"high tide blocks the path");
+   hero.position=QuarryCenter;ReefTick(5.1f);
+   Check(Abs(TrialPosition.z)<.1f,"low tide opens the path");
+   hero.position=QuarryCenter+V.back*4;ReefAction();
+   Check(!InQuarry,"return to harbor");
+   Debug.Log("DOCK QA PASS ship, crab, unlock, save, tide and return");
    Debug.Log("TRIALS QA PASS 10/10");
    Debug.Log("QUARRY QA PASS two runs, combat, bounds, withdrawal and commissions");
   } finally{

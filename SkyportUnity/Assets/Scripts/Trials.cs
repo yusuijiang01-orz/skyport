@@ -37,6 +37,14 @@ public partial class Pass {
    boss.obj.name=trial==4?"铁锚巨蟹":trial==7?"雾母":trial==9?"风暴巨像":"深井守卫";
    quarryEnemies=new[]{boss};
    if(trial==4){
+    SetupCrab(boss);
+    var deck=new Form();
+    for(int i=0;i<19;i++)deck.Block(new V(0,.02f,-5.4f+i*.6f),new V(10,.05f,.58f),Hex(i%2==0?0x785339:0x886243));
+    for(int side=-1;side<=1;side+=2){
+     deck.Block(new V(side*4.72f,.46f,0),new V(.19f,.87f,11),brown);
+     for(int j=0;j<5;j++)deck.Block(new V(side*4.72f,.8f,j*2.4f-4.8f),new V(.24f,1.6f,.26f),gold);
+    }
+    deck.Finish("船坞木板",quarryRoot,earth);
     for(int i=-1;i<=1;i+=2){
      var claw=Prop("巨钳",V.zero,Hex(0xc85838),new V(.62f,.52f,.9f));
      claw.SetParent(boss.obj,false);claw.localPosition=new V(i*.6f,.23f,-.37f);
@@ -53,6 +61,18 @@ public partial class Pass {
    nodes[2]=Prop("矿晶",V.forward*4,mint,new V(.48f,.82f,.48f));
   }else if(trial==2||trial==8){
    cargo=100;vehicle=Prop("货物",V.back*3,Hex(0xba783c),new V(1.65f,.85f,1.5f));
+   if(trial==2){
+    var deck=new Form();
+    for(int j=0;j<20;j++)deck.Block(new V(0,.02f,j*.58f-5.5f),new V(5,.045f,.55f),Hex(j%2==0?0x966342:0x84583d));
+    for(int side=-1;side<=1;side+=2){
+     deck.Block(new V(side*3.85f,.02f,0),new V(2.65f,.04f,12),Hex(0x168ca4));
+     deck.Block(new V(side*2.55f,.35f,0),new V(.12f,.7f,12),brown);
+    }
+    deck.Finish("货船甲板",quarryRoot,earth);
+    var boat=new Form();Fit(boat,"Skiff",V.zero);
+    var hull=boat.Finish("救援船",vehicle,toon);hull.localPosition=V.down*.15f;hull.localScale=new V(1.65f,1,1.25f);
+    planks=2;repairTime=0;
+   }
    if(trial==2)quarryEnemies=new[]{QuarryEnemy(1,-2,0),QuarryEnemy(1,2,2)};
   }else if(trial==3||trial==6){
    for(int i=0;i<3;i++)nodes[i]=Prop("机关",new V((i-1)*3,0,i==1?2:-1),Hex(0x8c7158),new V(.5f,1.45f,.5f));
@@ -74,7 +94,7 @@ public partial class Pass {
  void InteractTrial(){
   if(finished||!InQuarry)return;
   if(trial==1&&elapsed%9<=5&&NearProp(nodes[2])){carrying=true;nodes[2].gameObject.SetActive(false);}
-  if(trial==2&&NearProp(vehicle)&&hazard<=0){cargo=Min(100,cargo+15);hazard=2.5f;}
+  if(trial==2&&NearProp(vehicle)&&planks>0&&cargo<100)repairTime=1.1f;
   if(trial==8&&route==0){
    route=TrialPosition.x<0?1:2;clock=0;
    vehicle.localPosition+=V.right*(route==1?-2:2);
@@ -110,9 +130,14 @@ public partial class Pass {
   }else if(trial==2||trial==8){
    if(trial==8&&route==0)return;
    hazard=Max(0,hazard-dt);
+   if(trial==2&&repairTime>0){
+    if(!NearProp(vehicle)||hurt>0)repairTime=0;
+    else if((repairTime-=dt)<=0){planks--;cargo=Min(100,cargo+30);Talk("修补完成 · 木板剩余 "+planks);}
+   }
    V p=vehicle.localPosition;
    if(V.Distance(TrialPosition,p)<3)p.z=Min(4,p.z+dt*(route==1?1.1f:.72f));
    vehicle.localPosition=p;
+   if(trial==2)vehicle.localRotation=Quaternion.Euler((100-cargo)*.12f,0,0);
    if(clock>=3){
     clock=0;
     if(trial==2){
@@ -134,6 +159,7 @@ public partial class Pass {
  void BossTick(float dt){
   var boss=quarryEnemies[0];
   if(boss.hp<=0){finished=boss.death<=0;return;}
+  if(trial==4){CrabTick(boss,dt);return;}
   if(trial==9&&step==3&&boss.hp<=boss.maxHp/2){
    if(vehicle==null)vehicle=Prop("旋风",V.zero,Hex(0x93cbef),new V(.7f,1.65f,.7f));
    vehicle.localPosition=new V(3.6f*Sin(elapsed*1.7f),0,3.6f*Cos(elapsed*1.7f));
@@ -205,7 +231,8 @@ public partial class Pass {
   }
  }
  void TrialHUD(){
-  string hint=trial==1?(carrying?"带矿晶返回入口":"退潮取晶 · 涨潮上高台"):trial==2?"护送货船 · 靠近修理 "+cargo:trial==3?"点亮三灯 · 找出幻影 "+step+"/3":trial==5?"跳跃或翻滚过障碍 · "+CeilToInt(25-elapsed)+" 秒":trial==6?"机关顺序 左、右、中 · 找宝箱":trial==8?(route==0?"左路修路 · 右路守货":"护送货物 · "+cargo):trial==7?"清除毒囊 · "+step+"/3":trial==9?"关闭供能装置 · "+step+"/3":"引冲锋撞柱 · 攻击核心";
+  string hint=trial==1?(carrying?"带矿晶返回入口":"退潮取晶 · 涨潮上高台"):trial==2?"船体 "+cargo+" · 木板 "+planks+(repairTime>0?" · 修理中":""):trial==3?"点亮三灯 · 找出幻影 "+step+"/3":trial==5?"跳跃或翻滚过障碍 · "+CeilToInt(25-elapsed)+" 秒":trial==6?"机关顺序 左、右、中 · 找宝箱":trial==8?(route==0?"左路修路 · 右路守货":"护送货物 · "+cargo):trial==7?"清除毒囊 · "+step+"/3":trial==9?"关闭供能装置 · "+step+"/3":"引冲锋撞柱 · 攻击核心";
+  if(trial==4)hint=step==0?"引向船架或攻击卡住的钳子":"破甲 · 留意铁锚回程";
   Text(trials[trial]+" · "+hint,W/2-290,100,18,cream,true,580);
   if(TrialBoss)Text(quarryEnemies[0].obj.name+"  "+quarryEnemies[0].hp+" / "+quarryEnemies[0].maxHp,W/2-160,130,20,gold,true,320);
   if(!finished&&(trial==1||trial==2||trial==3||trial==6||trial==7||trial==8||trial==9)&&Btn(W/2-125,Ht-208,250,56,"互动 · F",true))InteractTrial();

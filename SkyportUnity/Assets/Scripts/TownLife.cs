@@ -102,7 +102,7 @@ public partial class Pass {
  }
  string District(){
   V p=hero.position;
-  if(InQuarry)return trials[trial];
+  if(InQuarry)return trial==10?"潮落礁滩":trials[trial];
   if(Inside)return "潮声公寓  ·  201";
   if(p.z< -48)return "海风住宅区";
   if(p.z< -36)return "晨市长街";
@@ -168,6 +168,12 @@ public partial class Pass {
   }
   if(nearest!=null){
    if(nearest.id=="dock"){
+    if(life.harborRescued&&Btn(w/2-140,h-332,280,48,"乘船 · 潮落礁滩")){
+     trial=10;EnterQuarry();return;
+    }
+    if(Btn(w/2-140,h-275,280,50,CanEnterQuarry?"登船 · 救援货船":"航线冷却 "+Seconds(life.quarryReady)+" 秒")&&CanEnterQuarry){
+     trial=2;dockJourney=true;EnterQuarry();return;
+    }
     if(!state.parcel&&Action("接单 · 运送面粉")){TownJob();pin=Place("bread");}
     else if(state.parcel&&Action("指引到面包房"))pin=Place("bread");
     return;

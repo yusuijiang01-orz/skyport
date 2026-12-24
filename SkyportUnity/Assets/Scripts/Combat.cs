@@ -16,9 +16,9 @@ public partial class Pass{
    m.warning.gameObject.SetActive(false);
    V offset=hero.position-m.aim;offset.y=0;
    bool hit=offset.sqrMagnitude<=m.radius*m.radius;
-   if(hit&&act==Act.Roll){
+   if(hit&&DodgeWindow){
     m.recovery=boss?2.2f:1.35f;
-    m.exposed=true;Talk("完美闪避 · 反击伤害翻倍");
+    m.exposed=true;counterTarget=m;counterTime=.8f;Talk("完美闪避 · 反击伤害翻倍");
    }else{
     m.recovery=boss?1.15f:.84f;
     if(hit&&immune<=0&&!Down&&!Flying){
@@ -101,24 +101,25 @@ public partial class Pass{
     if(pursuit.magnitude<4.6f&&pursuit.magnitude>1.1f&&page==0&&!inspect)
      m.shove=V.MoveTowards(m.shove,V.ClampMagnitude(pursuit,1.65f),dt*2.4f);
    }
-   if(m.kind!=0&&m.windup<=0&&m.recovery<=0){
+   if(m.kind!=0&&m.windup<=0&&m.recovery<=0&&!(trial==4&&m.maxHp>5)){
     V chase=hero.position-m.center;chase.y=0;
     if(chase.magnitude is >1.02f and <7.8f&&m.stun<=0)
      m.center=V.MoveTowards(m.center,hero.position-V.up*lift,dt*(m.kind==1?1.76f:.94f));
    }
-   V q=m.center+new V(.36f*bob,0,Cos(time*1.9f+i)*.27f)+m.shove;
+   V q=trial==4&&m.maxHp>5?m.center:m.center+new V(.36f*bob,0,Cos(time*1.9f+i)*.27f)+m.shove;
    m.obj.position=(m.kind==0?At(q.x,q.z):new V(q.x,0,q.z))+V.up*(.025f+(m.stun>0?m.air:.17f*Pow(Max(bob,0),3)));
    float squash=m.flash>0?.53f*Exp(-8*(.49f-m.flash))*Cos(29*(.49f-m.flash)):0;
    m.obj.localScale=V.Scale(m.baseScale,new V(1+squash*.68f,1-squash+(m.stun>0?0:.16f*bob),1+squash*.68f));
    V d=m.obj.position-hero.position;d.y=0;
    float dist=d.magnitude;
-   if(dist>.01f)m.obj.rotation=Quaternion.LookRotation(d)*Quaternion.Euler(-squash*60,0,squash*27);
+   if(trial==4&&m.maxHp>5)CrabPose(m);
+   else if(dist>.01f)m.obj.rotation=Quaternion.LookRotation(d)*Quaternion.Euler(-squash*60,0,squash*27);
    if(page!=0||inspect)continue;
    float facing=V.Dot(hero.forward,d.normalized);
    float rank=dist-.48f*facing-(m.stun>0?.45f:0);
    if(dist<(act==Act.Combo?2.65f:1.95f)&&rank<score){score=rank;best=m;}
-   if(m.kind!=0)Threat(m,dt);
-   else if(dist<1.13f&&m.stun<=0&&!Down&&!Flying&&act!=Act.Roll&&immune<=0&&(m.cool-=dt)<0){
+   if(m.kind!=0&&!(trial==4&&InQuarry&&m.maxHp>5))Threat(m,dt);
+   else if(m.kind==0&&dist<1.13f&&m.stun<=0&&!Down&&!Flying&&act!=Act.Roll&&immune<=0&&(m.cool-=dt)<0){
     m.cool=1.48f;Injure(++hits%3==0);
    }
   }
@@ -133,6 +134,12 @@ public partial class Pass{
    d.y=0;
    float range=impacts==3?2.34f:2.12f;
    if(d.sqrMagnitude>range*range||d.sqrMagnitude>.01f&&V.Dot(hero.forward,d.normalized)<(impacts==3?.35f:.09f))continue;
+   if(trial==4&&m.maxHp>5&&step==0&&crabMove==CrabMove.Stuck){
+    m.last=swingId;
+    if(++shellHits>=3)BreakShell(m);
+    else Talk("钳甲裂纹 · "+shellHits+"/3");
+    continue;
+   }
    if(m.maxHp>5&&TrialBoss&&step<(trial==7||trial==9?3:1)){
     Talk(trial==7||trial==9?"先解除场地装置":"引守卫撞柱破甲");
     continue;

@@ -188,6 +188,9 @@ function townChange(old,next,now){
  const mine=Number(timer('nextMine',40)),ruin=Number(timer('nextRuin',120))
  for(const key of ['quarryClears','quarryOrders','quarryReady'])if(!(key in b)&&key in a)b[key]=a[key]
  const clears=d('quarryClears'),commissions=d('quarryOrders')
+ if(!Object.hasOwn(b,'harborRescued')&&a.harborRescued)b.harborRescued=true
+ requireOk(typeof (b.harborRescued??false)==='boolean'&&(!a.harborRescued||b.harborRescued),'码头航线状态无效')
+ if(b.harborRescued&&!a.harborRescued)requireOk(clears===1,'请先完成港口救援')
  requireOk([b.quarryClears??0,b.quarryOrders??0].every(integer)&&
   (b.quarryOrders??0)<=(b.quarryClears??0)&&[0,1].includes(clears)&&[0,1].includes(commissions)&&clears+commissions<=1,
   '采石场结算次数不正确')

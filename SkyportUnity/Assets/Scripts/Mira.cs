@@ -143,6 +143,7 @@ public partial class Pass{
   direction.y=0;
   if(direction.sqrMagnitude>.0001f)hero.rotation=Quaternion.RotateTowards(hero.rotation,Quaternion.LookRotation(direction),dt*(rollRecovery>0?330:690));
  }
+ bool DodgeWindow=>act==Act.Roll&&current.t>=.06f&&current.t<=.46f;
  int hp=100,hits,chain,impacts;
  float rollRequest,jumpRequest,attackRequest,freeze,immune,stance,airTime;
  bool autoFight=true;
@@ -152,7 +153,7 @@ public partial class Pass{
   else attackRequest=.23f;
  }
  void Injure(bool knock,int damage=7){
-  if(Down||Flying||act==Act.Roll)return;
+  if(Down||Flying||DodgeWindow)return;
   hp=Max(0,hp-damage);hurt=.4f;immune=.85f;freeze=.045f;inspect=false;
   velocity=V.zero;
   Play(hp==0?Act.Fall:knock?Act.Knock:Act.Hurt,.075f);
@@ -178,17 +179,26 @@ public partial class Pass{
   if(act==Act.Knock&&t>=current.length)Play(Act.Rise,.16f);
   if(act==Act.Fall&&t>=current.length){
    hp=100;
-   if(InQuarry)ExitQuarry("挑战失败 · 已撤回矿洞入口");
+   if(InQuarry&&trial==4&&dockJourney){LoadQuarryRoom(1);Talk("船坞重试 · 货船已安全");}
+   else if(InQuarry)ExitQuarry("挑战失败 · 已撤回入口");
    else{hero.position=At(0,-53);orbit=0;Talk("已回到公寓休整");}
    Play(Act.Rise,.2f);
   }
   if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
+  if(attackRequest>0&&counterTime>0&&counterTarget!=null&&counterTarget.hp>0&&axis.magnitude<.3f){
+   V toward=counterTarget.obj.position-hero.position;toward.y=0;
+   if(toward.magnitude<3.5f){
+    hero.rotation=Quaternion.LookRotation(toward);
+    TravelBy(toward.normalized*Clamp(toward.magnitude-1,0,1.8f));
+    Play(Act.Guard,.05f);rollRecovery=0;counterTime=0;
+   }
+  }
   if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land)){
    // Commit the movement at takeoff. A small joystick release must not reverse the roll.
    V requested=direction.magnitude>.32f?direction.normalized:velocity.sqrMagnitude>1?velocity.normalized:hero.forward;
-   rollDir=Quaternion.AngleAxis(Clamp(V.SignedAngle(hero.forward,requested,V.up),-58f,58f),V.up)*hero.forward;
+   rollDir=requested.normalized;
    rollRecovery=1.04f;
-   Play(Act.Roll,.14f);cool=1.05f;rollRequest=0;velocity=V.zero;
+   Play(Act.Roll,.14f);cool=.85f;rollRequest=0;velocity=V.zero;
   }else if((Ready||Recovering||act==Act.Combo)&&jumpRequest>0){
    Play(Act.Jump,.105f);safeJump=.58f;airTime=0;jumpRequest=0;
   }else if((Ready||Recovering&&current.t>.25f)&&(attackRequest>0||pressing)){
@@ -233,7 +243,7 @@ public partial class Pass{
   if(act==Act.Roll||act==Act.Combo||act==Act.Knock||act==Act.Fall||Recovering){
    float dz=current.travel.Evaluate(current.t)-current.travel.Evaluate(before);
    if(act==Act.Combo&&target!=null&&dz>0)dz=Min(dz,Max(0,V.Distance(target.obj.position,hero.position)-1.05f));
-   TravelBy(hero.forward*(act==Act.Roll?Max(0,dz):dz));
+   TravelBy(act==Act.Roll?rollDir*Max(0,dz):hero.forward*dz);
   }
   Wake(dt);
   if(act==Act.Combo){
