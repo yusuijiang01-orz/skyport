@@ -1,0 +1,815 @@
+{
+  "format": 1,
+  "coordinate_system": "Blender meters: Z up, local -Y faces street",
+  "modules": {
+    "WallShell": {
+      "collection": "HK \u00b7 WallShell",
+      "original_anchor": [
+        0,
+        0,
+        0.5
+      ],
+      "relative_bounds_m": [
+        [
+          -3.075,
+          3.075
+        ],
+        [
+          -2.505,
+          2.505
+        ],
+        [
+          -0.48,
+          2.88
+        ]
+      ],
+      "objects": 33,
+      "triangles": 1452
+    },
+    "Foundation": {
+      "collection": "HK \u00b7 Foundation",
+      "original_anchor": [
+        0,
+        0,
+        0
+      ],
+      "relative_bounds_m": [
+        [
+          -3.085,
+          3.085
+        ],
+        [
+          -2.49,
+          2.49
+        ],
+        [
+          0.019,
+          0.495
+        ]
+      ],
+      "objects": 77,
+      "triangles": 3388
+    },
+    "EntryArch": {
+      "collection": "HK \u00b7 EntryArch",
+      "original_anchor": [
+        0,
+        -2.42,
+        0
+      ],
+      "relative_bounds_m": [
+        [
+          -1.055,
+          1.055
+        ],
+        [
+          -0.74,
+          0.025
+        ],
+        [
+          0.0,
+          2.915
+        ]
+      ],
+      "objects": 37,
+      "triangles": 1540
+    },
+    "Window_L": {
+      "collection": "HK \u00b7 Window_L",
+      "original_anchor": [
+        -1.99,
+        -2.42,
+        1.2
+      ],
+      "relative_bounds_m": [
+        [
+          -0.725,
+          0.725
+        ],
+        [
+          -0.4,
+          0.02
+        ],
+        [
+          -0.0575,
+          1.29
+        ]
+      ],
+      "objects": 7,
+      "triangles": 308
+    },
+    "Lantern_L": {
+      "collection": "HK \u00b7 Lantern_L",
+      "original_anchor": [
+        -1.24,
+        -2.42,
+        2.31
+      ],
+      "relative_bounds_m": [
+        [
+          -0.12,
+          0.12
+        ],
+        [
+          -0.5,
+          -0.03
+        ],
+        [
+          -0.49,
+          0.0175
+        ]
+      ],
+      "objects": 9,
+      "triangles": 396
+    },
+    "Pennant_L": {
+      "collection": "HK \u00b7 Pennant_L",
+      "original_anchor": [
+        -2.72,
+        -2.42,
+        3.01
+      ],
+      "relative_bounds_m": [
+        [
+          -0.195,
+          0.195
+        ],
+        [
+          -0.21533,
+          -0.1
+        ],
+        [
+          -0.66,
+          0.0325
+        ]
+      ],
+      "objects": 5,
+      "triangles": 155
+    },
+    "Window_R": {
+      "collection": "HK \u00b7 Window_R",
+      "original_anchor": [
+        1.99,
+        -2.42,
+        1.2
+      ],
+      "relative_bounds_m": [
+        [
+          -0.725,
+          0.725
+        ],
+        [
+          -0.4,
+          0.02
+        ],
+        [
+          -0.0575,
+          1.29
+        ]
+      ],
+      "objects": 7,
+      "triangles": 308
+    },
+    "Lantern_R": {
+      "collection": "HK \u00b7 Lantern_R",
+      "original_anchor": [
+        1.24,
+        -2.42,
+        2.31
+      ],
+      "relative_bounds_m": [
+        [
+          -0.12,
+          0.12
+        ],
+        [
+          -0.5,
+          -0.03
+        ],
+        [
+          -0.49,
+          0.0175
+        ]
+      ],
+      "objects": 9,
+      "triangles": 396
+    },
+    "Pennant_R": {
+      "collection": "HK \u00b7 Pennant_R",
+      "original_anchor": [
+        2.72,
+        -2.42,
+        3.01
+      ],
+      "relative_bounds_m": [
+        [
+          -0.195,
+          0.195
+        ],
+        [
+          -0.21533,
+          -0.1
+        ],
+        [
+          -0.66,
+          0.0325
+        ]
+      ],
+      "objects": 5,
+      "triangles": 155
+    },
+    "SideWindows": {
+      "collection": "HK \u00b7 SideWindows",
+      "original_anchor": [
+        0,
+        0,
+        0.5
+      ],
+      "relative_bounds_m": [
+        [
+          -3.21,
+          3.21
+        ],
+        [
+          -1.605,
+          1.605
+        ],
+        [
+          0.735,
+          1.865
+        ]
+      ],
+      "objects": 12,
+      "triangles": 528
+    },
+    "SlateRoof": {
+      "collection": "HK \u00b7 SlateRoof",
+      "original_anchor": [
+        0,
+        0,
+        3.3
+      ],
+      "relative_bounds_m": [
+        [
+          -3.32,
+          3.32
+        ],
+        [
+          -2.87,
+          2.87
+        ],
+        [
+          -0.25,
+          1.895
+        ]
+      ],
+      "objects": 422,
+      "triangles": 6244
+    },
+    "Chimney": {
+      "collection": "HK \u00b7 Chimney",
+      "original_anchor": [
+        1.76,
+        0.72,
+        4.23
+      ],
+      "relative_bounds_m": [
+        [
+          -0.3,
+          0.3
+        ],
+        [
+          -0.325,
+          0.325
+        ],
+        [
+          0.005,
+          1.275
+        ]
+      ],
+      "objects": 6,
+      "triangles": 264
+    },
+    "CompassSign": {
+      "collection": "HK \u00b7 CompassSign",
+      "original_anchor": [
+        0,
+        -2.42,
+        3.16
+      ],
+      "relative_bounds_m": [
+        [
+          -0.75,
+          0.75
+        ],
+        [
+          -0.59301,
+          -0.335
+        ],
+        [
+          -0.67,
+          0.06
+        ]
+      ],
+      "objects": 10,
+      "triangles": 544
+    },
+    "Market_Counter": {
+      "collection": "HK \u00b7 Market_Counter",
+      "original_anchor": [
+        0,
+        -1.15,
+        0
+      ],
+      "relative_bounds_m": [
+        [
+          -1.44,
+          1.44
+        ],
+        [
+          -0.64911,
+          0.555
+        ],
+        [
+          0.01,
+          0.9775
+        ]
+      ],
+      "objects": 19,
+      "triangles": 848
+    },
+    "Market_Awning": {
+      "collection": "HK \u00b7 Market_Awning",
+      "original_anchor": [
+        0,
+        -1.15,
+        0
+      ],
+      "relative_bounds_m": [
+        [
+          -1.45,
+          1.45
+        ],
+        [
+          -0.82043,
+          0.61136
+        ],
+        [
+          0.005,
+          2.67179
+        ]
+      ],
+      "objects": 48,
+      "triangles": 1899
+    },
+    "Market_Produce": {
+      "collection": "HK \u00b7 Market_Produce",
+      "original_anchor": [
+        0,
+        -1.15,
+        0.975
+      ],
+      "relative_bounds_m": [
+        [
+          -1.165,
+          0.945
+        ],
+        [
+          -0.2775,
+          0.3275
+        ],
+        [
+          -0.04,
+          0.3184
+        ]
+      ],
+      "objects": 45,
+      "triangles": 2196
+    }
+  },
+  "assemblies": {
+    "Exact original assemblies": [
+      {
+        "module": "Foundation",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      },
+      {
+        "module": "WallShell",
+        "position": [
+          0,
+          0,
+          0.5
+        ],
+        "scale": 1
+      },
+      {
+        "module": "EntryArch",
+        "position": [
+          0,
+          -2.42,
+          0
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Window_L",
+        "position": [
+          -1.99,
+          -2.42,
+          1.2
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Window_R",
+        "position": [
+          1.99,
+          -2.42,
+          1.2
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Lantern_L",
+        "position": [
+          -1.24,
+          -2.42,
+          2.31
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Lantern_R",
+        "position": [
+          1.24,
+          -2.42,
+          2.31
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Pennant_L",
+        "position": [
+          -2.72,
+          -2.42,
+          3.01
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Pennant_R",
+        "position": [
+          2.72,
+          -2.42,
+          3.01
+        ],
+        "scale": 1
+      },
+      {
+        "module": "SideWindows",
+        "position": [
+          0,
+          0,
+          0.5
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Chimney",
+        "position": [
+          1.76,
+          0.72,
+          4.23
+        ],
+        "scale": 1
+      },
+      {
+        "module": "CompassSign",
+        "position": [
+          0,
+          -2.42,
+          3.16
+        ],
+        "scale": 1
+      },
+      {
+        "module": "SlateRoof",
+        "position": [
+          0,
+          0,
+          3.3
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Market_Awning",
+        "position": [
+          0,
+          -1.15,
+          0
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Market_Counter",
+        "position": [
+          0,
+          -1.15,
+          0
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Market_Produce",
+        "position": [
+          0,
+          -1.15,
+          0.975
+        ],
+        "scale": 1
+      }
+    ],
+    "Exploded architecture and shop modules": [
+      {
+        "module": "Foundation",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      },
+      {
+        "module": "WallShell",
+        "position": [
+          0,
+          0,
+          1.1
+        ],
+        "scale": 1
+      },
+      {
+        "module": "EntryArch",
+        "position": [
+          0,
+          -4.42,
+          0
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Window_L",
+        "position": [
+          -2.44,
+          -4.28,
+          1.2
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Window_R",
+        "position": [
+          2.44,
+          -4.28,
+          1.2
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Lantern_L",
+        "position": [
+          -1.5,
+          -4.22,
+          2.31
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Lantern_R",
+        "position": [
+          1.5,
+          -4.22,
+          2.31
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Pennant_L",
+        "position": [
+          -2.72,
+          -3.57,
+          3.01
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Pennant_R",
+        "position": [
+          2.72,
+          -3.57,
+          3.01
+        ],
+        "scale": 1
+      },
+      {
+        "module": "SideWindows",
+        "position": [
+          0,
+          0,
+          1.1
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Chimney",
+        "position": [
+          1.76,
+          0.72,
+          7.03
+        ],
+        "scale": 1
+      },
+      {
+        "module": "CompassSign",
+        "position": [
+          0,
+          -4.22,
+          3.58
+        ],
+        "scale": 1
+      },
+      {
+        "module": "SlateRoof",
+        "position": [
+          0,
+          0,
+          5.6
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Market_Awning",
+        "position": [
+          6.4,
+          1.8,
+          0
+        ],
+        "scale": 0.95
+      },
+      {
+        "module": "Market_Counter",
+        "position": [
+          6.4,
+          -0.4,
+          0
+        ],
+        "scale": 0.95
+      },
+      {
+        "module": "Market_Produce",
+        "position": [
+          6.4,
+          -2.5,
+          0.1
+        ],
+        "scale": 0.95
+      }
+    ],
+    "Provisioner assembled from shared modules": [
+      {
+        "module": "Foundation",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      },
+      {
+        "module": "WallShell",
+        "position": [
+          0,
+          0,
+          0.5
+        ],
+        "scale": 1
+      },
+      {
+        "module": "EntryArch",
+        "position": [
+          0,
+          -2.42,
+          0
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Window_L",
+        "position": [
+          -1.99,
+          -2.42,
+          1.2
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Window_R",
+        "position": [
+          1.99,
+          -2.42,
+          1.2
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Lantern_L",
+        "position": [
+          -1.24,
+          -2.42,
+          2.31
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Lantern_R",
+        "position": [
+          1.24,
+          -2.42,
+          2.31
+        ],
+        "scale": 1
+      },
+      {
+        "module": "SideWindows",
+        "position": [
+          0,
+          0,
+          0.5
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Chimney",
+        "position": [
+          1.76,
+          0.72,
+          4.23
+        ],
+        "scale": 1
+      },
+      {
+        "module": "SlateRoof",
+        "position": [
+          0,
+          0,
+          3.3
+        ],
+        "scale": 1
+      },
+      {
+        "module": "Market_Counter",
+        "position": [
+          2.05,
+          -3.44,
+          0
+        ],
+        "scale": 0.72
+      },
+      {
+        "module": "Market_Awning",
+        "position": [
+          2.05,
+          -3.44,
+          0
+        ],
+        "scale": 0.72
+      },
+      {
+        "module": "Market_Produce",
+        "position": [
+          2.05,
+          -3.44,
+          0.702
+        ],
+        "scale": 0.72
+      }
+    ]
+  },
+  "verification": {
+    "source_objects": 751,
+    "reassembled_objects": 751,
+    "triangles": 20621,
+    "maximum_transform_error_m": 0.0,
+    "geometry_material_hash_match": true
+  },
+  "source_sha256": {
+    "Art/Town/GuildHall/Guild_Hall.blend": "2496c48e37630ca0b0f57834618f5cd1bf058f94974f11210c253bb98ec52dde",
+    "Art/Town/MarketStalls/Market_Stalls.blend": "e5090cd4ba326a15584b95d961fcb2cbefaabb8950db8a46ce47a4f75eb760fe"
+  },
+  "blend_sha256": "5f28e3428440d86408cade835fb6d02cdbf407180dd16f5fbe3ad2fc9a306736"
+}
