@@ -18,7 +18,7 @@ public partial class Pass:MonoBehaviour{
   public System.Collections.Generic.List<Ticket> positions=new(),orders=new();
  }
  Save state=new();
- class Mob{public MineBossRig bossRig;public int dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap;public Transform obj;public Renderer surface; public float stun,air,vy,death;public V shove,anchor;public int last,lastDamage,lastImpact; public V center;public int hp=3,maxHp=3,kind,pattern; public float windup,recovery,radius;public bool exposed;public Transform warning;public V aim; public V baseScale=V.one;public float down,flash,cool=1;}
+ class Mob{public MineBossRig bossRig;public int dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap;public Transform obj;public Renderer surface; public float stun,air,vy,death;public V shove,anchor;public int last,lastSkill,lastDamage,lastImpact; public V center;public int hp=3,maxHp=3,kind,pattern; public float windup,recovery,radius;public bool exposed;public Transform warning;public V aim; public V baseScale=V.one;public float down,flash,cool=1;}
  Mob[] mobs=new Mob[8];
  int contract,leverage=1;
  bool toxic;

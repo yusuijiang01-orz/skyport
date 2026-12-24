@@ -9,11 +9,11 @@ public partial class Pass{
  Transform hero,blade,weaponGrip;
  int renderedWeaponRank=-1;
  Color ivory=Hex(0xfff7e8),silver=Hex(0xe7e6f3),slate=Hex(0x20203b),teal=Hex(0x226484),skin=Hex(0xffd4c5);
- enum Act{Idle,Walk,Run,Sprint,Jump,Air,Land,Roll,Hurt,Fall,Rise,Knock,Guard,Combo,Recover1,Recover2}
+ enum Act{Idle,Walk,Run,Sprint,Jump,Air,Land,Roll,Hurt,Fall,Rise,Knock,Guard,Combo,Recover1,Recover2,TideSkill}
  class TrackData{
   public AnimationClipPlayable handle;
   public AnimationCurve travel;
-  public float length,t,weight,from;
+  public float length,t,weight,from,offset;
   public bool loop;
  }
  PlayableGraph rig;
@@ -38,11 +38,11 @@ public partial class Pass{
   mixer=AnimationMixerPlayable.Create(rig,clips.Length);
   AnimationPlayableOutput.Create(rig,"Mio",animator).SetSourcePlayable(mixer);
   for(int i=0;i<clips.Length;i++){
-   string path="Mio/"+(Act)i;
+   bool tide=(Act)i==Act.TideSkill;string path="Mio/"+(tide?Act.Combo:(Act)i);
    var asset=Resources.Load<AnimationClip>(path);
    var p=AnimationClipPlayable.Create(rig,asset);
    p.SetSpeed(0);
-   clips[i]=new TrackData{handle=p,length=asset.length,travel=Resources.Load<Travel>(path+"Travel").z,loop=asset.isLooping};
+   clips[i]=new TrackData{handle=p,length=tide?TideSkillRules.Duration:asset.length,offset=tide?TideSkillRules.AnimationOffset:0,travel=Resources.Load<Travel>(path+"Travel").z,loop=!tide&&asset.isLooping};
    rig.Connect(p,0,mixer,i);
   }
   clips[0].weight=1;
@@ -58,7 +58,7 @@ public partial class Pass{
   hoe.Pipe(V.back*.15f,V.forward,.028f,.024f,brown);
   hoe.Block(V.forward*.97f+V.left*.095f,new V(.27f,.035f,.14f),Hex(0xbad1cf));
   implement=hoe.Finish("Garden hoe",hand,toon);implement.gameObject.SetActive(false);
-  SetupWake();SetupImpactVfx();
+  SetupWake();SetupImpactVfx();SetupTideWave();
   rig.Play();Play(Act.Idle,0);Sample(0,1);
  }
  void RefreshWeaponVisual(){
@@ -94,7 +94,7 @@ public partial class Pass{
   if(rank==4)model.Ball(V.forward*.23f,new V(.05f,.055f,.096f),rim);
   blade=model.Finish(WeaponProgression.Name(rank),weaponGrip,toon);
   renderedWeaponRank=rank;
-  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||Recovering);
+  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||Recovering);
  }
  class Strand{
   public Transform bone;public Quaternion rest;
@@ -120,7 +120,7 @@ public partial class Pass{
    goal=b.offset*.92f;
   }
  }
- void OnDestroy(){ReleaseImpactVfx();ReleaseFields();if(rig.IsValid())rig.Destroy();}
+ void OnDestroy(){ReleaseImpactVfx();ReleaseTideWave();ReleaseFields();if(rig.IsValid())rig.Destroy();}
  void Play(Act next,float duration){
   if(next==Act.Jump)Cue(4);
   if(next==Act.Land||next==Act.Hurt)Cue(5);
@@ -142,10 +142,10 @@ public partial class Pass{
    if(c.weight<=0&&!active)continue;
    c.t+=dt*(active?rate:1);
    if(c.loop)c.t%=c.length;else c.t=Min(c.t,c.length);
-   c.handle.SetTime(c.t);
+   c.handle.SetTime(c.offset+c.t);
   }
   rig.Evaluate(0);FollowHair(dt);
-  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||Recovering);
+  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||Recovering);
  }
  Vector2 Axis(){
   if(page!=0)return Vector2.zero;
@@ -187,12 +187,14 @@ public partial class Pass{
   if(Down||Flying||DodgeWindow)return;
   hp=Max(0,hp-damage);hurt=.4f;immune=.85f;freeze=.045f;inspect=false;
   velocity=V.zero;
+  if(act==Act.TideSkill)tideSkill.InterruptWindup();
   Play(hp==0?Act.Fall:knock?Act.Knock:Act.Hurt,.075f);
  }
  void Tick(float dt,Vector2 axis,bool attackHeld,bool simulate){
+  tideSkill.Cool(dt);if(page!=0&&act==Act.TideSkill){ResetTideSkill(false);Play(Act.Idle,.08f);}
   rollRecovery=Max(0,rollRecovery-dt);cool-=dt;hurt-=dt;immune-=dt;stance-=dt;
-  if(axis.magnitude>.1f||page!=0||rollRequest>0||jumpRequest>0||attackRequest>0||attackHeld)inspect=false;
-  if(walking!=null&&(axis.magnitude>.1f||jumpRequest>0||attackRequest>0||attackHeld||rollRequest>0||Down))Halt();
+  if(axis.magnitude>.1f||page!=0||rollRequest>0||jumpRequest>0||attackRequest>0||attackHeld||tideSkill.Requested)inspect=false;
+  if(walking!=null&&(axis.magnitude>.1f||jumpRequest>0||attackRequest>0||attackHeld||rollRequest>0||tideSkill.Requested||Down))Halt();
   if(freeze>0){freeze-=dt;return;}
   var target=simulate?Enemies(dt):null;
   if(rollRecovery>0||walking!=null)target=null;
@@ -200,6 +202,7 @@ public partial class Pass{
   bool pressing=(attackHeld&&(act!=Act.Combo||current.t>.16f))||autoFight&&target!=null&&safeJump<=0;
   V direction=View*new V(axis.x,0,axis.y);
   float t=current.t;
+  if(act==Act.TideSkill&&t>=current.length)Play(Act.Guard,.11f);
   if(act==Act.Combo){
    if(pressing)chain=3;
    if(chain==1&&t>=13f/30)Play(Act.Recover1,.09f);
@@ -224,7 +227,7 @@ public partial class Pass{
     Play(Act.Guard,.05f);rollRecovery=0;counterTime=0;
    }
   }
-  if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land)){
+  if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land||act==Act.TideSkill&&tideSkill.Released)){
    // Commit the movement at takeoff. A small joystick release must not reverse the roll.
    V requested=direction.magnitude>.32f?direction.normalized:velocity.sqrMagnitude>1?velocity.normalized:hero.forward;
    rollDir=requested.normalized;
@@ -232,10 +235,12 @@ public partial class Pass{
    Play(Act.Roll,.14f);cool=.85f;rollRequest=0;velocity=V.zero;
   }else if((Ready||Recovering||act==Act.Combo)&&jumpRequest>0){
    Play(Act.Jump,.105f);safeJump=.58f;airTime=0;jumpRequest=0;
+  }else if(BeginTide(direction)){
+   // Independent active skill consumed its own buffer and cooldown.
   }else if((Ready||Recovering&&current.t>.25f)&&(attackRequest>0||pressing)){
    Play(Act.Combo,.083f);chain=autoFight&&target!=null?3:1;attackRequest=0;stance=4;impacts=0;velocity=V.zero;
   }
-  attackRequest-=dt;jumpRequest-=dt;rollRequest-=dt;
+  attackRequest-=dt;jumpRequest-=dt;rollRequest-=dt;tideSkill.AgeRequest(dt);
   if(Flying){
    airTime+=dt;
    if(airTime>.34f&&act==Act.Jump)Play(Act.Air,.12f);
@@ -258,6 +263,7 @@ public partial class Pass{
   }
   if(inspect)Face(V.back,dt);
   else if(act==Act.Roll){hero.rotation=Quaternion.RotateTowards(hero.rotation,Quaternion.LookRotation(rollDir),dt*380);rate=1.53f;}
+  else if(act==Act.TideSkill){Face(tideDirection,dt);rate=1f;}
   else if(act==Act.Combo){
    float frame=30*current.t;
    rate=Min(Abs(frame-7.5f),Min(Abs(frame-21.5f),Abs(frame-48)))<1.3f?.82f:1.14f;
@@ -271,12 +277,12 @@ public partial class Pass{
   }
   float before=current.t;
   Sample(dt,rate);
-  if(act==Act.Roll||act==Act.Combo||act==Act.Knock||act==Act.Fall||Recovering){
-   float dz=current.travel.Evaluate(current.t)-current.travel.Evaluate(before);
+  if(act==Act.Roll||act==Act.Combo||act==Act.TideSkill||act==Act.Knock||act==Act.Fall||Recovering){
+   float dz=current.travel.Evaluate(current.offset+current.t)-current.travel.Evaluate(current.offset+before);
    if(act==Act.Combo&&target!=null&&dz>0)dz=Min(dz,Max(0,V.Distance(target.obj.position,hero.position)-1.05f));
-   TravelBy(act==Act.Roll?rollDir*Max(0,dz):hero.forward*dz);
+   TravelBy(act==Act.Roll?rollDir*Max(0,dz):act==Act.TideSkill?tideDirection*dz:hero.forward*dz);
   }
-  Wake(dt);
+  Wake(dt);UpdateTide(dt,before,simulate);
   if(act==Act.Combo){
    if(impacts<3&&current.t>=(impacts==0?7:impacts==1?21:47)/30f){impacts++;swingId++;}
    if(simulate&&impacts>0&&current.t<=(impacts==1?11:impacts==2?25:52)/30f)Sweep();

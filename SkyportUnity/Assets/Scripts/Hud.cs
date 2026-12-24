@@ -43,6 +43,7 @@ public partial class Pass{
    if(Input.GetKeyDown(KeyCode.Space))RequestJump(.16f);
    if(Input.GetKeyDown(KeyCode.LeftShift)||Input.GetKeyDown(KeyCode.K))RequestRoll(.18f);
    if(Input.GetKeyDown(KeyCode.J)){FlashTouch(TouchAttack);Strike();}
+   if(Input.GetKeyDown(KeyCode.L)&&MineFocused)RequestTideSkill();
    if(Input.GetKeyDown(KeyCode.F6))Injure(false);
    if(Input.GetKeyDown(KeyCode.F7))Injure(true);
    if(Input.GetKeyDown(KeyCode.F4)){autoFight=!autoFight;Talk(autoFight?"自动攻击已开启":"手动攻击");}
@@ -67,6 +68,7 @@ public partial class Pass{
       if(hit==MineHudLayout.Action.Attack){attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
       else if(hit==MineHudLayout.Action.Roll)RequestRoll(.25f);
       else if(hit==MineHudLayout.Action.Jump)RequestJump(.28f);
+      else if(hit==MineHudLayout.Action.TideSkill)RequestTideSkill();
       else if(moveFinger<0&&layout.CanMove(q.x,q.y,MineInteractVisible)){moveFinger=t.fingerId;anchor=pos;}
      }else{
      if(AtFishingSpot&&(FishButton.Contains(MapTouch(pos))||FishExit.Contains(MapTouch(pos))))continue;

@@ -30,9 +30,9 @@ for idx in range(16):
   assert not any(rows[y+d][x*4+3:(x+256)*4:4]),('row gutter',idx,d)
   assert not any(rows[y+m][(x+d)*4+3] for m in range(256)),('column gutter',idx,d)
  coverage=sum(1 for j in range(y,y+256) for k in range(x,x+256) if rows[j][k*4+3]>0)
- assert (coverage>20000 if idx<12 else coverage==0),(idx,coverage)
- if idx%4<3 and idx<8:
+ assert (coverage>20000 if idx<15 else coverage==0),(idx,coverage)
+ if idx%4<3 and idx<8 or idx in (12,13):
   # A clearly legible ivory silhouette, not just an empty translucent circle.
   bright=sum(1 for j in range(y+40,y+216) for k in range(x+40,x+216) if min(rows[j][k*4:k*4+3])>200 and rows[j][k*4+3]>160)
   assert bright>1500,(idx,bright)
-print(f'PASS original touch sprites: 12 nonempty RGBA tiles, transparent gutters, nine action state tiles, {len(b):,} bytes.')
+print(f'PASS original touch sprites: 15 nonempty RGBA tiles, transparent gutters, twelve action state tiles, {len(b):,} bytes.')

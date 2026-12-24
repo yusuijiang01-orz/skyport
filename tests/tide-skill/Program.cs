@@ -1,0 +1,76 @@
+// Actual TideSkill runtime methods + pure state tested with explicit stubs.
+// No Unity rendering, animation engine, or real terrain is claimed.
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using Rule=TideSkillRules;
+public partial class Pass {
+ enum Act { Idle,Combo,TideSkill,Hurt,Recover1 }
+ class FrameData { public float t; }
+ FrameData current=new();Act act=Act.Idle;bool Ready=>act==Act.Idle;bool Recovering=>act==Act.Recover1;
+ bool MineFocused=true,ContinuousMine=true,naturalMine=true,QuarryClear=false;
+ int page,chain,impacts,step;float attackRequest,stance,kick;
+ V velocity;
+ static readonly V MineOrigin=new(220,0,0);readonly Transform transform=new();Transform hero=new(){position=MineOrigin};
+ float wall=99;
+ class Boss {public bool beast=true;}
+ class Mob {public Transform obj;public int hp,maxHp,lastSkill,lastImpact,lastDamage;public bool guardian,exposed;public Boss bossRig;public float down,flash,windup,stun,death;public V shove,anchor;public Transform warning;}
+ Mob[] ActiveEnemies=Array.Empty<Mob>();
+ class Life {public int weaponRank;}
+ Life life=new();
+ int seenHit,seenArmor,flashes;
+ const int TouchTideSkill=3;
+ void FlashTouch(int s){flashes++;}
+ void Play(Act a,float blend){act=a;current.t=0;}
+ void Talk(string s){}
+ void Destroy(Material m){} void Destroy(Mesh m){}
+ static V Flat(V v)=>new(v.x,0,v.z);
+ float MineGroundWorld(V p)=>0;
+ bool MineWalkable(float x,float z,bool clear)=>z<wall;
+ bool QuarryGuardian(Mob m)=>m.guardian;
+ void Tint(Mob m,float a){}
+ void EmitImpact(Mob m,int s,bool armor,V? pos=null){Assert(pos.HasValue,"remote FX uses actual contact");if(armor)seenArmor++;else seenHit++;}
+ Mob Create(float x,float z,bool guardian=false,int hp=8,bool exposed=false,float height=0)=>new(){obj=new Transform(){position=MineOrigin+new V(x,height,z)},hp=hp,maxHp=hp,guardian=guardian,bossRig=guardian?new Boss():null,exposed=exposed};
+ static int checks;
+ static void Assert(bool yes,string message){checks++;if(!yes)throw new Exception("FAIL "+message);}
+ void Step(float before,float after,float dt){current.t=after;UpdateTide(dt,before,true);}
+ void Cast(){RequestTideSkill();Assert(BeginTide(V.forward),"manual input starts actual skill");Assert(act==Act.TideSkill&&tideCooldown==Rule.Cooldown,"actual skill state and cooldown");}
+ static void Pure(){
+  var s=new TideSkillState();
+  Assert(!s.TryBegin(true)&&!s.TryRelease(0,.9f,4.6f),"idle never casts/releases");
+  s.Request();Assert(!s.TryBegin(false)&&s.Requested,"buffer survives until eligible");
+  s.AgeRequest(.30f);Assert(!s.Requested,"expired input never triggers");
+  s.Request();Assert(s.TryBegin(true)&&s.Casting,"ready accepts intent");
+  Assert(!s.TryRelease(0,.40f,4.6f),"no premature launch");
+  s.InterruptWindup();Assert(!s.TryRelease(.40f,.60f,4.6f)&&s.CooldownLeft>0,"hit interruption consumes cooldown without wave");
+  s.Cool(6);s.Request();Assert(s.TryBegin(true),"cooldown really resets");
+  Assert(s.TryRelease(.35f,.72f,3.1f),"large frame crossing fires once");
+  Assert(!s.TryRelease(.35f,.72f,3.1f),"same release cannot launch twice");
+  Assert(s.Advance(.5f,out var a,out var b)&&a==0&&b==3.1f&&!s.WaveActive,"sweep covers skipped frames and stops at first barrier");
+  Assert(!s.Advance(.1f,out a,out b),"ended wave cannot hit again");
+  Assert(Rule.ContactAt(2.6f,.5f,0,0,3.1f,3.1f),"swept hit valid");
+  Assert(!Rule.ContactAt(-.05f,0,0,0,3.1f,3.1f)&&!Rule.ContactAt(3.2f,0,0,0,3.1f,3.1f)&&!Rule.ContactAt(1,1.1f,0,0,3.1f,3.1f)&&!Rule.ContactAt(1,0,2,0,3.1f,3.1f),"range, side, behind and height reject");
+  Assert(!Rule.ComboCanChain(7f/30,1)&&Rule.ComboCanChain(12f/30,1)&&!Rule.ComboCanChain(21f/30,2)&&Rule.ComboCanChain(26f/30,2)&&Rule.ComboCanChain(54f/30,3),"only committed melee recovery can chain");
+  Assert(Rule.Damage(4,true,true)==0&&Rule.Damage(0,false,false)==2&&Rule.Damage(4,true,false)>Rule.Damage(0,true,false),"armor lock and actual weapon progression");
+ }
+ public static void Main(){
+  Pure();
+  var p=new Pass();Resources.NaturalEnabled=true;p.SetupTideWave();Assert(p.tideMesh!=null&&p.tideMesh.triangles.Length==192,"pooled wave mesh created");var a=p.Create(0,.7f);var b=p.Create(.5f,3.5f);var sid=p.Create(1.4f,.7f);var behind=p.Create(0,-1);var high=p.Create(0,.7f,height:2);
+  var guardian=p.Create(0,1.0f,true,12);
+  p.ActiveEnemies=new[]{a,b,sid,behind,high,guardian};
+  p.Cast();p.Step(0,.30f,.30f);Assert(a.hp==8&&p.seenHit==0,"no damage in windup");
+  p.Step(.30f,.52f,.22f);Assert(a.hp==6&&guardian.hp==12&&p.seenArmor==1,"actual target hit and armored Boss blocked");
+  Assert(p.tideRenderer.enabled&&p.tideMesh.vertices.Length==51,"actual wave mesh populated at contact");
+  Assert(sid.hp==8&&behind.hp==8&&high.hp==8&&b.hp==8,"out of lane and distant target not yet hit");
+  p.Step(.52f,.90f,.38f);Assert(a.hp==6&&b.hp==6&&guardian.hp==12&&p.seenHit==2,"no double hit and wave advances to second target");
+  p.RequestTideSkill();p.act=Act.Idle;Assert(!p.BeginTide(V.forward),"cannot spam skill on cooldown");
+  p.ResetTideSkill(false);Assert(!p.tideRenderer.enabled,"stage transition hides wave");Assert(p.tideCooldown>0,"stage transition preserves cooldown");
+  p.ResetTideSkill(true);Assert(p.tideCooldown==0&&!p.tideSkill.WaveActive,"exit resets ephemeral state");
+  var q=new Pass{wall=1.4f};var close=q.Create(0,.75f);var blocked=q.Create(0,2f);q.ActiveEnemies=new[]{close,blocked};q.Cast();q.Step(0,.90f,.90f);
+  Assert(close.hp==6&&blocked.hp==8,"actual wave stops at gate/wall");
+  var z=new Pass{MineFocused=false};z.RequestTideSkill();Assert(!z.BeginTide(V.forward)&&z.flashes==0,"no action or UI state change in town");
+  var e=new Pass();e.life.weaponRank=2;e.step=1;var exposed=e.Create(0,.7f,true,10,true);e.ActiveEnemies=new[]{exposed};e.Cast();e.Step(0,.8f,.8f);Assert(exposed.hp==10-Rule.Damage(2,true,false),"exposed boss receives rank-scaled skill damage");
+  var m=new Pass();m.Cast();m.page=1;m.UpdateTide(.8f,0,true);Assert(!m.tideSkill.WaveActive&&!m.tideSkill.Requested,"menus cannot emit wave");
+  Resources.NaturalEnabled=false;
+  Console.WriteLine($"PASS {checks} active-skill rules/controller assertions, engine-independent stub fixture.");
+ }
+}

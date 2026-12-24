@@ -1,0 +1,56 @@
+using System;
+
+// The first independent active skill. The timing references only the final
+// authored Combo clip segment. State and swept contact are engine-independent.
+public static class TideSkillRules {
+ public const float Cooldown=5.5f, Buffer=.24f, AnimationOffset=34f/30f,
+  Contact=13f/30f, Duration=1.10f, WaveSpeed=15f, WaveRange=4.6f, HalfWidth=.92f;
+ public static bool ComboCanChain(float animationTime,int impacts){
+  float frame=animationTime*30f;
+  return impacts==1&&frame>=11f&&frame<20f||impacts==2&&frame>=25f&&frame<46f||
+         impacts==3&&frame>=52f;
+ }
+ public static bool CrossedContact(float before,float after)=>before<Contact&&after>=Contact;
+ public static float FirstStep(float after)=>Math.Max(0,after-Contact);
+ // A swept forward wave. Evaluate world-space projection and vertical distance
+ // against both ends of this frame's sweep; never hit targets behind the caster.
+ public static bool ContactAt(float along,float lateral,float vertical,float from,float to,float limit,float bonusWidth=0){
+  return limit>0&&along>=0&&along<=limit&&Math.Abs(lateral)<=HalfWidth+bonusWidth&&
+         Math.Abs(vertical)<=1.55f&&along>=Math.Max(0,from-.15f)&&along<=to+.15f;
+ }
+ public static int BaseDamage(bool exposed)=>exposed?3:2;
+ public static int Damage(int rank,bool exposed,bool armored)=>armored?0:WeaponProgression.Damage(rank,3,BaseDamage(exposed));
+}
+public sealed class TideSkillState {
+ public float CooldownLeft{get;private set;}
+ public float RequestLeft{get;private set;}
+ public float Distance{get;private set;}
+ public float Limit{get;private set;}
+ public bool Casting{get;private set;}
+ public bool Released{get;private set;}
+ public bool WaveActive{get;private set;}
+ public bool Requested=>RequestLeft>0;
+ public void Request(){if(CooldownLeft<=0)RequestLeft=TideSkillRules.Buffer;}
+ public void Cool(float dt)=>CooldownLeft=Math.Max(0,CooldownLeft-Math.Max(0,dt));
+ public void AgeRequest(float dt)=>RequestLeft=Math.Max(0,RequestLeft-Math.Max(0,dt));
+ public bool TryBegin(bool allowed){
+  if(!allowed||!Requested||CooldownLeft>0)return false;
+  CooldownLeft=TideSkillRules.Cooldown;RequestLeft=0;Casting=true;Released=false;WaveActive=false;Distance=Limit=0;return true;
+ }
+ public bool TryRelease(float before,float after,float limit){
+  if(!Casting||Released||!TideSkillRules.CrossedContact(before,after))return false;
+  Casting=false;Released=true;Limit=Math.Max(0,Math.Min(limit,TideSkillRules.WaveRange));Distance=0;WaveActive=Limit>0;return true;
+ }
+ public bool Advance(float dt,out float before,out float after){
+  before=Distance;after=Distance;
+  if(!WaveActive||dt<=0)return false;
+  after=Distance=Math.Min(Limit,Distance+TideSkillRules.WaveSpeed*dt);
+  if(Distance>=Limit)WaveActive=false;
+  return after>before;
+ }
+ public void InterruptWindup(){if(Casting){Casting=false;RequestLeft=0;}}
+ public void Cancel(bool resetCooldown=false){
+  RequestLeft=0;Casting=false;WaveActive=false;Released=false;Distance=Limit=0;
+  if(resetCooldown)CooldownLeft=0;
+ }
+}

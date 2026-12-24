@@ -70,6 +70,7 @@ public partial class Pass {
   if(MineControl(l.Roll,TouchRoll,false,cool))RequestRoll(.25f);
   if(MineControl(l.Jump,TouchJump))RequestJump(.28f);
   if(MineControl(l.Attack,TouchAttack,touchHeld))Strike();
+  if(MineControl(l.TideSkill,TouchTideSkill,false,tideCooldown))RequestTideSkill();
 
   DamageLabels();
   V p=hero.position;

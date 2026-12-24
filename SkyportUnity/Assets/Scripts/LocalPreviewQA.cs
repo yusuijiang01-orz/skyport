@@ -16,7 +16,7 @@ public partial class Pass {
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
    if(InQuarry)ExitQuarry("独立预览测试");
-   hp=100;lift=0;velocity=V.zero;orbit=0;page=0;inspect=false;hidden=false;Halt();ResetImpactVfx();
+   hp=100;lift=0;velocity=V.zero;orbit=0;page=0;inspect=false;hidden=false;freeze=0;Halt();ResetImpactVfx();
    Play(Act.Idle,0);Sample(0,1);
    if(scenario=="town"){
     PreviewAssert(compassLandmark&&marketLandmarks==5&&guildLandmark,"town asset fallback detected");
@@ -51,6 +51,29 @@ public partial class Pass {
      else{GuardianTick(boss,.9f);GuardianTick(boss,.34f);}
      Follow();
     }
+   }else if(scenario=="tide-skill"){
+    // Actual engine test: set up an isolated mine victim, then route a real
+    // skill request through the existing hero action/animation graph. This is
+    // a controlled acceptance scene, not a claim of an ordinary playthrough.
+    life.quarryReady=0;life.weaponRank=0;RefreshWeaponVisual();trial=0;EnterQuarry();
+    PreviewAssert(naturalMine&&InQuarry&&quarryEnemies.Length>=2,"mine unavailable for skill");
+    var target=quarryEnemies[0];target.stun=4;target.cool=4;
+    V victim=target.obj.position;bool placed=false;
+    foreach(var axis in new[]{V.back,V.left,V.right,V.forward}){
+     V p=NaturalEncounterPoint(victim+axis*2.65f);
+     V delta=Flat(victim-p);float distance=delta.magnitude;
+     if(distance>1.2f&&distance<3.6f&&TideWallLimit(p,delta.normalized,distance)>=distance-.15f){
+      hero.SetPositionAndRotation(p,Quaternion.LookRotation(delta));placed=true;break;
+     }
+    }
+    PreviewAssert(placed,"could not find actual unobstructed skill approach");
+    Play(Act.Idle,0);Sample(0,1);int initial=target.hp;RequestTideSkill();
+    Tick(1/60f,Vector2.zero,false,true);
+    PreviewAssert(act==Act.TideSkill&&tideCooldown>0&&target.hp==initial,"skill action or independent cooldown failed");
+    for(int n=0;n<90&&target.hp==initial;n++)Tick(1/60f,Vector2.zero,false,true);
+    PreviewAssert(target.hp==initial-2&&tideSkill.Released,"actual skill damage/time failed");
+    PreviewAssert(tideRenderer!=null&&tideRenderer.enabled,"actual blade wave was not rendered");
+    Follow();TickImpactVfx(.04f);freeze=.9f; // Hold the real contact frame for screenshot.
    }else if(scenario=="gear"){
     state.cash=100;life.weaponRank=0;RefreshWeaponVisual();
     location=Place("gear");PreviewAssert(location!=null,"equipment store missing");

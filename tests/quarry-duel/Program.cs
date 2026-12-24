@@ -278,7 +278,7 @@ public partial class Pass {
   foreach(var a in new (float w,float h,float left,float right,float top,float bottom)[]{(844,390,44,44,0,21),(667,375,0,0,0,0),(1280,720,0,0,0,0),(1024,768,0,0,0,0),(2400,1080,110,105,24,20)}){
    float scale=Math.Min((a.w-a.left-a.right)/1180,(a.h-a.top-a.bottom)/720);
    var l=new MineHudLayout((a.w-a.left-a.right)/scale,(a.h-a.top-a.bottom)/scale);
-   var controls=new[]{l.Attack,l.Roll,l.Jump,l.Stick};
+   var controls=new[]{l.Attack,l.Roll,l.Jump,l.TideSkill,l.Stick};
    for(int i=0;i<controls.Length;i++){
     var a1=controls[i];Assert(a1.x-a1.r>=0&&a1.x+a1.r<=l.width&&a1.y-a1.r>=0&&a1.y+a1.r<=l.height,"control circle lies inside safe area");
     Assert(a1.r*2*scale>=44,"mobile control diameter >=44 logical screen px");
@@ -288,6 +288,7 @@ public partial class Pass {
    Assert(l.Hit(l.Attack.x,l.Attack.y)==MineHudLayout.Action.Attack,"attack circle dispatch");
    Assert(l.Hit(l.Roll.x,l.Roll.y)==MineHudLayout.Action.Roll,"roll circle dispatch");
    Assert(l.Hit(l.Jump.x,l.Jump.y)==MineHudLayout.Action.Jump,"jump circle dispatch");
+   Assert(l.Hit(l.TideSkill.x,l.TideSkill.y)==MineHudLayout.Action.TideSkill&&l.BlocksWorld(l.TideSkill.x,l.TideSkill.y,false),"active skill dispatch blocks camera");
    Assert(l.Hit(l.Attack.x-l.Attack.r,l.Attack.y)==MineHudLayout.Action.Attack&&l.Hit(l.Attack.x-l.Attack.r-1,l.Attack.y)==MineHudLayout.Action.None,"exact circle boundary");
    Assert(l.CanMove(l.Stick.x,l.Stick.y,false),"joystick receives movement");
    Assert(!l.CanMove(l.Auto.x+10,l.Auto.y+10,false),"auto toggle cannot become joystick");

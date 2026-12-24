@@ -28,12 +28,12 @@ public partial class Pass {
   impactRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;impactRenderer.receiveShadows=false;impactRenderer.enabled=false;
  }
  static float ImpactRandom(ref uint state){state=unchecked(state*1664525+1013904223);return (state>>8)*(1f/16777216f);}
- void EmitImpact(Mob m,int stage,bool armor){
+ void EmitImpact(Mob m,int stage,bool armor,V? contactOverride=null){
   if(impactMesh==null||blade==null)return;
   // Closest point on the real sampled sword blade to the target's torso.
   V anchor=m.obj.position+V.up*(m.bossRig!=null?1.02f:m.kind==1?.32f:.70f);
   V a=blade.TransformPoint(V.forward*.14f),b=blade.TransformPoint(V.forward*1.04f),line=b-a;
-  V contact=a+line*Clamp01(V.Dot(anchor-a,line)/Max(.001f,line.sqrMagnitude));
+  V contact=contactOverride??(a+line*Clamp01(V.Dot(anchor-a,line)/Max(.001f,line.sqrMagnitude)));
   V forward=Flat(m.obj.position-hero.position).normalized;if(forward.sqrMagnitude<.01f)forward=hero.forward;
   V right=V.Cross(V.up,forward);
   int amount=ImpactProfiles.Count(stage,armor);float lifetime=ImpactProfiles.Lifetime(stage,armor),spread=ImpactProfiles.Spread(stage,armor);

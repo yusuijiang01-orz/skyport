@@ -23,7 +23,7 @@ namespace UnityEngine {
 public partial class Pass {
  record Cmd(string type,float x,float y,float w,float h,float radius,float border,float[] color,string text=null,int size=0,bool center=false,int glyph=-1);
  readonly System.Collections.Generic.List<Cmd> commands=new();
- float W,Ht;float scale=1,padL=0,padB=0,touchUntil=0,rollRequest=0,jumpRequest=0,cool=0;bool drag=false,touchHeld=false,autoFight=false;
+ float W,Ht;float scale=1,padL=0,padB=0,touchUntil=0,rollRequest=0,jumpRequest=0,cool=0,tideCooldown=0;bool drag=false,touchHeld=false,autoFight=false;
  Vector2 anchor=new(),stick=new();
  class Life {public int weaponRank=1;} Life life=new();
  class Mob {public int hp=17,maxHp=22;public float down=0;public bool exposed=false;public object bossRig=new();public Transform obj=new();}
@@ -35,7 +35,7 @@ public partial class Pass {
  readonly Color cream=Hex(0xffefd0),mint=Hex(0x76efc2),hot=Hex(0xff936c),gold=Hex(0xffd999),night=new(.035f,.112f,.164f,.79f);
  MineHudLayout MineLayout=>new(W,Ht);
  string MineRouteHint()=>quarryStage==1?"入口矿区 · 清理碎岩虫":"矿脉 · 清理敌人，闪避落石";
- void Talk(string s){} void Cue(int n){} void ExitQuarry(string s){} void Strike(){} void MineCacheUse(){} void QuarryAdvance(){} void DamageLabels(){}
+ void Talk(string s){} void Cue(int n){} void ExitQuarry(string s){} void Strike(){} void RequestTideSkill(){FlashTouch(TouchTideSkill);} void MineCacheUse(){} void QuarryAdvance(){} void DamageLabels(){}
  Vector2 MapTouch(V p)=>new(p.x,p.y);
  static float[] Col(Color c)=>new[]{c.r,c.g,c.b,c.a};
  void Box(Rect r,Color c,float radius=12,float border=0)=>commands.Add(new("box",r.x,r.y,r.width,r.height,radius,border,Col(c)));
@@ -45,7 +45,7 @@ public partial class Pass {
  void RecordTexture(Rect rect,Texture2D tex,Rect uv){
   if(tex==null||uv.width!=.25f||uv.height!=.25f)throw new Exception("invalid touch texture UV");
   int col=(int)Math.Round(uv.x*4),row=3-(int)Math.Round(uv.y*4);
-  if(col<0||col>3||row<0||row>2)throw new Exception("invalid tile row");
+  if(col<0||col>3||row<0||row>3)throw new Exception("invalid tile row");
   commands.Add(new("touch-atlas",rect.x,rect.y,rect.width,rect.height,0,0,new[]{1f,1f,1f,1f},glyph:row*4+col));
  }
  void Capture(){commands.Clear();GUI.onTexture=RecordTexture;DrawMineHUD();GUI.onTexture=null;}
@@ -56,20 +56,21 @@ public partial class Pass {
   foreach(var label in new[]{"生命","撤离","手动攻击",p.quarryStage==3?"矿晶巨兽":p.quarryStage==2?"矮人符文守护者":"旧采石场 · 入口"})if(!texts.Contains(label))throw new Exception("missing "+label);
   if(texts.Any(x=>new[]{"空","攻击","跳跃","翻滚"}.Contains(x)))throw new Exception("obsolete hotbar or action label leaked into HUD");
   if(p.commands.Any(c=>c.type=="glyph"))throw new Exception("legacy art used in ready state");
-  p.ExpectTile(0,p.MineLayout.Attack);p.ExpectTile(1,p.MineLayout.Jump);p.ExpectTile(2,p.MineLayout.Roll);p.ExpectTile(3,p.MineLayout.Stick);
+  p.ExpectTile(0,p.MineLayout.Attack);p.ExpectTile(1,p.MineLayout.Jump);p.ExpectTile(2,p.MineLayout.Roll);p.ExpectTile(3,p.MineLayout.Stick);p.ExpectTile(12,p.MineLayout.TideSkill);
   if(p.commands.Count(c=>c.type=="touch-atlas"&&c.glyph==7)!=1)throw new Exception("missing thumb sprite");
   foreach(var c in p.commands.Where(c=>c.type=="box"||c.type=="touch-atlas"))if(c.x<0||c.y<0||c.x+c.w>p.W+.01f||c.y+c.h>p.Ht+.01f||c.w<0||c.h<0)throw new Exception("off-screen draw region "+c);
  }
  static void VerifyTouchStates(){
-  var p=new Pass(1558,720,1);Time.unscaledTime=1f; p.RequestJump(.28f);p.RequestRoll(.25f);p.FlashTouch(TouchAttack);p.Capture();
-  p.ExpectTile(4,p.MineLayout.Attack);p.ExpectTile(5,p.MineLayout.Jump);p.ExpectTile(6,p.MineLayout.Roll);
+  var p=new Pass(1558,720,1);Time.unscaledTime=1f; p.RequestJump(.28f);p.RequestRoll(.25f);p.FlashTouch(TouchAttack);p.RequestTideSkill();p.Capture();
+  p.ExpectTile(4,p.MineLayout.Attack);p.ExpectTile(5,p.MineLayout.Jump);p.ExpectTile(6,p.MineLayout.Roll);p.ExpectTile(13,p.MineLayout.TideSkill);
   if(p.jumpRequest!=.28f||p.rollRequest!=.25f)throw new Exception("input buffer changed");
-  Time.unscaledTime=1.14f;p.cool=.6f;p.Capture();p.ExpectTile(0,p.MineLayout.Attack);p.ExpectTile(1,p.MineLayout.Jump);p.ExpectTile(10,p.MineLayout.Roll);
+  Time.unscaledTime=1.14f;p.cool=.6f;p.tideCooldown=3.4f;p.Capture();p.ExpectTile(0,p.MineLayout.Attack);p.ExpectTile(1,p.MineLayout.Jump);p.ExpectTile(10,p.MineLayout.Roll);p.ExpectTile(14,p.MineLayout.TideSkill);
+  if(!p.commands.Any(c=>c.type=="text"&&c.text==3.4f.ToString("0.0")))throw new Exception("missing active skill cooldown");
   if(!p.commands.Any(c=>c.type=="text"&&c.text==.6f.ToString("0.0")))throw new Exception("missing actual cooldown");
   p.cool=0;p.drag=true;p.anchor=new Vector2(112,108);p.stick=new Vector2(.5f,.25f);p.Capture();
   if(!p.commands.Any(c=>c.type=="touch-atlas"&&c.glyph==11))throw new Exception("missing active joystick thumb");
   Resources.available=false;p.touchActionAtlas=null;p.drag=false;p.Capture();
-  if(p.commands.Count(c=>c.type=="glyph")!=3)throw new Exception("missing-resource fallback cannot render actions");
+  if(p.commands.Count(c=>c.type=="glyph")!=4)throw new Exception("missing-resource fallback cannot render actions");
   Resources.available=true;Time.unscaledTime=1;
  }
  public static void Main(string[] args){

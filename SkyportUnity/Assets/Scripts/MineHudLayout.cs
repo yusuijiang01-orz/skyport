@@ -3,7 +3,7 @@ using System;
 // Pure logical coordinates in the safe-area 1180 x 720+ reference canvas.
 // Touch routing and painting consume the same circles and rectangles.
 public readonly struct MineHudLayout {
- public enum Action { None, Attack, Roll, Jump }
+ public enum Action { None, Attack, Roll, Jump, TideSkill }
  public readonly struct Region {
   public readonly float x,y,w,h;
   public Region(float x,float y,float w,float h){this.x=x;this.y=y;this.w=w;this.h=h;}
@@ -24,8 +24,9 @@ public readonly struct MineHudLayout {
  public Control Attack=>new Control(width-104,height-102,72);
  public Control Roll=>new Control(width-260,height-86,54);
  public Control Jump=>new Control(width-91,height-264,54);
+ public Control TideSkill=>new Control(width-260,height-226,50);
  public Control Stick=>new Control(112,height-108,60);
- public Action Hit(float x,float y)=>Attack.Contains(x,y)?Action.Attack:Roll.Contains(x,y)?Action.Roll:Jump.Contains(x,y)?Action.Jump:Action.None;
+ public Action Hit(float x,float y)=>Attack.Contains(x,y)?Action.Attack:Roll.Contains(x,y)?Action.Roll:Jump.Contains(x,y)?Action.Jump:TideSkill.Contains(x,y)?Action.TideSkill:Action.None;
  public bool BlocksWorld(float x,float y,bool interact)=>Status.Contains(x,y)||Auto.Contains(x,y)||Leave.Contains(x,y)||Heading.Contains(x,y)||(interact&&Interact.Contains(x,y))||Hit(x,y)!=Action.None;
  public bool CanMove(float x,float y,bool interact)=>x>=0&&y>=height*.41f&&x<width*.46f&&y<=height&&!BlocksWorld(x,y,interact);
 }

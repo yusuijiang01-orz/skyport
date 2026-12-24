@@ -61,6 +61,8 @@ jobs:
         run: python3 tools/ui-font/verify_font.py
       - name: Test mine encounter controller (headless Unity stubs)
         run: dotnet run --project tests/quarry-duel/QuarryDuel.Tests.csproj
+      - name: Test tide blade active-skill controller (headless Unity stubs)
+        run: dotnet run --project tests/tide-skill/TideSkill.Tests.csproj
       - name: Verify original touch-control atlas and transparency
         run: python3 tools/touch-art/verify_touch_art.py
       - name: Validate the native mine HUD draw contract

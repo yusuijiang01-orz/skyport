@@ -8,6 +8,6 @@ public partial class Pass {
   // An unexpected missing resource must not remove the ability to play.
   float r=diameter/2;
   Box(rect,new Color(.07f,.11f,.13f,i%4==3?.34f:.6f),r);
-  if(i%4<3)Glyph(6+i%4,x,y,diameter*.66f);
+  if(i>=12&&i<15)Glyph(6,x,y,diameter*.66f);else if(i%4<3)Glyph(6+i%4,x,y,diameter*.66f);
  }
 }

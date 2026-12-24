@@ -34,7 +34,7 @@ namespace UnityEngine {
   public static Quaternion RotateTowards(Quaternion a,Quaternion b,float d)=>b;
   public static V operator*(Quaternion q,V v){float a=q.yaw*Mathf.PI/180;return new V(v.x*Mathf.Cos(a)+v.z*Mathf.Sin(a),v.y,-v.x*Mathf.Sin(a)+v.z*Mathf.Cos(a));}
  }
- public struct Color32{public Color32(byte r,byte g,byte b,byte a){}}
+ public struct Color32{public Color32(byte r,byte g,byte b,byte a){} public static implicit operator Color32(Color c)=>new();}
  public struct Color{public Color(float r,float g,float b,float a=1){}}
  public struct Rect{public Rect(float x,float y,float w,float h){}}
  public class Shader {public bool isSupported=true;}
@@ -61,7 +61,7 @@ namespace UnityEngine {
   public string name;public Rendering.IndexFormat indexFormat;public V[] vertices,normals;public Color[] colors;public Color32[] colors32;public Vector2[] uv;public int[] triangles;
   public BoneWeight[] boneWeights;public Matrix4x4[] bindposes;public int subMeshCount;
   public void SetTriangles(int[] indices,int submesh,bool bounds){}
-  public void RecalculateBounds(){}
+  public void RecalculateBounds(){} public void MarkDynamic(){}
  }
  public class MeshFilter {public Mesh sharedMesh=new();}
  public static class Time{public static float deltaTime=.05f;}
@@ -82,7 +82,7 @@ namespace UnityEngine {
  public class GameObject {public bool activeSelf=true;public void SetActive(bool a)=>activeSelf=a;public T AddComponent<T>() where T:new()=>new T();}
  public class Camera{public Transform transform=new();}
  public class Renderer {public Rendering.ShadowCastingMode shadowCastingMode;public bool receiveShadows;}
- public class MeshRenderer:Renderer{public Material sharedMaterial;}
+ public class MeshRenderer:Renderer{public Material sharedMaterial;public bool enabled;}
  public class SkinnedMeshRenderer:Renderer{public Mesh sharedMesh;public Transform[] bones;public Transform rootBone;public Material[] sharedMaterials;public SkinQuality quality;public Bounds localBounds;public bool updateWhenOffscreen;}
  public class Transform {
   readonly Renderer renderer=new();
@@ -91,7 +91,7 @@ namespace UnityEngine {
   public Transform(Transform p=null){parent=p;}
   public Matrix4x4 worldToLocalMatrix,localToWorldMatrix;public V localPosition,localScale=V.one;
   public V position {get=>parent==null?localPosition:parent.position+localPosition;set=>localPosition=parent==null?value:value-parent.position;}
-  public Quaternion rotation,localRotation;
+  public Quaternion rotation,localRotation;public V forward=>rotation*V.forward;public V InverseTransformPoint(V p)=>p-position;
   public GameObject gameObject=new();
   public void LookAt(V pos){}
   public T GetComponent<T>() where T:class=>typeof(T)==typeof(MeshFilter)?meshFilter as T:renderer as T;

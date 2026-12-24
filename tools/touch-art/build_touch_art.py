@@ -20,6 +20,9 @@ roll='''<path d="M20 85 C32 108 63 115 88 100 C104 91 114 74 111 57 C120 78 108 
 <circle cx="86" cy="72" r="11"/>
 <path d="M52 39 Q64 33 75 41 L94 50 107 46 112 53 97 64 Q93 67 89 63 L74 54 66 62 Q78 70 75 81 L62 95 45 98 32 90 36 82 50 85 58 77 45 68 Q34 62 34 51 L22 42 26 34 43 44 52 39Z"/>
 <path d="M18 59 37 59 32 66 11 66Z M10 73 32 73 27 80 4 80Z" opacity=".70"/>'''
+skill='''<path d="M18 86 C27 47 66 19 110 18 C88 26 60 49 48 68 C38 84 37 100 50 111 C26 107 14 98 18 86Z"/>
+<path d="M49 101 C60 76 84 54 112 44 C94 60 86 74 81 89 L118 80 C98 103 72 116 49 101Z" opacity=".88"/>
+<path d="M22 49 L35 31 48 49 35 45 24 63Z M83 17 L98 7 103 20 94 16Z" opacity=".70"/>'''
 icons=[attack,jump,roll]
 defs='''<defs>
 <radialGradient id="lens" cx="44%" cy="34%" r="74%"><stop stop-color="#364b51" stop-opacity=".26"/><stop offset=".68" stop-color="#17262c" stop-opacity=".34"/><stop offset="1" stop-color="#111d22" stop-opacity=".50"/></radialGradient>
@@ -40,6 +43,11 @@ for row in range(3):
 parts.append('''<g transform="translate(384 0)"><circle cx="64" cy="64" r="60" fill="url(#lens)"/><circle cx="64" cy="64" r="59" stroke="url(#rim)" stroke-width="1.5" fill="none"/><circle cx="64" cy="64" r="32" stroke="#edf8ed" stroke-opacity=".14" stroke-width="1" fill="none"/></g>
 <g transform="translate(384 128)"><circle cx="64" cy="64" r="59" fill="#09181b" opacity=".18"/><circle cx="64" cy="63" r="56" fill="url(#thumb)"/><circle cx="64" cy="63" r="55" fill="none" stroke="#f1fff8" stroke-opacity=".35" stroke-width="1.5"/></g>
 <g transform="translate(384 256)"><circle cx="64" cy="64" r="59" fill="#0b4446" opacity=".24"/><circle cx="64" cy="63" r="56" fill="url(#thumb)"/><circle cx="64" cy="63" r="55" fill="none" stroke="#e5fff3" stroke-opacity=".78" stroke-width="1.8"/></g>''')
+# The fourth row uses previously empty cells for the actual tide blade skill:
+# ready, pressed, cooldown; the fourth cell stays transparent.
+for col in range(3):
+ base=['lens','pressed','muted'][col];rim='rimLit' if col==1 else 'rim';a=[.94,1,.30][col];sz=[.74,.69,.71][col]
+ parts.append(f'<g transform="translate({col*128} 384)"><circle cx="64" cy="64" r="61" fill="#081316" opacity=".12"/><circle cx="64" cy="63" r="59" fill="url(#{base})"/><circle cx="64" cy="63" r="59" stroke="url(#{rim})" stroke-width="1.5" fill="none"/><g transform="translate(64 63) scale({sz}) translate(-64 -64)"><g fill="#051419" opacity=".24" transform="translate(0 2)">{skill}</g><g fill="#f4f8ee" opacity="{a}">{skill}</g></g></g>')
 parts.append('</svg>');SRC.parent.mkdir(parents=True,exist_ok=True);SRC.write_text('\n'.join(parts)+'\n',encoding='utf8')
 subprocess.run(['inkscape',str(SRC),'--export-type=png','--export-filename='+str(DST),'--export-width=1024','--export-height=1024'],check=True)
 print(DST)

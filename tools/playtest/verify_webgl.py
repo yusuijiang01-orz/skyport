@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory(prefix="skyport-webgl-qa-") as tmp:
    scenario("dwarf","02-dwarf-elite.png")
    scenario("beast","03-quartz-beast.png")
    scenario("beast-impact","03b-armored-contact-fx.png")
+   scenario("tide-skill","03c-tide-active-skill.png")
    scenario("gear","04-weapon-shop.png")
    # Actual in-game Unity GUI pointer interaction at the existing shop row.
    page.mouse.click(640,275)

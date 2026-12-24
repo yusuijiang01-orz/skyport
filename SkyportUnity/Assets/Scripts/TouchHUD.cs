@@ -2,17 +2,17 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 public partial class Pass {
- // Original three-symbol touch language. Atlas rows are ready, pressed and
- // cooling; the fourth column holds the movement pad and thumb states.
- const int TouchAttack=0,TouchJump=1,TouchRoll=2;
- float touchAttackFlash,touchJumpFlash,touchRollFlash;
- void FlashTouch(int symbol){float end=Time.unscaledTime+.13f;if(symbol==TouchAttack)touchAttackFlash=end;else if(symbol==TouchJump)touchJumpFlash=end;else if(symbol==TouchRoll)touchRollFlash=end;}
+ // Original touch language. Rows 0–2 hold attack/jump/roll states and
+ // movement pad/thumb; row 3 holds the tide blade ready/pressed/cooling.
+ const int TouchAttack=0,TouchJump=1,TouchRoll=2,TouchTideSkill=3;
+ float touchAttackFlash,touchJumpFlash,touchRollFlash,touchSkillFlash;
+ void FlashTouch(int symbol){float end=Time.unscaledTime+.13f;if(symbol==TouchAttack)touchAttackFlash=end;else if(symbol==TouchJump)touchJumpFlash=end;else if(symbol==TouchRoll)touchRollFlash=end;else if(symbol==TouchTideSkill)touchSkillFlash=end;}
  void RequestJump(float buffer){jumpRequest=buffer;FlashTouch(TouchJump);}
  void RequestRoll(float buffer){rollRequest=buffer;FlashTouch(TouchRoll);}
- bool TouchFlashing(int symbol)=>Time.unscaledTime<(symbol==TouchAttack?touchAttackFlash:symbol==TouchJump?touchJumpFlash:touchRollFlash);
+ bool TouchFlashing(int symbol)=>Time.unscaledTime<(symbol==TouchAttack?touchAttackFlash:symbol==TouchJump?touchJumpFlash:symbol==TouchRoll?touchRollFlash:touchSkillFlash);
  void DrawTouchAction(float x,float y,float radius,int symbol,bool held=false,float remaining=0){
   bool pressed=held||TouchFlashing(symbol);bool cooling=remaining>0;
-  TouchTile((pressed?4:cooling?8:0)+symbol,x,y,radius*2);
+  TouchTile(symbol==TouchTideSkill?(pressed?13:cooling?14:12):(pressed?4:cooling?8:0)+symbol,x,y,radius*2);
   // Cooldown duration is real gameplay state, not a fake skill timer. The
   // original pictogram remains faintly visible, even while unavailable.
   if(cooling&&!pressed)Text(remaining.ToString("0.0"),x-radius,y,29,new Color(.96f,1,.95f,.98f),true,radius*2);
