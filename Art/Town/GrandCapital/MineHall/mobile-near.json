@@ -1,0 +1,50 @@
+{
+  "mode": "near",
+  "triangle_count": 66458,
+  "module_count": 8,
+  "clear_rays": 49,
+  "floor_support_rays": 70,
+  "modules": {
+    "Central arch and dressed gable": {
+      "triangles": 5360,
+      "vertices": 10684,
+      "bytes": 363484
+    },
+    "Central glazed slate roof": {
+      "triangles": 14108,
+      "vertices": 28108,
+      "bytes": 956332
+    },
+    "West wing and timber arcade": {
+      "triangles": 13148,
+      "vertices": 26216,
+      "bytes": 891836
+    },
+    "East wing and timber arcade": {
+      "triangles": 13148,
+      "vertices": 26216,
+      "bytes": 891836
+    },
+    "Walk-through natural rock tunnel": {
+      "triangles": 2160,
+      "vertices": 5400,
+      "bytes": 177132
+    },
+    "Western cliff and crystal vein": {
+      "triangles": 2619,
+      "vertices": 7047,
+      "bytes": 228756
+    },
+    "Eastern cliff and crystal vein": {
+      "triangles": 2619,
+      "vertices": 7047,
+      "bytes": 228756
+    },
+    "Mine floor, working rails and carts": {
+      "triangles": 13296,
+      "vertices": 26328,
+      "bytes": 896748
+    }
+  },
+  "static_candidate_only": true
+}

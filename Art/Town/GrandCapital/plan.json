@@ -155,7 +155,7 @@
       ],
       "height": 17,
       "role": "与原连续矿洞衔接；自然岩壁包围石拱、矿晶、木支柱与矿车，保留真实副本入口",
-      "state": "planned"
+      "state": "authored geometry; not runtime-connected"
     },
     {
       "id": "floating_rune_tower",
