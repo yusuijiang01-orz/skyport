@@ -58,7 +58,7 @@ public partial class Pass{
   hoe.Pipe(V.back*.15f,V.forward,.028f,.024f,brown);
   hoe.Block(V.forward*.97f+V.left*.095f,new V(.27f,.035f,.14f),Hex(0xbad1cf));
   implement=hoe.Finish("Garden hoe",hand,toon);implement.gameObject.SetActive(false);
-  SetupWake();
+  SetupWake();SetupImpactVfx();
   rig.Play();Play(Act.Idle,0);Sample(0,1);
  }
  void RefreshWeaponVisual(){
@@ -120,7 +120,7 @@ public partial class Pass{
    goal=b.offset*.92f;
   }
  }
- void OnDestroy(){ReleaseFields();if(rig.IsValid())rig.Destroy();}
+ void OnDestroy(){ReleaseImpactVfx();ReleaseFields();if(rig.IsValid())rig.Destroy();}
  void Play(Act next,float duration){
   if(next==Act.Jump)Cue(4);
   if(next==Act.Land||next==Act.Hurt)Cue(5);

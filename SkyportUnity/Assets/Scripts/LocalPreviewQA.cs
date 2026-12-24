@@ -16,13 +16,17 @@ public partial class Pass {
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
    if(InQuarry)ExitQuarry("独立预览测试");
-   hp=100;lift=0;velocity=V.zero;orbit=0;page=0;inspect=false;hidden=false;Halt();
+   hp=100;lift=0;velocity=V.zero;orbit=0;page=0;inspect=false;hidden=false;Halt();ResetImpactVfx();
    Play(Act.Idle,0);Sample(0,1);
    if(scenario=="town"){
-    PreviewAssert(compassLandmark&&marketLandmarks==5,"town asset fallback detected");
+    PreviewAssert(compassLandmark&&marketLandmarks==5&&guildLandmark,"town asset fallback detected");
     hero.SetPositionAndRotation(At(.35f,-36.3f),Quaternion.identity);
     time=3;TownTime();Follow();
-   }else if(scenario=="dwarf"||scenario=="beast"){
+   }else if(scenario=="guild"){
+    PreviewAssert(guildLandmark,"guild art fallback detected");
+    hero.SetPositionAndRotation(At(0,-23f),Quaternion.Euler(0,-60,0));
+    orbit=-60;time=3;TownTime();Follow();
+   }else if(scenario=="dwarf"||scenario=="beast"||scenario=="beast-impact"){
     life.quarryReady=0;trial=0;EnterQuarry();
     PreviewAssert(naturalMine&&InQuarry,"natural mine fallback detected");
     int stage=scenario=="dwarf"?2:3;LoadQuarryRoom(stage);
@@ -35,9 +39,18 @@ public partial class Pass {
     V target=NaturalEncounterPoint(boss.center+V.back*(stage==2?2.1f:2.8f));
     hero.SetPositionAndRotation(target,Quaternion.identity);
     Play(Act.Guard,0);Sample(0,1);
-    if(stage==2){DwarfBegin(boss,1,0);DwarfThreat(boss,.25f);}
-    else{GuardianTick(boss,.9f);GuardianTick(boss,.34f);}
-    Follow();
+    if(scenario=="beast-impact"){
+     hero.SetPositionAndRotation(NaturalEncounterPoint(boss.center+V.back*1.10f),Quaternion.identity);
+     Play(Act.Combo,0);current.t=7.5f/30f;Sample(0,1);
+     impacts=1;swingId++;Sweep();
+     PreviewAssert(boss.hp==boss.maxHp,"armored contact should block HP damage");
+     Follow();TickImpactVfx(.04f);
+     PreviewAssert(impactRenderer!=null&&impactRenderer.enabled,"armored contact FX did not emit");
+    }else{
+     if(stage==2){DwarfBegin(boss,1,0);DwarfThreat(boss,.25f);}
+     else{GuardianTick(boss,.9f);GuardianTick(boss,.34f);}
+     Follow();
+    }
    }else if(scenario=="gear"){
     state.cash=100;life.weaponRank=0;RefreshWeaponVisual();
     location=Place("gear");PreviewAssert(location!=null,"equipment store missing");

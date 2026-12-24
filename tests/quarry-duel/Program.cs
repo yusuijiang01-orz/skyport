@@ -6,7 +6,7 @@ using Rules=QuarryDuelRules;
 public partial class Pass {
  class Mob {
   public Transform obj,warning;public Renderer surface;public V center,baseScale,aim;public MineBossRig bossRig;public int pattern,dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap,windup,radius,recovery;
-  public int kind,hp,maxHp,lastDamage;public float cool,death,flash;public bool exposed;
+  public int kind,hp,maxHp,lastDamage,lastImpact;public float cool,death,flash;public bool exposed;
  }
  bool InQuarry=true,QuarryClear=false,DodgeWindow,Flying,finished,Down;
  int quarryStage=3,trial=0,step,page,hp=100;
@@ -31,6 +31,7 @@ public partial class Pass {
  void Destroy(Mesh m){}
  void Destroy(Material m){}
  void Tint(Mob m,float f){}
+ void EmitImpact(Mob m,int stage,bool armor){}
  void Injure(bool knock,int amount){hp-=amount;immune=.85f;}
  void Text(string s,float x,float y,int size,Color c,bool center,float width){}
  void Box(Rect r,Color c,float round){}
@@ -180,8 +181,14 @@ public partial class Pass {
   Assert(p.TryBuildCompassFountain(new V(0,3.64f,-31))&&p.blocks.Count==1,"fountain binary decoded to one static renderer");
   for(int i=1;i<=5;i++)Assert(p.TryBuildMarketStall(i,"market",new V(0,3.64f,-31),90)&&p.blocks.Count==i+1,"market variant native resource decode "+i);
   Assert(!p.TryBuildMarketStall(0,"invalid",V.zero,0),"reject unsupported market kind");
+  Assert(p.TryBuildGuildHall(new V(-8,3.64f,-21),-90)&&p.guildLandmark&&p.blocks.Count==7,"native guild facade decoded");
   Resources.NaturalEnabled=false;
-  Assert(!p.TryBuildCompassFountain(new V(0,3.64f,-31))&&p.blocks.Count==6,"missing fountain resource keeps old path available");
+  Assert(!p.TryBuildCompassFountain(new V(0,3.64f,-31))&&p.blocks.Count==7,"missing fountain resource keeps old path available");
+ }
+ static void ImpactTests(){
+  Assert(ImpactProfiles.Count(1,false)<ImpactProfiles.Count(3,false)&&ImpactProfiles.Count(3,false)<=16,"impact count supports stronger final strike with bounded pool");
+  Assert(ImpactProfiles.CameraKick(3,false)>ImpactProfiles.CameraKick(1,false)&&ImpactProfiles.CameraKick(1,true)<ImpactProfiles.CameraKick(1,false),"impact strength and armor feedback distinct");
+  Assert(ImpactProfiles.Lifetime(3,false)<.35f&&ImpactProfiles.Lifetime(1,true)>.1f,"short contact effects not long clutter");
  }
  static void WeaponTests(){
   Assert(WeaponProgression.NextCost(0)==20&&WeaponProgression.NextCost(3)==240&&WeaponProgression.NextCost(4)==0,"weapon price curve and cap");
@@ -272,7 +279,7 @@ public partial class Pass {
   NaturalTests();Console.WriteLine("PASS actual mine binary asset import, bridge and right path, terrain heights, gates, hazard and guardian");
   BeastCombo();BossAssetsAndDwarf();Console.WriteLine("PASS original rig resource decode, contact curve, shield combo, dodge and rune slam");
   FountainTests();Console.WriteLine("PASS landmark native resource decode and missing-resource fallback");
-  WeaponTests();Console.WriteLine("PASS actual weapon damage progression, cost and cap");
+  ImpactTests();WeaponTests();Console.WriteLine("PASS actual weapon damage progression, cost and cap");
   RulesTests();Console.WriteLine("PASS geometry, hit-shape, boundaries, timings and damage");
   PillarRoute();Console.WriteLine("PASS armor, locked charge, stagger, dodge-counter, enrage and clear");
   MissedChargeAndFallback(); Console.WriteLine("PASS missed charge / three-finisher alternate break");

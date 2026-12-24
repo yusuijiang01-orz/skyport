@@ -189,6 +189,7 @@ public partial class Pass {
  // finishers against the stunned armor are an alternate route.
  bool GuardianArmoredHit(Mob boss,int impact){
   if(step>0)return false;
+  boss.lastImpact=impact;EmitImpact(boss,impact,true);
   if(guardianMove==Rules.Move.Recovery&&impact==3){
    guardianCracks++;
 #if UNITY_WEBGL && !UNITY_EDITOR

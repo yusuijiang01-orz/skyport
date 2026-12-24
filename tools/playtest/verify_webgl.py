@@ -42,8 +42,10 @@ with tempfile.TemporaryDirectory(prefix="skyport-webgl-qa-") as tmp:
     page.wait_for_timeout(500)
     page.screenshot(path=str(output/screen),animations="disabled")
    scenario("town","01-town.png")
+   scenario("guild","01b-adventurer-guild.png")
    scenario("dwarf","02-dwarf-elite.png")
    scenario("beast","03-quartz-beast.png")
+   scenario("beast-impact","03b-armored-contact-fx.png")
    scenario("gear","04-weapon-shop.png")
    # Actual in-game Unity GUI pointer interaction at the existing shop row.
    page.mouse.click(640,275)

@@ -5,10 +5,14 @@ using static Form;
 using V=UnityEngine.Vector3;
 
 public partial class Pass {
- bool compassLandmark;int marketLandmarks;
+ bool compassLandmark,guildLandmark;int marketLandmarks;
  // Original Blender geometry, one static mesh and the existing Valley
  // lighting/day-night material. No plugin or per-frame geometry generation.
  bool TryBuildCompassFountain(V center)=>TryBuildTownLandmark("compass-fountain","罗盘广场 · 航海罗盘喷泉",center,0,1.99f,1.99f,3.68f,1.99f);
+ bool TryBuildGuildHall(V center,float yaw){
+  guildLandmark=TryBuildTownLandmark("guild-hall","冒险者公会 · 新公会外观",center,yaw,3.4f,3.2f,5.6f,0);
+  return guildLandmark;
+ }
  bool TryBuildMarketStall(int kind,string name,V center,float yaw){
   if(kind<1||kind>5)return false;
   bool built=TryBuildTownLandmark("market-"+kind,name+" · 新市集摊位",center,yaw,1.61f,.87f,2.75f,0);if(built)marketLandmarks++;return built;

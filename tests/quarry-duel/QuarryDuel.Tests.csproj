@@ -18,5 +18,6 @@
     <Compile Include="../../SkyportUnity/Assets/Scripts/DwarfElite.cs" Link="DwarfElite.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/WeaponProgression.cs" Link="WeaponProgression.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/CompassFountainAsset.cs" Link="CompassFountainAsset.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/ImpactProfiles.cs" Link="ImpactProfiles.cs" />
   </ItemGroup>
 </Project>

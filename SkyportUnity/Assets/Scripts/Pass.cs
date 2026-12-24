@@ -18,7 +18,7 @@ public partial class Pass:MonoBehaviour{
   public System.Collections.Generic.List<Ticket> positions=new(),orders=new();
  }
  Save state=new();
- class Mob{public MineBossRig bossRig;public int dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap;public Transform obj;public Renderer surface; public float stun,air,vy,death;public V shove,anchor;public int last,lastDamage; public V center;public int hp=3,maxHp=3,kind,pattern; public float windup,recovery,radius;public bool exposed;public Transform warning;public V aim; public V baseScale=V.one;public float down,flash,cool=1;}
+ class Mob{public MineBossRig bossRig;public int dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap;public Transform obj;public Renderer surface; public float stun,air,vy,death;public V shove,anchor;public int last,lastDamage,lastImpact; public V center;public int hp=3,maxHp=3,kind,pattern; public float windup,recovery,radius;public bool exposed;public Transform warning;public V aim; public V baseScale=V.one;public float down,flash,cool=1;}
  Mob[] mobs=new Mob[8];
  int contract,leverage=1;
  bool toxic;
@@ -153,7 +153,7 @@ public partial class Pass:MonoBehaviour{
   time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();AudioTick(dt);
   if(offlineFade>0f)offlineFade-=dt;
   if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15f;Persist();}
-  bool combatWasFrozen=freeze>0;Tick(dt,Axis(),page==0&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();HousingTick(dt);
+  bool combatWasFrozen=freeze>0;Tick(dt,Axis(),page==0&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);HousingTick(dt);
  }
  IEnumerator Preview(){
   yield return new WaitForSecondsRealtime(3f);

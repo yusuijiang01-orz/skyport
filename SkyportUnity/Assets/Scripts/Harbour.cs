@@ -23,6 +23,21 @@ public partial class Pass {
  }
  void B(float x,float y,float z,float w,float h,float d,Color c)=>town.Block(new V(x,y,z),new V(w,h,d),c);
  void Cottage(float x,float z,float yaw,int style,bool tall=true){
+  // Replace only the guild cottage. Keep its footprint, shadow renderer,
+  // camera-cutaway behavior and authored interaction point unchanged.
+  if(style==4&&!tall&&Abs(x+8)<.01f&&Abs(z+21)<.01f&&TryBuildGuildHall(Pier(x,z),yaw)){
+   var house=blocks[blocks.Count-1];
+   var lit=new Form();var rotation=Quaternion.Euler(0,yaw,0);
+   for(int side=-1;side<=1;side+=2){
+    V o=Pier(x,z)+rotation*new V(side*1.99f,1.83f,-2.61f);
+    lit.Block(o,new V(.81f,1.04f,.016f),Hex(0xffcd82),rotation);
+   }
+   shopScreens.Add(screens.Count,(house,lit.Finish("Guild lit panes",transform,lamps).GetComponent<Renderer>()));
+   FenceBox(x,z,3.74f,3.36f,true);
+   // Keep the original seeded world draw sequence for later buildings.
+   for(int i=0;i<24;i++)F(.87f,1.13f);
+   return;
+  }
   Color roof=style%2==0?redRoof:blueRoof,accent=style%3==0?pine:style%3==1?Hex(0xd34d38):Hex(0xe99929);
   float h=tall?5.25f:3.25f;
   B(0,h/2,0,6,h,4.8f,style%2==0?limestone:Hex(0xfff3de));

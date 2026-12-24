@@ -149,13 +149,13 @@ public partial class Pass{
    }
    if(QuarryGuardian(m)&&step==0){m.last=swingId;GuardianArmoredHit(m,impacts);continue;}
    if(m.maxHp>5&&TrialBoss&&step<(trial==7||trial==9?3:1)){
-    Talk(trial==7||trial==9?"先解除场地装置":"引守卫撞柱破甲");
+    m.last=swingId;EmitImpact(m,impacts,true);Talk(trial==7||trial==9?"先解除场地装置":"引守卫撞柱破甲");
     continue;
    }
    if(trial==7&&m.maxHp>5&&impacts==3&&m.windup>0){
     m.windup=0;m.recovery=1.6f;m.warning.gameObject.SetActive(false);Talk("已打断喷雾");
    }
-   m.last=swingId;
+   m.last=swingId;m.lastImpact=impacts;EmitImpact(m,impacts,false);
    #if UNITY_WEBGL && !UNITY_EDITOR
    if(!sounded){MioHit(m.hp==1?3:impacts);sounded=true;}
    #endif
@@ -184,11 +184,11 @@ public partial class Pass{
    if(m.flash<=0&&m.death<=0)continue;
    bool killed=m.death>0;
    float t=killed?1-m.death/.68f:1-m.flash/.49f;
-   V a=cam.WorldToScreenPoint(m.obj.position+V.up*.35f);
+   V a=cam.WorldToScreenPoint(m.obj.position+V.up*(m.bossRig!=null?1.18f:m.kind==1?.48f:.58f));
    if(a.z<=0)continue;
    float x=MapTouch(a).x,y=MapTouch(a).y;
-   Color c=killed?cream:mint;c.a=1-t*t;
-   Text(killed?"击破":m.lastDamage==0?"裂甲":"-"+m.lastDamage,x-65,y-94-t*76,killed?34:31,c,true,130);
+   Color c=killed?cream:m.lastDamage==0?Hex(0x96efff):m.lastImpact==3?gold:mint;c.a=1-t*t;
+   Text(killed?"击破":m.lastDamage==0?"裂甲":"-"+m.lastDamage,x-65,y-94-t*76,killed?34:m.lastImpact==3?35:29,c,true,130);
    for(int i=0;i<(killed?16:9);i++){
     float theta=i*2.4f,r=(27+118*t)*(1+.22f*Sin(i*5)),s=(killed?14:9)*(1-t);
     Box(new Rect(x+r*Cos(theta),y+r*Sin(theta)+46*t*t,s,s),i%2==0?c:new Color(1,1,.82f,c.a),s*.5f);

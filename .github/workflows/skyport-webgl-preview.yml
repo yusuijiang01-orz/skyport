@@ -45,6 +45,8 @@ jobs:
           PY
       - name: Verify town compass landmark and collision envelope
         run: python3 tools/compass-fountain/verify_fountain.py
+      - name: Verify native guild hall and original footprint
+        run: python3 tools/guild-hall/verify_guild.py
       - name: Verify five native market stall assets
         run: python3 tools/market-stalls/verify_market.py
       - name: Verify both original Boss meshes and binding data
