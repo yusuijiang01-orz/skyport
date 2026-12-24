@@ -23,6 +23,7 @@ public partial class Pass {
  Transform[] nodes=new Transform[4];
  V TrialPosition=>hero.position-QuarryCenter;
  readonly Material earth=new(),toon=new();
+ readonly System.Collections.Generic.List<Renderer> blocks=new();
  readonly Color cream=new(),mint=new(),gold=new(),hot=new(),night=new();
  void Talk(string s){}
  Mob QuarryEnemy(int kind,float x,float z)=>new(){kind=kind,obj=new Transform(quarryRoot),center=QuarryCenter+new V(x,0,z),maxHp=5,hp=5};
@@ -173,6 +174,15 @@ public partial class Pass {
   p.hero.position=m.center+V.right*5;p.DwarfThreat(m,1.2f);Assert(p.hp==92,"rune slam can be avoided by leaving ring");
   Resources.NaturalEnabled=false;
  }
+ static void FountainTests(){
+  Resources.NaturalEnabled=true;
+  var p=new Pass(1);
+  Assert(p.TryBuildCompassFountain(new V(0,3.64f,-31))&&p.blocks.Count==1,"fountain binary decoded to one static renderer");
+  for(int i=1;i<=5;i++)Assert(p.TryBuildMarketStall(i,"market",new V(0,3.64f,-31),90)&&p.blocks.Count==i+1,"market variant native resource decode "+i);
+  Assert(!p.TryBuildMarketStall(0,"invalid",V.zero,0),"reject unsupported market kind");
+  Resources.NaturalEnabled=false;
+  Assert(!p.TryBuildCompassFountain(new V(0,3.64f,-31))&&p.blocks.Count==6,"missing fountain resource keeps old path available");
+ }
  static void WeaponTests(){
   Assert(WeaponProgression.NextCost(0)==20&&WeaponProgression.NextCost(3)==240&&WeaponProgression.NextCost(4)==0,"weapon price curve and cap");
   Assert(!WeaponProgression.CanUpgrade(0,19)&&WeaponProgression.CanUpgrade(0,20)&&!WeaponProgression.CanUpgrade(4,9999),"weapon purchase threshold");
@@ -261,6 +271,7 @@ public partial class Pass {
   RouteTests();Console.WriteLine("PASS connected floor, gates, bend, optional cache, steam and walk-in stage progression");
   NaturalTests();Console.WriteLine("PASS actual mine binary asset import, bridge and right path, terrain heights, gates, hazard and guardian");
   BeastCombo();BossAssetsAndDwarf();Console.WriteLine("PASS original rig resource decode, contact curve, shield combo, dodge and rune slam");
+  FountainTests();Console.WriteLine("PASS landmark native resource decode and missing-resource fallback");
   WeaponTests();Console.WriteLine("PASS actual weapon damage progression, cost and cap");
   RulesTests();Console.WriteLine("PASS geometry, hit-shape, boundaries, timings and damage");
   PillarRoute();Console.WriteLine("PASS armor, locked charge, stagger, dodge-counter, enrage and clear");

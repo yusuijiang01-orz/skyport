@@ -11,6 +11,7 @@ public partial class Pass {
    Color c=v.stall==1?redRoof:v.stall==2?pine:v.stall==3?blueRoof:v.stall==4?brown:teal;
    float s=Sign(v.x);
    V q=Pier(v.x+s*1.34f,v.z);
+   if(TryBuildMarketStall(v.stall,v.name,q,s*90)){FenceBox(q.x,q.z,.87f,1.61f,true);continue;}
    B(0,.45f,0,2.66f,.9f,1.07f,brown);
    for(int i=-6;i<=6;i++)B(i*.2f,.51f,-.56f,.17f,.78f,.07f,c);
    B(0,.96f,0,2.88f,.12f,1.21f,limestone);
@@ -38,12 +39,14 @@ public partial class Pass {
    for(int k=0;k<21;k++)town.RoundProp(Pier(x+F(-1.14f,1.14f),z+F(-.87f,.87f))+V.up*F(1.89f,3),V.one*.146f,Hex(0xff9e29),6);
   }
   // The winged compass above the two basins.
-  V o=Pier(0,-31);
-  town.PropPipe(o+V.up*2.54f,o+V.up*3.39f,.24f,.11f,gold,12);
-  town.RoundProp(o+V.up*3.49f,V.one*.186f,gold);
-  foreach(int s in new[]{-1,1})for(int j=0;j<7;j++){
-   V at=o+new V(s*(.34f+j*.047f),3.19f+j*.059f,0);
-   town.RoundProp(at,new V(.53f-j*.022f,.085f,.132f),j%2==0?gold:limestone,8,0,Quaternion.Euler(0,0,s*(16+j*6)));
+  if(!compassLandmark){
+   V o=Pier(0,-31);
+   town.PropPipe(o+V.up*2.54f,o+V.up*3.39f,.24f,.11f,gold,12);
+   town.RoundProp(o+V.up*3.49f,V.one*.186f,gold);
+   foreach(int s in new[]{-1,1})for(int j=0;j<7;j++){
+    V at=o+new V(s*(.34f+j*.047f),3.19f+j*.059f,0);
+    town.RoundProp(at,new V(.53f-j*.022f,.085f,.132f),j%2==0?gold:limestone,8,0,Quaternion.Euler(0,0,s*(16+j*6)));
+   }
   }
   // Balcony with an arched colonnade on the villa's sea-facing facade.
   B(6.73f,3.1f,-53,1.6f,.23f,6.95f,limestone);

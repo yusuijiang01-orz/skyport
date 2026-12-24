@@ -43,6 +43,10 @@ jobs:
           assert (w,h)==(83,200) and len(n)==24+w*h*2
           print('Native mesh and navigation asset headers verified.')
           PY
+      - name: Verify town compass landmark and collision envelope
+        run: python3 tools/compass-fountain/verify_fountain.py
+      - name: Verify five native market stall assets
+        run: python3 tools/market-stalls/verify_market.py
       - name: Verify both original Boss meshes and binding data
         run: python3 tools/boss-rig/verify_rig.py
       - name: Test mine encounter controller (headless Unity stubs)

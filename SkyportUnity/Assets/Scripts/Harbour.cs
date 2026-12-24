@@ -228,18 +228,22 @@ public partial class Pass {
    float a=j*PI/18;
    town.Block(new V(3.54f*Sin(a),.027f,3.54f*Cos(a)),new V(.6f,.034f,.22f),pine,Quaternion.Euler(0,j*10,0));
   }
+  compassLandmark=TryBuildCompassFountain(o);
   void Bowl(float y,float r){
-   Fit(town,"Basin",V.up*y,width:r,depth:r);
+   if(!compassLandmark)Fit(town,"Basin",V.up*y,width:r,depth:r);
+   float radius=compassLandmark?(y<1?1.70f:.83f):r*.99f;
    var pool=new Form();
    for(int j=0;j<36;j++){
-    V Edge(int n)=>Quaternion.Euler(0,n*10,0)*V.forward*(r*.99f);
+    V Edge(int n)=>Quaternion.Euler(0,n*10,0)*V.forward*radius;
     if(j%2==0)pool.Quad(V.zero,Edge(j),Edge(j+1),Edge(j+2),Hex(0x76efff));
    }
    pool.Finish("Basin",transform,clearWater).position=o+V.up*(y+.487f);
   }
   Bowl(.04f,1.86f);Bowl(1.28f,.96f);
-  town.PropPipe(V.up*.4f,V.up*2.09f,.41f,.16f,limestone,18);
-  town.Block(V.up*2.42f,new V(.49f,.49f,.49f),gold,Quaternion.Euler(45,0,45));
+  if(!compassLandmark){
+   town.PropPipe(V.up*.4f,V.up*2.09f,.41f,.16f,limestone,18);
+   town.Block(V.up*2.42f,new V(.49f,.49f,.49f),gold,Quaternion.Euler(45,0,45));
+  }
   Section("Compass fountain",o);FenceBox(0,-31,1.99f,1.99f,true);
   // Each jet is one continuous tube. Only the small splashes at its foot recycle.
   const int segments=16,sides=6;

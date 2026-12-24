@@ -34,6 +34,7 @@ namespace UnityEngine {
   public static Quaternion RotateTowards(Quaternion a,Quaternion b,float d)=>b;
   public static V operator*(Quaternion q,V v){float a=q.yaw*Mathf.PI/180;return new V(v.x*Mathf.Cos(a)+v.z*Mathf.Sin(a),v.y,-v.x*Mathf.Sin(a)+v.z*Mathf.Cos(a));}
  }
+ public struct Color32{public Color32(byte r,byte g,byte b,byte a){}}
  public struct Color{public Color(float r,float g,float b,float a=1){}}
  public struct Rect{public Rect(float x,float y,float w,float h){}}
  public class Shader {public bool isSupported=true;}
@@ -57,7 +58,7 @@ namespace UnityEngine {
   }
  }
  public class Mesh{
-  public string name;public Rendering.IndexFormat indexFormat;public V[] vertices,normals;public Color[] colors;public Vector2[] uv;public int[] triangles;
+  public string name;public Rendering.IndexFormat indexFormat;public V[] vertices,normals;public Color[] colors;public Color32[] colors32;public Vector2[] uv;public int[] triangles;
   public BoneWeight[] boneWeights;public Matrix4x4[] bindposes;public int subMeshCount;
   public void SetTriangles(int[] indices,int submesh,bool bounds){}
   public void RecalculateBounds(){}

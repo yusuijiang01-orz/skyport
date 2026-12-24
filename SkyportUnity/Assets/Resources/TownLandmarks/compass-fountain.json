@@ -1,0 +1,19 @@
+{
+  "vertices": 31216,
+  "triangles": 27424,
+  "objects": 202,
+  "materials": {
+    "03 Recessed carved stone": 1152,
+    "02 Polished limestone": 4816,
+    "05 Patinated bronze": 4320,
+    "01 Ivory limestone": 2176,
+    "06 Warm gilded edges": 8784,
+    "08 Deep marine enamel": 2752,
+    "04 Warm sandstone": 1728,
+    "09 Seafoam mineral inlay": 896,
+    "10 Pearl porcelain": 800
+  },
+  "radius": 1.9560000556642583,
+  "height": 3.6619999408721924,
+  "preview_water_included_in_asset": false
+}
