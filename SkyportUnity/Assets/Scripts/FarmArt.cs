@@ -18,8 +18,8 @@ public partial class Pass {
     var b=V.right*j*.26f+V.forward*(j==0?.18f:-.14f);
     float h=!mature?.35f:crop=="corn"?1.23f:crop=="wheat"?.86f:.42f;
     f.Pipe(b,b+V.up*h,.028f,.015f,leaf,6);
-    foreach(int side in new[]{-1,1})f.Ball(b+V.up*h*.6f+V.right*.11f*side,new V(.18f,.05f,.066f),leaf,8,0,Quaternion.Euler(0,0,side*40));
-    if(mature)f.Ball(b+V.up*(crop=="radish"?.1f:h),crop=="wheat"?new V(.07f,.21f,.07f):new V(.13f,.2f,.13f),Hex(crop=="radish"?0xe54b64:0xffc540),10);
+    foreach(int side in new[]{-1,1})f.RoundProp(b+V.up*h*.6f+V.right*.11f*side,new V(.18f,.05f,.066f),leaf,8,0,Quaternion.Euler(0,0,side*40));
+    if(mature)f.RoundProp(b+V.up*(crop=="radish"?.1f:h),crop=="wheat"?new V(.07f,.21f,.07f):new V(.13f,.2f,.13f),Hex(crop=="radish"?0xe54b64:0xffc540),10);
    }
   }else if(crop==FarmCrop.Pig){
    Color pink=Hex(mature?0xf4a493:0xffc0ad);float s=mature?1:.62f;
@@ -32,14 +32,14 @@ public partial class Pass {
   }else if(crop==FarmCrop.Fruit){
    float h=mature?1.15f:.48f;
    f.Pipe(V.zero,V.up*h,.09f,.065f,Hex(0x825334),8);
-   f.Ball(V.up*h,new V(mature?.47f:.24f,mature?.39f:.22f,mature?.43f:.24f),leaf,12);
-   if(mature)foreach(int side in new[]{-1,1})f.Ball(new V(side*.25f,.83f,.12f),V.one*.12f,Hex(0xf2a33c),10);
+   f.RoundProp(V.up*h,new V(mature?.47f:.24f,mature?.39f:.22f,mature?.43f:.24f),leaf,12);
+   if(mature)foreach(int side in new[]{-1,1})f.RoundProp(new V(side*.25f,.83f,.12f),V.one*.12f,Hex(0xf2a33c),10);
   }else{
    f.Pipe(V.zero,V.up*(mature?.55f:.33f),.043f,.037f,Hex(0x487b3c),7);
    foreach(int side in new[]{-1,1}){
-    f.Ball(new V(side*.17f,.16f,.025f),new V(.25f,.095f,.16f),leaf,10,0,Quaternion.Euler(0,0,side*17));
+    f.RoundProp(new V(side*.17f,.16f,.025f),new V(.25f,.095f,.16f),leaf,10,0,Quaternion.Euler(0,0,side*17));
    }
-   if(mature)f.Ball(new V(0,.31f,.06f),new V(.34f,.29f,.33f),Hex(0xf39b37),12);
+   if(mature)Fit(f,"Pumpkin",V.forward*.06f);
   }
  }
 
@@ -53,8 +53,7 @@ public partial class Pass {
    border.Block(V.right*j*.68f,new V(.04f,.036f,1.4f),mint);
   }
   edge=border.Finish("Active plot",transform,toon);edge.gameObject.SetActive(false);
-  var barrel=new Form();barrel.Pipe(V.zero,V.up*.65f,.31f,.37f,brown,14);
-  barrel.Pipe(V.up*.65f,V.up*.67f,.33f,.33f,Hex(0x53bfdf),14);
+  var barrel=new Form();Fit(barrel,"Barrel",V.zero);
   barrel.Finish("Water barrel",transform,toon).position=At(-9.45f,-15.75f);
   for(int i=0;i<9;i++){
    centers[i]=FarmWorldPosition(i);

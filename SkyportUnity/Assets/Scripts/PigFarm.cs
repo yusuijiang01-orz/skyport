@@ -150,11 +150,11 @@ public partial class Pass {
    }
   }
   f.Finish("Troughs",yard,toon);
-  f=new Form();f.Ball(new V(0,.21f,-2.28f),new V(.38f,.11f,.21f),gold);
+  f=new Form();f.RoundProp(new V(0,.21f,-2.28f),new V(.38f,.11f,.21f),gold);
   r.grain=f.Finish("Corn",yard,toon);
   f=new Form();f.Block(new V(.92f,0,-2.28f),new V(.75f,.04f,.42f),Hex(0x53ceee));
   r.water=f.Finish("Water",yard,toon);
-  f=new Form();f.Ball(new V(.4f,.01f,.5f),new V(.67f,.02f,.49f),Hex(0x765239));
+  f=new Form();f.RoundProp(new V(.4f,.01f,.5f),new V(.67f,.02f,.49f),Hex(0x765239));
   r.dirt=f.Finish("Mud",yard,toon);
   r.root=Node("Pig",yard,V.zero);
   Color skin=Hex(i==0?0xffb49f:0xf7ceab),rose=Hex(0xe97677);

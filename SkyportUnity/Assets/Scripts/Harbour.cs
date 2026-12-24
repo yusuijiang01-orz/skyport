@@ -49,7 +49,7 @@ public partial class Pass {
       B(u,1.22f,s*2.51f,1.42f,2.47f,.15f,beam);
       B(u,1.18f,s*2.6f,1.21f,2.36f,.08f,accent);
       B(u,1.77f,s*2.66f,.78f,.82f,.05f,Hex(0x364960));
-      town.Ball(new V(.44f,1,s*2.71f),V.one*.064f,gold,6);
+      town.RoundProp(new V(.44f,1,s*2.71f),V.one*.064f,gold,6);
       continue;
      }
      B(u,y,s*2.49f,1.3f,1.53f,.12f,brown);
@@ -67,13 +67,13 @@ public partial class Pass {
    Color c=i%2==0?accent:ivory;
    town.Beam(new V(i*.41f,2.92f,-2.54f),new V(i*.41f,2.46f,-3.83f),.42f,c,.07f);
    B(i*.41f,2.37f,-3.82f,.42f,.23f,.08f,c);
-   town.Ball(new V(i*.41f,2.26f,-3.82f),new V(.204f,.115f,.05f),c,8);
+   town.RoundProp(new V(i*.41f,2.26f,-3.82f),new V(.204f,.115f,.05f),c,8);
   }
   for(int s=-1;s<=1;s+=2){
    B(s*2.56f,1.25f,-3.75f,.085f,2.5f,.085f,brown);
    B(s*1.87f,.44f,-3.05f,1.38f,.85f,.72f,brown);
    B(s*1.87f,.86f,-3.05f,1.53f,.086f,.81f,limestone);
-   for(int i=0;i<15;i++)town.Ball(new V(s*1.87f+(i%5-2)*.24f,.99f,-3.05f+(i/5-1)*.22f),V.one*.129f,s<0?Hex(0xff9133):Hex(0xdb3f32),6);
+   for(int i=0;i<15;i++)town.RoundProp(new V(s*1.87f+(i%5-2)*.24f,.99f,-3.05f+(i/5-1)*.22f),V.one*.129f,s<0?Hex(0xff9133):Hex(0xdb3f32),6);
   }
   var glass=new Form();
   for(int j=-1;j<=1;j++){
@@ -131,13 +131,13 @@ public partial class Pass {
   dial+=V.forward*.02f;
   town.Pipe(dial,dial+V.forward*.012f,.39f,.39f,ivory,32);
   dial+=V.forward*.02f;
-  for(int j=0;j<12;j++)town.Ball(dial+Quaternion.Euler(0,0,j*30)*V.up*.33f,V.one*.022f,brown,6);
+  for(int j=0;j<12;j++)town.RoundProp(dial+Quaternion.Euler(0,0,j*30)*V.up*.33f,V.one*.022f,brown,6);
   town.Beam(dial,dial+new V(.19f,.12f,0),.044f,beam);
   town.Beam(dial,dial+new V(-.24f,.15f,0),.029f,beam);
   FenceBox(0,-57,4,.37f,true);
   B(-2.74f,.31f,.06f,1.99f,.56f,3.42f,beam);B(-2.74f,.68f,0,1.93f,.32f,3.34f,ivory);
   B(-2.74f,.83f,-.47f,1.99f,.23f,2.52f,Hex(0x3c89a4));
-  town.Ball(new V(-2.74f,.94f,1.18f),new V(.78f,.18f,.4f),ivory);
+  town.RoundProp(new V(-2.74f,.94f,1.18f),new V(.78f,.18f,.4f),ivory);
   B(-2.74f,.74f,1.78f,2.07f,1.4f,.12f,brown);
   FenceBox(-2.74f,-53,1.26f,2.1f);
   Fit(town,"Desk",new V(3,0,.6f));
@@ -172,7 +172,7 @@ public partial class Pass {
   }
   for(int i=0;i<90;i++){
    V p=new V(F(13.5f,24),F(1.37f,1.91f),F(-48,-20));
-   town.Ball(p,new V(.61f,.47f,.54f),Hex(0x538587)*F(.8f,1.4f),6,.2f);
+   town.RoundProp(p,new V(.61f,.47f,.54f),Hex(0x538587)*F(.8f,1.4f),6,.2f);
   }
   Section("Shallows",V.zero);
   B(-3,-.791f,0,32,1.58f,58,Hex(0xc1aa8c));
@@ -216,13 +216,13 @@ public partial class Pass {
   Fit(town,"Beacon",new V(17,2.5f,-12));
   for(int i=0;i<16;i++){
    float z=F(-86,1),x=F(54,74),r=F(3,8);
-   town.Ball(new V(x,1,z),new V(r,r*.59f,r),Hex(0x637e8a),10,.37f);
+   town.RoundProp(new V(x,1,z),new V(r,r*.59f,r),Hex(0x637e8a),10,.37f);
    for(int j=-2;j<=2;j++){
     float top=1+r*(.49f-.072f*Abs(j));
-    town.Ball(new V(x+j*r*.28f,top,z),new V(r*.41f,r*.19f,r*.67f),Hex(0x458c65)*F(.81f,1.17f),8,.2f);
+    town.RoundProp(new V(x+j*r*.28f,top,z),new V(r*.41f,r*.19f,r*.67f),Hex(0x458c65)*F(.81f,1.17f),8,.2f);
     for(int a=0;a<4;a++){
      V root=new V(x+j*r*.28f,top+r*.1f,z+r*F(-.58f,.58f));
-     town.Ball(root,new V(1.32f,F(.64f,1.8f),1.13f),Hex(0x265e53)*F(.82f,1.3f),6,.32f);
+     town.RoundProp(root,new V(1.32f,F(.64f,1.8f),1.13f),Hex(0x265e53)*F(.82f,1.3f),6,.32f);
     }
    }
   }
@@ -275,7 +275,7 @@ public partial class Pass {
    }
    for(int j=0;j<9;j++){
     int first=town.pts.Count;
-    town.Ball(d*1.59f+V.up*.524f,new V(.019f,.027f,.019f),ivory,4);
+    town.RoundProp(d*1.59f+V.up*.524f,new V(.019f,.027f,.019f),ivory,4);
     for(int k=first;k<town.pts.Count;k++)town.uv[k]=new Vector2(2+j/9f,i*9+j);
    }
   }
@@ -283,10 +283,7 @@ public partial class Pass {
   for(int s=-1;s<=1;s+=2){
    foreach(float z in new[]{-46,-37,-25,-17,-10}){
     V p=new V(3.94f*s,0,z);
-    town.Pipe(p,p+V.up*3,.104f,.066f,slate);
-    town.Pipe(p,p+V.up*.51f,.185f,.124f,slate);
-    town.Pipe(p+V.up*2.95f,p+V.up*3.48f,.26f,.34f,gold);
-    town.Pipe(p+V.up*3.48f,p+V.up*3.81f,.45f,.035f,blueRoof);
+    Fit(town,"Lamp",p);
     glow.Pipe(p+V.up*(quay+2.94f),p+V.up*(quay+3.49f),.273f,.358f,Hex(0xffdf89),8);
     Flowers(p+V.up*.18f,1.2f);
     FenceBox(p.x,z,.73f,.55f);
@@ -299,13 +296,11 @@ public partial class Pass {
    }
    for(int j=0;j<2;j++){
     float z=-33+j*4;
-    for(int k=0;k<4;k++)B(s*4.91f,.47f,z-.29f+k*.19f,1.79f,.1f,.17f,brown);
-    B(s*4.91f,.89f,z+.39f,1.79f,.42f,.089f,brown);
-    for(int a=-1;a<=1;a+=2)B(s*4.91f+a*.69f,.47f,z+.28f,.11f,.96f,.14f,slate);
+    Fit(town,"Bench",new V(s*4.91f,0,z));
     FenceBox(s*4.91f,z,1.11f,.63f);
    }
    B(s*10,1.58f,-6,14,3.2f,.74f,Hex(0xa78972));B(s*10,3.25f,-6,14,.26f,.94f,blueRoof);
-   B(s*2.78f,2.53f,-6,.56f,5.06f,.76f,redRoof);
+
    FenceBox(s*10,-6,7.73f,.72f,true);
   }
   for(int s=-1;s<=1;s+=2){
@@ -317,14 +312,14 @@ public partial class Pass {
    town.Block(new V(s*5,2.38f,-6.53f),new V(.47f,.47f,.05f),gold,Quaternion.Euler(0,0,45));
    Tree(s*8,-7.1f,5.41f);
   }
-  B(0,4.06f,-6,6.8f,.53f,1.04f,brown);B(0,4.77f,-6,7.78f,.32f,1.89f,blueRoof);
+  Fit(town,"Gate",new V(0,0,-6));
   for(int i=0;i<3;i++){
    float z=-46+i*10;
    V Line(float t)=>new V(t*7.88f-3.94f,3.62f-.77f*Sin(PI*t),z);
    for(int j=0;j<20;j++){
     V p=Line(j*.05f),q=Line((j+1)*.05f);
     town.Beam(p,q,.023f,beam);
-    town.Quad(p,q,(p+q)/2-V.up*.42f,p,j%3==0?redRoof:j%3==1?gold:pine);
+    town.Quad(p,q,V.Lerp(p,q,.54f)-V.up*.42f,V.Lerp(p,q,.46f)-V.up*.42f,j%3==0?redRoof:j%3==1?gold:pine);
    }
   }
   Section("North gate and alleys",V.zero+V.up*quay);
@@ -336,7 +331,7 @@ public partial class Pass {
    B(x,.04f,-11.95f,7.52f,.12f,6.86f,Hex(0x86a83a));
    for(int s=-1;s<=1;s+=2)for(int j=-3;j<=3;j++){
     if(!(k==0&&s<0&&Abs(j)<=1))B(x+j,.47f,-12+s*3,.105f,.94f,.105f,limestone);
-    B(x+3*s,.47f,-12+j,.105f,.94f,.105f,limestone);
+    if(Abs(j)<3)B(x+3*s,.47f,-12+j,.105f,.94f,.105f,limestone);
     if(j==0)foreach(float y in new[]{.42f,.75f}){
      if(k==0&&s<0){
       B(x-2.04f,y,-12+s*3,2.12f,.085f,.09f,limestone);

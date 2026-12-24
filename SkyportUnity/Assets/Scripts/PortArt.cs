@@ -17,7 +17,7 @@ public partial class Pass {
    for(int i=-1;i<=1;i+=2){
     B(1.27f*i,1.36f,.19f,.116f,2.72f,.116f,beam);
     town.Beam(new V(1.27f*i,1.99f,.19f),new V(1.27f*i,2.3f,-.76f),.079f,brown);
-    town.Ball(new V(1.23f*i,1.94f,-.39f),new V(.14f,.24f,.14f),gold,8);
+    town.RoundProp(new V(1.23f*i,1.94f,-.39f),new V(.14f,.24f,.14f),gold,8);
    }
    for(int i=-5;i<=5;i++){
     Color tint=i%3==0?limestone:c;
@@ -28,22 +28,22 @@ public partial class Pass {
     V a=new V(i*.285f,1.02f,-.16f);
     if(v.stall==1){town.Pipe(a,a+V.up*.29f,.1f,.086f,pine);town.Pipe(a+V.up*.29f,a+V.up*.48f,.046f,.046f,gold);}
     else if(v.stall>=4){town.Pipe(a,a+V.up*.69f,.054f,.01f,silver,4);town.Block(a+V.up*.16f,new V(.23f,.05f,.05f),gold);}
-    else town.Ball(a+V.up*.14f,new V(.14f,.17f,.13f),i%2==0?gold:redRoof,8);
+    else town.RoundProp(a+V.up*.14f,new V(.14f,.17f,.13f),i%2==0?gold:redRoof,8);
    }
    Section(v.name,q,s*90);FenceBox(q.x,q.z,.87f,1.61f,true);
   }
   for(int i=0;i<4;i++){
    float x=-14.3f-(i%2)*2,z=-8-i*1.92f;
    Tree(x,z,4.22f);
-   for(int k=0;k<21;k++)town.Ball(Pier(x+F(-1.14f,1.14f),z+F(-.87f,.87f))+V.up*F(1.89f,3),V.one*.146f,Hex(0xff9e29),6);
+   for(int k=0;k<21;k++)town.RoundProp(Pier(x+F(-1.14f,1.14f),z+F(-.87f,.87f))+V.up*F(1.89f,3),V.one*.146f,Hex(0xff9e29),6);
   }
   // The winged compass above the two basins.
   V o=Pier(0,-31);
   town.Pipe(o+V.up*2.54f,o+V.up*3.39f,.24f,.11f,gold,12);
-  town.Ball(o+V.up*3.49f,V.one*.186f,gold);
+  town.RoundProp(o+V.up*3.49f,V.one*.186f,gold);
   foreach(int s in new[]{-1,1})for(int j=0;j<7;j++){
    V at=o+new V(s*(.34f+j*.047f),3.19f+j*.059f,0);
-   town.Ball(at,new V(.53f-j*.022f,.085f,.132f),j%2==0?gold:limestone,8,0,Quaternion.Euler(0,0,s*(16+j*6)));
+   town.RoundProp(at,new V(.53f-j*.022f,.085f,.132f),j%2==0?gold:limestone,8,0,Quaternion.Euler(0,0,s*(16+j*6)));
   }
   // Balcony with an arched colonnade on the villa's sea-facing facade.
   B(6.73f,3.1f,-53,1.6f,.23f,6.95f,limestone);
@@ -63,19 +63,20 @@ public partial class Pass {
   V cave=At(-7.4f,4);
   for(int i=0;i<11;i++){
    float a=PI*i/10;
-   town.Ball(cave+new V(Cos(a)*1.92f,Sin(a)*2.68f,0),new V(.79f,.77f,1.28f),Hex(0x707986)*F(.77f,1.16f),8,.19f);
+   town.RoundProp(cave+new V(Cos(a)*1.92f,Sin(a)*2.68f,0),new V(.79f,.77f,1.28f),Hex(0x707986)*F(.77f,1.16f),8,.19f);
   }
-  town.Ball(cave+V.forward*.41f,new V(1.68f,2.39f,.21f),Hex(0x192633),12);
+  town.RoundProp(cave+V.forward*.41f,new V(1.68f,2.39f,.21f),Hex(0x192633),12);
   foreach(int s in new[]{-1,1}){
    V p=cave+new V(1.21f*s,0,-.74f);
    town.Beam(p-V.up,p+V.up*2.22f,.21f,brown);
-   town.Ball(p+V.up*1.45f-V.forward*.16f,V.one*.172f,gold);
+   town.RoundProp(p+V.up*1.45f-V.forward*.16f,V.one*.172f,gold);
   }
   town.Block(cave+new V(0,2.11f,-.77f),new V(3.21f,.25f,.35f),brown);
   for(int i=0;i<6;i++){
    V p=At(5.7f+i%3*1.55f,7+i/3*1.72f);
    int h=i==1?4:7;
-   for(int j=0;j<h;j++)town.Pipe(p+V.up*(j*.44f-.46f),p+V.up*(j*.44f-.035f),.38f,.38f,limestone*F(.7f,.97f),10);
+   for(int j=0;j<h;j++)F(.7f,.97f);
+   Fit(town,"Column",p-V.up*.46f,height:h*.44f);
    town.Block(p+V.up*(h*.44f-.45f),new V(.95f,.22f,.95f),limestone);
    FenceBox(p.x,p.z,.49f,.49f);
   }
@@ -83,9 +84,7 @@ public partial class Pass {
   // Tapered hull, teak deck, wraparound glazing, sun deck and bow rail.
   for(int j=0;j<15;j++){
    float t=j/14f,r=1.36f*Sqrt(Max(.004f,1-Pow(t,3)));
-   B(0,.52f+t*t*.2f,j*.57f,r*2,.82f,.588f,ivory);
-   B(0,.31f,j*.57f,r*2+.02f,.13f,.59f,blueRoof);
-   B(0,.96f+t*t*.2f,j*.57f,r*1.89f,.06f,.59f,Hex(0xdeac7e));
+   if(j==0)Fit(town,"Hull",V.zero);
    foreach(int s in new[]{-1,1}){
     V a=new V(s*r,.98f+t*t*.2f,j*.57f);
     town.Pipe(a,a+V.up*.52f,.024f,.024f,silver,5);

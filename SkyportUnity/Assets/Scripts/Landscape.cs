@@ -82,8 +82,8 @@ public partial class Pass{
   }
   land.Finish("Windward meadows",transform,earth).GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
   Form stream=new();
-  for(int i=0;i<=150;i++){
-   float x=i*.5f-37.5f;
+  for(int i=0;i<=100;i++){
+   float x=i*.75f-37.5f;
    for(int j=0;j<=8;j++){
     float z=Stream(x)+(j-4)*.82f;
     int k=stream.Add(new V(x,.033f,z),Color.Lerp(Hex(0x239bc5),Hex(0x98efdf),Abs(j-4)*.28f));
@@ -104,7 +104,7 @@ public partial class Pass{
   }
  }
  void Stone(V p,float r){
-  rock.Ball(p,new V(r,r*F(.44f,.97f),r*.84f),Hex(0xaaa89f)*F(.72f,1.2f),r<.42f?4:8,.19f,Quaternion.Euler(F(-17,19),F(0,180),F(-22,23)));
+  rock.RoundProp(p,new V(r,r*F(.44f,.97f),r*.84f),Hex(0xaaa89f)*F(.72f,1.2f),r<.42f?4:8,.19f,Quaternion.Euler(F(-17,19),F(0,180),F(-22,23)));
  }
  void Crown(V p,float r,Color c){
   for(int i=0;i<3;i++){
@@ -122,9 +122,9 @@ public partial class Pass{
    float a=i*2.4f;
    V d=new V(Sin(a),0,Cos(a));
    V tip=p+(d*F(.16f,.29f)+V.up*F(.58f,.9f))*h;
-   rock.Pipe(V.Lerp(p,end,F(.37f,.72f)),tip,h*.021f,h*.009f,bark,Abs(x)>13?3:5);
+   rock.Pipe(V.Lerp(p,end,F(.37f,.72f)),tip,h*.021f,h*.009f,bark,Abs(x)>13?3:5,false);
    Crown(tip,h*F(.22f,.385f),tint*F(.77f,1.28f));
-   if(z<35&&Abs(x)<16)rock.Pipe(p+V.up*.81f,p+d*h*.14f,.22f,.044f,bark,4);
+   if(z<35&&Abs(x)<16)rock.Pipe(p+V.up*.81f,p+d*h*.14f,.22f,.044f,bark,4,false);
   }
   Crown(end+V.up*h*.16f,h*.39f,tint*1.17f);
   if(Abs(x)<16)walls.Add(new Vector4(x,z,h*.055f+.23f,h*.055f+.23f));

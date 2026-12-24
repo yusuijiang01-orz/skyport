@@ -240,8 +240,8 @@ public partial class Pass {
    B(2.55f*s,.14f,-3.98f,3,.28f,.13f,oak);
 
   }
-  f.Pipe(V.zero,V.up*.012f,1.7f,1.7f,sand,36);
-  f.Pipe(V.zero,V.up*.016f,1.56f,1.56f,blue,36);
+  f.Pipe(V.zero,V.up*.012f,1.7f,1.7f,sand,24);
+  f.Pipe(V.zero,V.up*.016f,1.56f,1.56f,blue,24);
   B(0,.012f,-3.55f,1.84f,.024f,.7f,tile);
   f.Finish("Bay windows",houseRoot,toon);
   f=new Form();
@@ -251,18 +251,10 @@ public partial class Pass {
   }
   houseMark=f.Finish("Selected",houseRoot,toon);
   f=new Form();
-  B(0,.24f,0,1.55f,.4f,2.13f,oak);
-  B(0,.63f,1,1.6f,1,.14f,oak);
-  B(0,.5f,0,1.49f,.23f,2,linen);
-  B(0,.63f,-.31f,1.52f,.15f,1.41f,blue);
-  B(0,.72f,-.76f,1.53f,.04f,.16f,sand);
-  foreach(float x in new[]{-.36f,.36f})f.Ball(new V(x,.7f,.66f),new V(.35f,.13f,.24f),linen);
+  Fit(f,"Bed",V.zero);
   fittings[0]=f.Finish("Bed",houseRoot,toon);
   f=new Form();
-  f.Pipe(V.zero,V.up*.76f,.23f,.1f,oak);
-  f.Pipe(V.up*.73f,V.up*.83f,.62f,.62f,sand,24);
-  f.Pipe(V.up*.83f,V.up*1.08f,.11f,.07f,blue);
-  f.Ball(V.up*1.13f,new V(.15f,.12f,.15f),hot);
+  Fit(f,"Bistro",V.zero);
   for(int s=-1;s<=1;s+=2){
    B(s*.82f,.44f,0,.48f,.1f,.58f,oak);
    B(s*1.04f,.7f,0,.08f,.64f,.58f,blue);
@@ -274,7 +266,7 @@ public partial class Pass {
   f.Pipe(V.up*.1f,V.up*1.8f,.055f,.04f,oak);
   f.Beam(V.up*1.8f,new V(.4f,1.8f,0),.07f,oak);
   f.Pipe(new V(.4f,1.32f,0),new V(.4f,1.8f,0),.39f,.18f,Hex(0xffb447),16);
-  f.Ball(new V(.4f,1.32f,0),V.one*.19f,linen);
+  f.RoundProp(new V(.4f,1.32f,0),V.one*.19f,linen);
   fittings[2]=f.Finish("Reading lamp",houseRoot,toon);
  }
 }

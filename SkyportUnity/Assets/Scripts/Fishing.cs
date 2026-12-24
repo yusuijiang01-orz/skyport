@@ -162,12 +162,10 @@ public partial class Pass {
     V p=V.forward*(.28f+.49f*k);
     rod.Pipe(p,p+V.forward*.055f,.039f-.005f*k,.039f-.005f*k,gold);
    }
-   rod.Ball(new V(0,-.08f,.15f),new V(.055f,.09f,.09f),gold);
+   rod.RoundProp(new V(0,-.08f,.15f),new V(.055f,.09f,.09f),gold);
    fishRod=rod.Finish("Pier rod",transform,toon);
    var bob=new Form();
-   bob.Ball(V.zero,new V(.13f,.16f,.13f),cream);
-   bob.Ball(V.up*.09f,new V(.125f,.115f,.125f),Hex(0xff4134));
-   bob.Pipe(V.up*.16f,V.up*.34f,.026f,.022f,gold);
+   Fit(bob,"Bobber",V.zero);
    fishFloat=bob.Finish("Bite float",transform,toon);
    var cord=new Form();
    cord.Pipe(V.zero,V.forward,.008f,.008f,cream,5);

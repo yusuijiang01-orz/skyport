@@ -23,14 +23,30 @@ public class Form {
  public void Beam(V a,V b,float w,Color c,float depth=0){
   Block((a+b)*.5f,new V(w,depth>0?depth:w,V.Distance(a,b)),c,Quaternion.LookRotation(b-a,Abs((a-b).normalized.y)>.99?V.right:V.up));
  }
- public void Pipe(V a,V b,float ra,float rb,Color c,int n=8){
+ public void Pipe(V a,V b,float ra,float rb,Color c,int n=8,bool capped=true){
   V d=(b-a).normalized,x=V.Cross(d,Abs(d.y)>.95?V.right:V.up).normalized,z=V.Cross(d,x);
   int u=pts.Count;
   for(int i=0;i<n;i++){
    float t=i*PI*2/n;V e=x*Cos(t)+z*Sin(t);
    Add(a+ra*e,c*.88f);Add(b+rb*e,c);
   }
-  for(int i=0;i<n;i++){int l=u+i*2,r=u+(i+1)%n*2;Join(l,r,r+1,l+1);if(i>0&&i<n-1){Tri(u,r,l);Tri(u+1,l+1,r+1);}}
+  for(int i=0;i<n;i++){int l=u+i*2,r=u+(i+1)%n*2;Join(l,r,r+1,l+1);if(capped&&i>0&&i<n-1){Tri(u,r,l);Tri(u+1,l+1,r+1);}}
+ }
+ // Truncated latitude rings with quad fans on both ends. Keep tiny octahedra cheap.
+ public void RoundProp(V p,V scale,Color col,int n=12,float rough=0,Quaternion rot=default){
+  if(n<=4){Ball(p,scale,col,4,rough,rot);return;}
+  if(rot==default)rot=Quaternion.identity;
+  int sides=n<=6?6:n<=10?8:10, levels=n<=8?3:5,first=pts.Count;
+  for(int i=0;i<levels;i++){
+   float a=(i/(levels-1f)-.5f)*2.34f;
+   Ring(p+rot*new V(0,Sin(a)*scale.y,0),new V(Cos(a)*scale.x,0,Cos(a)*scale.z),
+    col*(.84f+.16f*Sin(a)),sides,i>0,rot,rough);
+  }
+  int top=first+(levels-1)*sides;
+  for(int j=1;j<sides-1;j+=2){
+   Join(first,first+j+2,first+j+1,first+j);
+   Join(top,top+j,top+j+1,top+j+2);
+  }
  }
  public void Ball(V p,V scale,Color col,int n=12,float rough=0,Quaternion rot=default){
   if(rot==default)rot=Quaternion.identity;
