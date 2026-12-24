@@ -1,0 +1,75 @@
+{
+  "module_count": 12,
+  "modules": {
+    "Foundation, broad approach and marble court": {
+      "triangles": 3312,
+      "objects": 2
+    },
+    "West ivory colonnade": {
+      "triangles": 48406,
+      "objects": 1
+    },
+    "East ivory colonnade": {
+      "triangles": 48406,
+      "objects": 1
+    },
+    "Central chamber, rear apsidal wall and interior": {
+      "triangles": 22292,
+      "objects": 1
+    },
+    "Front triple pointed portico and sculpted pediment": {
+      "triangles": 32876,
+      "objects": 1
+    },
+    "High central blue slate roof": {
+      "triangles": 12640,
+      "objects": 2
+    },
+    "West stepped blue slate roof": {
+      "triangles": 3270,
+      "objects": 2
+    },
+    "East stepped blue slate roof": {
+      "triangles": 3270,
+      "objects": 2
+    },
+    "Cross gable and front heraldic crest": {
+      "triangles": 3134,
+      "objects": 2
+    },
+    "Angel statue, carved face, robes and hands": {
+      "triangles": 13612,
+      "objects": 10
+    },
+    "West sculpted angel feather wing": {
+      "triangles": 13616,
+      "objects": 4
+    },
+    "East sculpted angel feather wing": {
+      "triangles": 13616,
+      "objects": 4
+    }
+  },
+  "triangles": 218450,
+  "bounds_blender_m": [
+    [
+      -36.275001525878906,
+      36.275001525878906
+    ],
+    [
+      -16.80500030517578,
+      15.300000190734863
+    ],
+    [
+      0.0,
+      62.90508270263672
+    ]
+  ],
+  "entry_rays_clear": 42,
+  "court_support_rays": 91,
+  "entry_stair_tread_rays": 50,
+  "tested_clear_width_m": 4.2,
+  "tested_clear_height_above_floor_m": 4.3,
+  "runtime_connected": false,
+  "blend_sha256": "3d55c95b16521c1a50e6900d7c8b45a4ba335ff99419a34ad1b779a68b3ff9b3"
+}
