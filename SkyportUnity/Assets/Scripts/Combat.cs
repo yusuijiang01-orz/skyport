@@ -35,7 +35,7 @@ public partial class Pass{
   bool slam=boss&&m.pattern++%2==0&&delta.magnitude<3.2f;
   m.radius=slam?2.35f:reach;
   m.aim=slam?m.obj.position:hero.position;
-  m.aim.y=m.obj.position.y+.035f;
+  m.aim.y=ContinuousMine&&naturalMine?MineGroundWorld(m.aim)+.065f:m.obj.position.y+.035f;
   m.windup=slam?1.25f:boss?.9f:m.kind==2?1.05f:.78f;
   m.cool=boss?.28f:.6f;
   if(m.warning==null){
@@ -101,24 +101,30 @@ public partial class Pass{
     if(pursuit.magnitude<4.6f&&pursuit.magnitude>1.1f&&page==0&&!inspect)
      m.shove=V.MoveTowards(m.shove,V.ClampMagnitude(pursuit,1.65f),dt*2.4f);
    }
-   if(m.kind!=0&&m.windup<=0&&m.recovery<=0&&!(trial==4&&m.maxHp>5)){
+   if(m.kind!=0&&m.windup<=0&&m.recovery<=0&&!(trial==4&&m.maxHp>5)&&!QuarryGuardian(m)){
     V chase=hero.position-m.center;chase.y=0;
-    if(chase.magnitude is >1.02f and <7.8f&&m.stun<=0)
-     m.center=V.MoveTowards(m.center,hero.position-V.up*lift,dt*(m.kind==1?1.76f:.94f));
+    if(chase.magnitude is >1.02f and <7.8f&&m.stun<=0){
+     V next=V.MoveTowards(m.center,hero.position-V.up*lift,dt*(m.kind==1?1.76f:.94f));
+     if(ContinuousMine){
+      V c=QuarryCenter;next=new V(Clamp(next.x,c.x-4.25f,c.x+4.25f),0,Clamp(next.z,c.z-4.55f,c.z+4.55f));
+      if(!naturalMine||naturalNav.Surface(next.x-MineOrigin.x,next.z-MineOrigin.z,.28f))m.center=new V(next.x,naturalMine?MineGroundWorld(next):0,next.z);
+     }else m.center=next;
+    }
    }
-   V q=trial==4&&m.maxHp>5?m.center:m.center+new V(.36f*bob,0,Cos(time*1.9f+i)*.27f)+m.shove;
-   m.obj.position=(m.kind==0?At(q.x,q.z):new V(q.x,0,q.z))+V.up*(.025f+(m.stun>0?m.air:.17f*Pow(Max(bob,0),3)));
+   V q=(trial==4&&m.maxHp>5||QuarryGuardian(m))?m.center:m.center+new V(.36f*bob,0,Cos(time*1.9f+i)*.27f)+m.shove;
+   if(ContinuousMine&&naturalMine&&!naturalNav.Surface(q.x-MineOrigin.x,q.z-MineOrigin.z,.16f))q=m.center;
+   m.obj.position=(m.kind==0?At(q.x,q.z):new V(q.x,ContinuousMine&&naturalMine?MineGroundWorld(q):0,q.z))+V.up*(.025f+(m.stun>0?m.air:.17f*Pow(Max(bob,0),3)));
    float squash=m.flash>0?.53f*Exp(-8*(.49f-m.flash))*Cos(29*(.49f-m.flash)):0;
    m.obj.localScale=V.Scale(m.baseScale,new V(1+squash*.68f,1-squash+(m.stun>0?0:.16f*bob),1+squash*.68f));
    V d=m.obj.position-hero.position;d.y=0;
    float dist=d.magnitude;
    if(trial==4&&m.maxHp>5)CrabPose(m);
-   else if(dist>.01f)m.obj.rotation=Quaternion.LookRotation(d)*Quaternion.Euler(-squash*60,0,squash*27);
+   else if(!QuarryGuardian(m)&&dist>.01f)m.obj.rotation=Quaternion.LookRotation(d)*Quaternion.Euler(-squash*60,0,squash*27);
    if(page!=0||inspect)continue;
    float facing=V.Dot(hero.forward,d.normalized);
    float rank=dist-.48f*facing-(m.stun>0?.45f:0);
    if(dist<(act==Act.Combo?2.65f:1.95f)&&rank<score){score=rank;best=m;}
-   if(m.kind!=0&&!(trial==4&&InQuarry&&m.maxHp>5))Threat(m,dt);
+   if(m.kind!=0&&!(trial==4&&InQuarry&&m.maxHp>5)&&!QuarryGuardian(m))Threat(m,dt);
    else if(m.kind==0&&dist<1.13f&&m.stun<=0&&!Down&&!Flying&&act!=Act.Roll&&immune<=0&&(m.cool-=dt)<0){
     m.cool=1.48f;Injure(++hits%3==0);
    }
@@ -140,6 +146,7 @@ public partial class Pass{
     else Talk("钳甲裂纹 · "+shellHits+"/3");
     continue;
    }
+   if(QuarryGuardian(m)&&step==0){m.last=swingId;GuardianArmoredHit(m,impacts);continue;}
    if(m.maxHp>5&&TrialBoss&&step<(trial==7||trial==9?3:1)){
     Talk(trial==7||trial==9?"先解除场地装置":"引守卫撞柱破甲");
     continue;
@@ -160,7 +167,8 @@ public partial class Pass{
    }
    Tint(m,1);
    kick=impacts==3?.067f:.036f;freeze=impacts==3?.082f:.042f;
-   m.hp=Max(0,m.hp-(m.exposed?2:1));
+   int damage=QuarryGuardian(m)?QuarryDuelRules.Damage(m.exposed,impacts):m.exposed?2:1;
+   m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
    if(m.hp==0){
     if(m.warning!=null)m.warning.gameObject.SetActive(false);
     m.death=.68f;m.anchor=m.obj.position;m.shove=d.normalized*.84f;
@@ -178,7 +186,7 @@ public partial class Pass{
    if(a.z<=0)continue;
    float x=MapTouch(a).x,y=MapTouch(a).y;
    Color c=killed?cream:mint;c.a=1-t*t;
-   Text(killed?"击破":m.exposed?"-2":"-1",x-65,y-94-t*76,killed?34:31,c,true,130);
+   Text(killed?"击破":m.lastDamage==0?"裂甲":"-"+m.lastDamage,x-65,y-94-t*76,killed?34:31,c,true,130);
    for(int i=0;i<(killed?16:9);i++){
     float theta=i*2.4f,r=(27+118*t)*(1+.22f*Sin(i*5)),s=(killed?14:9)*(1-t);
     Box(new Rect(x+r*Cos(theta),y+r*Sin(theta)+46*t*t,s,s),i%2==0?c:new Color(1,1,.82f,c.a),s*.5f);

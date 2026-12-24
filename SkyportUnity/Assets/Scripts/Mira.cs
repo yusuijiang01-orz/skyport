@@ -130,6 +130,7 @@ public partial class Pass{
  }
  void TravelBy(V delta){
   V p=hero.position;
+  if(ContinuousMine){MineTravel(delta);return;}
   if(InQuarry){
    V center=QuarryCenter;
    hero.position=new V(Clamp(p.x+delta.x,center.x-4.65f,center.x+4.65f),lift,Clamp(p.z+delta.z,center.z-5.1f,center.z+5.1f));

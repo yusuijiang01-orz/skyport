@@ -1,0 +1,28 @@
+{
+  "glb": {
+    "mesh_objects": 5,
+    "triangle_count": 17972,
+    "bones": 16,
+    "hammer_pose_delta": 0.1878826744176844,
+    "equipment_objects": [
+      "Back_Pick_Left",
+      "Back_Pick_Right",
+      "Dwarf_Armor_Body",
+      "Forearm_Shield",
+      "Mining_Hammer"
+    ]
+  },
+  "fbx": {
+    "mesh_objects": 5,
+    "triangle_count": 17972,
+    "bones": 16,
+    "hammer_pose_delta": 0.18788269903475632,
+    "equipment_objects": [
+      "Forearm_Shield",
+      "Back_Pick_Left",
+      "Dwarf_Armor_Body",
+      "Back_Pick_Right",
+      "Mining_Hammer"
+    ]
+  }
+}

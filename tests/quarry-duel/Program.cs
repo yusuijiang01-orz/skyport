@@ -1,0 +1,229 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using Rules=QuarryDuelRules;
+
+public partial class Pass {
+ class Mob {
+  public Transform obj;public Renderer surface;public V center,baseScale;
+  public int kind,hp,maxHp,lastDamage;public float cool,death,flash;public bool exposed;
+ }
+ bool InQuarry=true,QuarryClear=false,DodgeWindow,Flying,finished;
+ int quarryStage=3,trial=0,step,page,hp=100;
+ float W=1180, time, kick, freeze, counterTime, immune;
+ Mob counterTarget;
+ Mob[] quarryEnemies;
+ V QuarryCenter=>MineRoomCenter(quarryStage);
+ Transform transform=new();
+ Camera cam=new();
+ Quaternion View=>Quaternion.Euler(0,0,0);
+ float lift;
+ void QuarryAdvance(){int next=MineForwardStage(quarryStage,QuarryClear,MinePosition.z);if(next!=quarryStage){quarryStage=next;QuarryClear=false;}}
+ Transform quarryRoot,hero;
+ Transform[] nodes=new Transform[4];
+ V TrialPosition=>hero.position-QuarryCenter;
+ readonly Material earth=new(),toon=new();
+ readonly Color cream=new(),mint=new(),gold=new(),hot=new(),night=new();
+ void Talk(string s){}
+ void Destroy(GameObject ob){}
+ void Destroy(Mesh m){}
+ void Destroy(Material m){}
+ void Tint(Mob m,float f){}
+ void Injure(bool knock,int amount){hp-=amount;immune=.85f;}
+ void Text(string s,float x,float y,int size,Color c,bool center,float width){}
+ void Box(Rect r,Color c,float round){}
+ static V Flat(V v)=>new(v.x,0,v.z);
+ void Place(V local)=>hero.position=QuarryCenter+local;
+ Pass(int stage=3){
+  quarryStage=stage;quarryRoot=new Transform{position=QuarryCenter};
+  hero=new Transform();Place(V.back*4);
+ }
+ void Frame(Mob b,float dt=.05f){time+=dt;immune=Math.Max(0,immune-dt);GuardianTick(b,dt);}
+ void AdvanceTo(Mob b,Rules.Move want,int max=200){for(int i=0;i<max&&guardianMove!=want;i++)Frame(b);Assert(guardianMove==want,"reached "+want);}
+ static int assertions;
+ static void Assert(bool p,string s){assertions++;if(!p)throw new Exception("FAIL: "+s);}
+ static void RouteTests(){
+  // BFS through the real floor cells used by both collision and mesh.
+  bool Reach(int stage,bool clear,int ax,int az,int bx,int bz){
+   var seen=new System.Collections.Generic.HashSet<(int,int)>();
+   var q=new System.Collections.Generic.Queue<(int,int)>();
+   seen.Add((ax,az));q.Enqueue((ax,az));
+   int[] dx={1,-1,0,0},dz={0,0,1,-1};
+   while(q.Count>0){
+    var p=q.Dequeue();
+    if(p==(bx,bz))return true;
+    for(int i=0;i<4;i++){
+     var n=(p.Item1+dx[i],p.Item2+dz[i]);
+     if(QuarryRouteRules.Walkable(n.Item1,n.Item2,stage,clear)&&seen.Add(n))q.Enqueue(n);
+    }
+   }
+   return false;
+  }
+  Assert(Reach(1,false,0,-10,0,0),"arrival corridor reaches first encounter");
+  Assert(!Reach(1,false,0,-10,5,23),"first combat gate cannot be bypassed");
+  Assert(Reach(1,true,0,0,9,14),"optional office detour is reachable");
+  Assert(Reach(1,true,0,0,5,23),"first opened gate reaches mine hall through bend");
+  Assert(!Reach(2,false,5,23,-4,46),"second combat gate cannot be bypassed");
+  Assert(Reach(2,true,5,23,-4,46),"second opened gate reaches boss through bend");
+  Assert(!Reach(3,false,-4,46,5,23),"boss arena cannot be bypassed by retreating to corridor");
+  Assert(!QuarryRouteRules.Walkable(3,8,1,true),"rock wall blocks shortcut");
+  Assert(QuarryRouteRules.ForwardStage(1,false,18)==1&&QuarryRouteRules.ForwardStage(1,true,17.02f)==1,"stage does not change before entry");
+  Assert(QuarryRouteRules.ForwardStage(1,true,17.1f)==2&&QuarryRouteRules.ForwardStage(2,true,40.8f)==3,"physical entrances trigger next encounter");
+  Assert(QuarryRouteRules.SteamHit(5,15.65f)&&!QuarryRouteRules.SteamHit(6.36f,15.65f),"steam hit area matches marker");
+  var p=new Pass(1);p.BuildMineRoute();p.hero.position=MineOrigin+new V(0,0,-10.5f);
+  Assert(p.ContinuousMine&&p.mineRouteRoot!=null,"continuous environment initialized");
+  p.MineTravel(V.forward*20);Assert(p.MinePosition.z<=QuarryRouteRules.GateOne+.001f,"large movement cannot tunnel through closed gate");
+  p.QuarryClear=true;p.MineRouteTick(.05f);Assert(!p.firstGate.gameObject.activeSelf,"clear opens the physical gate");
+  // Follow the actual L-shaped floor; no teleport or load button.
+  p.MineTravel(new V(0,0,4.5f));p.MineTravel(V.right*5);p.MineTravel(V.forward*3.9f);
+  Assert(p.MinePosition.x>4.5f&&p.MinePosition.z>12,"player can walk around the bend");
+  p.hero.position=MineOrigin+new V(9,0,14);p.hp=50;p.MineCacheUse();
+  Assert(p.hp==70&&p.mineCacheUsed&&!p.mineCache.gameObject.activeSelf,"optional cache heals only once");
+  p.MineCacheUse();Assert(p.hp==70,"cache cannot repeat");
+  p.hero.position=MineOrigin+new V(5,0,15.65f);p.MineBridgeTick(1.6f);
+  Assert(p.mineSteamWarning.gameObject.activeSelf&&!p.mineSteam.gameObject.activeSelf&&p.hp==70,"steam has a warning before active hazard");
+  p.MineBridgeTick(1.1f);Assert(p.hp==60&&p.mineSteam.gameObject.activeSelf,"steam damages in marked footprint");
+  p.MineBridgeTick(.2f);Assert(p.hp==60,"steam damages only once per burst");
+  p.hero.position=MineOrigin+new V(5,0,17.1f);V before=p.hero.position;
+  p.MineRouteTick(.05f);Assert(p.quarryStage==2&&V.Distance(before,p.hero.position)==0,"crossing loads next stage without teleport");
+ }
+ static void NaturalTests(){
+  Resources.NaturalEnabled=true;
+  var p=new Pass(1);p.BuildMineRoute();
+  Assert(p.naturalMine&&p.naturalNav!=null&&p.naturalMineMaterials.Count==16,"native mesh, texture and nav resources parse");
+  var n=p.naturalNav;
+  bool Reach(float ax,float az,float bx,float bz,int stage,bool clear){
+   (int,int) Cell(float x,float z)=>((int)Math.Round((x-n.X0)/n.Pitch),(int)Math.Round((z-n.Z0)/n.Pitch));
+   var a=Cell(ax,az);var b=Cell(bx,bz);
+   var seen=new System.Collections.Generic.HashSet<(int,int)>{a};
+   var q=new System.Collections.Generic.Queue<(int,int)>();q.Enqueue(a);
+   while(q.Count>0){
+    var c=q.Dequeue();if(c==b)return true;
+    foreach(var xy in new[]{(c.Item1+1,c.Item2),(c.Item1-1,c.Item2),(c.Item1,c.Item2+1),(c.Item1,c.Item2-1)}){
+     if(n.Walkable(n.X0+xy.Item1*n.Pitch,n.Z0+xy.Item2*n.Pitch,stage,clear)&&seen.Add(xy))q.Enqueue(xy);
+    }
+   }
+   return false;
+  }
+  Assert(Reach(0,-13,0,-7,1,false),"entrance to first fight");
+  Assert(!Reach(0,-13,4,4,1,false),"first gate physically blocks crossing");
+  Assert(Reach(0,-13,-3.1f,4.1f,1,true),"actual bridge can be reached");
+  Assert(Reach(0,-13,4,4,1,true),"right side path can be reached");
+  Assert(Reach(4,4,0,12.8f,2,true),"natural rock pillar can be walked around");
+  Assert(!Reach(4,4,0,17.5f,2,false),"second gate physically blocks crossing");
+  Assert(Reach(4,4,0,17.5f,2,true),"deep guard arena connected");
+  Assert(!Reach(0,17.5f,4,4,3,false),"boss arena has no backtrack escape");
+  Assert(!n.Surface(.25f,4.4f),"actual pit void cannot be walked on");
+  Assert(n.Surface(-3.1f,4.1f)&&n.TryHeight(-3.1f,4.1f,out float deck)&&deck>.20f,"actual bridge deck is above pit");
+  p.hero.position=MineOrigin+new V(0,p.MineFloor(0,-13),-13);
+  p.MineTravel(V.forward*20);
+  Assert(p.MinePosition.z<=NaturalMineNav.GateOne,"root motion cannot tunnel through natural gate");
+  p.QuarryClear=true;p.MineRouteTick(.05f);
+  Assert(!p.firstGate.gameObject.activeSelf,"natural gate opens after clear");
+  p.hero.position=MineOrigin+new V(0,p.MineFloor(0,-2.5f),-2.5f);V pos=p.hero.position;
+  p.MineRouteTick(.05f);
+  Assert(p.quarryStage==2&&V.Distance(p.hero.position,pos)==0,"natural stage transition preserves position");
+  p.hero.position=MineOrigin+new V(NaturalMineNav.CacheX,p.MineFloor(NaturalMineNav.CacheX,NaturalMineNav.CacheZ),NaturalMineNav.CacheZ);
+  p.hp=55;p.MineCacheUse();Assert(p.hp==75&&p.mineCacheUsed,"natural cache works");
+  p.hero.position=MineOrigin+new V(NaturalMineNav.SteamX,p.MineFloor(NaturalMineNav.SteamX,NaturalMineNav.SteamZ),NaturalMineNav.SteamZ);
+  p.MineBridgeTick(1.6f);Assert(p.mineSteamWarning.gameObject.activeSelf,"steam bridge warning activates on actual bridge");
+  p.MineBridgeTick(1.1f);Assert(p.hp==65,"steam bridge damage uses same footprint");
+  p.quarryStage=3;p.hero.position=MineOrigin+new V(0,p.MineFloor(0,17.5f),17.5f);
+  p.quarryRoot=new Transform{position=p.QuarryCenter};p.SetupQuarryDuel();
+  var boss=p.quarryEnemies[0];
+  Assert(n.Surface(boss.center.x-MineOrigin.x,boss.center.z-MineOrigin.z,.4f),"guardian spawn is on real floor");
+  V d=Flat(p.nodes[0].position-boss.center).normalized;
+  p.hero.position=p.nodes[0].position+d*.3f;
+  p.AdvanceTo(boss,Rules.Move.ChargeWarning);
+  Assert(p.guardianPillar==0,"natural arena supports reachable pillar break");
+  p.Place(V.right*2+V.back*2);p.AdvanceTo(boss,Rules.Move.Recovery);
+  Assert(p.step==1&&boss.exposed,"natural guardian charge and armor break work");
+  Resources.NaturalEnabled=false;
+ }
+ static void RulesTests(){
+  Assert(Rules.Disk(1.45f,0,0,0,Rules.RockRadius),"radius edge included");
+  Assert(!Rules.Disk(1.451f,0,0,0,Rules.RockRadius),"outside radius excluded");
+  Assert(Rules.Capsule(0,1,0,0,3,0,1.1f),"capsule side included");
+  Assert(!Rules.Capsule(1.5f,1.11f,0,0,3,0,1.1f),"capsule side excluded");
+  Assert(Rules.Capsule(-1,0,0,0,3,0,1.1f),"capsule endpoint included");
+  Assert(!Rules.Capsule(4.11f,0,0,0,3,0,1.1f),"capsule endpoint excluded");
+  Assert(Rules.Capsule(0,0,0,0,0,0,1.1f),"zero charge is disk");
+  float d=.70710678f,t=Rules.RayLimit(3,0,d,d);
+  Assert(Math.Abs(3+d*t-Rules.ArenaX)<.001f&&d*t<Rules.ArenaZ,"ray stops without changing direction");
+  Assert(Rules.RayLimit(0,0,1,0)==Rules.ArenaX,"axis-aligned bounds");
+  Assert(Math.Abs(Rules.CircleEntry(0,0,1,0,3,0,8,1)-2)<.001f,"first contact");
+  Assert(Rules.CircleEntry(0,0,1,0,3,2,8,1)<0,"pass outside support");
+  Assert(Rules.CircleEntry(0,0,1,0,3,0,1,1)<0,"support past endpoint");
+  Assert(Rules.CircleEntry(0,0,1,0,.5f,0,8,1)==0,"already inside support");
+  Assert(Rules.ChargeWarning(true)<Rules.ChargeWarning(false)&&Rules.ChargeWarning(true)>.7f,"enrage bounded warning");
+  Assert(Rules.SlamWarning(true)>.8f&&Rules.SweepWarning(true)>.6f,"readable enraged tells");
+  Assert(Rules.Damage(false,3)==1&&Rules.Damage(true,1)==2&&Rules.Damage(true,3)==3,"combos reward exposed core");
+ }
+ static void PillarRoute(){
+  var p=new Pass();p.SetupQuarryDuel();var b=p.quarryEnemies[0];
+  Assert(p.step==0&&p.GuardianArmoredHit(b,1)&&b.hp==22,"starts armored");
+  V dir=(p.nodes[0].localPosition-(b.center-p.QuarryCenter)).normalized;
+  p.Place(p.nodes[0].localPosition+dir*.35f);
+  p.AdvanceTo(b,Rules.Move.ChargeWarning);
+  Assert(p.guardianPillar==0&&p.guardianWarn!=null,"support within locked route");
+  V start=b.center,end=p.guardianEnd;p.Place(new V(4,0,-4));p.Frame(b,.1f);
+  Assert(V.Distance(start,b.center)==0&&V.Distance(end,p.guardianEnd)==0&&p.hp==100,"warning doesn't move or damage");
+  p.AdvanceTo(b,Rules.Move.Charge);p.Frame(b);
+  Assert(V.Distance(start,b.center)>.1f&&V.Distance(start,b.center)<1,"charge progresses over frames");
+  p.AdvanceTo(b,Rules.Move.Recovery);
+  Assert(p.step==1&&b.exposed&&!p.nodes[0].gameObject.activeSelf&&p.guardianWarn==null,"pillar opens core and removes warning");
+  Assert(!p.GuardianArmoredHit(b,3)&&p.hp==100,"armor now permits damage, dodging outside is safe");
+  V close=b.center-p.QuarryCenter+V.back;
+  p.Place(close);p.AdvanceTo(b,Rules.Move.SweepWarning);
+  Assert(!b.exposed,"exposure closed before next tell");
+  p.DodgeWindow=true;p.AdvanceTo(b,Rules.Move.Recovery);
+  Assert(p.hp==100&&b.exposed&&p.counterTarget==b&&p.counterTime>0,"precise dodge opens counter");
+  p.DodgeWindow=false;p.Place(b.center-p.QuarryCenter+V.back);
+  b.hp=11;p.AdvanceTo(b,Rules.Move.SlamWarning);
+  Assert(p.guardianEnraged&&p.guardianDuration==Rules.SlamWarning(true),"half HP enrage uses different tell duration");
+  p.AdvanceTo(b,Rules.Move.Recovery);
+  Assert(p.hp==81,"standing inside enrage slam takes expected damage");
+  b.hp=0;b.death=.3f;p.Frame(b);Assert(!p.finished,"no clear before death completes");
+  b.death=0;p.Frame(b);Assert(p.finished,"death completes encounter");
+ }
+ static void MissedChargeAndFallback(){
+  var p=new Pass();p.SetupQuarryDuel();var b=p.quarryEnemies[0];
+  for(int i=0;i<3;i++){
+   V pos=b.center-p.QuarryCenter; p.Place(new V(pos.x,0,-pos.z));
+   p.AdvanceTo(b,Rules.Move.ChargeWarning);
+   Assert(p.guardianPillar==-1,"charge down empty center misses supports");
+   p.Place(new V(4,0,0));p.AdvanceTo(b,Rules.Move.Recovery);
+   Assert(p.step==0&&p.hp==100,"missed charge doesn't damage off path");
+   p.GuardianArmoredHit(b,2);Assert(p.guardianCracks==i,"non-finisher cannot chip armor");
+   p.GuardianArmoredHit(b,3);Assert(p.guardianCracks==i+1,"finisher chips armor only during recovery");
+  }
+  Assert(p.step==1&&b.exposed,"three missed-charge finishers are alternate break path");
+ }
+ static void HitOnce(){
+  var p=new Pass();p.SetupQuarryDuel();var b=p.quarryEnemies[0];
+  p.Place(new V(0,0,-1));
+  p.AdvanceTo(b,Rules.Move.ChargeWarning);p.AdvanceTo(b,Rules.Move.Charge);
+  p.AdvanceTo(b,Rules.Move.Recovery);
+  Assert(p.hp==82,"charge can hit once across frames");
+ }
+ static void RockTests(){
+  var p=new Pass(2);p.SetupQuarryRock();p.Place(new V(0,0,-3));
+  p.QuarryRockTick(2.2f);V locked=p.rockTarget;
+  Assert(p.rockWarn!=null&&p.rockTime>0,"rock tell is drawn before impact");
+  p.page=1;p.QuarryRockTick(10);Assert(p.rockWarn!=null&&p.rockTime==Rules.RockWarning,"menu pauses tell rather than erasing it");
+  p.page=0;p.Place(new V(3,0,-3));p.QuarryRockTick(.8f);
+  Assert(p.rockDrop!=null&&p.hp==100,"visible rock falls before impact");p.QuarryRockTick(.3f);
+  Assert(p.hp==100&&V.Distance(locked,p.rockTarget)==0&&p.rockWarn==null,"rock target locked and moving away avoids damage");
+  p.QuarryRockTick(4.9f);p.QuarryRockTick(1.2f);Assert(p.hp==88,"standing in marker is punished");
+ }
+ public static void Main(){
+  RouteTests();Console.WriteLine("PASS connected floor, gates, bend, optional cache, steam and walk-in stage progression");
+  NaturalTests();Console.WriteLine("PASS actual mine binary asset import, bridge and right path, terrain heights, gates, hazard and guardian");
+  RulesTests();Console.WriteLine("PASS geometry, hit-shape, boundaries, timings and damage");
+  PillarRoute();Console.WriteLine("PASS armor, locked charge, stagger, dodge-counter, enrage and clear");
+  MissedChargeAndFallback(); Console.WriteLine("PASS missed charge / three-finisher alternate break");
+  HitOnce();Console.WriteLine("PASS charge resolves player damage once");
+  RockTests();Console.WriteLine("PASS target lock, pause, miss, and actual rock impact");
+  Console.WriteLine(assertions+" assertions; headless encounter controller only, not Unity/WebGL playtest.");
+ }
+}

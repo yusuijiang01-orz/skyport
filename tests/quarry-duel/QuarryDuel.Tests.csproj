@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../SkyportUnity/Assets/Scripts/QuarryDuelRules.cs" Link="QuarryDuelRules.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/QuarryGuardian.cs" Link="QuarryGuardian.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/QuarryRouteRules.cs" Link="QuarryRouteRules.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/QuarryRoute.cs" Link="QuarryRoute.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/NaturalMineNav.cs" Link="NaturalMineNav.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/NaturalMineAsset.cs" Link="NaturalMineAsset.cs" />
+  </ItemGroup>
+</Project>

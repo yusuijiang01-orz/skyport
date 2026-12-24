@@ -2,6 +2,7 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 using static Form;
 using V=UnityEngine.Vector3;
+using Rules=QuarryDuelRules;
 
 public partial class Pass {
  static readonly string[] QuarryRooms={"入口 · 碎岩虫","矿脉 · 落石区","深井 · 石像守卫"};
@@ -9,11 +10,11 @@ public partial class Pass {
  Transform quarryRoot;
  V quarryReturn;
  Quaternion quarryFacing;
- float quarryYaw,quarryHazard;
+ float quarryYaw;
  int quarryStage;
  bool InQuarry=>quarryStage!=0;
  Mob[] ActiveEnemies=>InQuarry?quarryEnemies:mobs;
- V QuarryCenter=>new V(220,0,(quarryStage-1)*22);
+ V QuarryCenter=>trial==0?MineRoomCenter(quarryStage):new V(220,0,(quarryStage-1)*22);
  bool QuarryClear=>trial!=0?finished:System.Array.TrueForAll(quarryEnemies,m=>m.hp<=0&&m.death<=0);
  bool CanEnterQuarry=>Now>=life.quarryReady;
 
@@ -21,12 +22,15 @@ public partial class Pass {
   if(InQuarry||trial!=10&&!CanEnterQuarry||hp<=0)return;
   quarryReturn=hero.position;quarryFacing=hero.rotation;quarryYaw=orbit;
   CancelGarden();CancelFishing();Halt();
+  if(trial==0){quarryManualSaved=true;quarryOldAuto=autoFight;autoFight=false;BuildMineRoute();}
   LoadQuarryRoom(1);
  }
  void LoadQuarryRoom(int stage){
-  if(quarryRoot!=null){quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}
-  quarryStage=stage;quarryHazard=0;counterTarget=null;counterTime=0;
-  quarryRoot=Node("Old quarry · "+stage,transform,QuarryCenter);
+  bool walkIn=trial==0&&quarryStage>0;
+  if(quarryRoot!=null){if(trial==0){ClearQuarryMarkers();DestroyMineObject(quarryRoot);}else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}}
+  quarryStage=stage;counterTarget=null;counterTime=0;
+  quarryRoot=Node("Old quarry · "+stage,trial==0?mineRouteRoot:transform,trial==0?QuarryCenter-MineOrigin:QuarryCenter);
+  if(trial!=0){
   var room=new Form();
   room.Block(new V(0,-.2f,-3.5f),new V(11,.4f,19),Hex(0x455264));
   room.Block(new V(0,2.4f,6),new V(11,4.8f,.45f),Hex(0x263343));
@@ -45,12 +49,17 @@ public partial class Pass {
   }
   room.Block(new V(0,1,5.45f),new V(2.5f,2,.28f),Hex(0xac8551));
   if(trial!=10)room.Finish("Quarry chamber",quarryRoot,earth);
+  }else if(stage==2)SetupQuarryRock();
   if(trial==0&&stage<3)quarryEnemies=stage==1?new[]{QuarryEnemy(1,-1.2f,0),QuarryEnemy(1,1.2f,2)}
     :new[]{QuarryEnemy(1,-1.6f,.3f),QuarryEnemy(1,1.6f,.3f),QuarryEnemy(2,0,2.8f)};
   if(trial==10)SetupReef();else SetupTrial();
-  velocity=V.zero;lift=0;orbit=0;page=0;aboard=inspect=false;
-  hero.SetPositionAndRotation(QuarryCenter+V.back*4.15f,Quaternion.identity);
-  Play(Act.Idle,.1f);Talk(trial==10?"潮落礁滩":trial==0?QuarryRooms[stage-1]:trials[trial]);
+  page=0;aboard=inspect=false;
+  if(!walkIn){
+   velocity=V.zero;lift=0;orbit=0;
+   hero.SetPositionAndRotation(trial==0?MineOrigin+new V(0,MineFloor(0,MineEntryZ),MineEntryZ):QuarryCenter+V.back*4.15f,Quaternion.identity);
+   Play(Act.Idle,.1f);
+  }
+  Talk(trial==10?"潮落礁滩":trial==0?(stage==1?"旧采石场 · 沿矿轨走向入口矿区":stage==2?"矿脉 · 留意落石，移动中寻找攻击机会":"深井守卫 · 用冲锋破甲"):trials[trial]);
  }
  Mob QuarryEnemy(int kind,float x,float z,bool elite=false){
   var f=new Form();
@@ -73,13 +82,18 @@ public partial class Pass {
   }
   var obj=f.Finish(elite?"深井守卫":kind==1?"碎岩虫":"矿晶石像",quarryRoot,toon);
   obj.localPosition=new V(x,0,z);
+  if(ContinuousMine&&naturalMine)obj.position=NaturalEncounterPoint(obj.position);
   if(elite)obj.localScale=V.one*1.25f;
   int health=kind==1?3:elite?15:5;
   return new Mob{obj=obj,surface=obj.GetComponent<Renderer>(),center=obj.position,kind=kind,hp=health,maxHp=health,baseScale=obj.localScale,cool=.7f};
  }
  void QuarryAdvance(){
   if(!InQuarry||trial==10||!QuarryClear||hp<=0)return;
-  if(trial==0&&quarryStage<3){hp=Min(100,hp+25);LoadQuarryRoom(quarryStage+1);return;}
+  if(trial==0&&quarryStage<3){
+   int next=MineForwardStage(quarryStage,true,MinePosition.z);
+   if(next==quarryStage){Talk("铁闸已开启 · 步行进入下一段");return;}
+   hp=Min(100,hp+25);LoadQuarryRoom(next);return;
+  }
   if(trial==2&&dockJourney){
    trial=4;hp=Min(100,hp+25);LoadQuarryRoom(1);return;
   }
@@ -93,33 +107,39 @@ public partial class Pass {
  void ExitQuarry(string text){
   if(!InQuarry)return;
   dockJourney=false;counterTarget=null;counterTime=0;
+  if(quarryManualSaved){ClearQuarryMarkers();autoFight=quarryOldAuto;quarryManualSaved=false;}
   trial=0;quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();
-  quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);quarryRoot=null;
+  if(mineRouteRoot!=null){DestroyMineObject(mineRouteRoot);mineRouteRoot=null;ReleaseNaturalMineMaterials();naturalMine=false;naturalNav=null;}
+  else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}
+  quarryRoot=null;
   hero.SetPositionAndRotation(quarryReturn,quarryFacing);orbit=quarryYaw;
   velocity=V.zero;lift=0;page=0;Talk(text);
  }
  void QuarryHUD(){
   float w=W,h=Ht;
   if(trial==10){ReefHUD();return;}
-  if(trial!=0||quarryStage==3)TrialHUD();
+  if(QuarryDuel)GuardianHUD();
+  else if(trial!=0)TrialHUD();
   else Text(QuarryRooms[quarryStage-1]+"  "+quarryStage+"/3",w/2-170,97,22,cream,true,340);
-  if(quarryStage==2&&!QuarryClear)Text("中央落石 · 留意提示，往两侧闪避",w/2-180,127,16,gold,true,360);
+  if(trial==0&&!QuarryClear&&quarryStage==1)Text("观察预警 · 精准闪避后反击",w/2-180,127,16,gold,true,360);
+  if(trial==0&&quarryStage==2&&!QuarryClear)Text("追踪落石 · 离开地面标记",w/2-180,127,16,gold,true,360);
   if(Btn(w-208,100,178,48,"撤离 · 放弃本轮")){ExitQuarry("已撤离采石场");return;}
-  if(QuarryClear&&Btn(w/2-150,h-208,300,56,trial==2&&dockJourney?"前往废弃船坞":trial!=0||quarryStage==3?"结算并返回":"进入下一段",true))QuarryAdvance();
+  if(ContinuousMine&&quarryStage<3&&QuarryClear)Text(quarryStage==1&&(naturalMine?MinePosition.z>=-3:MinePosition.z>=10)?"侧路有矿工补给 · 留意木桥蒸汽":"铁闸已开启 · 沿矿道步行",w/2-190,157,17,mint,true,380);
+  if(MineCacheNear&&Btn(w/2-136,h-208,272,56,"调查矿工补给 · F",true))MineCacheUse();
+  if(QuarryClear&&(!ContinuousMine||quarryStage==3)&&Btn(w/2-150,h-208,300,56,trial==2&&dockJourney?"前往废弃船坞":"结算并返回",true))QuarryAdvance();
  }
  void QuarryTick(float dt){
   counterTime=Max(0,counterTime-dt);
   if(!InQuarry)return;
   if(trial==10){ReefTick(dt);return;}
   if(page==0&&Input.GetKeyDown(KeyCode.F)){
-   if(QuarryClear)QuarryAdvance();else InteractTrial();
+   if(MineCacheNear)MineCacheUse();
+   else if(QuarryClear)QuarryAdvance();else InteractTrial();
   }
   if(!InQuarry)return;
+  if(ContinuousMine&&page==0)MineRouteTick(dt);
   if(trial!=0||quarryStage==3){TrialTick(dt);return;}
-  if(quarryStage!=2||QuarryClear||hp<=0)return;
-  float before=quarryHazard;quarryHazard=(quarryHazard+dt)%6;
-  if(before<4.4f&&quarryHazard>=4.4f)Talk("落石预警 · 中央通道");
-  if(before<5.4f&&quarryHazard>=5.4f&&Abs(hero.position.x-QuarryCenter.x)<1.55f&&immune<=0)Injure(true);
+  if(quarryStage==2)QuarryRockTick(dt);
  }
  bool QuarryCommission(){
   if(life.quarryOrders>=life.quarryClears||life.ore<4)return false;
@@ -142,7 +162,8 @@ public partial class Pass {
    state=new Save();
    hp=100;
    EnterQuarry();
-   Check(InQuarry&&quarryEnemies.Length==2,"enter");
+   Check(InQuarry&&quarryEnemies.Length==2&&mineRouteRoot!=null,"enter");
+   Check(Abs(MinePosition.z-MineEntryZ)<.01f,"physical mine entrance");
    var attacker=quarryEnemies[0];
    hero.position=attacker.obj.position+V.back;
    attacker.cool=0;
@@ -162,7 +183,7 @@ public partial class Pass {
    swingId++;impacts=1;Sweep();
    Check(attacker.hp==0,"counter deals double damage");
    TravelBy(V.right*500);
-   Check(Abs(hero.position.x-QuarryCenter.x)<=4.651f,"arena bounds");
+   Check(MineWalkable(MinePosition.x,MinePosition.z,false),"mine route bounds");
    QuarryAdvance();
    Check(quarryStage==1,"cannot skip live enemies");
    ExitQuarry("测试撤离");
@@ -171,15 +192,42 @@ public partial class Pass {
     EnterQuarry();
     for(int stage=1;stage<=3;stage++){
      Check(quarryStage==stage,"stage order");
+     if(stage==2){
+      hero.position=QuarryCenter+V.back*3;QuarryRockTick(2.2f);
+      Check(rockWarn!=null&&rockTime>0,"falling rock warning");
+      V locked=rockTarget;hero.position=QuarryCenter+V.right*4;int before=hp;
+      QuarryRockTick(1.1f);Check(rockTarget==locked&&hp==before&&rockWarn==null,"rockfall locks point and misses outside warning");
+     }
      foreach(var m in quarryEnemies){
-      if(stage==3)step=1;
+      if(stage==3){
+       Check(QuarryDuel&&step==0,"guardian begins armored");
+       hero.SetPositionAndRotation(m.obj.position+V.back,Quaternion.identity);
+       swingId++;impacts=1;Sweep();Check(m.hp==m.maxHp,"armor blocks damage");
+       V dir=(nodes[0].position-m.center).normalized;
+       hero.position=nodes[0].position+dir*.25f;
+       GuardianTick(m,.9f);Check(guardianMove==Rules.Move.ChargeWarning,"charge telegraph");
+       V locked=guardianEnd;
+       hero.position=QuarryCenter+V.right*4+V.back*4;
+       GuardianTick(m,1.2f);Check(guardianMove==Rules.Move.Charge&&guardianEnd==locked,"charge locks target");
+       V start=m.center;GuardianTick(m,.05f);
+       Check(V.Distance(m.center,start)<1,"charge moves across frames instead of teleport");
+       for(int frame=0;frame<45&&step==0;frame++)GuardianTick(m,.05f);
+       Check(step==1&&m.exposed&&!nodes[0].gameObject.activeSelf,"pillar collision exposes core");
+      }
       hero.SetPositionAndRotation(m.obj.position+V.back,Quaternion.identity);
       for(int hit=0;hit<m.maxHp&&m.hp>0;hit++){swingId++;impacts=1;Sweep();}
       Check(m.death>0,"real combat enters death state");
      }
      Enemies(.75f);
      Check(QuarryClear,"clear after death animation");
-     QuarryAdvance();
+     if(stage<3){
+      V before=hero.position;QuarryAdvance();
+      Check(quarryStage==stage&&hero.position==before,"cleared room cannot teleport to next section");
+      float entryX=naturalMine?0:stage==1?5:-4;float entryZ=(stage==1?MineSecondEntry:MineThirdEntry)+.03f;
+      hero.position=MineOrigin+new V(entryX,MineFloor(entryX,entryZ),entryZ);
+      V atEntry=hero.position;MineRouteTick(.05f);
+      Check(quarryStage==stage+1&&hero.position==atEntry,"walking threshold loads next encounter without moving player");
+     }else QuarryAdvance();
     }
     Check(!InQuarry&&life.quarryClears==run+1&&life.ore==8+4*run&&state.cash==12+30*run,"completion payout");
     Check(!CanEnterQuarry,"cooldown");

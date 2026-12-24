@@ -32,6 +32,7 @@ public partial class Pass {
   nodes=new Transform[4];vehicle=zone=null;
   if(trial==0&&quarryStage!=3)return;
   quarryEnemies=System.Array.Empty<Mob>();
+  if(QuarryDuel){SetupQuarryDuel();return;}
   if(TrialBoss){
    var boss=QuarryEnemy(2,0,1.6f,true);
    boss.obj.name=trial==4?"铁锚巨蟹":trial==7?"雾母":trial==9?"风暴巨像":"深井守卫";
@@ -118,6 +119,7 @@ public partial class Pass {
  void TrialTick(float dt){
   if(finished||page!=0||hp<=0)return;
   elapsed+=dt;clock+=dt;
+  if(QuarryDuel){GuardianTick(quarryEnemies[0],dt);return;}
   if(TrialBoss){BossTick(dt);return;}
   if(trial==6&&step<3&&TrialPosition.z>2.5f){
    hero.position=QuarryCenter+new V(TrialPosition.x,lift,2.5f);
@@ -172,49 +174,7 @@ public partial class Pass {
     if(Abs(TrialPosition.x-target.x)<1.25f&&Abs(TrialPosition.z-target.z)<1.25f&&immune<=0)Injure(true,22);
    }
   }
-  if(trial==0||trial==4){
-   if(trial==0&&step>0&&clock>=4.5f&&hazard<=0){
-    clock=0;hazard=1.15f;target=TrialPosition;target.y=0;
-    zone.localRotation=Quaternion.identity;zone.localPosition=target;
-    zone.localScale=new V(14,1,2.5f);zone.gameObject.SetActive(true);
-    Talk("震地落石 · 离开红色区域");
-   }
-   if(trial==0&&step>0&&hazard>0){
-    hazard-=dt;
-    if(hazard<=0){
-     zone.gameObject.SetActive(false);
-     if(V.Distance(TrialPosition,target)<1.3f&&immune<=0)Injure(true,18);
-    }
-    return;
-   }
-   if(clock>=3&&hazard<=0&&step==0){
-    target=TrialPosition;target.y=0;hazard=1.2f;clock=0;boss.recovery=1.3f;
-    if(zone==null)zone=Prop("冲锋方向",V.zero,Hex(0xff5637),new V(.18f,.045f,1));
-    V line=target-boss.obj.localPosition;
-    if(line.sqrMagnitude<.01f)line=V.back;
-    zone.localPosition=boss.obj.localPosition+line.normalized*3.8f;
-    zone.localRotation=Quaternion.LookRotation(line);
-    zone.localScale=new V(1,1,7.6f);zone.gameObject.SetActive(true);
-    Talk(trial==4?"冲锋预警 · 引向船架":"冲锋预警 · 引向金色支柱");
-   }
-   if(hazard>0){
-    hazard-=dt;
-    if(hazard<=0){
-     zone.gameObject.SetActive(false);
-     V from=boss.obj.localPosition;
-     V dir=(target-from).normalized;
-     if(dir.sqrMagnitude<.01f)dir=V.back;
-     V end=from+dir*8;
-     end.x=Clamp(end.x,-4.6f,4.6f);end.z=Clamp(end.z,-5,5);
-     foreach(var pillar in nodes)if(pillar!=null&&pillar.gameObject.activeSelf&&V.Distance(pillar.localPosition,from+dir*Clamp(V.Dot(pillar.localPosition-from,dir),0,8))<1.45f){
-      pillar.gameObject.SetActive(false);step++;end=pillar.localPosition;
-      boss.recovery=3;boss.exposed=true;Talk("护甲破裂 · 攻击核心");break;
-     }
-     boss.center=QuarryCenter+end;boss.obj.position=boss.center;
-     if(V.Distance(TrialPosition,from+dir*Clamp(V.Dot(TrialPosition-from,dir),0,V.Distance(from,end)))<1.3f&&immune<=0)Injure(true,18);
-    }
-   }
-  }else if(clock>=4){
+  if(clock>=4){
    clock=0;
    if(trial==7&&step<3){
     var list=new System.Collections.Generic.List<Mob>(quarryEnemies);

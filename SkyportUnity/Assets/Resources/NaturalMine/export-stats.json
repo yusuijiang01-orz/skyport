@@ -1,0 +1,8 @@
+{
+  "triangles": 42935,
+  "mesh_groups": 16,
+  "grid_width": 83,
+  "grid_height": 200,
+  "grid_pitch_m": 0.2,
+  "walkable_cells": 7448
+}

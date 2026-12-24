@@ -1,0 +1,220 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Form;
+using V=UnityEngine.Vector3;
+using RouteRules=QuarryRouteRules;
+
+public partial class Pass {
+ static readonly V MineOrigin=new V(220,0,0);
+ Transform mineRouteRoot,firstGate,secondGate,mineCache,mineSteamWarning,mineSteam;
+ bool mineCacheUsed,mineSteamHit;
+ float mineSteamClock;
+ bool ContinuousMine=>InQuarry&&trial==0&&mineRouteRoot!=null;
+ V MinePosition=>Flat(hero.position-MineOrigin);
+ V MineRoomCenter(int stage)=>MineOrigin+new V(naturalMine?NaturalMineNav.CenterX(stage):RouteRules.CenterX(stage),0,naturalMine?NaturalMineNav.CenterZ(stage):RouteRules.CenterZ(stage));
+ void BuildMineRoute(){
+  mineRouteRoot=Node("旧采石场 · 连续矿井",transform,MineOrigin);
+  mineCacheUsed=mineSteamHit=false;mineSteamClock=0;naturalMine=false;naturalNav=null;
+  if(!TryBuildNaturalMine()){
+  var f=new Form();
+  var dirs=new[]{new Vector2Int(1,0),new Vector2Int(-1,0),new Vector2Int(0,1),new Vector2Int(0,-1)};
+  for(int z=RouteRules.MinZ;z<=RouteRules.MaxZ;z++){
+   for(int x=RouteRules.MinX;x<=RouteRules.MaxX;x++){
+    if(!RouteRules.Floor(x,z))continue;
+    bool bridge=z>=15&&z<=16&&x>=4&&x<=6;
+    bool office=z>=12&&z<=15&&x>=7;
+    bool deep=z>=40;
+    int shade=(x*x+7*z*z+3*x*z)&3;
+    Color floor=bridge?Hex(shade%2==0?0x956f4b:0x79583d):office?Hex(0x6c5341):deep?Hex(shade%2==0?0x465766:0x3d4b59):Hex(shade%2==0?0x505c67:0x45515d);
+    f.Block(new V(x,-.10f,z),new V(1,.20f,1),floor);
+    if(bridge){
+     f.Block(new V(x,.025f,z-.42f),new V(1,.05f,.08f),Hex(0x433a35));
+    }else if(shade==0){
+     f.Block(new V(x-.27f,.006f,z+.16f),new V(.38f,.012f,.04f),Hex(0x323f4a),Quaternion.Euler(0,25+z%31,0));
+    }
+    foreach(var d in dirs){
+     if(RouteRules.Floor(x+d.x,z+d.y))continue;
+     V normal=new V(d.x,0,d.y),p=new V(x,0,z)+normal*.59f;
+     // On the crossing, low rails show a chasm instead of wall.
+     if(bridge&&d.x!=0){
+      f.Block(p+V.up*.48f,new V(.15f,.96f,1),Hex(0x684935));
+      f.Block(p+V.up*.92f,new V(.25f,.13f,1.04f),Hex(0xc28e5b));
+      continue;
+     }
+     V footprint=d.x==0?new V(1.04f,1,.24f):new V(.24f,1,1.04f);
+     float h=deep?3.4f:2.80f+(shade%2)*.33f;
+     f.Block(p+V.up*h*.5f,new V(footprint.x,h,footprint.z),Hex(shade%2==0?0x323d48:0x394754));
+     // Uneven slate strata sit just outside the collision line. The backing
+     // remains solid, but rock silhouettes and facets break the tiled wall.
+     float r=.65f+(shade%3)*.10f;
+     V stone=p+normal*.27f+V.up*(.82f+shade*.12f);
+     Color stoneColor=Hex(deep?(shade%2==0?0x465865:0x344653):(shade%2==0?0x4d5c65:0x394a55));
+     f.RoundProp(stone,new V(d.x==0?r:.49f,1.03f+shade*.13f,d.x==0?.49f:r),stoneColor,8,.27f,Quaternion.Euler(0,shade*13-17,shade*6-9));
+     V crown=p+normal*.27f+V.up*(h-.25f);
+     f.RoundProp(crown,new V(d.x==0?.77f:.58f,.53f+shade*.12f,d.x==0?.58f:.77f),stoneColor,6,.27f,Quaternion.Euler(0,-shade*15,shade*7));
+     if((z+2*x)%5==0){
+      f.Block(p+V.up*.16f,new V(footprint.x+.16f,.32f,footprint.z+.16f),Hex(0x2b333d));
+      if(d.x!=0){
+       V lamp=p-normal*.21f+V.up*1.78f;
+       f.PropPipe(lamp+V.down*.22f,lamp+V.up*.22f,.13f,.13f,Hex(0xffc36f),6);
+       f.Block(lamp+V.up*.26f,new V(.32f,.09f,.33f),Hex(0x574b3c));
+      }
+     }
+    }
+   }
+  }
+  // A readable dark void beneath the narrow timber bridge.
+  f.Block(new V(5,-.82f,15.5f),new V(10,.18f,3),Hex(0x173843));
+  // Landmark arches, visually distinct silhouettes before each encounter.
+  foreach(var a in new[]{new V(0,0,-5),new V(5,0,17),new V(-4,0,40)}){
+   for(int sign=-1;sign<=1;sign+=2){
+    f.Block(a+new V(sign*1.37f,1.4f,0),new V(.26f,2.8f,.42f),Hex(0x8e694b));
+    f.Block(a+new V(sign*1.37f,2.05f,0),new V(.38f,.16f,.54f),Hex(0xd09e63));
+   }
+   f.Block(a+V.up*2.76f,new V(3.15f,.27f,.48f),Hex(0x8e694b));
+  }
+  // Broken-down wooden framing supports the narrow approach passages.
+  foreach(var a in new[]{new V(0,0,-8),new V(0,0,7),new V(5,0,12),new V(5,0,30),new V(-4,0,37)}){
+   for(int side=-1;side<=1;side+=2){
+    f.Block(a+new V(side*1.42f,1.42f,0),new V(.22f,2.84f,.38f),Hex(0x745741));
+    f.Beam(a+new V(side*1.39f,2.0f,0),a+new V(side*.83f,2.72f,0),.18f,Hex(0x97734d));
+   }
+   f.Block(a+V.up*2.81f,new V(3.1f,.28f,.43f),Hex(0x876648));
+  }
+  // Painted chevrons along the two bends orient players without a minimap.
+  foreach(var waypoint in new[]{new V(0,0,-7),new V(0,0,7),new V(2,0,10),new V(5,0,12),new V(5,0,30),new V(0,0,33),new V(-4,0,37)}){
+   V d=waypoint.z==10?V.right:waypoint.z==33?V.left:V.forward;
+   V side=V.Cross(V.up,d);
+   f.Beam(waypoint+V.up*.018f-side*.46f-d*.24f,waypoint+V.up*.018f+d*.27f,.055f,Hex(0xbf9b62));
+   f.Beam(waypoint+V.up*.018f+side*.46f-d*.24f,waypoint+V.up*.018f+d*.27f,.055f,Hex(0xbf9b62));
+  }
+  // An old steam manifold makes the bridge a readable traversal obstacle.
+  f.PropPipe(new V(3.65f,.24f,14.5f),new V(3.65f,.24f,16.35f),.19f,.19f,Hex(0x87674d),8);
+  for(int i=0;i<3;i++)f.PropPipe(new V(3.65f+i*1.05f,.18f,15.5f),new V(3.65f+i*1.05f,.39f,15.5f),.17f,.23f,Hex(0x988369),8);
+  // The abandoned scribe's office is a small optional detour.
+  for(int i=0;i<2;i++)f.Block(new V(9.75f,.36f,13.5f+i),new V(.54f,.7f,.66f),Hex(0x9a6e43));
+  f.Block(new V(8.2f,.36f,15),new V(.85f,.64f,.42f),Hex(0x7a533d));
+  f.Finish("矿洞 · 路面、岩壁、木桥与岔路",mineRouteRoot,earth);
+  // Preserve chamber props as route scenery across transitions.
+  var oldRoot=quarryRoot;
+  for(int i=1;i<=3;i++){
+   quarryRoot=Node("第 "+i+" 区 · 固定场景",mineRouteRoot,MineRoomCenter(i)-MineOrigin);
+   QuarryArt(i);
+  }
+  quarryRoot=oldRoot;
+  }
+  firstGate=naturalMine?MineGate(0,NaturalMineNav.GateOne+.12f,10):MineGate(0,5.45f);
+  secondGate=naturalMine?MineGate(0,NaturalMineNav.GateTwo+.12f,10):MineGate(5,28.45f);
+  var c=new Form();
+  c.Block(new V(0,.34f,0),new V(.7f,.58f,.52f),Hex(0xb0804e));
+  c.Block(new V(0,.65f,0),new V(.76f,.13f,.57f),Hex(0xe0b77b));
+  c.Block(new V(0,.38f,-.28f),new V(.19f,.18f,.05f),Hex(0x63d5bc));
+  mineCache=c.Finish("废弃矿工补给箱",mineRouteRoot,toon);
+  mineCache.localPosition=new V(MineCacheX,MineFloor(MineCacheX,MineCacheZ),MineCacheZ);
+  var warn=new Form();
+  warn.Block(V.zero,new V(2.7f,.035f,1.9f),Hex(0x9c4b38));
+  for(int side=-1;side<=1;side+=2)warn.Block(new V(0,.02f,side*.92f),new V(2.7f,.04f,.07f),Hex(0xffc565));
+  mineSteamWarning=warn.Finish("蒸汽喷发 · 危险区",mineRouteRoot,toon);
+  float sx=naturalMine?NaturalMineNav.SteamX:5,sz=naturalMine?NaturalMineNav.SteamZ:15.65f;
+  mineSteamWarning.localPosition=new V(sx,MineFloor(sx,sz)+.045f,sz);
+  if(naturalMine)mineSteamWarning.localScale=new V(2.3f/2.7f,1,1.7f/1.9f);
+  mineSteamWarning.gameObject.SetActive(false);
+  var steam=new Form();
+  for(int i=0;i<3;i++)steam.RoundProp(new V((i-1)*.85f,.82f,0),new V(.32f,.85f,.32f),Hex(0xb9dbe0),8,.22f);
+  mineSteam=steam.Finish("蒸汽喷柱",mineRouteRoot,toon);
+  mineSteam.localPosition=new V(sx,MineFloor(sx,sz),sz);mineSteam.gameObject.SetActive(false);
+ }
+ Transform MineGate(float x,float z,float width=3){
+  var f=new Form();
+  int bars=Max(7,CeilToInt(width/.42f));
+  for(int i=0;i<bars;i++)f.Block(new V((i-(bars-1)*.5f)*width/bars,1.18f,0),new V(.10f,2.36f,.17f),Hex(0x61747a));
+  f.Block(new V(0,.18f,0),new V(width,.18f,.18f),Hex(0x917452));
+  f.Block(new V(0,2.17f,0),new V(width,.22f,.20f),Hex(0x917452));
+  var t=f.Finish("矿道铁闸",mineRouteRoot,toon);t.localPosition=new V(x,MineFloor(x,z),z);return t;
+ }
+ // Route meshes are generated uniquely by Form.Finish; do not leak them on
+ // repeated dungeon entries. Never call this on town/imported assets.
+ void DestroyMineObject(Transform root){
+  if(root==null)return;
+  root.gameObject.SetActive(false);
+  foreach(var filter in root.GetComponentsInChildren<MeshFilter>(true)){
+   if(filter.sharedMesh==null)continue;
+   var mesh=filter.sharedMesh;filter.sharedMesh=null;Destroy(mesh);
+  }
+  Destroy(root.gameObject);
+ }
+ void MineTravel(V delta){
+  // Axis separation lets the player slide along rock edges; subdivision
+  // prevents long root-motion or low-FPS steps jumping a gate or void.
+  V p=hero.position-MineOrigin;
+  float length=new V(delta.x,0,delta.z).magnitude;
+  int n=Clamp(CeilToInt(length/.16f),1,128);
+  V d=V.ClampMagnitude(Flat(delta),20)/n;
+  bool clear=QuarryClear;
+  for(int i=0;i<n;i++){
+   if(MineWalkable(p.x+d.x,p.z,clear))p.x+=d.x;
+   if(MineWalkable(p.x,p.z+d.z,clear))p.z+=d.z;
+  }
+  hero.position=MineOrigin+new V(p.x,MineFloor(p.x,p.z)+lift,p.z);
+ }
+ bool MineWalkable(float x,float z,bool clear){
+  if(naturalMine?!naturalNav.Walkable(x,z,quarryStage,clear):!RouteRules.Walkable(x,z,quarryStage,clear))return false;
+  if(quarryStage==3&&nodes!=null)foreach(var pillar in nodes){
+   if(pillar==null||!pillar.gameObject.activeSelf)continue;
+   V p=pillar.position-MineOrigin;
+   if(QuarryDuelRules.Disk(x,z,p.x,p.z,.74f))return false;
+  }
+  return true;
+ }
+ void MineRouteTick(float dt){
+  bool clear=QuarryClear;
+  if(quarryStage==1&&clear&&firstGate.gameObject.activeSelf){firstGate.gameObject.SetActive(false);Talk("矿道铁闸升起 · 沿矿轨向深处探索");}
+  if(quarryStage==2&&clear&&secondGate.gameObject.activeSelf){secondGate.gameObject.SetActive(false);Talk("第二道铁闸升起 · 前往深井");}
+  if(MineForwardStage(quarryStage,clear,MinePosition.z)!=quarryStage)QuarryAdvance();
+  MineBridgeTick(dt);
+ }
+ void MineBridgeTick(float dt){
+  // The cycle starts when approaching. It pauses outside this area and
+  // never follows the player; the displayed rectangle is the exact hit region.
+  bool near=naturalMine?quarryStage==2&&MinePosition.z>=.8f&&MinePosition.z<=9.0f:quarryStage==1&&QuarryClear&&MinePosition.z>=10&&MinePosition.z<=17.5f;
+  if(!near){mineSteamWarning.gameObject.SetActive(false);mineSteam.gameObject.SetActive(false);return;}
+  float before=mineSteamClock;
+  mineSteamClock=Repeat(mineSteamClock+dt,5f);
+  if(mineSteamClock<before)mineSteamHit=false;
+  bool warn=mineSteamClock>=1.5f&&mineSteamClock<2.6f;
+  bool hotNow=mineSteamClock>=2.6f&&mineSteamClock<3.7f;
+  mineSteamWarning.gameObject.SetActive(warn||hotNow);
+  mineSteam.gameObject.SetActive(hotNow);
+  if(hotNow){
+   mineSteam.localScale=new V(1,.7f+.3f*Sin((mineSteamClock-2.6f)*PI/1.1f),1);
+   V p=MinePosition;
+   if(!mineSteamHit&&(naturalMine?NaturalMineNav.SteamHit(p.x,p.z):RouteRules.SteamHit(p.x,p.z))){
+    mineSteamHit=true;
+    if(immune<=0&&!DodgeWindow&&!Flying)Injure(false,10);
+   }
+  }
+ }
+ bool MineCacheNear=>ContinuousMine&&!mineCacheUsed&&(naturalMine?NaturalMineNav.AtCache(MinePosition.x,MinePosition.z):RouteRules.AtCache(MinePosition.x,MinePosition.z));
+ void MineCacheUse(){
+  if(!MineCacheNear)return;
+  if(hp>=100){Talk("矿工补给 · 生命充足，可以稍后回来");return;}
+  hp=Min(100,hp+20);mineCacheUsed=true;
+  if(mineCache!=null)mineCache.gameObject.SetActive(false);
+  Talk("矿工的补给 · 生命恢复 20");
+ }
+ void MineCamera(){
+  V focus=hero.position+V.up*.88f,back=View*V.back;
+  float distance=4.8f;
+  for(float t=.3f;t<=4.8f;t+=.25f){
+   V p=MinePosition+back*t;
+   if(naturalMine?!naturalNav.Surface(p.x,p.z,.05f):!RouteRules.FloorAt(p.x,p.z)){distance=Max(1.45f,t-.2f);break;}
+  }
+  cam.transform.position=focus+back*distance+V.up*(naturalMine?(distance<2.6f?1.85f:1.45f):(distance<2.6f?2.65f:2.5f));
+  cam.transform.LookAt(focus);
+ }
+ string MineRouteHint(){
+  if(quarryStage==1)return QuarryClear?((naturalMine?MinePosition.z>=-3:MinePosition.z>=10)?"废弃矿道 · 观察蒸汽间隙":"穿过铁闸 · 沿矿道前往矿脉"):"入口矿区 · 清理碎岩虫";
+  if(quarryStage==2)return QuarryClear?"穿过铁闸 · 沿矿道前往深井":"矿脉 · 清理敌人，闪避落石";
+  return QuarryClear?"守卫已击败 · 结算返回":"深井 · 击破守卫";
+ }
+}

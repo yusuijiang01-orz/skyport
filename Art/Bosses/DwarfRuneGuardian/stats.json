@@ -1,0 +1,20 @@
+{
+  "triangles": 17972,
+  "vertices": 9849,
+  "mesh_objects": 5,
+  "bones": 16,
+  "materials": 13,
+  "rig": "rigid FK single-bone weights; shoulder+elbow articulation delta 0.0503m; hammer follow delta 0.1975m",
+  "equipment": [
+    "Dwarf_Armor_Body",
+    "Back_Pick_Right",
+    "Back_Pick_Left",
+    "Forearm_Shield",
+    "Mining_Hammer"
+  ],
+  "extent": [
+    2.336947441101074,
+    1.2228679060935974,
+    2.3600001242011786
+  ]
+}

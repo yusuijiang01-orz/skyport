@@ -60,7 +60,7 @@ public partial class Pass{
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
      var local=MapTouch(pos);
      if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<285&&local.x<310)continue;
-     if(!Safe&&autoRect.Contains(MapTouch(pos))){autoFight=!autoFight;continue;}
+     if((!Safe||InQuarry)&&autoRect.Contains(MapTouch(pos))){autoFight=!autoFight;continue;}
      if(moveFinger<0&&pos.x<Screen.width*.46f&&pos.y<Screen.height*.6f){moveFinger=t.fingerId;anchor=pos;}
      else{
       var d=new Vector2(Screen.width-padR-pos.x,pos.y-padB)/scale;
@@ -139,7 +139,7 @@ public partial class Pass{
   Box(new Rect(w/2-144,h-19,hp*2.88f,7),mint,4);
   string title=state.delivery?"药箱委托":state.boat?"晨曦号已升空":state.count==0?"山径初遇":state.count<2?"紫雾蔓延":"商会风声";
   string note=state.delivery?"过桥，交给左侧的药店":state.boat?"沿村道前往天空港":state.count==0?(autoFight?"靠近史莱姆，自动挥剑":"按 J 或点攻击，连按三段"):state.count<2?"再完成一次委托，解锁杠杆":toxic?"毒史莱姆出现，留意药价":"查看交易所，购置飞空艇";
-  if(InQuarry){title=trial==10?"潮落礁滩":trials[trial];note=trial==10?"退潮后沿礁石走向浮标":trial==0?"击败敌人后解锁下一段":TrialBoss?"破甲后攻击核心":"按目标提示行动";}
+  if(InQuarry){title=trial==10?"潮落礁滩":trials[trial];note=trial==10?"退潮后沿礁石走向浮标":trial==0?MineRouteHint():TrialBoss?"破甲后攻击核心":"按目标提示行动";}
   if(!InQuarry&&Safe){
    title=pin!=null?"前往 "+pin.name:Inside?"潮声公寓 · 早安":state.delivery?"药箱委托":state.parcel?"送货 · "+data.deliveryPay+" 金币":"白帆码头正在招工";
    note=walking!=null?"自动行走 · 移动摇杆中止":pin!=null?"跟随金色标记，点击正朝北":Inside?"向前走出门，右侧滑动转向":state.delivery?"出北门，过桥去左侧药店":state.parcel?"去广场南边的麦穗面包房":"喷泉右转，找猫咪领班";
@@ -159,7 +159,7 @@ public partial class Pass{
 
   if(Circle(w-attackPos.x,h-attackPos.y,82,"攻击",true))Strike();
 
-  if(!Safe&&Btn(autoRect.x,autoRect.y,autoRect.width,autoRect.height,autoFight?"自动攻击":"手动攻击",!autoFight)&&Time.unscaledTime>=touchUntil)autoFight=!autoFight;
+  if((!Safe||InQuarry)&&Btn(autoRect.x,autoRect.y,autoRect.width,autoRect.height,autoFight?"自动攻击":"手动攻击",!autoFight)&&Time.unscaledTime>=touchUntil)autoFight=!autoFight;
 
   DamageLabels();
 

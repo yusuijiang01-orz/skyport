@@ -1,0 +1,103 @@
+// Narrow test doubles for compiling and exercising the encounter controller.
+// These intentionally do not render, animate Unity rigs, simulate collisions,
+// reproduce timing, or verify the real WebGL runtime.
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+namespace UnityEngine {
+ public struct Vector3 {
+  public float x,y,z;
+  public Vector3(float X,float Y,float Z){x=X;y=Y;z=Z;}
+  public static Vector3 zero=>new(0,0,0); public static Vector3 one=>new(1,1,1);
+  public static Vector3 right=>new(1,0,0);public static Vector3 left=>new(-1,0,0); public static Vector3 up=>new(0,1,0);public static Vector3 down=>new(0,-1,0); public static Vector3 forward=>new(0,0,1); public static Vector3 back=>new(0,0,-1);
+  public float sqrMagnitude=>x*x+y*y+z*z; public float magnitude=>(float)Math.Sqrt(sqrMagnitude);
+  public Vector3 normalized=>magnitude<.000001f?zero:this*(1/magnitude);
+  public static Vector3 operator+(Vector3 a,Vector3 b)=>new(a.x+b.x,a.y+b.y,a.z+b.z);
+  public static Vector3 operator-(Vector3 a,Vector3 b)=>new(a.x-b.x,a.y-b.y,a.z-b.z);
+  public static Vector3 operator-(Vector3 a)=>new(-a.x,-a.y,-a.z);
+  public static Vector3 operator*(Vector3 a,float b)=>new(a.x*b,a.y*b,a.z*b);
+  public static Vector3 operator*(float b,Vector3 a)=>a*b;
+  public static Vector3 operator/(Vector3 a,float b)=>a*(1/b);
+  public static float Dot(Vector3 a,Vector3 b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+  public static Vector3 Cross(Vector3 a,Vector3 b)=>new(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
+  public static Vector3 MoveTowards(Vector3 a,Vector3 b,float max)=>(b-a).magnitude<=max?b:a+(b-a).normalized*max;
+  public static float Distance(Vector3 a,Vector3 b)=>(a-b).magnitude;
+  public static Vector3 ClampMagnitude(Vector3 a,float max)=>a.magnitude>max?a.normalized*max:a;
+ }
+ public struct Vector2{public Vector2(float x,float y){}}
+ public struct Vector2Int {public int x,y;public Vector2Int(int x,int y){this.x=x;this.y=y;}}
+ public struct Quaternion {
+  float yaw;
+  public static Quaternion Euler(float x,float y,float z)=>new(){yaw=y};
+  public static Quaternion LookRotation(V v)=>new(){yaw=(float)(Math.Atan2(v.x,v.z)*180/Math.PI)};
+  public static Quaternion RotateTowards(Quaternion a,Quaternion b,float d)=>b;
+  public static V operator*(Quaternion q,V v){float a=q.yaw*Mathf.PI/180;return new V(v.x*Mathf.Cos(a)+v.z*Mathf.Sin(a),v.y,-v.x*Mathf.Sin(a)+v.z*Mathf.Cos(a));}
+ }
+ public struct Color{public Color(float r,float g,float b,float a=1){}}
+ public struct Rect{public Rect(float x,float y,float w,float h){}}
+ public class Shader {public bool isSupported=true;}
+ public class Texture2D {}
+ public class TextAsset {public byte[] bytes;}
+ public class Material{public Material(){}public Material(Shader s){}public Texture2D mainTexture;public void SetColor(string n,Color c){}}
+ public static class Debug{public static void LogWarning(string s)=>Console.WriteLine(s);}
+ public static class Resources{
+  public static bool NaturalEnabled;
+  public static T Load<T>(string path) where T:class{
+   if(!NaturalEnabled)return null;
+   var root=System.IO.Path.Combine(Environment.CurrentDirectory,"SkyportUnity","Assets","Resources",path);
+   if(typeof(T)==typeof(TextAsset)&&System.IO.File.Exists(root+".bytes"))return new TextAsset{bytes=System.IO.File.ReadAllBytes(root+".bytes")} as T;
+   if(typeof(T)==typeof(Shader)&&System.IO.File.Exists(root+".shader"))return new Shader() as T;
+   if(typeof(T)==typeof(Texture2D)&&System.IO.File.Exists(root+".png"))return new Texture2D() as T;
+   return null;
+  }
+ }
+ public class Mesh{
+  public string name;public Rendering.IndexFormat indexFormat;public V[] vertices,normals;public Color[] colors;public Vector2[] uv;public int[] triangles;
+  public void RecalculateBounds(){}
+ }
+ public class MeshFilter {public Mesh sharedMesh=new();}
+ public static class Time{public static float deltaTime=.05f;}
+ public static class Mathf {
+  public const float PI=(float)Math.PI;
+  public static float Max(float a,float b)=>Math.Max(a,b);
+  public static float Abs(float a)=>Math.Abs(a);
+  public static int Min(int a,int b)=>Math.Min(a,b);
+  public static int Max(int a,int b)=>Math.Max(a,b);
+  public static int Clamp(int a,int lo,int hi)=>Math.Clamp(a,lo,hi);
+  public static int CeilToInt(float a)=>(int)Math.Ceiling(a);
+  public static float Repeat(float a,float b)=>a-(float)Math.Floor(a/b)*b;
+  public static float Clamp01(float a)=>Math.Clamp(a,0,1);
+  public static float Lerp(float a,float b,float t)=>a+(b-a)*Clamp01(t);
+  public static float Sin(float a)=>(float)Math.Sin(a);
+  public static float Cos(float a)=>(float)Math.Cos(a);
+ }
+ public class GameObject {public bool activeSelf=true;public void SetActive(bool a)=>activeSelf=a;public T AddComponent<T>() where T:new()=>new T();}
+ public class Camera{public Transform transform=new();}
+ public class Renderer {public Rendering.ShadowCastingMode shadowCastingMode;public bool receiveShadows;}
+ public class MeshRenderer:Renderer{public Material sharedMaterial;}
+ public class Transform {
+  readonly Renderer renderer=new();
+  readonly MeshFilter meshFilter=new();
+  readonly Transform parent;
+  public Transform(Transform p=null){parent=p;}
+  public V localPosition,localScale=V.one;
+  public V position {get=>parent==null?localPosition:parent.position+localPosition;set=>localPosition=parent==null?value:value-parent.position;}
+  public Quaternion rotation,localRotation;
+  public GameObject gameObject=new();
+  public void LookAt(V pos){}
+  public T GetComponent<T>() where T:class=>typeof(T)==typeof(MeshFilter)?meshFilter as T:renderer as T;
+  public T[] GetComponentsInChildren<T>(bool includeInactive) where T:class=>new[]{GetComponent<T>()};
+ }
+ namespace Rendering{public enum ShadowCastingMode{Off}public enum IndexFormat{UInt16,UInt32}}
+}
+public class Form {
+ public System.Collections.Generic.List<V> pts=new();
+ public static Color Hex(int rgb)=>new();
+ public static Transform Node(string name,Transform parent,V p)=>new(parent){localPosition=p};
+ public void Quad(V a,V b,V c,V d,Color co){}
+ public void Block(V p,V s,Color c,Quaternion q=default){}
+ public void Beam(V a,V b,float w,Color c){}
+ public void RoundProp(V p,V s,Color c,int n,float rough=0,Quaternion q=default){}
+ public void PropPipe(V a,V b,float ra,float rb,Color c,int n){}
+ public Transform Finish(string name,Transform parent,Material m)=>new(parent);
+}
