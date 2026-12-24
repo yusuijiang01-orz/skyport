@@ -16,9 +16,13 @@ public partial class Pass {
  bool capitalActive;
  bool CapitalExploring=>capitalActive&&!InQuarry;
  Transform capitalRoot;
- Material capitalMaterial;
+ Material capitalMaterial,capitalGlowMaterial;
  GrandCapitalGrid capitalGrid;
- readonly List<Mesh> capitalMeshes=new();
+ readonly List<Mesh> capitalMeshes=new(),capitalNearMeshes=new();
+ readonly List<GameObject> capitalFarObjects=new();
+ readonly bool[] capitalNearFailed=new bool[3];
+ Transform capitalNearRoot;
+ int capitalNearIndex=-1;
  readonly Mob[] capitalEnemies=System.Array.Empty<Mob>();
  V capitalReturn;
  Quaternion capitalReturnFacing;
@@ -33,29 +37,76 @@ public partial class Pass {
    var data=GrandCapitalData.Parse(bytes.bytes);
    capitalMaterial=new Material(earth);capitalMaterial.SetFloat("_Mode",7);
    root=Node("Grand Capital",transform,V.zero);root.position=CapitalOrigin;root.gameObject.SetActive(false);
-   foreach(var part in data.Parts){
-    int count=part.Count;var v=new V[count];var n=new V[count];var c=new Color32[count];
-    for(int i=0;i<count;i++){
-     int j=i*3,k=i*4;v[i]=new V(part.Positions[j],part.Positions[j+1],part.Positions[j+2]);
-     n[i]=new V(part.Normals[j],part.Normals[j+1],part.Normals[j+2]);c[i]=new Color32(part.Colors[k],part.Colors[k+1],part.Colors[k+2],part.Colors[k+3]);
-    }
-    var mesh=new Mesh{name="Capital native "+capitalMeshes.Count};
-    capitalMeshes.Add(mesh);mesh.vertices=v;mesh.normals=n;mesh.colors32=c;mesh.uv=new Vector2[count];mesh.triangles=part.Indices;mesh.RecalculateBounds();
-    var obj=Node(mesh.name,root,V.zero);
-    obj.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-    var mr=obj.gameObject.AddComponent<MeshRenderer>();mr.sharedMaterial=capitalMaterial;
-    mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;mr.receiveShadows=false;
-    mesh.UploadMeshData(true);
-   }
+   foreach(var part in data.Parts)capitalFarObjects.Add(BuildCapitalPart(part,root,capitalMaterial,capitalMeshes));
+   Array.Clear(capitalNearFailed,0,capitalNearFailed.Length);
    capitalGrid=data.Grid;capitalRoot=root;
    Debug.Log("CAPITAL_NATIVE_READY "+capitalMeshes.Count+" "+data.Grid.OpenCount);
    return true;
   }catch(Exception e){
    if(root!=null)Destroy(root.gameObject);
    foreach(var m in capitalMeshes)if(m!=null)Destroy(m);
-   capitalMeshes.Clear();if(capitalMaterial!=null)Destroy(capitalMaterial);capitalMaterial=null;capitalGrid=null;capitalRoot=null;
+   capitalMeshes.Clear();capitalFarObjects.Clear();if(capitalMaterial!=null)Destroy(capitalMaterial);capitalMaterial=null;capitalGrid=null;capitalRoot=null;
    Debug.LogWarning("Capital asset not loaded: "+e.Message);return false;
   }
+ }
+ GameObject BuildCapitalPart(GrandCapitalData.Part part,Transform parent,Material material,List<Mesh> owned){
+  int count=part.Count;var v=new V[count];var n=new V[count];var c=new Color32[count];
+  for(int i=0;i<count;i++){
+   int j=i*3,k=i*4;v[i]=new V(part.Positions[j],part.Positions[j+1],part.Positions[j+2]);
+   n[i]=new V(part.Normals[j],part.Normals[j+1],part.Normals[j+2]);c[i]=new Color32(part.Colors[k],part.Colors[k+1],part.Colors[k+2],part.Colors[k+3]);
+  }
+  var mesh=new Mesh{name="Capital native "+owned.Count};owned.Add(mesh);
+  mesh.vertices=v;mesh.normals=n;mesh.colors32=c;mesh.uv=new Vector2[count];mesh.triangles=part.Indices;mesh.RecalculateBounds();
+  var obj=Node(mesh.name,parent,V.zero);
+  obj.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+  var mr=obj.gameObject.AddComponent<MeshRenderer>();mr.sharedMaterial=material;
+  mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;mr.receiveShadows=false;
+  mesh.UploadMeshData(true);
+  return obj.gameObject;
+ }
+ void SetCapitalFarVisible(int group,bool enabled){
+  if(group<0||group>=3)return;
+  for(int i=0;i<GrandCapitalDetail.FarCount[group];i++){
+   int index=GrandCapitalDetail.FarStart[group]+i;
+   if(index<capitalFarObjects.Count&&capitalFarObjects[index]!=null)capitalFarObjects[index].SetActive(enabled);
+  }
+ }
+ void ReleaseCapitalNear(){
+  SetCapitalFarVisible(capitalNearIndex,true);
+  if(capitalNearRoot!=null){capitalNearRoot.gameObject.SetActive(false);Destroy(capitalNearRoot.gameObject);}
+  foreach(var m in capitalNearMeshes)if(m!=null)Destroy(m);
+  capitalNearMeshes.Clear();capitalNearRoot=null;capitalNearIndex=-1;
+  if(capitalGlowMaterial!=null)Destroy(capitalGlowMaterial);capitalGlowMaterial=null;
+ }
+ bool LoadCapitalNear(int detail){
+  if(detail<0||detail>=3||capitalNearFailed[detail]||capitalRoot==null)return false;
+  Transform root=null;
+  try{
+   var bytes=Resources.Load<TextAsset>("GrandCapital/"+GrandCapitalDetail.Files[detail]);
+   if(bytes==null)throw new InvalidOperationException("near resource missing");
+   var parts=GrandCapitalData.ParseNear(bytes.bytes,detail);
+   root=Node("Capital close detail "+detail,capitalRoot,V.zero);root.gameObject.SetActive(false);
+   if(detail==1){
+    var shader=Resources.Load<Shader>("ImpactSpark");
+    if(shader!=null&&shader.isSupported)capitalGlowMaterial=new Material(shader);
+    else Debug.LogWarning("CAPITAL_PORTAL_FX_UNAVAILABLE");
+   }
+   for(int i=0;i<parts.Length;i++)BuildCapitalPart(parts[i],root,detail==1&&i==7&&capitalGlowMaterial!=null?capitalGlowMaterial:capitalMaterial,capitalNearMeshes);
+   capitalNearIndex=detail;capitalNearRoot=root;SetCapitalFarVisible(detail,false);root.gameObject.SetActive(true);
+   Debug.Log("CAPITAL_NEAR_READY "+detail+" "+capitalNearMeshes.Count);return true;
+  }catch(Exception e){
+   if(root!=null)Destroy(root.gameObject);
+   foreach(var m in capitalNearMeshes)if(m!=null)Destroy(m);
+   capitalNearMeshes.Clear();if(capitalGlowMaterial!=null)Destroy(capitalGlowMaterial);capitalGlowMaterial=null;
+   capitalNearFailed[detail]=true;Debug.LogWarning("CAPITAL_NEAR_FAILED "+detail+" "+e.Message);return false;
+  }
+ }
+ void CapitalUpdateNear(){
+  var p=hero.position-CapitalOrigin;int want=GrandCapitalDetail.Select(p.x,p.z,capitalNearIndex);
+  if(want>=0&&capitalNearFailed[want])want=-1;
+  if(want==capitalNearIndex)return;
+  ReleaseCapitalNear();
+  if(want>=0)LoadCapitalNear(want);
  }
  bool EnterCapital(){
   if(capitalActive||InQuarry||hp<=0||roomLayout!=null||visitWait>0||walletOpen||page!=0)return false;
@@ -79,9 +130,10 @@ public partial class Pass {
   ClearCapitalMotion();capitalActive=false;
   hero.SetPositionAndRotation(capitalReturn,capitalReturnFacing);orbit=capitalReturnYaw;autoFight=capitalOldAuto;
   cam.farClipPlane=capitalOldFar;RenderSettings.fogDensity=capitalOldFog;
+  ReleaseCapitalNear();
   if(capitalRoot!=null){capitalRoot.gameObject.SetActive(false);Destroy(capitalRoot.gameObject);}
   foreach(var m in capitalMeshes)if(m!=null)Destroy(m);
-  capitalMeshes.Clear();if(capitalMaterial!=null)Destroy(capitalMaterial);capitalMaterial=null;capitalRoot=null;capitalGrid=null;page=0;
+  capitalMeshes.Clear();capitalFarObjects.Clear();if(capitalMaterial!=null)Destroy(capitalMaterial);capitalMaterial=null;capitalRoot=null;capitalGrid=null;page=0;
   Follow();Talk("已返回白帆码头");return true;
  }
  void CapitalMineVisibility(bool insideMine){
@@ -109,6 +161,7 @@ public partial class Pass {
   return z< -62?"主城 · 下城":z<40?"主城 · 广场":"主城 · 上城";
  }
  void CapitalCamera(V p){
+  CapitalUpdateNear();
   V focus=p+V.up*1.18f;
   V offset=View*new V(.50f,2.15f,-5.6f);float factor=1;
   // Keep the lens out of the conservatively blocked ground envelopes.

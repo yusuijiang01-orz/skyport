@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "near_groups": {
+    "city_gate": {
+      "geometry_parts": 8,
+      "geometry_triangles": 69196,
+      "native_source_sha256": {
+        "gate-mobile-00.bytes": "e2f294e3e5c5ea4f25fb047ce09def31a73e591754be05313de39fa52c677bd4",
+        "gate-mobile-01.bytes": "e56437053b75913678edc64e415d819b2d80753504bfa9ec554923c680888aad",
+        "gate-mobile-02.bytes": "6a82cf350a5795640d0c92ba668ba972696d591092bb73301fe73512c089cf1a",
+        "gate-mobile-03.bytes": "8df319533b1da58a6563bade2a289bbad512bc51577d78fc4a8346e5f2887dee",
+        "gate-mobile-04.bytes": "7a14f7cfc02c86eff7ca1f4badd444f0da6593ebcb6ce21fd478f06b0cbd527a",
+        "gate-mobile-05.bytes": "8228d51fadd90882649be206af1b7cb7e1ad7cd3b2d03bc90d5655957d739118",
+        "gate-mobile-06.bytes": "a29183f1aa269243e2bcab95554bee2b10c55d6af6e2dab0efd9ddc443f56e73",
+        "gate-mobile-07.bytes": "a04099e666a59e2d48429ef1c94e9ca9ac5c3bbd9acc3686e851c11f537d6af9"
+      },
+      "packed_parts": 8,
+      "file": "GateNear.bytes",
+      "compressed_bytes": 907319,
+      "sha256": "5d761167fd84905abe3b8873697952b8c098b49b1efb725aff3db8075fa21d6a"
+    },
+    "central_portal": {
+      "geometry_parts": 7,
+      "geometry_triangles": 69648,
+      "native_source_sha256": {
+        "portal-mobile-00.bytes": "5074c62362b7d02e7477f0932b6361c13f20803014ba7a734a1552a4fcf6d431",
+        "portal-mobile-01.bytes": "6979f16e13c6092496cda86ecac47d262305a3e6eb458737edd92d82502847f3",
+        "portal-mobile-02.bytes": "f7cc6447a72e214cb08a624b485e914c8dd854eca9cc1b844f8b22a82668a22d",
+        "portal-mobile-03.bytes": "55f065b1584260082d3b84d632825f6bc916b660bd9a73104db4eb1a527d46d1",
+        "portal-mobile-04.bytes": "797563214db431ab6e7b50a70a1bf9bc582cae67e907d357a73823465609122e",
+        "portal-mobile-05.bytes": "e297db4cfec5c2bc5a017aa17ce55aa44e16d0d40962adb5224b5f02f2a26e21",
+        "portal-mobile-06.bytes": "dd753f34e7d84747c7989b5c9759190d8ffe87afef3f4017c7ac8908d4eaa164"
+      },
+      "fx_triangles": 8492,
+      "packed_parts": 8,
+      "file": "PortalNear.bytes",
+      "compressed_bytes": 1035059,
+      "sha256": "8454409c81f711304a1b1ea51f71641ccdb95d26fef2156b1b190fb8a35a6faa"
+    },
+    "mine_hall": {
+      "geometry_parts": 8,
+      "geometry_triangles": 66458,
+      "native_source_sha256": {
+        "mine-hall-mobile-00.bytes": "5663ca88a4583093c11fdd880f146013b408217392f08f4570bc37eef8220f27",
+        "mine-hall-mobile-01.bytes": "f36e07ba4d048f56bed2734dfc747b3376a239983d640ef16863c0ad8be17d6a",
+        "mine-hall-mobile-02.bytes": "78dc3fb5e9d8c67208c4ae2126a4cfe3a7a84faeb703c27c299332547dba1303",
+        "mine-hall-mobile-03.bytes": "76fee7eac2d3f60f3ba1ed492548adfafe880118f7ee2de43ab0953b12c08634",
+        "mine-hall-mobile-04.bytes": "b2c5a29a0186fac0fe2684acc8860c65156e9ad7ce8653198a0f150b498067b3",
+        "mine-hall-mobile-05.bytes": "7b40c26458cbb8a4d01c80866ab1128db956ea030214ac0e0b40c915f11ab5f9",
+        "mine-hall-mobile-06.bytes": "35e34359072a16dfb2ec09a0be362ab50cdd4e6336408c564011754884496310",
+        "mine-hall-mobile-07.bytes": "99bb97c8f01c381ff2142d3e7a5410e5f8a84598a94ea6c226214be19f341361"
+      },
+      "packed_parts": 8,
+      "file": "MineNear.bytes",
+      "compressed_bytes": 807835,
+      "sha256": "a1f90132af1f05b76717f2a90b775a77e836b645d8e8800548c5177c5cd91b6c"
+    }
+  },
+  "combined_near_author_geometry_triangles": 237194,
+  "actual_floor_support_rays": 6216,
+  "actual_body_clearance_rays": 18369,
+  "actual_stair_tread_rays": 88,
+  "one_near_group_max_visible_triangles": 172312
+}

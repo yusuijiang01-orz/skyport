@@ -8,7 +8,7 @@
 - 用原摇杆或 WASD 移动、右键/滑动转向，空格跳跃、K/Shift 翻滚，沿城门、阶梯、坡道至中央广场和上城。
 - 矿区入口大厅正面点击「进入矿洞」，仍使用原连续矿洞、原三阶段、装备技能与Boss。现有副本冷却、奖励与撤离流程不变，回到主城原入口坐标。
 - 城门外出发点或中央传送门前场可「返回白帆码头」；回程释放网格资源，还原相机与自动攻击设置。原有经营和投资状态不变，后台经营时钟继续按旧逻辑。
-- 新区域暂时没有额外怪物与新经营NPC；其余五座地标预留和法阵特效未接入，使用已验证远景网格候选，后续近景保真与真正帧率待打磨。
+- 新区域暂时没有额外怪物与新经营NPC；其余五座地标预留。已加载三座建筑近景组与原传送门独立发光几何；帧率、切换时机与实际Unity表现待验收。
 
 ## 模型与控制
 
@@ -25,4 +25,14 @@ Capital.bytes 压缩约2.84MB，32个真实原生远景网格单独分批，无�
     python3 tools/grand-capital/verify_runtime_bundle.py
     dotnet run --project tests/capital-travel/CapitalTravel.Tests.csproj
 
-源码/数据的7153项Headless断言及旧测试通过。实际Unity编译、移动、渲染与设备表现没有在云端运行。QA候选已加入实际WebGL的资本入口、传送门步行、矿洞往返、回港测试。用户在本机编译后，再判断是否接近正式游戏体验。未发布线上。
+源码/数据的7167项Headless断言及旧测试通过。实际Unity编译、移动、渲染与设备表现没有在云端运行。QA候选已加入实际WebGL的资本入口、传送门步行、矿洞往返、回港测试。用户在本机编译后，再判断是否接近正式游戏体验。未发布线上。
+
+
+## 近景几何画质修复（原生资源包实际复验）
+首次仅远景网格的独立解包渲染发现城墙与尖拱在近距离有明显三角缺口。因此没有把该版本当画质通过。新增三个可按需加载的实际近景压缩包，沿用原作者模型的近景候选：南城门69196、传送门69648、矿区入口66458 三角面；传送门额外接入原作者8492个发光几何三角面。靠近时只加载一个最邻近地标近景，关闭同一地标远景；离开释放近景（阈值滞回避免反复加载）。远地标保持远景。基础远景加单个近景与独立传送门FX的最大候选可见三角面172312。组合近景实际几何237194三角面（不含非碰撞FX）同样通过6216地面、18369净空和88石阶射线。
+
+     blender -b -t 4 --python-exit-code 1 --python tools/grand-capital/build_capital_near.py -- /tmp/capital-far /tmp/gate-near /tmp/portal-near /tmp/mine-near SkyportUnity/Assets/Resources/GrandCapital
+     blender -b -t 6 --python-exit-code 1 --python tools/grand-capital/preview_native_capital.py -- SkyportUnity/Assets/Resources/GrandCapital /tmp/capital-native-preview
+     python3 tools/grand-capital/verify_runtime_bundle.py
+
+第二条直接读取真正压缩包中的几何和颜色，使用独立Blender灯光将近景与远景组合渲染，供发现模型破损；不是Unity实机画面或实际Shader截图。没有把预览远山或参考图掺入包。实际设备的帧率与加载延迟、角色新场景切换待验证。

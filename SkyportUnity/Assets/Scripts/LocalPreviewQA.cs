@@ -43,13 +43,16 @@ public partial class Pass {
     V old=location.point;hero.SetPositionAndRotation(old,Quaternion.identity);
     float oldCash=state.cash;
     PreviewAssert(EnterCapital()&&capitalMeshes.Count==32&&capitalRoot.gameObject.activeSelf,"capital resource entry failed");
+    PreviewAssert(capitalNearIndex==0&&capitalNearMeshes.Count==8&&!capitalFarObjects[9].activeSelf,"gate close LOD did not load");
     if(scenario=="capital"){
      // Use the actual travel controller, not a direct teleport.
      PreviewWalkCapital(new V(0,0,-90),new V(0,0,-67),new V(0,0,-62),new V(0,8,-42),new V(0,8,0),new V(57.5f,8,0));
      PreviewAssert(CapitalNear(CapitalPortalFront,2)&&state.cash==oldCash,"capital route collected unexpected goods");
      orbit=90;hero.rotation=Quaternion.Euler(0,90,0);Follow();
+     PreviewAssert(capitalNearIndex==1&&capitalNearMeshes.Count==8&&capitalGlowMaterial!=null&&!capitalFarObjects[17].activeSelf,"portal near geometry or original FX failed");
     }else{
      PreviewWalkCapital(new V(0,0,-118),new V(-80,0,-118),new V(-80,0,-116));
+     Follow();PreviewAssert(capitalNearIndex==2&&capitalNearMeshes.Count==8&&!capitalFarObjects[24].activeSelf,"mine close LOD did not load");
      life.quarryReady=0;V localReturn=hero.position;
      PreviewAssert(CapitalEnterMine()&&InQuarry&&naturalMine&&!capitalRoot.gameObject.activeSelf,"capital did not enter original continuous mine");
      ExitQuarry("已撤离采石场");

@@ -22,11 +22,12 @@ namespace UnityEngine {
  public static class QuaternionMath{}
  public struct Color{}public struct Color32{public Color32(byte a,byte b,byte c,byte d){}}
  public struct Rect{public Rect(float x,float y,float w,float h){}}
- public class Material{public Material(){}public Material(Material m){}public void SetFloat(string s,float f){}}
+ public class Shader{public bool isSupported=true;}
+ public class Material{public Material(){}public Material(Material m){}public Material(Shader s){}public void SetFloat(string s,float f){}}
  public class TextAsset{public byte[] bytes;}
  public static class Resources{
   public static string Root;public static bool Fail;
-  public static T Load<T>(string path) where T:class=>Fail?null:new TextAsset{bytes=File.ReadAllBytes(Path.Combine(Root,"SkyportUnity/Assets/Resources",path+".bytes"))} as T;
+  public static T Load<T>(string path) where T:class{if(Fail)return null;if(typeof(T)==typeof(Shader))return new Shader() as T;return new TextAsset{bytes=File.ReadAllBytes(Path.Combine(Root,"SkyportUnity/Assets/Resources",path+".bytes"))} as T;}
  }
  public static class Debug{public static void Log(string s){} public static void LogWarning(string s)=>Console.WriteLine(s);}
  public static class RenderSettings{public static float fogDensity=.022f;}
@@ -102,26 +103,33 @@ public partial class Pass {
   for(int i=0;i<2400;i++){
    V d=Flat(target-hero.position);float len=d.magnitude;if(len<.07f)break;CapitalTravel(d*Math.Min(1,.32f/len));
   }
-  Verify(Flat(target-hero.position).magnitude<.1f,"actual travel "+x+","+z);
+  Verify(Flat(target-hero.position).magnitude<.1f,"actual travel "+x+","+z);Follow();
  }
  public static int VerifyCapitalController(string root){
   Resources.Root=root;Resources.Fail=true;var p=new Pass();V old=p.hero.position;
   Verify(!p.EnterCapital()&&!p.capitalActive&&V.Distance(old,p.hero.position)<.001f,"missing resource does not move player");
   Resources.Fail=false;Verify(p.EnterCapital()&&p.CapitalExploring&&p.capitalMeshes.Count==32&&p.capitalRoot.gameObject.activeSelf,"load all 32 native mesh objects");
   Verify(!p.autoFight&&p.cam.farClipPlane==320&&p.state.cash==55,"entry state/unchanged purse");
+  Verify(p.capitalNearIndex==0&&p.capitalNearMeshes.Count==8&&!p.capitalFarObjects[9].activeSelf,"actual near gate replaces far batch");
   Verify(!p.CapitalEnterMine(),"reject dungeon away from entrance");
   p.Walk(0,-118);p.Walk(-80,-118);p.Walk(-80,-116);V returnPos=p.hero.position;
+  Verify(p.capitalNearIndex==2&&p.capitalNearMeshes.Count==8&&p.capitalFarObjects[9].activeSelf&&!p.capitalFarObjects[24].activeSelf,"only mine near loaded and gate reverted far");
   p.Click="进入矿洞";p.CapitalHUD();
   Verify(p.InQuarry&&!p.CapitalExploring&&!p.capitalRoot.gameObject.activeSelf&&p.cam.farClipPlane==160,"HUD enters existing mine interface and hides capital");
   p.StubExitMine();Verify(p.CapitalExploring&&p.capitalRoot.gameObject.activeSelf&&V.Distance(returnPos,p.hero.position)<.001f,"restore capital after mine interface");
   Verify(p.state.cash==55,"no capital reward or currency mutation");
   p.Walk(-80,-118);p.Walk(0,-118);p.Walk(0,-112);p.Click="返回白帆码头";p.CapitalHUD();
-  Verify(!p.capitalActive&&p.capitalRoot==null&&p.capitalGrid==null&&p.destroyed==32&&V.Distance(old,p.hero.position)<.001f,"return via arrival and release all native meshes");
+  Verify(!p.capitalActive&&p.capitalRoot==null&&p.capitalGrid==null&&p.destroyed>=40&&p.capitalNearMeshes.Count==0&&p.capitalFarObjects.Count==0&&V.Distance(old,p.hero.position)<.001f,"return via arrival and release all native meshes");
   Verify(p.autoFight&&p.cam.farClipPlane==160&&Math.Abs(RenderSettings.fogDensity-.022f)<.0001f,"original camera settings restored");
   Verify(p.EnterCapital(),"re-entry loads fresh meshes");
   p.Walk(0,-67);p.Walk(0,-62);p.Walk(0,-42);p.Walk(0,0);p.Walk(57.5f,0);
   Verify(p.CapitalNear(CapitalPortalFront,2),"portal reached from actual grid movement");
-  p.Click="返回白帆码头";p.CapitalHUD();Verify(!p.capitalActive&&p.destroyed==64,"portal returns to original dock");
+  Verify(p.capitalNearIndex==1&&p.capitalNearMeshes.Count==8&&p.capitalGlowMaterial!=null&&!p.capitalFarObjects[17].activeSelf,"actual near portal and original effect loaded");
+  p.Click="返回白帆码头";p.CapitalHUD();Verify(!p.capitalActive&&p.destroyed>=80&&p.capitalNearMeshes.Count==0,"portal returns to original dock");
+  var fallback=new Pass();Verify(fallback.EnterCapital()&&fallback.capitalNearIndex==0,"fallback fixture gate loads");
+  Resources.Fail=true;fallback.Walk(0,-118);fallback.Walk(-80,-118);fallback.Walk(-80,-116);
+  Verify(fallback.capitalNearIndex==-1&&fallback.capitalNearFailed[2]&&fallback.capitalNearMeshes.Count==0&&fallback.capitalFarObjects[24].activeSelf,"missing near pack leaves verified far geometry");
+  Resources.Fail=false;Verify(fallback.LeaveCapital(),"fallback still allows return to harbor");
   return checks;
  }
 }

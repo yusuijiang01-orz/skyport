@@ -34,6 +34,12 @@ class Program {
  static void Main(){
   string root=Root();var raw=File.ReadAllBytes(Path.Combine(root,"SkyportUnity/Assets/Resources/GrandCapital/Capital.bytes"));
   var pack=GrandCapitalData.Parse(raw);Assert(pack.Parts.Length==32,"mesh parts");Assert(pack.Parts.Sum(p=>p.Indices.Length/3)==124116,"actual native triangle count");
+  for(int i=0;i<3;i++){
+   var near=GrandCapitalData.ParseNear(File.ReadAllBytes(Path.Combine(root,"SkyportUnity/Assets/Resources/GrandCapital",GrandCapitalDetail.Files[i]+".bytes")),i);
+   Assert(near.Length==8&&near.Sum(x=>x.Indices.Length/3)==(i==0?69196:i==1?78140:66458),"actual near/FX mesh bundle");
+  }
+  Assert(GrandCapitalDetail.Select(0,-112,-1)==0&&GrandCapitalDetail.Select(-80,-116,0)==2&&GrandCapitalDetail.Select(57.5f,0,0)==1&&GrandCapitalDetail.Select(0,77,1)==-1,"near detail selection");
+  Assert(GrandCapitalDetail.Select(0,-151,0)==0&&GrandCapitalDetail.Select(0,-151,-1)==-1,"hysteresis prevents threshold churn");
   var g=pack.Grid;using var manifest=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"Art/Town/GrandCapital/Terrain/runtime-bundle.json")));Assert(g.OpenCount==manifest.RootElement.GetProperty("grid").GetProperty("open_cells").GetInt32(),"actual mesh grid count");
   foreach(var route in manifest.RootElement.GetProperty("grid").GetProperty("route_waypoints_x_z_h").EnumerateObject()){
    var points=route.Value.EnumerateArray().Select(a=>(a[0].GetSingle(),a[1].GetSingle(),a[2].GetSingle())).ToArray();

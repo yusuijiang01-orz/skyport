@@ -36,13 +36,32 @@ public sealed class GrandCapitalData {
   for(int i=0;i<ni;i++){int v=r.ReadInt32();Check(v>=0&&v<nv,"capital index");part.Indices[i]=v;}
   return part;
  }
- public static GrandCapitalData Parse(byte[] compressed){
-  Check(compressed!=null&&compressed.Length>16&&compressed.Length<=4000000,"capital packed size");
+ static MemoryStream Expand(byte[] compressed,int compressedLimit,int rawLimit){
+  Check(compressed!=null&&compressed.Length>16&&compressed.Length<=compressedLimit,"capital packed size");
   // Bound expansion before allocating any geometry arrays.
   using var zipped=new GZipStream(new MemoryStream(compressed,false),CompressionMode.Decompress);
-  using var raw=new MemoryStream();byte[] buffer=new byte[32768];
-  while(true){int n=zipped.Read(buffer,0,buffer.Length);if(n<=0)break;Check(raw.Length+n<=18000000,"capital expansion limit");raw.Write(buffer,0,n);}
-  raw.Position=0;
+  var raw=new MemoryStream();byte[] buffer=new byte[32768];
+  try{
+   while(true){int n=zipped.Read(buffer,0,buffer.Length);if(n<=0)break;Check(raw.Length+n<=rawLimit,"capital expansion limit");raw.Write(buffer,0,n);}
+   raw.Position=0;return raw;
+  }catch{raw.Dispose();throw;}
+ }
+ public static Part[] ParseNear(byte[] compressed,int group){
+  Check(group>=0&&group<3,"capital detail group");
+  using var raw=Expand(compressed,1300000,7000000);
+  using var reader=new BinaryReader(raw);
+  Check(reader.ReadUInt32()==0x4c434b53&&reader.ReadInt32()==1&&reader.ReadInt32()==8,"capital near header");
+  var parts=new Part[8];int total=0;
+  for(int i=0;i<parts.Length;i++){
+   int n=reader.ReadInt32();Check(n>=12&&n<=2200000,"capital near part size");
+   parts[i]=ReadPart(Exact(reader,n));total+=parts[i].Indices.Length/3;
+  }
+  int expected=group==0?69196:group==1?78140:66458;
+  Check(total==expected&&raw.Position==raw.Length,"capital near mesh manifest");
+  return parts;
+ }
+ public static GrandCapitalData Parse(byte[] compressed){
+  using var raw=Expand(compressed,4000000,18000000);
   using var reader=new BinaryReader(raw);
   Check(reader.ReadUInt32()==0x50434b53&&reader.ReadInt32()==1&&reader.ReadInt32()==PartCount,"capital bundle header");
   var parts=new Part[PartCount];int total=0;
@@ -112,5 +131,25 @@ public sealed class GrandCapitalGrid {
    if(sz!=0&&TryHeight(x,z+sz,out h)&&Math.Abs(h-height)<=.34f){z+=sz;height=h;moved=true;}
   }
   return moved;
+ }
+}
+
+// A single close landmark replaces its far batch. Hysteresis keeps the
+// avatar from repeatedly reloading when standing on a threshold.
+public static class GrandCapitalDetail {
+ public static readonly string[] Files={"GateNear","PortalNear","MineNear"};
+ public static readonly int[] FarStart={9,17,24};
+ public static readonly int[] FarCount={8,7,8};
+ static readonly float[] X={0,68,-80},Z={-78,0,-101},Radius={70,55,55};
+ static float Distance(int i,float x,float z)=>(float)Math.Sqrt((x-X[i])*(x-X[i])+(z-Z[i])*(z-Z[i]));
+ public static int Select(float x,float z,int current){
+  if(float.IsNaN(x)||float.IsNaN(z)||float.IsInfinity(x)||float.IsInfinity(z))return -1;
+  int best=-1;float distance=float.MaxValue;
+  for(int i=0;i<3;i++){float d=Distance(i,x,z);if(d<Radius[i]&&d<distance){distance=d;best=i;}}
+  if(current>=0&&current<3){
+   float d=Distance(current,x,z);
+   if(d<=Radius[current]+12&&(best<0||d<=distance+8))return current;
+  }
+  return best;
  }
 }
