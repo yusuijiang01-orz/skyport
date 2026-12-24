@@ -11,11 +11,23 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  [DllImport("__Internal")] static extern int SkyportLocalQAAllowed();
  static void PreviewAssert(bool ok,string message){if(!ok)throw new InvalidOperationException(message);}
+ void PreviewWalkCapital(params V[] points){
+  foreach(var target in points){
+   int limit=Mathf.CeilToInt(Flat(CapitalOrigin+target-hero.position).magnitude/.32f)+60;
+   for(int i=0;i<limit;i++){
+    V d=Flat(CapitalOrigin+target-hero.position);if(d.magnitude<.06f)break;
+    TravelBy(V.ClampMagnitude(d,.32f));
+   }
+   V p=hero.position-CapitalOrigin;
+   PreviewAssert(Flat(p-target).magnitude<.14f&&Math.Abs(p.y-target.y)<.36f,"capital reachable path failed "+target);
+  }
+ }
  [UnityEngine.Scripting.Preserve]
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
    if(InQuarry)ExitQuarry("独立预览测试");
+   if(CapitalExploring)LeaveCapital();
    hp=100;lift=0;velocity=V.zero;orbit=0;page=0;inspect=false;hidden=false;freeze=0;Halt();ResetImpactVfx();
    Play(Act.Idle,0);Sample(0,1);
    if(scenario=="town"){
@@ -26,6 +38,26 @@ public partial class Pass {
     PreviewAssert(guildLandmark,"guild art fallback detected");
     hero.SetPositionAndRotation(At(0,-23f),Quaternion.Euler(0,-60,0));
     orbit=-60;time=3;TownTime();Follow();
+   }else if(scenario=="capital"||scenario=="capital-mine"){
+    location=Place("dock");PreviewAssert(location!=null,"dock missing");
+    V old=location.point;hero.SetPositionAndRotation(old,Quaternion.identity);
+    float oldCash=state.cash;
+    PreviewAssert(EnterCapital()&&capitalMeshes.Count==32&&capitalRoot.gameObject.activeSelf,"capital resource entry failed");
+    if(scenario=="capital"){
+     // Use the actual travel controller, not a direct teleport.
+     PreviewWalkCapital(new V(0,0,-90),new V(0,0,-67),new V(0,0,-62),new V(0,8,-42),new V(0,8,0),new V(57.5f,8,0));
+     PreviewAssert(CapitalNear(CapitalPortalFront,2)&&state.cash==oldCash,"capital route collected unexpected goods");
+     orbit=90;hero.rotation=Quaternion.Euler(0,90,0);Follow();
+    }else{
+     PreviewWalkCapital(new V(0,0,-118),new V(-80,0,-118),new V(-80,0,-116));
+     life.quarryReady=0;V localReturn=hero.position;
+     PreviewAssert(CapitalEnterMine()&&InQuarry&&naturalMine&&!capitalRoot.gameObject.activeSelf,"capital did not enter original continuous mine");
+     ExitQuarry("已撤离采石场");
+     PreviewAssert(CapitalExploring&&capitalRoot.gameObject.activeSelf&&V.Distance(hero.position,localReturn)<.05f&&state.cash==oldCash,"mine did not return to capital");
+     PreviewAssert(LeaveCapital()&&!capitalActive&&capitalRoot==null&&V.Distance(hero.position,old)<.05f,"capital did not return to original dock");
+     PreviewAssert(EnterCapital(),"capital second entry failed");
+     PreviewWalkCapital(new V(0,0,-118),new V(-80,0,-118),new V(-80,0,-116));orbit=0;Follow();
+    }
    }else if(scenario=="dwarf"||scenario=="beast"||scenario=="beast-impact"){
     life.quarryReady=0;trial=0;EnterQuarry();
     PreviewAssert(naturalMine&&InQuarry,"natural mine fallback detected");

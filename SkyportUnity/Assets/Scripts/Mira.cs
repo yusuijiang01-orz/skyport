@@ -166,6 +166,7 @@ public partial class Pass{
    hero.position=new V(Clamp(p.x+delta.x,center.x-4.65f,center.x+4.65f),lift,Clamp(p.z+delta.z,center.z-5.1f,center.z+5.1f));
    return;
   }
+  if(CapitalExploring){CapitalTravel(delta);return;}
   if(Free(p.x+delta.x,p.z))p.x+=delta.x;
   if(Free(p.x,p.z+delta.z))p.z+=delta.z;
   hero.position=At(p.x,p.z)+V.up*lift;
@@ -215,6 +216,7 @@ public partial class Pass{
    hp=100;
    if(InQuarry&&trial==4&&dockJourney){LoadQuarryRoom(1);Talk("船坞重试 · 货船已安全");}
    else if(InQuarry)ExitQuarry("挑战失败 · 已撤回入口");
+   else if(CapitalExploring)LeaveCapital();
    else{hero.position=At(0,-53);orbit=0;Talk("已回到公寓休整");}
    Play(Act.Rise,.2f);
   }

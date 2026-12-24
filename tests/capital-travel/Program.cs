@@ -1,0 +1,54 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Text.Json;
+class Program {
+ static int checks;
+ static void Assert(bool ok,string msg){checks++;if(!ok)throw new Exception(msg);}
+ static string Root(){
+  var d=new DirectoryInfo(Directory.GetCurrentDirectory());
+  while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"SkyportUnity")))d=d.Parent;
+  return d?.FullName??throw new Exception("project root");
+ }
+ static void Walk(GrandCapitalGrid g,(float x,float z,float h)[] p){
+  float x=p[0].x,z=p[0].z;
+  Assert(g.TryHeight(x,z,out float y)&&Math.Abs(y-p[0].h)<.35f,"start height");
+  for(int i=1;i<p.Length;i++){
+   float length=MathF.Sqrt(MathF.Pow(p[i].x-x,2)+MathF.Pow(p[i].z-z,2));
+   int limit=Math.Max(1,(int)Math.Ceiling(length/.32f))+60;
+   for(int j=0;j<limit;j++){
+    float dx=p[i].x-x,dz=p[i].z-z,l=MathF.Sqrt(dx*dx+dz*dz);if(l<.06f)break;
+    float f=Math.Min(.32f,l)/l,old=y;
+    g.Move(ref x,ref z,dx*f,dz*f,out y);
+    Assert(Math.Abs(y-old)<=.55f,"max step across substeps");
+   }
+   Assert(Math.Abs(x-p[i].x)<.09f&&Math.Abs(z-p[i].z)<.09f,$"path {i} blocked: {x},{z} vs {p[i].x},{p[i].z}");
+   Assert(Math.Abs(y-p[i].h)<.34f,"destination height");
+  }
+ }
+ static void Reject(byte[] b){
+  try{GrandCapitalData.Parse(b);throw new Exception("invalid bundle accepted");}
+  catch(InvalidDataException){checks++;}
+  catch(EndOfStreamException){checks++;}
+ }
+ static void Main(){
+  string root=Root();var raw=File.ReadAllBytes(Path.Combine(root,"SkyportUnity/Assets/Resources/GrandCapital/Capital.bytes"));
+  var pack=GrandCapitalData.Parse(raw);Assert(pack.Parts.Length==32,"mesh parts");Assert(pack.Parts.Sum(p=>p.Indices.Length/3)==124116,"actual native triangle count");
+  var g=pack.Grid;using var manifest=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"Art/Town/GrandCapital/Terrain/runtime-bundle.json")));Assert(g.OpenCount==manifest.RootElement.GetProperty("grid").GetProperty("open_cells").GetInt32(),"actual mesh grid count");
+  foreach(var route in manifest.RootElement.GetProperty("grid").GetProperty("route_waypoints_x_z_h").EnumerateObject()){
+   var points=route.Value.EnumerateArray().Select(a=>(a[0].GetSingle(),a[1].GetSingle(),a[2].GetSingle())).ToArray();
+   Walk(g,points);
+  }
+  float x=0,z=-78;g.Move(ref x,ref z,6,0,out _);Assert(x<4.8f,"gate wall stops player");
+  x=-80;z=-101;g.Move(ref x,ref z,6,0,out _);Assert(x< -76.9f,"mine wall stops player");
+  x=0;z=-128;g.Move(ref x,ref z,0,-6,out _);Assert(z>=-129.8f,"cliff boundary");
+  x=57.5f;z=0;g.Move(ref x,ref z,6,0,out _);Assert(x<59,"portal solid footprint stops player");
+  Assert(!g.TryHeight(138,-52,out _)&&!g.TryHeight(200,0,out _)&&!g.TryHeight(float.NaN,0,out _),"unwalkable and invalid coordinates");
+  Reject(new byte[18]);Reject(raw[..100]);
+  using var inzip=new GZipStream(new MemoryStream(raw),CompressionMode.Decompress);
+  using var mem=new MemoryStream();inzip.CopyTo(mem);var bytes=mem.ToArray();bytes[8]=0;
+  using var bad=new MemoryStream();using(var gz=new GZipStream(bad,CompressionLevel.Fastest,true))gz.Write(bytes);
+  Reject(bad.ToArray());
+  int controller=Pass.VerifyCapitalController(root);Console.WriteLine($"PASS {checks+controller} headless packed mesh, collision grid, all routes and stair movement assertions; actual Unity pending.");
+ }
+}

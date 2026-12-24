@@ -61,6 +61,10 @@ jobs:
         run: python3 tools/grand-capital/verify_mine_hall.py
       - name: Verify assembled grand capital terrain and route evidence
         run: python3 tools/grand-capital/verify_grand_terrain.py
+      - name: Verify capital runtime bundle
+        run: python3 tools/grand-capital/verify_runtime_bundle.py
+      - name: Test actual capital native grid and entry controller
+        run: dotnet run --project tests/capital-travel/CapitalTravel.Tests.csproj
       - name: Verify both original Boss meshes and binding data
         run: python3 tools/boss-rig/verify_rig.py
       - name: Verify native Simplified Chinese UI glyph coverage

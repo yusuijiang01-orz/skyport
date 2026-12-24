@@ -63,8 +63,8 @@ SubShader {
    shade=max(shade,actor*fade);
   }
   o.Gloss=shade;
-  if(_Mode==0){
-   if(w.z< -5 && w.y>3.63 && w.y<3.75){
+  if(_Mode==0||_Mode==7){
+   if(_Mode==0&&w.z< -5 && w.y>3.63 && w.y<3.75){
     half3 stone=tex2D(_QuayStone,w.xz*.235).rgb;
     half3 wood=tex2D(_QuayWood,w.zx*float2(.24,.54)).rgb;
     half planks=step(12.8,w.x)+step(w.z,-49)*step(abs(w.x),4);
@@ -72,7 +72,8 @@ SubShader {
    }
    float2 st=(IN.worldPos.xz+IN.worldPos.y*float2(.18,1.18));
    float m=noise(st*3.4)*.42+.125+noise(st*.62)*.12;
-   o.Albedo*=lerp(.645+m,.883+m*.36,saturate((-w.z-5)*.5));
+   if(_Mode==7)o.Albedo*=.88+m*.30;
+   else o.Albedo*=lerp(.645+m,.883+m*.36,saturate((-w.z-5)*.5));
   }
   if(_Mode==4){
    float2 p=IN.worldPos.xz;

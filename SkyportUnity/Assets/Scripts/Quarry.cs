@@ -13,7 +13,7 @@ public partial class Pass {
  float quarryYaw;
  int quarryStage;
  bool InQuarry=>quarryStage!=0;
- Mob[] ActiveEnemies=>InQuarry?quarryEnemies:mobs;
+ Mob[] ActiveEnemies=>InQuarry?quarryEnemies:CapitalExploring?capitalEnemies:mobs;
  V QuarryCenter=>trial==0?MineRoomCenter(quarryStage):new V(220,0,(quarryStage-1)*22);
  bool QuarryClear=>trial!=0?finished:System.Array.TrueForAll(quarryEnemies,m=>m.hp<=0&&m.death<=0);
  bool CanEnterQuarry=>Now>=life.quarryReady;
@@ -24,6 +24,7 @@ public partial class Pass {
   CancelGarden();CancelFishing();Halt();
   if(trial==0){ResetTideSkill(true);quarryManualSaved=true;quarryOldAuto=autoFight;autoFight=false;BuildMineRoute();}
   LoadQuarryRoom(1);
+  if(capitalActive)CapitalMineVisibility(true);
  }
  void LoadQuarryRoom(int stage){
   bool walkIn=trial==0&&quarryStage>0;
@@ -115,7 +116,7 @@ public partial class Pass {
   else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}
   quarryRoot=null;
   hero.SetPositionAndRotation(quarryReturn,quarryFacing);orbit=quarryYaw;
-  velocity=V.zero;lift=0;page=0;Talk(text);
+  velocity=V.zero;lift=0;page=0;CapitalMineVisibility(false);Talk(text);
  }
  void QuarryHUD(){
   float w=W,h=Ht;

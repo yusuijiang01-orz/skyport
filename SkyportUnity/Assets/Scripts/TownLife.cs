@@ -104,6 +104,7 @@ public partial class Pass {
  string District(){
   V p=hero.position;
   if(InQuarry)return trial==10?"潮落礁滩":trials[trial];
+  if(CapitalExploring)return CapitalDistrict();
   if(Inside)return "潮声公寓  ·  201";
   if(p.z< -48)return "海风住宅区";
   if(p.z< -36)return "晨市长街";
@@ -169,6 +170,7 @@ public partial class Pass {
   }
   if(nearest!=null){
    if(nearest.id=="dock"){
+    if(Btn(w/2-140,h-399,280,48,"前往主城",true)){EnterCapital();return;}
     if(life.harborRescued&&Btn(w/2-140,h-332,280,48,"乘船 · 潮落礁滩")){
      trial=10;EnterQuarry();return;
     }

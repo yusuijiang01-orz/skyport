@@ -19,3 +19,6 @@ MioWeb/
 
 /tests/tide-skill/bin/
 /tests/tide-skill/obj/
+
+/tests/capital-travel/bin/
+/tests/capital-travel/obj/

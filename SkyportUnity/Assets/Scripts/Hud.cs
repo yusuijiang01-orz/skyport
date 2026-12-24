@@ -22,7 +22,7 @@ public partial class Pass{
  }
  readonly Rect autoRect=new Rect(28,295,158,64);
  readonly Rect journeyRect=new Rect(22,283,276,52);
- bool JourneyChoices=>hero!=null&&page==0&&!InQuarry&&Safe&&!inspect&&walking==null&&pin==null&&!state.parcel&&!state.delivery&&life.quarryClears<2&&life.weaponRank<2;
+ bool JourneyChoices=>hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&walking==null&&pin==null&&!state.parcel&&!state.delivery&&life.quarryClears<2&&life.weaponRank<2;
  bool touchHeld;
  int attackFinger=-1;
  int moveFinger=-1;float touchUntil;
@@ -32,20 +32,20 @@ public partial class Pass{
  readonly Vector2 attackPos=new Vector2(137,124),jumpPos=new Vector2(113,319),rollPos=new Vector2(335,104);
  void Controls(){
   SafeControls();
-  if(MineFocused)hotbarFinger=-1;else HotbarInput();
+  if(MineFocused||CapitalExploring)hotbarFinger=-1;else HotbarInput();
   if(page!=1)keypad=0;
   touchHeld=false;
   if(page!=4&&Input.GetKeyDown(KeyCode.Tab))page=page==1?0:1;
   if(Input.GetKeyDown(KeyCode.Escape))page=0;
   if(Input.GetKeyDown(KeyCode.F2))hidden=!hidden;
-  if(!InQuarry&&Input.GetKeyDown(KeyCode.Q)&&page==0)inspect=!inspect;
+  if(!InQuarry&&!CapitalExploring&&Input.GetKeyDown(KeyCode.Q)&&page==0)inspect=!inspect;
   if(page==0){
    if(Input.GetKeyDown(KeyCode.Space))RequestJump(.16f);
    if(Input.GetKeyDown(KeyCode.LeftShift)||Input.GetKeyDown(KeyCode.K))RequestRoll(.18f);
    if(Input.GetKeyDown(KeyCode.J)){FlashTouch(TouchAttack);Strike();}
    if(Input.GetKeyDown(KeyCode.L)&&MineFocused)RequestTideSkill();
-   if(Input.GetKeyDown(KeyCode.F6))Injure(false);
-   if(Input.GetKeyDown(KeyCode.F7))Injure(true);
+   if(!CapitalExploring&&Input.GetKeyDown(KeyCode.F6))Injure(false);
+   if(!CapitalExploring&&Input.GetKeyDown(KeyCode.F7))Injure(true);
    if(Input.GetKeyDown(KeyCode.F4)){autoFight=!autoFight;Talk(autoFight?"自动攻击已开启":"手动攻击");}
   }
   if(Input.touchCount>0){
@@ -56,7 +56,7 @@ public partial class Pass{
    stick=Vector2.zero;
    for(int i=0;i<Input.touchCount&&page==0&&!inspect;i++){
     var t=Input.GetTouch(i);
-    if(!MineFocused)SlotPointer(t.fingerId,t.position,t.phase==TouchPhase.Began,t.phase==TouchPhase.Ended,t.phase==TouchPhase.Canceled);
+    if(!MineFocused&&!CapitalExploring)SlotPointer(t.fingerId,t.position,t.phase==TouchPhase.Began,t.phase==TouchPhase.Ended,t.phase==TouchPhase.Canceled);
     if(t.fingerId==hotbarFinger)continue;
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;if(t.fingerId==attackFinger)attackFinger=-1;if(t.fingerId==hotbarFinger)hotbarFinger=-1;continue;}
     var pos=t.position;
@@ -72,7 +72,7 @@ public partial class Pass{
       else if(moveFinger<0&&layout.CanMove(q.x,q.y,MineInteractVisible)){moveFinger=t.fingerId;anchor=pos;}
      }else{
      if(AtFishingSpot&&(FishButton.Contains(MapTouch(pos))||FishExit.Contains(MapTouch(pos))))continue;
-     int slot=HotbarHit(pos);
+     int slot=CapitalExploring?-1:HotbarHit(pos);
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
      var local=MapTouch(pos);
      if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<285&&local.x<310||JourneyChoices&&journeyRect.Contains(local))continue;
@@ -95,7 +95,7 @@ public partial class Pass{
   moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
   if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
   var mouseLocal=MapTouch(Input.mousePosition);
-  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!HotbarRect.Contains(mouseLocal)&&(!JourneyChoices||!journeyRect.Contains(mouseLocal)))){
+  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&(CapitalExploring||!HotbarRect.Contains(mouseLocal))&&(!JourneyChoices||!journeyRect.Contains(mouseLocal)))){
    anchor=Input.mousePosition;drag=true;
   }
   if(!Input.GetMouseButton(0)||page!=0)drag=false;
@@ -147,6 +147,7 @@ public partial class Pass{
  void PlayHUD(){
   float w=W,h=Ht;
   if(MineFocused){DrawMineHUD();return;}
+  if(CapitalExploring){CapitalHUD();return;}
   if(!InQuarry)CompassHUD();if(inspect||page!=0)return;
   Text(District(),w/2-140,h-37,18,Color.white,true,280);
   Box(new Rect(w/2-146,h-21,292,11),night,6);

@@ -43,6 +43,8 @@ with tempfile.TemporaryDirectory(prefix="skyport-webgl-qa-") as tmp:
     page.screenshot(path=str(output/screen),animations="disabled")
    scenario("town","01-town.png")
    scenario("guild","01b-adventurer-guild.png")
+   scenario("capital","01c-capital-central-portal.png")
+   scenario("capital-mine","01d-capital-mine-entry.png")
    scenario("dwarf","02-dwarf-elite.png")
    scenario("beast","03-quartz-beast.png")
    scenario("beast-impact","03b-armored-contact-fx.png")

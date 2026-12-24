@@ -1,0 +1,127 @@
+// Deliberately narrow doubles: loading and capital controller state are real,
+// Unity rendering, animation, actual mine simulation and physics are not.
+using System;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+namespace UnityEngine {
+ public struct Vector3{
+  public float x,y,z;
+  public Vector3(float a,float b,float c){x=a;y=b;z=c;}
+  public static Vector3 zero=>new(0,0,0);public static Vector3 up=>new(0,1,0);
+  public float sqrMagnitude=>x*x+y*y+z*z;public float magnitude=>MathF.Sqrt(sqrMagnitude);
+  public static Vector3 operator +(Vector3 a,Vector3 b)=>new(a.x+b.x,a.y+b.y,a.z+b.z);
+  public static Vector3 operator -(Vector3 a,Vector3 b)=>new(a.x-b.x,a.y-b.y,a.z-b.z);
+  public static Vector3 operator *(Vector3 a,float s)=>new(a.x*s,a.y*s,a.z*s);
+  public static float Distance(Vector3 a,Vector3 b)=>(a-b).magnitude;
+ }
+ public struct Vector2{
+  public float x,y;public Vector2(float a,float b){x=a;y=b;}public static Vector2 zero=>new(0,0);
+ }
+ public struct Quaternion{public static Quaternion identity=>new();}
+ public static class QuaternionMath{}
+ public struct Color{}public struct Color32{public Color32(byte a,byte b,byte c,byte d){}}
+ public struct Rect{public Rect(float x,float y,float w,float h){}}
+ public class Material{public Material(){}public Material(Material m){}public void SetFloat(string s,float f){}}
+ public class TextAsset{public byte[] bytes;}
+ public static class Resources{
+  public static string Root;public static bool Fail;
+  public static T Load<T>(string path) where T:class=>Fail?null:new TextAsset{bytes=File.ReadAllBytes(Path.Combine(Root,"SkyportUnity/Assets/Resources",path+".bytes"))} as T;
+ }
+ public static class Debug{public static void Log(string s){} public static void LogWarning(string s)=>Console.WriteLine(s);}
+ public static class RenderSettings{public static float fogDensity=.022f;}
+ public static class Mathf{
+  public static float Max(float a,float b)=>Math.Max(a,b);
+  public static float Clamp(float a,float b,float c)=>Math.Clamp(a,b,c);
+  public static int RoundToInt(float a)=>(int)Math.Round(a);
+ }
+ public class Mesh{
+  public string name;public V[] vertices,normals;public Color32[] colors32;public Vector2[] uv;public int[] triangles;public bool destroyed;public void RecalculateBounds(){}public void UploadMeshData(bool b){}
+ }
+ public class MeshFilter{public Mesh sharedMesh;}
+ public class Renderer{public bool enabled=true;}
+ public class MeshRenderer:Renderer{public Material sharedMaterial;public Rendering.ShadowCastingMode shadowCastingMode;public bool receiveShadows;}
+ public class GameObject{public bool activeSelf=true;public bool destroyed;public void SetActive(bool a)=>activeSelf=a;public T AddComponent<T>() where T:new()=>new();}
+ public class Transform{
+  public GameObject gameObject=new();public V position,localScale;public Quaternion rotation;
+  public void SetPositionAndRotation(V p,Quaternion q){position=p;rotation=q;}
+  public void LookAt(V p){}
+ }
+ public class Camera{public Transform transform=new();public float farClipPlane=160;}
+ namespace Rendering{public enum ShadowCastingMode{Off}}
+}
+public static class Form{
+ public static Transform Node(string name,Transform parent,V pos)=>new(){position=parent.position+pos};
+}
+// In the actual script View is used as a Unity Quaternion. A fixture
+// orientation with identical no-op vector rotation suffices for camera tests.
+public struct TestView {public static V operator*(TestView q,V v)=>v;}
+public partial class Pass {
+ Transform transform=new(),hero=new(){position=new V(15,0,-31)};
+ Camera cam=new();Material earth=new();
+ class Mob{}
+ class Life{public int quarryReady;} Life life=new();
+ class Save{public float cash=55;} Save state=new();
+ object roomLayout,pin;
+ bool walletOpen,InQuarry,CanEnterQuarry=true,autoFight=true,inspect,aboard,drag,touchHeld;
+ bool Ready=true;
+ float visitWait,lift,orbit,rollRequest,jumpRequest,attackRequest,stance,rollRecovery,freeze,cool,touchUntil;
+ V velocity;
+ int chain,impacts,attackFinger,moveFinger,hotbarFinger,lookFinger,trial,page,hp=100;
+ readonly float W=1558,Ht=720,scale=1,padL=0,padB=0;
+ Vector2 stick,anchor,rollPos=new(335,104),jumpPos=new(113,319),attackPos=new(137,124);
+ const int TouchRoll=1,TouchJump=2,TouchAttack=3;
+ Color night,cream,gold;
+ TestView View=>new();
+ Transform[] shade={new(),new()};Renderer[] bands={new()};
+ enum Act{Idle}
+ string message,Click;V mineReturn;
+ int destroyed;
+ void Talk(string s){message=s;}
+ void CancelGarden(){}void CancelFishing(){}void Halt(){}void ResetTideSkill(bool b){}
+ void Play(Act a,float t){}void Sample(float dt,float rate){}
+ void EnterQuarry(){mineReturn=hero.position;InQuarry=true;CapitalMineVisibility(true);}
+ void StubExitMine(){InQuarry=false;hero.position=mineReturn;CapitalMineVisibility(false);}
+ void Follow(){if(CapitalExploring)CapitalCamera(hero.position);}
+ void Destroy(GameObject o){o.destroyed=true;}
+ void Destroy(Material m){}
+ void Destroy(Mesh m){m.destroyed=true;destroyed++;}
+ static V Flat(V v)=>new(v.x,0,v.z);
+ string Coins(float v)=>v.ToString();
+ int Seconds(int v)=>0;
+ void Box(Rect r,Color c,float radius){}
+ void Text(string s,float x,float y,int size,Color c,bool center=false,float w=340){}
+ bool Btn(float x,float y,float w,float h,string title,bool on=false){if(Click==title){Click=null;return true;}return false;}
+ void DrawTouchJoystick(Vector2 c,float r,Vector2 dir,bool active){}
+ bool Circle(float x,float y,float r,int symbol,bool held=false,float remaining=0)=>false;
+ void RequestRoll(float f){}void RequestJump(float f){}void Strike(){}
+ static int checks;
+ static void Verify(bool yes,string desc){checks++;if(!yes)throw new Exception("controller: "+desc);}
+ void Walk(float x,float z){
+  V target=CapitalOrigin+new V(x,0,z);
+  for(int i=0;i<2400;i++){
+   V d=Flat(target-hero.position);float len=d.magnitude;if(len<.07f)break;CapitalTravel(d*Math.Min(1,.32f/len));
+  }
+  Verify(Flat(target-hero.position).magnitude<.1f,"actual travel "+x+","+z);
+ }
+ public static int VerifyCapitalController(string root){
+  Resources.Root=root;Resources.Fail=true;var p=new Pass();V old=p.hero.position;
+  Verify(!p.EnterCapital()&&!p.capitalActive&&V.Distance(old,p.hero.position)<.001f,"missing resource does not move player");
+  Resources.Fail=false;Verify(p.EnterCapital()&&p.CapitalExploring&&p.capitalMeshes.Count==32&&p.capitalRoot.gameObject.activeSelf,"load all 32 native mesh objects");
+  Verify(!p.autoFight&&p.cam.farClipPlane==320&&p.state.cash==55,"entry state/unchanged purse");
+  Verify(!p.CapitalEnterMine(),"reject dungeon away from entrance");
+  p.Walk(0,-118);p.Walk(-80,-118);p.Walk(-80,-116);V returnPos=p.hero.position;
+  p.Click="进入矿洞";p.CapitalHUD();
+  Verify(p.InQuarry&&!p.CapitalExploring&&!p.capitalRoot.gameObject.activeSelf&&p.cam.farClipPlane==160,"HUD enters existing mine interface and hides capital");
+  p.StubExitMine();Verify(p.CapitalExploring&&p.capitalRoot.gameObject.activeSelf&&V.Distance(returnPos,p.hero.position)<.001f,"restore capital after mine interface");
+  Verify(p.state.cash==55,"no capital reward or currency mutation");
+  p.Walk(-80,-118);p.Walk(0,-118);p.Walk(0,-112);p.Click="返回白帆码头";p.CapitalHUD();
+  Verify(!p.capitalActive&&p.capitalRoot==null&&p.capitalGrid==null&&p.destroyed==32&&V.Distance(old,p.hero.position)<.001f,"return via arrival and release all native meshes");
+  Verify(p.autoFight&&p.cam.farClipPlane==160&&Math.Abs(RenderSettings.fogDensity-.022f)<.0001f,"original camera settings restored");
+  Verify(p.EnterCapital(),"re-entry loads fresh meshes");
+  p.Walk(0,-67);p.Walk(0,-62);p.Walk(0,-42);p.Walk(0,0);p.Walk(57.5f,0);
+  Verify(p.CapitalNear(CapitalPortalFront,2),"portal reached from actual grid movement");
+  p.Click="返回白帆码头";p.CapitalHUD();Verify(!p.capitalActive&&p.destroyed==64,"portal returns to original dock");
+  return checks;
+ }
+}

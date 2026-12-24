@@ -39,4 +39,7 @@ python3 tools/grand-capital/verify_plan_and_portal.py
 [MineHall/README.md](MineHall/README.md) 记录石拱、双翼瞭望塔、矿车、晶簇、自然贯通洞道及带地面支撑的实际几何检测。与原矿洞的真实连接尚待实现。
 
 ## 三层城市地形与实际路线骨架
-[Terrain/README.md](Terrain/README.md) 记录实际连续山体、四条可达缓坡、两组石阶、中央广场与已建3座真实地标的相对链接组装。10条路线在作者实际几何与原生远景候选网格组合均通过验证，5处未建地标保持预留。尚未接入实际 Unity 场景。
+[Terrain/README.md](Terrain/README.md) 记录实际连续山体、四条可达缓坡、两组石阶、中央广场与已建3座真实地标的相对链接组装。10条路线在作者实际几何与原生远景候选网格组合均通过验证，5处未建地标保持预留。后续已有 Unity 载入、移动及原港湾/矿洞交通的源码候选，实际构建尚未验证。
+
+## 首个主城可游览候选（Unity 源码）
+[Terrain/Runtime_Candidate.md](Terrain/Runtime_Candidate.md) 记录32批真正打包的原生网格、可通行格、已有角色移动接入、码头进入/原副本返回/传送门回港和回归测试。不是已构建试玩包。
