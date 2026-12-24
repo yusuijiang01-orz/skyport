@@ -1,0 +1,52 @@
+{
+  "module_count": 6,
+  "modules": {
+    "Circular terrace and broad stone stairs": {
+      "triangles": 14812,
+      "objects": 1
+    },
+    "Open vestibule and carved base": {
+      "triangles": 24320,
+      "objects": 1
+    },
+    "Waisted blue shaft and carved pilasters": {
+      "triangles": 58284,
+      "objects": 1
+    },
+    "Lancet panes and crystal medallions": {
+      "triangles": 35392,
+      "objects": 1
+    },
+    "Upper lantern, sculpted roof and gilded spire": {
+      "triangles": 36266,
+      "objects": 1
+    },
+    "Eight levitating crystal formations": {
+      "triangles": 288,
+      "objects": 8
+    }
+  },
+  "triangles": 169362,
+  "bounds_blender_m": [
+    [
+      -13.399999618530273,
+      13.399999618530273
+    ],
+    [
+      -13.835000038146973,
+      13.399999618530273
+    ],
+    [
+      -0.14000000059604645,
+      46.81999969482422
+    ]
+  ],
+  "vestibule_rays_clear": 30,
+  "terrace_support_rays": 60,
+  "tested_clear_width_m": 1.6,
+  "tested_clear_height_above_floor_m": 3.2,
+  "FX_separate": true,
+  "FX_triangles": 11416,
+  "runtime_connected": false,
+  "blend_sha256": "944056d645ec0e019233d1114ec52efa43600f87d0a0e735b5181e89ff53371c"
+}

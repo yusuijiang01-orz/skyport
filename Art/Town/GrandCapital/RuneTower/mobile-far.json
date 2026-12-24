@@ -1,0 +1,53 @@
+{
+  "mode": "far",
+  "triangle_count": 35338,
+  "module_count": 6,
+  "clear_rays": 30,
+  "floor_support_rays": 60,
+  "modules": {
+    "Circular terrace and broad stone stairs": {
+      "triangles": 7436,
+      "vertices": 14584,
+      "bytes": 497596,
+      "sha256": "22623bd0475d162c95755eb795169c9d023a13e7a8b9a2a778408d2bd9f48307"
+    },
+    "Open vestibule and carved base": {
+      "triangles": 9472,
+      "vertices": 18098,
+      "bytes": 620420,
+      "sha256": "84dd22b2d7e3fdbee752c7d14736f6baf4f71fdc5c18bbf5848b6ed7b198bef5"
+    },
+    "Waisted blue shaft and carved pilasters": {
+      "triangles": 7510,
+      "vertices": 22498,
+      "bytes": 720076,
+      "sha256": "d094343caad5ba8e2f2dc97d7a0414ad436c3f0b0dd30c63ede4176e6ea845c3"
+    },
+    "Lancet panes and crystal medallions": {
+      "triangles": 5428,
+      "vertices": 16284,
+      "bytes": 521100,
+      "sha256": "1ef8cfb69b94536b30f4fa6dd53ab6c3f48762f1b432578db18d4bea4670c45c"
+    },
+    "Upper lantern, sculpted roof and gilded spire": {
+      "triangles": 5204,
+      "vertices": 15458,
+      "bytes": 495284,
+      "sha256": "ce26dbc324150e2d5bfbf8d7d92079ba0e9567a82669a2e2dcac28132fd598d8"
+    },
+    "Eight levitating crystal formations": {
+      "triangles": 288,
+      "vertices": 864,
+      "bytes": 27660,
+      "sha256": "bd82c7f706330763b570af55b689c6c4fac2133afa22fa8087c959101ba3ee42"
+    }
+  },
+  "FX": {
+    "triangles": 11416,
+    "vertices": 22328,
+    "bytes": 762188,
+    "sha256": "311bfaac01b71fb78080c0f7a4739e01a58f13640a7dbb52b3883a1b01d3f7a9",
+    "separate_noncollider": true
+  },
+  "static_candidate_only": true
+}
