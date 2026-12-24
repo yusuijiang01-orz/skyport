@@ -139,7 +139,7 @@ public partial class Pass{
   Box(new Rect(w/2-144,h-19,hp*2.88f,7),mint,4);
   string title=state.delivery?"药箱委托":state.boat?"晨曦号已升空":state.count==0?"山径初遇":state.count<2?"紫雾蔓延":"商会风声";
   string note=state.delivery?"过桥，交给左侧的药店":state.boat?"沿村道前往天空港":state.count==0?(autoFight?"靠近史莱姆，自动挥剑":"按 J 或点攻击，连按三段"):state.count<2?"再完成一次委托，解锁杠杆":toxic?"毒史莱姆出现，留意药价":"查看交易所，购置飞空艇";
-  if(InQuarry){title="旧采石场";note="击败敌人后解锁下一段";}
+  if(InQuarry){title=trials[trial];note=trial==0?"击败敌人后解锁下一段":TrialBoss?"破甲后攻击核心":"按目标提示行动";}
   if(!InQuarry&&Safe){
    title=pin!=null?"前往 "+pin.name:Inside?"潮声公寓 · 早安":state.delivery?"药箱委托":state.parcel?"送货 · "+data.deliveryPay+" 金币":"白帆码头正在招工";
    note=walking!=null?"自动行走 · 移动摇杆中止":pin!=null?"跟随金色标记，点击正朝北":Inside?"向前走出门，右侧滑动转向":state.delivery?"出北门，过桥去左侧药店":state.parcel?"去广场南边的麦穗面包房":"喷泉右转，找猫咪领班";
@@ -176,6 +176,7 @@ public partial class Pass{
   DrawHotbar();
  }
  void Panel(){
+  if(page==9){TrialMenu();return;}
   if(page==8){ShopRoom();return;}
   if(page==6){Drawer();return;}
   if(page==7){NativeHistory();return;}

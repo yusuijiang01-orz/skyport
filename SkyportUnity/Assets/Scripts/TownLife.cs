@@ -102,7 +102,7 @@ public partial class Pass {
  }
  string District(){
   V p=hero.position;
-  if(InQuarry)return "旧采石场";
+  if(InQuarry)return trials[trial];
   if(Inside)return "潮声公寓  ·  201";
   if(p.z< -48)return "海风住宅区";
   if(p.z< -36)return "晨市长街";

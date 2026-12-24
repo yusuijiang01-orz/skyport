@@ -169,8 +169,8 @@ public partial class Pass {
     if(!life.yacht&&Do(0,"购买游艇  ·  "+data.yacht+" 金")&&Spend(data.yacht)){life.yacht=true;life.yachtValue=data.yacht;Finish("游艇已停靠在栈桥旁");}
     if(life.yacht&&Do(1,"登船观景")){page=0;aboard=true;orbit=90;Talk("移动即可返回栈桥");}break;
    case "mine":
-    Info("三段战斗 · 通关得矿石 8 块、金币 12 枚");
-    if(Do(0,CanEnterQuarry?"进入旧采石场":"下一轮 "+Seconds(life.quarryReady)+" 秒")&&CanEnterQuarry)EnterQuarry();
+    Info("十个副本 · 通关得矿石 8 块、金币 12 枚");
+    if(Do(0,CanEnterQuarry?"选择挑战副本":"下一轮 "+Seconds(life.quarryReady)+" 秒")&&CanEnterQuarry)page=9;
     if(Do(1,"前往铁匠铺 · 加工与委托"))Navigate(Place("smith"));
     break;
    case "ruin":

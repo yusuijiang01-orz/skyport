@@ -14,7 +14,7 @@ public partial class Pass {
  bool InQuarry=>quarryStage!=0;
  Mob[] ActiveEnemies=>InQuarry?quarryEnemies:mobs;
  V QuarryCenter=>new V(220,0,(quarryStage-1)*22);
- bool QuarryClear=>System.Array.TrueForAll(quarryEnemies,m=>m.hp<=0&&m.death<=0);
+ bool QuarryClear=>trial!=0?finished:System.Array.TrueForAll(quarryEnemies,m=>m.hp<=0&&m.death<=0);
  bool CanEnterQuarry=>Now>=life.quarryReady;
 
  void EnterQuarry(){
@@ -45,12 +45,12 @@ public partial class Pass {
   }
   room.Block(new V(0,1,5.45f),new V(2.5f,2,.28f),Hex(0xac8551));
   room.Finish("Quarry chamber",quarryRoot,earth);
-  quarryEnemies=stage==1?new[]{QuarryEnemy(1,-1.2f,0),QuarryEnemy(1,1.2f,2)}
-    :stage==2?new[]{QuarryEnemy(1,-1.6f,.3f),QuarryEnemy(1,1.6f,.3f),QuarryEnemy(2,0,2.8f)}
-    :new[]{QuarryEnemy(2,0,1.9f,true),QuarryEnemy(1,2.5f,3.35f)};
+  if(trial==0&&stage<3)quarryEnemies=stage==1?new[]{QuarryEnemy(1,-1.2f,0),QuarryEnemy(1,1.2f,2)}
+    :new[]{QuarryEnemy(1,-1.6f,.3f),QuarryEnemy(1,1.6f,.3f),QuarryEnemy(2,0,2.8f)};
+  SetupTrial();
   velocity=V.zero;lift=0;orbit=0;page=0;aboard=inspect=false;
   hero.SetPositionAndRotation(QuarryCenter+V.back*4.15f,Quaternion.identity);
-  Play(Act.Idle,.1f);Talk(QuarryRooms[stage-1]);
+  Play(Act.Idle,.1f);Talk(trial==0?QuarryRooms[stage-1]:trials[trial]);
  }
  Mob QuarryEnemy(int kind,float x,float z,bool elite=false){
   var f=new Form();
@@ -79,7 +79,7 @@ public partial class Pass {
  }
  void QuarryAdvance(){
   if(!InQuarry||!QuarryClear||hp<=0)return;
-  if(quarryStage<3){hp=Min(100,hp+25);LoadQuarryRoom(quarryStage+1);return;}
+  if(trial==0&&quarryStage<3){hp=Min(100,hp+25);LoadQuarryRoom(quarryStage+1);return;}
   if(!CanEnterQuarry)return;
   life.quarryClears++;life.ore+=8;state.cash+=12;
   life.quarryReady=Now+Ticks(30);
@@ -88,25 +88,26 @@ public partial class Pass {
  }
  void ExitQuarry(string text){
   if(!InQuarry)return;
-  quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();
+  trial=0;quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();
   quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);quarryRoot=null;
   hero.SetPositionAndRotation(quarryReturn,quarryFacing);orbit=quarryYaw;
   velocity=V.zero;lift=0;page=0;Talk(text);
  }
  void QuarryHUD(){
   float w=W,h=Ht;
-  Text(QuarryRooms[quarryStage-1]+"  "+quarryStage+"/3",w/2-170,97,22,cream,true,340);
+  if(trial!=0||quarryStage==3)TrialHUD();
+  else Text(QuarryRooms[quarryStage-1]+"  "+quarryStage+"/3",w/2-170,97,22,cream,true,340);
   if(quarryStage==2&&!QuarryClear)Text("中央落石 · 留意提示，往两侧闪避",w/2-180,127,16,gold,true,360);
   if(Btn(w-208,100,178,48,"撤离 · 放弃本轮")){ExitQuarry("已撤离采石场");return;}
-  if(quarryStage==3&&!QuarryClear){
-   var boss=quarryEnemies[0];
-   if(boss.hp>0)Text("深井守卫  "+boss.hp+" / "+boss.maxHp+"  "+(boss.exposed?"反击机会":boss.windup>0?"蓄力中":"攻防交替"),w/2-175,130,19,gold,true,350);
-  }
-  if(QuarryClear&&Btn(w/2-150,h-208,300,56,quarryStage==3?"结算并返回":"进入下一段",true))QuarryAdvance();
+  if(QuarryClear&&Btn(w/2-150,h-208,300,56,trial!=0||quarryStage==3?"结算并返回":"进入下一段",true))QuarryAdvance();
  }
  void QuarryTick(float dt){
   if(!InQuarry)return;
-  if(page==0&&Input.GetKeyDown(KeyCode.F))QuarryAdvance();
+  if(page==0&&Input.GetKeyDown(KeyCode.F)){
+   if(QuarryClear)QuarryAdvance();else InteractTrial();
+  }
+  if(!InQuarry)return;
+  if(trial!=0||quarryStage==3){TrialTick(dt);return;}
   if(quarryStage!=2||QuarryClear||hp<=0)return;
   float before=quarryHazard;quarryHazard=(quarryHazard+dt)%6;
   if(before<4.4f&&quarryHazard>=4.4f)Talk("落石预警 · 中央通道");
@@ -163,6 +164,7 @@ public partial class Pass {
     for(int stage=1;stage<=3;stage++){
      Check(quarryStage==stage,"stage order");
      foreach(var m in quarryEnemies){
+      if(stage==3)step=1;
       hero.SetPositionAndRotation(m.obj.position+V.back,Quaternion.identity);
       for(int hit=0;hit<m.maxHp&&m.hp>0;hit++){swingId++;impacts=1;Sweep();}
       Check(m.death>0,"real combat enters death state");
@@ -177,6 +179,41 @@ public partial class Pass {
     life.quarryReady=0;
    }
    Check(life.kills==0&&life.ore==8&&state.cash==60,"no wild kill payouts");
+   for(int id=1;id<10;id++){
+    trial=id;hp=100;immune=0;life.quarryReady=0;
+    EnterQuarry();
+    Check(!QuarryClear,"initial objective "+id);
+    void Go(V pos){hero.SetPositionAndRotation(QuarryCenter+pos,Quaternion.identity);}
+    void Use(int slot){Go(nodes[slot].localPosition);InteractTrial();}
+    if(id==1){Use(2);Go(V.back*4);TrialTick(.1f);}
+    if(id==2||id==8){
+     if(id==8){Go(V.left*2);InteractTrial();}
+     for(int i=0;i<120&&!finished;i++){Go(vehicle.localPosition);TrialTick(.1f);}
+    }
+    if(id==3||id==6){
+     if(id==6){Use(1);Check(step==0,"wrong mechanism");}
+     Use(0);Use(2);Use(1);Use(3);
+    }
+    if(id==5){
+     Play(Act.Roll,.1f);Go(V.forward*4.5f);TrialTick(.1f);Play(Act.Idle,.1f);
+    }
+    if(TrialBoss){
+     var boss=quarryEnemies[0];
+     Go(boss.obj.localPosition+V.back);
+     swingId++;Sweep();Check(boss.hp==boss.maxHp,"armor lock "+id);
+     if(id==4){
+      Go(nodes[0].localPosition);TrialTick(3.1f);Go(V.back*4);TrialTick(1.3f);
+      Check(step==1,"charge hits pillar");
+     }else{Use(0);Use(1);Use(2);}
+     Go(boss.obj.localPosition+V.back);
+     for(int i=0;i<boss.maxHp&&boss.hp>0;i++){swingId++;Sweep();}
+     Enemies(.75f);TrialTick(.1f);
+    }
+    Check(QuarryClear,"objective "+id);
+    int previous=life.quarryClears;
+    QuarryAdvance();Check(!InQuarry&&life.quarryClears==previous+1,"payout "+id);
+   }
+   Debug.Log("TRIALS QA PASS 10/10");
    Debug.Log("QUARRY QA PASS two runs, combat, bounds, withdrawal and commissions");
   } finally{
    if(InQuarry)ExitQuarry("测试结束");

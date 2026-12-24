@@ -133,6 +133,13 @@ public partial class Pass{
    d.y=0;
    float range=impacts==3?2.34f:2.12f;
    if(d.sqrMagnitude>range*range||d.sqrMagnitude>.01f&&V.Dot(hero.forward,d.normalized)<(impacts==3?.35f:.09f))continue;
+   if(m.maxHp>5&&TrialBoss&&step<(trial==7||trial==9?3:1)){
+    Talk(trial==7||trial==9?"先解除场地装置":"引守卫撞柱破甲");
+    continue;
+   }
+   if(trial==7&&m.maxHp>5&&impacts==3&&m.windup>0){
+    m.windup=0;m.recovery=1.6f;m.warning.gameObject.SetActive(false);Talk("已打断喷雾");
+   }
    m.last=swingId;
    #if UNITY_WEBGL && !UNITY_EDITOR
    if(!sounded){MioHit(m.hp==1?3:impacts);sounded=true;}
