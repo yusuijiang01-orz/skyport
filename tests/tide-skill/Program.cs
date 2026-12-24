@@ -15,7 +15,7 @@ public partial class Pass {
  class Boss {public bool beast=true;}
  class Mob {public Transform obj;public int hp,maxHp,lastSkill,lastImpact,lastDamage;public bool guardian,exposed;public Boss bossRig;public float down,flash,windup,stun,death;public V shove,anchor;public Transform warning;}
  Mob[] ActiveEnemies=Array.Empty<Mob>();
- class Life {public int weaponRank;}
+ class Life {public int weaponRank,tideRank;}
  Life life=new();
  int seenHit,seenArmor,flashes;
  const int TouchTideSkill=3;
@@ -33,7 +33,7 @@ public partial class Pass {
  static int checks;
  static void Assert(bool yes,string message){checks++;if(!yes)throw new Exception("FAIL "+message);}
  void Step(float before,float after,float dt){current.t=after;UpdateTide(dt,before,true);}
- void Cast(){RequestTideSkill();Assert(BeginTide(V.forward),"manual input starts actual skill");Assert(act==Act.TideSkill&&tideCooldown==Rule.Cooldown,"actual skill state and cooldown");}
+ void Cast(){RequestTideSkill();Assert(BeginTide(V.forward),"manual input starts actual skill");Assert(act==Act.TideSkill&&tideCooldown==Rule.RankCooldown(life.tideRank),"actual skill state and cooldown");}
  static void Pure(){
   var s=new TideSkillState();
   Assert(!s.TryBegin(true)&&!s.TryRelease(0,.9f,4.6f),"idle never casts/releases");
@@ -70,6 +70,22 @@ public partial class Pass {
   var z=new Pass{MineFocused=false};z.RequestTideSkill();Assert(!z.BeginTide(V.forward)&&z.flashes==0,"no action or UI state change in town");
   var e=new Pass();e.life.weaponRank=2;e.step=1;var exposed=e.Create(0,.7f,true,10,true);e.ActiveEnemies=new[]{exposed};e.Cast();e.Step(0,.8f,.8f);Assert(exposed.hp==10-Rule.Damage(2,true,false),"exposed boss receives rank-scaled skill damage");
   var m=new Pass();m.Cast();m.page=1;m.UpdateTide(.8f,0,true);Assert(!m.tideSkill.WaveActive&&!m.tideSkill.Requested,"menus cannot emit wave");
+  var trained=new Pass();float purse=125;int rank=0;
+  float poor=34;Assert(!Rule.TryTrain(ref rank,ref poor)&&rank==0,"insufficient funds do not change rank");
+  Assert(Rule.TryTrain(ref rank,ref purse)&&rank==1&&purse==90,"first paid skill tier");
+  Assert(Rule.TryTrain(ref rank,ref purse)&&rank==2&&purse==0,"second paid skill tier");
+  Assert(!Rule.TryTrain(ref rank,ref purse)&&rank==2&&purse==0,"no purchase past cap");
+  trained.life.tideRank=rank;trained.SetupTideWave();
+  var far=trained.Create(0,5.5f);var wide=trained.Create(1.10f,1.1f);var armored=trained.Create(0,1f,true,12);
+  trained.ActiveEnemies=new[]{far,wide,armored};trained.Cast();
+  Assert(trained.tideCooldown==4f&&trained.tideSkill.CastRank==2,"training changes actual cooldown");
+  trained.life.tideRank=0; // a cast must retain the rank with which it started
+  trained.Step(0,.85f,.85f);
+  Assert(far.hp==6&&wide.hp==6&&armored.hp==12,"trained reach and width are real; armor remains locked");
+  Assert(trained.tideSkill.Limit>5.7f&&Math.Abs(trained.tideMesh.vertices[0].x-MineOrigin.x+Rule.RankHalfWidth(2))<.001f,"rendered width and logical reach agree");
+  var blockedTrained=new Pass{wall=4.5f};blockedTrained.life.tideRank=2;var beyondWall=blockedTrained.Create(0,5.5f);
+  blockedTrained.ActiveEnemies=new[]{beyondWall};blockedTrained.Cast();blockedTrained.Step(0,1f,1f);
+  Assert(beyondWall.hp==8&&blockedTrained.tideSkill.Limit<4.6f,"training cannot ignore walls");
   Resources.NaturalEnabled=false;
   Console.WriteLine($"PASS {checks} active-skill rules/controller assertions, engine-independent stub fixture.");
  }

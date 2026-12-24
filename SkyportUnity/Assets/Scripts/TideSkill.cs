@@ -19,7 +19,7 @@ public partial class Pass {
  bool CanChainTide()=>Ready||Recovering&&current.t>.19f||
   act==Act.Combo&&Rule.ComboCanChain(current.t,impacts);
  bool BeginTide(V direction){
-  if(!MineFocused||page!=0||!tideSkill.TryBegin(CanChainTide()))return false;
+  if(!MineFocused||page!=0||!tideSkill.TryBegin(CanChainTide(),life.tideRank))return false;
   tideDirection=Flat(direction).sqrMagnitude>.1f?Flat(direction).normalized:Flat(hero.forward).normalized;
   if(tideDirection.sqrMagnitude<.01f)tideDirection=V.forward;
   hero.rotation=Quaternion.LookRotation(tideDirection);velocity=V.zero;
@@ -40,7 +40,7 @@ public partial class Pass {
   if(!MineFocused||page!=0){if(tideSkill.Requested||tideSkill.Casting||tideSkill.WaveActive)ResetTideSkill(false);HideTideWave();return;}
   bool releasedNow=false;
   if(act==Act.TideSkill&&Rule.CrossedContact(animationBefore,current.t)){
-   tideOrigin=hero.position;float limit=TideWallLimit(tideOrigin,tideDirection,Rule.WaveRange);
+   tideOrigin=hero.position;float limit=TideWallLimit(tideOrigin,tideDirection,Rule.RankRange(tideSkill.CastRank));
    if(tideSkill.TryRelease(animationBefore,current.t,limit)){
     tideCast++;releasedNow=true;
    }
@@ -58,7 +58,7 @@ public partial class Pass {
   foreach(var m in ActiveEnemies){
    if(m.hp<=0||m.down>0||m.lastSkill==tideCast)continue;
    var delta=m.obj.position-tideOrigin;
-   if(!Rule.ContactAt(V.Dot(delta,tideDirection),V.Dot(delta,right),delta.y,before,after,tideSkill.Limit,m.bossRig!=null&&m.bossRig.beast?.25f:0))continue;
+   if(!Rule.ContactAt(V.Dot(delta,tideDirection),V.Dot(delta,right),delta.y,before,after,tideSkill.Limit,(Rule.RankHalfWidth(tideSkill.CastRank)-Rule.HalfWidth)+(m.bossRig!=null&&m.bossRig.beast?.25f:0)))continue;
    // The broad wave may not reach through rock pillars or shut gates at its
    // edges. Check the direct horizontal route to this specific victim too.
    var ground=Flat(delta);float length=ground.magnitude;
@@ -112,7 +112,7 @@ public partial class Pass {
    float u=2f*i/TideSegments-1,edge=1-u*u;
    for(int j=0;j<3;j++){
     float tail=j==0?-.24f:j==1?0:.085f;
-    var world=tideOrigin+tideDirection*Max(0,distance+tail-.27f*u*u)+right*(u*Rule.HalfWidth);
+    var world=tideOrigin+tideDirection*Max(0,distance+tail-.27f*u*u)+right*(u*Rule.RankHalfWidth(tideSkill.CastRank));
     if(ContinuousMine&&naturalMine)world.y=MineGroundWorld(world);else world.y=tideOrigin.y;
     world+=V.up*(.42f+.16f*edge);
     tideVertices[i*3+j]=tideRoot.InverseTransformPoint(world);

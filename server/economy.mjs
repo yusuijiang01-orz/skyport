@@ -210,12 +210,21 @@ function townChange(old,next,now){
  const previousWeapon=a.weaponRank??0
  if(!Object.hasOwn(b,'weaponRank'))b.weaponRank=previousWeapon
  const weapon=b.weaponRank,weaponPrices=[20,55,120,240]
+ let trainingCost=0
  requireOk(Number.isSafeInteger(previousWeapon)&&previousWeapon>=0&&previousWeapon<=4&&Number.isSafeInteger(weapon)&&weapon>=0&&weapon<=4&&[0,1].includes(weapon-previousWeapon),'武器阶级无效')
  if(weapon>previousWeapon){
   const cost=weaponPrices[previousWeapon]
   requireOk(old.cash>=cost,'武器升阶金币不足')
-  delta-=cost
+  trainingCost+=cost
  }
+ // An independently trained skill has the same durable, paid rank invariant.
+ const previousTide=a.tideRank??0
+ if(!Object.hasOwn(b,'tideRank'))b.tideRank=previousTide
+ const tide=b.tideRank,tidePrices=[35,90]
+ requireOk(Number.isSafeInteger(previousTide)&&previousTide>=0&&previousTide<=2&&Number.isSafeInteger(tide)&&tide>=0&&tide<=2&&[0,1].includes(tide-previousTide),'潮刃阶级无效')
+ if(tide>previousTide)trainingCost+=tidePrices[previousTide]
+ requireOk(trainingCost<=old.cash,'升阶金币不足')
+ delta-=trainingCost
 
  const listing=Number(timer('auctionEnd',30)),auction=!!a.auctionEnd&&!b.auctionEnd
  if(auction){requireOk(due(a.auctionEnd)<=now+2000&&integer(b.bid)&&b.bid>=6&&b.bid<=52);delta+=b.bid}

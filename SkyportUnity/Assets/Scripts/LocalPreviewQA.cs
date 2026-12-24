@@ -51,11 +51,14 @@ public partial class Pass {
      else{GuardianTick(boss,.9f);GuardianTick(boss,.34f);}
      Follow();
     }
-   }else if(scenario=="tide-skill"){
+   }else if(scenario=="tide-skill"||scenario=="tide-trained"){
     // Actual engine test: set up an isolated mine victim, then route a real
     // skill request through the existing hero action/animation graph. This is
     // a controlled acceptance scene, not a claim of an ordinary playthrough.
-    life.quarryReady=0;life.weaponRank=0;RefreshWeaponVisual();trial=0;EnterQuarry();
+    bool trained=scenario=="tide-trained";
+    if(trained)PreviewAssert(life.tideRank==1&&life.weaponRank==1&&Math.Abs(state.cash-45)<.001f,"training purchase did not persist in guest state");
+    else{life.weaponRank=0;life.tideRank=0;}
+    life.quarryReady=0;RefreshWeaponVisual();trial=0;EnterQuarry();
     PreviewAssert(naturalMine&&InQuarry&&quarryEnemies.Length>=2,"mine unavailable for skill");
     var target=quarryEnemies[0];target.stun=4;target.cool=4;
     V victim=target.obj.position;bool placed=false;
@@ -69,19 +72,22 @@ public partial class Pass {
     PreviewAssert(placed,"could not find actual unobstructed skill approach");
     Play(Act.Idle,0);Sample(0,1);int initial=target.hp;RequestTideSkill();
     Tick(1/60f,Vector2.zero,false,true);
-    PreviewAssert(act==Act.TideSkill&&tideCooldown>0&&target.hp==initial,"skill action or independent cooldown failed");
+    PreviewAssert(act==Act.TideSkill&&Math.Abs(tideCooldown-TideSkillRules.RankCooldown(life.tideRank))<.05f&&target.hp==initial,"skill action or independent cooldown failed");
     for(int n=0;n<90&&target.hp==initial;n++)Tick(1/60f,Vector2.zero,false,true);
-    PreviewAssert(target.hp==initial-2&&tideSkill.Released,"actual skill damage/time failed");
+    PreviewAssert(target.hp==Math.Max(0,initial-TideSkillRules.Damage(life.weaponRank,target.exposed,false))&&tideSkill.Released,"actual skill damage/time failed");
     PreviewAssert(tideRenderer!=null&&tideRenderer.enabled,"actual blade wave was not rendered");
     Follow();TickImpactVfx(.04f);freeze=.9f; // Hold the real contact frame for screenshot.
    }else if(scenario=="gear"){
-    state.cash=100;life.weaponRank=0;RefreshWeaponVisual();
+    state.cash=100;life.weaponRank=0;life.tideRank=0;RefreshWeaponVisual();
     location=Place("gear");PreviewAssert(location!=null,"equipment store missing");
     hero.position=At(location.x+1.8f,location.z);page=5;Follow();
    }else if(scenario=="gear-check"){
     PreviewAssert(life.weaponRank==1&&Math.Abs(state.cash-80)<.001f,"actual UI upgrade did not charge price or equip weapon");
     PreviewAssert(renderedWeaponRank==1,"weapon geometry not applied");
     // Leave the upgraded screen open for screenshot.
+    location=Place("gear");page=5;
+   }else if(scenario=="training-check"){
+    PreviewAssert(life.tideRank==1&&life.weaponRank==1&&Math.Abs(state.cash-45)<.001f,"skill training was not purchased through UI");
     location=Place("gear");page=5;
    }else if(scenario=="duel-test"){
     QuarryQA();

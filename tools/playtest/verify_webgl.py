@@ -52,6 +52,10 @@ with tempfile.TemporaryDirectory(prefix="skyport-webgl-qa-") as tmp:
    page.mouse.click(640,275)
    page.wait_for_timeout(300)
    scenario("gear-check","05-weapon-equipped.png")
+   page.mouse.click(640,359)
+   page.wait_for_timeout(300)
+   scenario("training-check","05b-tide-trained.png")
+   scenario("tide-trained","05c-trained-tide-actual-cast.png")
    scenario("duel-test","06-logic-test-result.png")
    assert not errors,errors
    assert not any("Town landmark " in s and "fallback" in s or "Missing MineBosses/" in s or "Natural mine unavailable" in s for s in logs),logs[-40:]

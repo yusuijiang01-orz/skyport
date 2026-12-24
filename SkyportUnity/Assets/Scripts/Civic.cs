@@ -39,6 +39,7 @@ public partial class Pass {
   public bool starterClaimed;
   public int ore,gear,food,kills,shops,inventory,sold;
   public int weaponRank; // equipped weapon, separate from sellable gear
+  public int tideRank; // permanent active skill training, old saves default to zero
   public bool yacht;
   public bool harborRescued;
   public int quarryClears,quarryOrders;
@@ -192,15 +193,20 @@ public partial class Pass {
     break;
    case "gear":
     int rank=WeaponProgression.Rank(life.weaponRank),price=WeaponProgression.NextCost(rank);
-    Info(WeaponProgression.Name(rank)+"  ·  武器 "+rank+"/"+WeaponProgression.MaxRank+" 阶");
+    int skill=TideSkillRules.Rank(life.tideRank),tuition=TideSkillRules.TrainingCost(life.tideRank);
+    int normal=WeaponProgression.Bonus(rank,1),heavy=WeaponProgression.Bonus(rank,3);
+    Text(WeaponProgression.Name(rank)+" "+rank+" 阶  ·  普通 +"+normal+"  ·  终结 +"+heavy,x+27,y+91,18,cream,false,555);
+    Text("潮刃 "+skill+" 阶  ·  "+TideSkillRules.RankCooldown(skill).ToString("0.0")+" 秒  ·  "+TideSkillRules.RankRange(skill).ToString("0.0")+" m",x+27,y+117,18,mint,false,555);
     if(Do(0,price==0?"武器已满阶":WeaponProgression.Name(rank+1)+"  ·  "+price+" 金 · 升阶")&&price>0){
      if(WeaponProgression.CanUpgrade(rank,state.cash)&&Spend(price)){
       life.weaponRank=rank+1;RefreshWeaponVisual();
       Finish("已装备 "+WeaponProgression.Name(life.weaponRank)+" · 攻击强化");
      }else Talk("还需 "+Coins(Max(0,price-state.cash))+" 金 · 码头或农场可赚钱");
     }
-    int normal=WeaponProgression.Bonus(rank,1),heavy=WeaponProgression.Bonus(rank,3);
-    Text("普通攻击 +"+normal+"  ·  连击终结 +"+heavy,x+30,y+232,20,mint,true,550);
+    if(Do(1,tuition==0?"潮刃已满阶":"潮刃强化 "+(skill+1)+" 阶  ·  "+tuition+" 金  ·  "+TideSkillRules.RankCooldown(skill+1).ToString("0.0")+" 秒  ·  "+TideSkillRules.RankRange(skill+1).ToString("0.0")+" m")&&tuition>0){
+     if(TideSkillRules.TryTrain(ref life.tideRank,ref state.cash))Finish("潮刃升阶 · 冷却与范围强化");
+     else Talk("金币不足，白帆码头可以接单");
+    }
     if(Do(2,"出售一件装备货物  +8 金")){if(life.gear>0){life.gear--;state.cash+=8;Finish("装备货物已售出");}else Talk("没有装备货物 · 你的武器不会出售");}
     if(Do(3,"前往矿洞 · 试剑"))Navigate(Place("mine"));
     break;
