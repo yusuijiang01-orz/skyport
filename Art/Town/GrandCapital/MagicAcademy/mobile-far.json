@@ -5,12 +5,13 @@
   "entry_rays_clear": 42,
   "court_support_rays": 77,
   "entry_stair_tread_rays": 25,
+  "stair_platform_join_rays": 20,
   "modules": {
     "Ivory foundation, five steps and compass court": {
       "triangles": 2128,
-      "vertices": 3895,
-      "bytes": 134608,
-      "sha256": "6621090e25199ff6c3090d6fe71d3447eaa32c0eda2f1d550dd3958438aef6d3"
+      "vertices": 3903,
+      "bytes": 134832,
+      "sha256": "8e29c8023157d44373f062f76f13e39bb4cfc5e6cae7164b0f71074e1adc9c1a"
     },
     "Ivory rotunda complete shell and buttress supports": {
       "triangles": 4640,

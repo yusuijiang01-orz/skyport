@@ -64,8 +64,9 @@
   "entry_rays_clear": 42,
   "court_support_rays": 77,
   "entry_stair_tread_rays": 25,
+  "stair_platform_join_rays": 20,
   "tested_clear_width_m": 3.3,
   "tested_clear_height_above_floor_m": 3.6,
   "runtime_connected": false,
-  "blend_sha256": "7018f56e52a77017861d40652b397affd102601f7481d29603a9c97d8b7790eb"
+  "blend_sha256": "29f7f40c2bf3471fff41f1d4a05794c7c3446a05cadb2a61958cf5e259bf3c25"
 }

@@ -49,7 +49,7 @@ for i,c in enumerate(game.children):
   f.write(struct.pack("<"+"I"*len(ind),*ind))
  report[c.name]={"triangles":len(ind)//3,"vertices":len(v),"bytes":path.stat().st_size,"sha256":hashlib.sha256(path.read_bytes()).hexdigest()}
  n=len(room_v);room_v+=raw_v;room_f.extend(tuple(n+j for j in f) for f in raw_f)
-bvh=BVHTree.FromPolygons(room_v,room_f,all_triangles=True);clear=ground=stair=0
+bvh=BVHTree.FromPolygons(room_v,room_f,all_triangles=True);clear=ground=stair=join=0
 for x in (-1.65,-1.10,-.55,0,.55,1.1,1.65):
  for h in (1.28,1.8,2.5,3.2,4.0,4.6):
   hit=bvh.ray_cast(Vector((x,-13.5,h)),Vector((0,1,0)),19.5)[0];assert hit is None,("academy open entry/chamber",x,h,hit);clear+=1
@@ -59,7 +59,10 @@ for x in (-1.65,-.825,0,.825,1.65):
  for i in range(5):
   y=-16.6+i*.6+.3;h=(i+1)*.2
   hit=bvh.ray_cast(Vector((x,y,1.2)),Vector((0,0,-1)),1.4)[0];assert hit is not None and abs(hit.z-h)<.024,("academy step",x,y,h,hit);stair+=1
+for x in (-1.65,-.825,0,.825,1.65):
+ for y in (-13.61,-13.56,-13.51,-13.46):
+  hit=bvh.ray_cast(Vector((x,y,1.2)),Vector((0,0,-1)),.45)[0];assert hit is not None and abs(hit.z-1)<.02,("academy stair/platform join",x,y,hit);join+=1
 total=sum(r["triangles"] for r in report.values());print("TOTAL",mode,total,flush=True)
 assert total<(90000 if mode=="near" else 60000),total
-d={"mode":mode,"triangle_count":total,"module_count":len(report),"entry_rays_clear":clear,"court_support_rays":ground,"entry_stair_tread_rays":stair,"modules":report,"static_candidate_only":True}
+d={"mode":mode,"triangle_count":total,"module_count":len(report),"entry_rays_clear":clear,"court_support_rays":ground,"entry_stair_tread_rays":stair,"stair_platform_join_rays":join,"modules":report,"static_candidate_only":True}
 (out/"mobile-stats.json").write_text(json.dumps(d,indent=2)+"\n");print("MAGIC_ACADEMY_MOBILE",json.dumps(d),flush=True)

@@ -11,7 +11,7 @@ assert hashlib.sha256(p.read_bytes()).hexdigest()==m["blend_sha256"]
 assert m["module_count"]==len(m["modules"])==11 and m["triangles"]==sum(x["triangles"] for x in m["modules"].values())==82402
 for axis,bound in zip(m["bounds_blender_m"],(23,17,44)):assert all(math.isfinite(x) and abs(x)<=bound for x in axis)
 assert 43<m["bounds_blender_m"][2][1]<44
-assert [m[k] for k in ("entry_rays_clear","court_support_rays","entry_stair_tread_rays")]==[42,77,25]
+assert [m[k] for k in ("entry_rays_clear","court_support_rays","entry_stair_tread_rays","stair_platform_join_rays")]==[42,77,25,20]
 assert m["tested_clear_width_m"]==3.3 and m["tested_clear_height_above_floor_m"]==3.6 and not m["runtime_connected"]
 assert "Ground floor study chamber and reading furniture" in m["modules"]
 assert "Four suspended crystal observatory platforms" in m["modules"]
@@ -20,8 +20,8 @@ for mode,count,limit in (("near",82402,90000),("far",56840,60000)):
  assert d["mode"]==mode and d["triangle_count"]==sum(x["triangles"] for x in d["modules"].values())==count<limit
  assert d["module_count"]==len(d["modules"])==11 and set(d["modules"])==set(m["modules"])
  assert all(0<x["vertices"]<65535 and 3*x["triangles"]<=150000 and x["bytes"]==12+28*x["vertices"]+12*x["triangles"] and x["bytes"]<=2200000 and len(x["sha256"])==64 for x in d["modules"].values())
- assert [d[k] for k in ("entry_rays_clear","court_support_rays","entry_stair_tread_rays")]==[42,77,25] and d["static_candidate_only"]
-print("Magic Academy: exact original 11-module source, dual native LODs, 42 opening, 77 floor support and 25 actual tread rays at each level. Independent author proof, not Unity.")
+ assert [d[k] for k in ("entry_rays_clear","court_support_rays","entry_stair_tread_rays","stair_platform_join_rays")]==[42,77,25,20] and d["static_candidate_only"]
+print("Magic Academy: exact original 11-module source, dual native LODs, 42 opening, 77 floor support and 25 actual tread and 20 tread-platform seam rays at each level. Independent author proof, not Unity.")
 
 # Optional local exact byte verification of Blender-exported candidates.
 if len(sys.argv)==3:

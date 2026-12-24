@@ -173,7 +173,11 @@ def disk(m,x,y,z,r,mat,n=48):
 c=mod("Ivory foundation, five steps and compass court");m=Mesh()
 for i in range(5):
  h=(i+1)*.2;y=-16.6+i*.6+.3
- m.box(0,y,(h-.025)/2,9.6,.60,h-.025,pave[i%4]);m.box(0,y,h-.0125,9.67,.60,.025,marble)
+ # Extend the final tread 12 cm to overlap the actual podium lip by
+ # 2 cm; otherwise the nominal .6m tread leaves a 10cm floor seam.
+ depth=.72 if i==4 else .60
+ if i==4:y+=.06
+ m.box(0,y,(h-.025)/2,9.6,depth,h-.025,pave[i%4]);m.box(0,y,h-.0125,9.67,depth,.025,marble)
  for s in (-1,1):
   m.box(s*5.05,y,(h+.14)*.5,.42,.60,h+.14,stone[1]);m.box(s*5.05,y,h+.15,.49,.61,.13,gold)
 m.box(0,1.22,.40,44.5,29.44,.80,stone[1])
@@ -577,7 +581,7 @@ for c in game.children:
 print("ACADEMY_RAW",json.dumps(stats),bounds,flush=True)
 assert len(stats)==11 and all(max(abs(v) for v in b)<=l for b,l in zip(bounds,(23,17,44))),bounds
 bvh=BVHTree.FromPolygons(verts,faces,all_triangles=True)
-clear=ground=step=0
+clear=ground=step=join=0
 for x in (-1.65,-1.10,-.55,0,.55,1.1,1.65):
  for h in (1.28,1.8,2.5,3.2,4.0,4.6):
   hit=bvh.ray_cast(Vector((x,-13.5,h)),Vector((0,1,0)),19.5)[0];assert hit is None,("academy open entry/chamber",x,h,hit);clear+=1
@@ -587,7 +591,10 @@ for x in (-1.65,-.825,0,.825,1.65):
  for i in range(5):
   y=-16.6+i*.6+.3;h=(i+1)*.2
   hit=bvh.ray_cast(Vector((x,y,1.2)),Vector((0,0,-1)),1.4)[0];assert hit is not None and abs(hit.z-h)<.024,("academy step",x,y,h,hit);step+=1
-report={"module_count":len(stats),"modules":stats,"triangles":sum(v["triangles"] for v in stats.values()),"bounds_blender_m":bounds,"entry_rays_clear":clear,"court_support_rays":ground,"entry_stair_tread_rays":step,"tested_clear_width_m":3.3,"tested_clear_height_above_floor_m":3.6,"runtime_connected":False}
+for x in (-1.65,-.825,0,.825,1.65):
+ for y in (-13.61,-13.56,-13.51,-13.46):
+  hit=bvh.ray_cast(Vector((x,y,1.2)),Vector((0,0,-1)),.45)[0];assert hit is not None and abs(hit.z-1)<.02,("academy stair/platform join",x,y,hit);join+=1
+report={"module_count":len(stats),"modules":stats,"triangles":sum(v["triangles"] for v in stats.values()),"bounds_blender_m":bounds,"entry_rays_clear":clear,"court_support_rays":ground,"entry_stair_tread_rays":step,"stair_platform_join_rays":join,"tested_clear_width_m":3.3,"tested_clear_height_above_floor_m":3.6,"runtime_connected":False}
 print("MAGIC_ACADEMY_VERIFIED",json.dumps(report),flush=True)
 bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(out),compress=True)
 report["blend_sha256"]=hashlib.sha256(out.read_bytes()).hexdigest();out.with_suffix(".json").write_text(json.dumps(report,indent=2)+"\n")
