@@ -108,7 +108,7 @@ public partial class Pass {
  public static int VerifyCapitalController(string root){
   Resources.Root=root;Resources.Fail=true;var p=new Pass();V old=p.hero.position;
   Verify(!p.EnterCapital()&&!p.capitalActive&&V.Distance(old,p.hero.position)<.001f,"missing resource does not move player");
-  Resources.Fail=false;Verify(p.EnterCapital()&&p.CapitalExploring&&p.capitalMeshes.Count==50&&p.capitalRoot.gameObject.activeSelf,"load all 50 native mesh objects");
+  Resources.Fail=false;Verify(p.EnterCapital()&&p.CapitalExploring&&p.capitalMeshes.Count==61&&p.capitalRoot.gameObject.activeSelf,"load all 61 native mesh objects");
   Verify(!p.autoFight&&p.cam.farClipPlane==320&&p.state.cash==55,"entry state/unchanged purse");
   Verify(p.capitalNearIndex==0&&p.capitalNearMeshes.Count==8&&!p.capitalFarObjects[9].activeSelf,"actual near gate replaces far batch");
   Verify(!p.CapitalEnterMine(),"reject dungeon away from entrance");
@@ -126,7 +126,11 @@ public partial class Pass {
   Verify(p.capitalNearIndex==3&&p.capitalNearMeshes.Count==7&&p.capitalGlowMaterial!=null&&!p.capitalFarObjects[32].activeSelf,"rune near geometry and separate FX");
   p.Walk(-105,-16);p.Walk(-63,-22);p.Walk(-57,-42);p.Walk(0,-34);p.Walk(0,0);p.Walk(0,40);p.Walk(0,72);p.Walk(0,80.5f);p.Walk(0,88);p.Walk(0,99.5f);
   Verify(p.capitalNearIndex==4&&p.capitalNearMeshes.Count==12&&p.capitalGlowMaterial==null&&!p.capitalFarObjects[38].activeSelf&&p.capitalFarObjects[32].activeSelf,"sanctuary actual entry and single close geometry");
-  p.Walk(0,88);p.Walk(0,80.5f);p.Walk(0,72);p.Walk(0,40);p.Walk(0,0);p.Walk(57.5f,0);
+  p.Walk(0,88);p.Walk(0,80.5f);p.Walk(0,77);p.Walk(-59,73.3f);p.Walk(-81,73.3f);p.Walk(-84,73);p.Walk(-84,78);p.Walk(-84,96);
+  Verify(p.capitalNearIndex==5&&p.capitalNearMeshes.Count==11&&p.capitalGlowMaterial==null&&!p.capitalFarObjects[50].activeSelf&&p.capitalFarObjects[38].activeSelf&&p.state.cash==55,"academy entry and sanctuary far restored");
+  p.Walk(-84,78);p.Walk(-84,73);p.Walk(-81,73.3f);p.Walk(-59,73.3f);p.Walk(0,77);
+  Verify(p.capitalNearIndex==4&&p.capitalFarObjects[50].activeSelf,"academy exit and near range restored");
+  p.Walk(0,72);p.Walk(0,40);p.Walk(0,0);p.Walk(57.5f,0);
   Verify(p.CapitalNear(CapitalPortalFront,2),"portal reached from actual grid movement");
   Verify(p.capitalNearIndex==1&&p.capitalNearMeshes.Count==8&&p.capitalGlowMaterial!=null&&!p.capitalFarObjects[17].activeSelf,"actual near portal and original effect loaded");
   p.Click="返回白帆码头";p.CapitalHUD();Verify(!p.capitalActive&&p.destroyed>=80&&p.capitalNearMeshes.Count==0,"portal returns to original dock");

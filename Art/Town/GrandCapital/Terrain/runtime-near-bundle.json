@@ -93,9 +93,30 @@
       "file": "SanctuaryNear.bytes",
       "compressed_bytes": 1791089,
       "sha256": "746205bad3625102df772fc3167a0774fc3288a3de868e828723a6e37abb18ee"
+    },
+    "academy": {
+      "geometry_parts": 11,
+      "geometry_triangles": 82402,
+      "native_source_sha256": {
+        "magic-academy-mobile-00.bytes": "a57d9b46fb2160dc5c1bc8dab97a0d4084843be2a13ed605abebc0fce68d1f8d",
+        "magic-academy-mobile-01.bytes": "295f850aeb7aea4e3c8cceb50724f5c930e05c8dad1ffb7c491030a70cedc209",
+        "magic-academy-mobile-02.bytes": "cec6534dc025d562ac3e1ace70dba6e142b04961882a195b5b818b68feee4fbf",
+        "magic-academy-mobile-03.bytes": "676cd834610fb0e159161e4d52945ba3e7f5ff4d7607cbdea16fc4056210a467",
+        "magic-academy-mobile-04.bytes": "d7be25085e1423136ef448db15a4dfff7872638b7fae6908ea60c44a23d2643a",
+        "magic-academy-mobile-05.bytes": "a8adea1348fb55f80033c39ed1b069413d4c56182cc2e2ee1c1a777e58792fda",
+        "magic-academy-mobile-06.bytes": "ffd03d9ca9f7e674baf8db77f95eff5c6c003a0d9e59584cf5f87d1da2ea24ea",
+        "magic-academy-mobile-07.bytes": "e932bdf2bd5b23666680f9cf6857fb8df2330102406c0b736b85dfee37882b6d",
+        "magic-academy-mobile-08.bytes": "9b7a118df94bff5ac1d8c5941c15635860799805a56b4c19852ada0ff57b50af",
+        "magic-academy-mobile-09.bytes": "f18020d3eef34cd2dc786fc01af1fb3298e04bdd6365727e659458c7a8bfdc91",
+        "magic-academy-mobile-10.bytes": "59980e359f714a67be91f5da2022cbb435e84eb81047b8f8d95f3838a838eb30"
+      },
+      "packed_parts": 11,
+      "file": "AcademyNear.bytes",
+      "compressed_bytes": 1267868,
+      "sha256": "c51391589f61219e6b4407694714fcb75efc8a6f84ba636506c52d22ec4917aa"
     }
   },
-  "combined_near_author_geometry_triangles": 452816,
+  "combined_near_author_geometry_triangles": 535218,
   "actual_floor_support_rays": 6216,
   "actual_body_clearance_rays": 18369,
   "actual_stair_tread_rays": 88,
@@ -103,5 +124,7 @@
   "rune_entry_near_body_rays": 1260,
   "sanctuary_entry_near_floor_rays": 588,
   "sanctuary_entry_near_body_rays": 1755,
-  "one_near_group_max_visible_triangles": 297398
+  "academy_entry_near_floor_rays": 693,
+  "academy_entry_near_body_rays": 2070,
+  "one_near_group_max_visible_triangles": 354238
 }

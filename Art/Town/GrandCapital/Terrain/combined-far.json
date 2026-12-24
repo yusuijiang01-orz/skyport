@@ -1,6 +1,6 @@
 {
   "mode": "combined-far",
-  "triangles_total": 228289,
+  "triangles_total": 285129,
   "groups": {
     "terrain": {
       "triangles": 31892,
@@ -86,6 +86,23 @@
         "angel-sanctuary-mobile-09.bytes": "cb5d3acfb007296d3e4eab48b003b983d3be56906ba7e890ec47bdf9d236946d",
         "angel-sanctuary-mobile-10.bytes": "e7d1319ab99beaf90537016b2d9fd2289ef5d4c1e136fbf14c4dda23a4f3f795",
         "angel-sanctuary-mobile-11.bytes": "613f2203f223cbe9fe78a8c974821b508f9088b6f1812e465925e68e63419548"
+      }
+    },
+    "academy": {
+      "triangles": 56840,
+      "module_count": 11,
+      "mesh_sha256": {
+        "magic-academy-mobile-00.bytes": "8e29c8023157d44373f062f76f13e39bb4cfc5e6cae7164b0f71074e1adc9c1a",
+        "magic-academy-mobile-01.bytes": "295f850aeb7aea4e3c8cceb50724f5c930e05c8dad1ffb7c491030a70cedc209",
+        "magic-academy-mobile-02.bytes": "71ffd8f8d83feb0f58ab6c60e5bf8d0f874d4b3ef5a53556adb4a375c519f311",
+        "magic-academy-mobile-03.bytes": "4fb9faee70863c3a89c3e7dda24e22d3f46be1e19d7705c6d95dd5c3a3b2051f",
+        "magic-academy-mobile-04.bytes": "81ccadf6b93f670be21e4935266189969ae06de0609feaf25726d39cdeac7b4e",
+        "magic-academy-mobile-05.bytes": "eb75659f6da47cd9da4c788c39caea14869081ac35d7dd7b84947e524c6f50f9",
+        "magic-academy-mobile-06.bytes": "ffd03d9ca9f7e674baf8db77f95eff5c6c003a0d9e59584cf5f87d1da2ea24ea",
+        "magic-academy-mobile-07.bytes": "e4d02bb02fd70095f72537e930e530935727e309a852b8c81ad4f4bdbe861827",
+        "magic-academy-mobile-08.bytes": "b79549c22fa6289f212d057679ef31674b91e8283513713e25956a1d5561078c",
+        "magic-academy-mobile-09.bytes": "f18020d3eef34cd2dc786fc01af1fb3298e04bdd6365727e659458c7a8bfdc91",
+        "magic-academy-mobile-10.bytes": "a013eb205d1893d6ffb04c593b5cdf7504d31ac1d96d74c176c0fb64e87cac66"
       }
     }
   },

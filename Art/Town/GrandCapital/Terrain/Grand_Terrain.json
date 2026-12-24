@@ -29,10 +29,14 @@
     "angel_sanctuary": {
       "source": "AngelSanctuary/Angel_Sanctuary.blend",
       "sha256": "3d55c95b16521c1a50e6900d7c8b45a4ba335ff99419a34ad1b779a68b3ff9b3"
+    },
+    "academy": {
+      "source": "MagicAcademy/Magic_Academy.blend",
+      "sha256": "29f7f40c2bf3471fff41f1d4a05794c7c3446a05cadb2a61958cf5e259bf3c25"
     }
   },
   "terrain_triangles": 71649,
-  "linked_landmark_triangles": 1081434,
+  "linked_landmark_triangles": 1163836,
   "route_count": 10,
   "layout_sample_count": 6234,
   "actual_floor_support_rays": 6216,
@@ -478,6 +482,6 @@
     }
   },
   "runtime_connected": false,
-  "blend_sha256": "39caf66c01b6094434bd6e24b6d816abc4f1320b513a0a4705230fbb8e0164f0",
-  "plan_sha256": "2beef2bee097d85b7b6e89ab16e8f49f26cdc82977059b6c3c24c954ed5c1c6e"
+  "blend_sha256": "9999947bf34c8141d0d7f795fdebbc45532b2d480ac40b99bcaa68b39f7dc536",
+  "plan_sha256": "a302a5dcba2394c3fcf9e77be392e870ce7f0ee6867762e5582b7e7206ef3007"
 }

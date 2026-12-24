@@ -11,10 +11,10 @@ from capital_routes import terrain_height,STAIRS,routes,NODES
 root=pathlib.Path(__file__).resolve().parents[2]/"Art/Town/GrandCapital"
 plan=json.loads((root/"plan.json").read_text());proof=json.loads((root/"Terrain/combined-far.json").read_text())
 dirs=[pathlib.Path(p).resolve() for p in sys.argv[sys.argv.index("--")+1:-1]]
-assert len(dirs)==6
+assert len(dirs)==7
 out=pathlib.Path(sys.argv[-1]).resolve();out.parent.mkdir(parents=True,exist_ok=True)
 vs=[];fs=[];parts=[]
-for key,p in zip(("terrain","city_gate","central_portal","mine_hall","floating_rune_tower","angel_sanctuary"),dirs):
+for key,p in zip(("terrain","city_gate","central_portal","mine_hall","floating_rune_tower","angel_sanctuary","academy"),dirs):
  if key=="terrain":x=y=z=ang=0
  else:
   o=next(s for s in plan["landmarks"] if s["id"]==key);x,y=o["center"];z=o["base_y"]+.055;ang=math.radians(o.get("yaw",0))
@@ -37,10 +37,13 @@ for key,p in zip(("terrain","city_gate","central_portal","mine_hall","floating_r
   assert max(idx)<n;fs.extend((n0+idx[i],n0+idx[i+1],n0+idx[i+2]) for i in range(0,m,3))
   count+=m//3;parts.append(bytes(dest))
  g=proof["groups"][key];assert hashes==g["mesh_sha256"] and count==g["triangles"],key
-assert len(parts)==50 and len(fs)==228289,len(parts)
+assert len(parts)==61 and len(fs)==285129,len(parts)
 bvh=BVHTree.FromPolygons(vs,fs,all_triangles=True)
 step=.5;x0=-140.;z0=-130.;nx=561;nz=521;blocked=-32768
 def expected(x,z):
+ # Exact five-step Academy path and its accessible reading chamber.
+ if abs(x+84)<=1.65 and 74.4<=z<77.4:return 22.055+(min(4,math.floor((z-74.4+1e-6)/.6))+1)*.2
+ if abs(x+84)<=1.65 and 77.4<=z<=97:return 23.055
  # Exact sanctuary approach and ten stone stair heights.
  if abs(x)<=2.1 and 82.2<=z<87.7:return 22.055+(min(9,math.floor((z-82.2+1e-6)/.55))+1)*.2
  if abs(x)<=2.1 and 87.7<=z<=100.5:return 24.055
@@ -62,6 +65,7 @@ def forbidden(x,z):
  if abs(z+101)<14 and abs(x+80)<20 and abs(x+80)>3.05:return True
  if abs(x-68)<9 and abs(z)<22:return True
  if abs(x)<36.5 and 82.2<=z<115.5 and not (abs(x)<=2.1 and z<=100.5):return True
+ if abs(x+84)<22.6 and 74.4<=z<107.02 and not (abs(x+84)<=1.65 and z<=97):return True
  dx=x+105;r=math.hypot(dx,z)
  # Reserve the cliff-like edge except the actual southern stair opening.
  if 12.5<r<13.6 and not (abs(dx)<=1.70 and z<0):return True
@@ -75,6 +79,7 @@ def support(x,z,near=False):
  # Quantized cells can land exactly on a temple tread seam. Both
  # adjacent verified tread surfaces are legitimate at that seam only.
  seam=abs(x)<=2.1 and 82.2<=z<=87.7 and abs((z-82.2)/.55-round((z-82.2)/.55))<.012
+ seam=seam or (abs(x+84)<=1.65 and 74.4<=z<=77.4 and abs((z-74.4)/.6-round((z-74.4)/.6))<.012)
  if hit is None or abs(hit.z-h)>(.215 if seam else .14):return None
  # Real obstruction through the body volume. Conservative footprint
  # exclusions above prevent sampling inside thick masonry bodies.
@@ -118,6 +123,7 @@ route_waypoints={k:list(r[k]["waypoints_x_z_h"]) for k in r}
 gp=route_waypoints["guild"];i=gp.index((57,-42,8));gp.insert(i+1,(57,-40,8))
 route_waypoints["rune_entry"]=[(-105,-16,8),(-105,-14.5,8),(-105,-11,9.425),(-105,-6,9.425),(-105,-2,9.425),(-105,-6,9.425),(-105,-11,9.425),(-105,-14.5,8)]
 route_waypoints["sanctuary_entry"]=[(0,80.5,22),(0,81.5,22),(0,88,24.055),(0,93,24.055),(0,99.5,24.055),(0,93,24.055),(0,88,24.055),(0,81.5,22),(0,80.5,22)]
+route_waypoints["academy_entry"]=[(-84,73,22),(-84,73.5,22),(-84,78,23.055),(-84,86,23.055),(-84,96,23.055),(-84,86,23.055),(-84,78,23.055),(-84,73.5,22),(-84,73,22)]
 route_waypoints["direct_stairs"]=[(0,-67,0),(0,-62,0),(0,-42,8),(0,-34,8),(0,0,8),(0,40,8),(0,72,22),(0,80,22)]
 for k,points in route_waypoints.items():route_checks[k]=check_path(points)
 assert sample(0,-112) is not None and sample(-80,-116) is not None and sample(0,-55) is not None

@@ -1,6 +1,6 @@
 """Read saved capital assembly, verify its relative linked .blend sources,
 bake actual mobile-ready terrain groups into SKF1, retest all authored routes.
-The three linked landmarks retain their separate already-tested LOD pipelines.
+The six linked landmarks retain their separate already-tested LOD pipelines.
 blender -b <Grand_Terrain.blend> -t 4 --python-exit-code 1 --python export_grand_terrain.py -- <output> near|far
 """
 import bpy,pathlib,sys,struct,hashlib,json,math
@@ -10,9 +10,9 @@ sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from capital_routes import segments,terrain_height,STAIRS
 out=pathlib.Path(sys.argv[sys.argv.index("--")+1]).resolve();out.mkdir(parents=True,exist_ok=True)
 mode=sys.argv[sys.argv.index("--")+2];assert mode in ("near","far")
-game=bpy.data.collections["GAME · Grand terrain"];landmarks=bpy.data.collections["LINKED · Five existing original landmarks"]
+game=bpy.data.collections["GAME · Grand terrain"];landmarks=bpy.data.collections["LINKED · Six existing original landmarks"]
 source=pathlib.Path(bpy.data.filepath).resolve().parent.parent
-assert len(bpy.data.libraries)==5
+assert len(bpy.data.libraries)==6
 for lib in bpy.data.libraries:
  assert lib.filepath.startswith("//"),lib.filepath
  p=pathlib.Path(bpy.path.abspath(lib.filepath)).resolve()

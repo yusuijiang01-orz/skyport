@@ -43,7 +43,7 @@ assert len(vert)<65535 and 0<len(ind)//3<15000
 fxraw=bytearray(struct.pack("<4sII",b"SKF1",len(vert),len(ind)))
 for v in vert:fxraw+=struct.pack("<6f4B",*v)
 fxraw+=struct.pack("<"+"I"*len(ind),*ind)
-for key,p,folder in zip(("terrain","city_gate","central_portal","mine_hall","floating_rune_tower","angel_sanctuary"),dirs,(None,"Gate","Portal","MineHall","RuneTower","AngelSanctuary")):
+for key,p,folder in zip(("terrain","city_gate","central_portal","mine_hall","floating_rune_tower","angel_sanctuary","academy"),dirs,(None,"Gate","Portal","MineHall","RuneTower","AngelSanctuary","MagicAcademy")):
  if key=="terrain":x=y=z=ang=0
  else:
   o=next(s for s in plan["landmarks"] if s["id"]==key);x,y=o["center"];z=o["base_y"]+.055;ang=math.radians(o.get("yaw",0))
@@ -57,6 +57,9 @@ for key,p,folder in zip(("terrain","city_gate","central_portal","mine_hall","flo
  else:
   proof=json.loads((root/folder/"mobile-near.json").read_text())
   assert count==proof["triangle_count"] and len(parts)==proof["module_count"]
+  # Newer author manifests bind independent bytes to each authored module.
+  if all("sha256" in x for x in proof["modules"].values()):
+   assert sorted(hashes.values())==sorted(x["sha256"] for x in proof["modules"].values()),key
   groups[key]={"geometry_parts":len(parts),"geometry_triangles":count,"native_source_sha256":hashes}
   if key=="floating_rune_tower":
    dat=(p/"rune-tower-effects.bytes").read_bytes();assert hashlib.sha256(dat).hexdigest()==proof["FX"]["sha256"]
@@ -65,7 +68,7 @@ for key,p,folder in zip(("terrain","city_gate","central_portal","mine_hall","flo
    pfx,fxtris,_=transform(bytes(fxraw),x,y,z,ang,False);parts.append(pfx);groups[key]["fx_triangles"]=fxtris
   buf=bytearray(struct.pack("<4sII",b"SKCL",1,len(parts)))
   for part in parts:buf+=struct.pack("<I",len(part))+part
-  packed=gzip.compress(buf,compresslevel=6,mtime=0);name={"city_gate":"GateNear","central_portal":"PortalNear","mine_hall":"MineNear","floating_rune_tower":"RuneNear","angel_sanctuary":"SanctuaryNear"}[key]
+  packed=gzip.compress(buf,compresslevel=6,mtime=0);name={"city_gate":"GateNear","central_portal":"PortalNear","mine_hall":"MineNear","floating_rune_tower":"RuneNear","angel_sanctuary":"SanctuaryNear","academy":"AcademyNear"}[key]
   (out/(name+".bytes")).write_bytes(packed)
   groups[key].update({"packed_parts":len(parts),"file":name+".bytes","compressed_bytes":len(packed),"sha256":hashlib.sha256(packed).hexdigest()})
 # Actual combined near geometry, excluding noncolliding effect.
@@ -128,7 +131,26 @@ for side in (-.42,0,.42):
     assert wall is None,("sanctuary entry near body",side,z,head,wall)
     angel_body+=1
   old=q
-total=len(fs);assert total<470000
-report={"schema":1,"near_groups":groups,"combined_near_author_geometry_triangles":total,"actual_floor_support_rays":floor,"actual_body_clearance_rays":body,"actual_stair_tread_rays":steps,"rune_entry_near_floor_rays":rune_floor,"rune_entry_near_body_rays":rune_body,"sanctuary_entry_near_floor_rays":angel_floor,"sanctuary_entry_near_body_rays":angel_body,"one_near_group_max_visible_triangles":far["triangles_total"]+max(g["geometry_triangles"]+g.get("fx_triangles",0)-far["groups"][key]["triangles"] for key,g in groups.items())}
+academy_floor=academy_body=0
+for side in (-.42,0,.42):
+ old=None
+ for i in range(231):
+  z=73.023+i*.10
+  if z<74.4:h=22
+  elif z<77.4:h=22.055+(min(4,math.floor((z-74.4+1e-6)/.6))+1)*.2
+  else:h=23.055
+  x=-84+side
+  hit=bvh.ray_cast(Vector((x,z,h+.24)),Vector((0,0,-1)),.44)[0]
+  assert hit is not None and abs(hit.z-h)<=.14,("academy entry near support",x,z,h,hit)
+  q=Vector((x,z,hit.z));academy_floor+=1
+  if old is not None:
+   v=q-old
+   for head in (.40,1.15,1.9):
+    wall=bvh.ray_cast(old+Vector((0,0,head)),v.normalized(),v.length)[0]
+    assert wall is None,("academy entry near body",x,z,head,wall)
+    academy_body+=1
+  old=q
+total=len(fs);assert total==535218
+report={"schema":1,"near_groups":groups,"combined_near_author_geometry_triangles":total,"actual_floor_support_rays":floor,"actual_body_clearance_rays":body,"actual_stair_tread_rays":steps,"rune_entry_near_floor_rays":rune_floor,"rune_entry_near_body_rays":rune_body,"sanctuary_entry_near_floor_rays":angel_floor,"sanctuary_entry_near_body_rays":angel_body,"academy_entry_near_floor_rays":academy_floor,"academy_entry_near_body_rays":academy_body,"one_near_group_max_visible_triangles":far["triangles_total"]+max(g["geometry_triangles"]+g.get("fx_triangles",0)-far["groups"][key]["triangles"] for key,g in groups.items())}
 (root/"Terrain/runtime-near-bundle.json").write_text(json.dumps(report,indent=2)+"\n")
 print("CAPITAL_NEAR",json.dumps(report),flush=True)

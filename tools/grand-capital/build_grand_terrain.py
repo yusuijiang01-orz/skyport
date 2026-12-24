@@ -1,5 +1,5 @@
 """An actual 280x260 metre three-terrace Grand Capital authoring scene.
-Links the three real landmark .blend collections (not studio or reference art).
+Links the six real landmark .blend collections (not studio or reference art).
 All route tests use evaluated geometry, including linked structures.
 blender -b -t 6 --python-exit-code 1 --python tools/grand-capital/build_grand_terrain.py -- <blend> <preview>
 """
@@ -32,7 +32,7 @@ def group(n,parent=None,asset=False):
  return c
 game=group("GAME · Grand terrain");
 walk=group("Walkable terrace and ramp surfaces",game,True);rock=group("Rock retaining terrain",game,True);paving=group("Roads and central compass plaza",game,True);stairs=group("Central monumental stairways",game,True);garden=group("Terrace gardens and boundary stone",game,True)
-landmarks=group("LINKED · Five existing original landmarks");reserved=group("PREVIEW · Three undeveloped site outlines");studio=group("PREVIEW ONLY")
+landmarks=group("LINKED · Six existing original landmarks");reserved=group("PREVIEW · Two undeveloped site outlines");studio=group("PREVIEW ONLY")
 # Terrain top sampled in true in-polygon grid; use a convex polygon shared
 # with the independent route math. The slab under the walkable top isn't a false plane.
 surface=Mesh()
@@ -228,7 +228,7 @@ for cx,cy,h in parks:
     m.box(q,cy+side*.9,h+.37,.38,.36,.11,grass[3])
 
 m.finish("Alpine pines and raised planter gardens",garden)
-# The five sites are shown only as subtle preview outlines, not geometry
+# The remaining two sites are shown only as subtle preview outlines, not geometry
 # colliders/building boxes. Their future envelopes are still reserved in the plan.
 r=Mesh()
 for b in plan["landmarks"]:
@@ -244,7 +244,8 @@ specs=[
  ("central_portal",base/"Portal/Central_Portal.blend","GAME · Portal architecture","FX · Separate emissive geometry"),
  ("mine_hall",base/"MineHall/Mine_Hall.blend","GAME · Mine hall architecture",None),
  ("floating_rune_tower",base/"RuneTower/Rune_Tower.blend","GAME · Rune tower architecture","FX · Rune ribbon and light traces"),
- ("angel_sanctuary",base/"AngelSanctuary/Angel_Sanctuary.blend","GAME · Angel sanctuary architecture",None)]
+ ("angel_sanctuary",base/"AngelSanctuary/Angel_Sanctuary.blend","GAME · Angel sanctuary architecture",None),
+ ("academy",base/"MagicAcademy/Magic_Academy.blend","GAME · Magic academy architecture",None)]
 linked_files={}
 for id,p,name,fx in specs:
  site=next(b for b in plan["landmarks"] if b["id"]==id)
@@ -286,7 +287,7 @@ arrival=camera("Gate approach at player height",(2,-112,3.1),(0,-74,11))
 plaza=camera("Central plaza toward portal",(6,-9,12),(68,0,20))
 sc.camera=overview;sc.render.engine="CYCLES";sc.cycles.samples=28;sc.cycles.use_denoising=False;sc.render.resolution_x=1700;sc.render.resolution_y=1100;sc.render.resolution_percentage=100
 sc.view_settings.view_transform="AgX";sc.render.image_settings.file_format="PNG"
-# The three source collections actually participate in evaluated geometry.
+# The six source collections actually participate in evaluated geometry.
 # Assemble BVH on all built city terrain and linked real models, no preview
 # landscaping, undeveloped site outlines or camera backdrop.
 bpy.context.view_layer.update();deps=bpy.context.evaluated_depsgraph_get()

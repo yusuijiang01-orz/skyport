@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "status": "reference-led authoring plan; gameplay integration pending",
+  "status": "six authored buildings integrated in candidate runtime source; Unity acceptance pending",
   "units": "meters, x east, z north, y up",
   "playable_bounds": [
     -140,
@@ -91,7 +91,7 @@
       ],
       "height": 30,
       "role": "中央广场东翼，传送与远征集散；环形魔法法阵、开放尖拱、双尖塔、侧廊",
-      "state": "authored geometry; not runtime-connected"
+      "state": "authored geometry; runtime source integration"
     },
     {
       "id": "academy",
@@ -107,7 +107,7 @@
       ],
       "height": 44,
       "role": "技能学习/法术研究；中央高尖塔、穹顶翼楼、晶石和悬空能量平台",
-      "state": "planned"
+      "state": "authored geometry; runtime source integration"
     },
     {
       "id": "cathedral",
@@ -139,7 +139,7 @@
       ],
       "height": 21,
       "role": "南城墙入口；四段圆形城塔、城垛和天使王城徽记，真正开放的城门",
-      "state": "authored geometry; not runtime-connected"
+      "state": "authored geometry; runtime source integration"
     },
     {
       "id": "mine_hall",
@@ -155,7 +155,7 @@
       ],
       "height": 17,
       "role": "与原连续矿洞衔接；自然岩壁包围石拱、矿晶、木支柱与矿车，保留真实副本入口",
-      "state": "authored geometry; not runtime-connected"
+      "state": "authored geometry; runtime source integration"
     },
     {
       "id": "floating_rune_tower",
@@ -200,6 +200,6 @@
   "acceptance": {
     "scale": "280 x 260 proposed footprint, more than 5x first rejected capital footprint; actual route/sightline tests after terrain authoring",
     "visual": "bright white-gray masonry / deep blue slate / restrained gilded architectural lines / blue magic; guild wood & stone; landscape and dense streets built as real meshes, no screenshot plane",
-    "runtime": "not implemented; route verification, building collision/ports, mobile draw-call/LOD and actual Unity play required"
+    "runtime": "six landmark source integration and tested native route candidates; remaining landmarks, city life and actual Unity mobile play pending"
   }
 }
