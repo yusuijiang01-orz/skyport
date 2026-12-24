@@ -1,0 +1,7 @@
+# Skyport touch controls
+
+Original SVG-designed gamepad symbols: wind blade (attack), vault (jump) and tucked forward roll. The outline and pose geometry are original; reference game screenshots informed the desired visual design (high contrast white silhouettes, restrained translucent pads and no redundant labels) but no reference graphics were traced, copied or imported. The atlas also includes the movement pad and thumb.
+
+`TouchActionAtlas.svg` is the editable 1024² source. `tools/touch-art/build_touch_art.py` generates the vectors and rasterizes with Inkscape. Unity uses `Assets/Resources/TouchActionAtlas.png` with bilinear sampling, no mipmaps or texture compression, transparent cell gutters. One texture with 12 256² tiles, three rows: ready / pressed / cooldown. The fourth column contains the pad, idle thumb, and active thumb. No font/bitmap symbols from outside the project.
+
+Both normal exploration/other trials and the continuous mine use the same `TouchHUD` renderer. Existing button positions, hit geometry and requested action buffer values are unchanged. Pressed art lasts 0.13s; actual gameplay roll cooldown dims the icon and shows the real remaining time. UI missing-resource fallback remains functional. The C# headless contract exercises the real atlas UV mapping and all states; independent Canvas screenshot uses true draw commands, the same atlas and a Blender mine render, not a live Unity screenshot.

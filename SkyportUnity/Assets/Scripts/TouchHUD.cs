@@ -1,0 +1,24 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+public partial class Pass {
+ // Original three-symbol touch language. Atlas rows are ready, pressed and
+ // cooling; the fourth column holds the movement pad and thumb states.
+ const int TouchAttack=0,TouchJump=1,TouchRoll=2;
+ float touchAttackFlash,touchJumpFlash,touchRollFlash;
+ void FlashTouch(int symbol){float end=Time.unscaledTime+.13f;if(symbol==TouchAttack)touchAttackFlash=end;else if(symbol==TouchJump)touchJumpFlash=end;else if(symbol==TouchRoll)touchRollFlash=end;}
+ void RequestJump(float buffer){jumpRequest=buffer;FlashTouch(TouchJump);}
+ void RequestRoll(float buffer){rollRequest=buffer;FlashTouch(TouchRoll);}
+ bool TouchFlashing(int symbol)=>Time.unscaledTime<(symbol==TouchAttack?touchAttackFlash:symbol==TouchJump?touchJumpFlash:touchRollFlash);
+ void DrawTouchAction(float x,float y,float radius,int symbol,bool held=false,float remaining=0){
+  bool pressed=held||TouchFlashing(symbol);bool cooling=remaining>0;
+  TouchTile((pressed?4:cooling?8:0)+symbol,x,y,radius*2);
+  // Cooldown duration is real gameplay state, not a fake skill timer. The
+  // original pictogram remains faintly visible, even while unavailable.
+  if(cooling&&!pressed)Text(remaining.ToString("0.0"),x-radius,y,29,new Color(.96f,1,.95f,.98f),true,radius*2);
+ }
+ void DrawTouchJoystick(Vector2 center,float radius,Vector2 direction,bool moving){
+  TouchTile(3,center.x,center.y,radius*2);
+  TouchTile(moving?11:7,center.x+direction.x*radius*.63f,center.y-direction.y*radius*.63f,radius*.77f);
+ }
+}

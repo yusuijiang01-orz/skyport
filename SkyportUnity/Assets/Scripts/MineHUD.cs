@@ -23,22 +23,13 @@ public partial class Pass {
   float fill=(width-4)*Clamp01(fraction);
   if(fill>0)Box(new Rect(x+2,y+2,fill,height-4),color,1);
  }
- void MineRing(float x,float y,float radius,Color c,float border=1.5f){
-  Box(new Rect(x-radius,y-radius,radius*2,radius*2),c,radius,border);
- }
- bool MineControl(MineHudLayout.Control b,int glyph,string label,bool pressed=false,bool cooling=false){
+ bool MineControl(MineHudLayout.Control b,int symbol,bool held=false,float remaining=0){
   var r=new Rect(b.x-b.r,b.y-b.r,b.r*2,b.r*2);
-  Box(r,pressed?new Color(.35f,.26f,.12f,.8f):new Color(.045f,.055f,.058f,.58f),b.r);
-  MineRing(b.x,b.y,b.r-1,pressed?minePaper:mineBronze,glyph==6?2.6f:1.6f);
-  MineRing(b.x,b.y,b.r-7,new Color(.76f,.65f,.47f,.22f),1);
-  if(cooling){Text(label,b.x-b.r,b.y,25,minePaper,true,b.r*2);}
-  else{
-   Glyph(glyph,b.x,b.y-6,b.r*1.17f);
-   Text(label,b.x-b.r,b.y+b.r*.62f,20,minePaper,true,b.r*2);
-  }
-  // Touches are acquired once by Controls() using this same circle. Only mouse clicks dispatch here.
+  DrawTouchAction(b.x,b.y,b.r,symbol,held,remaining);
+  // Touch acquisition uses the exact same hit circles in Controls(); this
+  // GUI button is the desktop mouse path only.
   bool clicked=GUI.Button(r,"",GUIStyle.none)&&Time.unscaledTime>=touchUntil;
-  if(clicked)Cue(1);
+  if(clicked){FlashTouch(symbol);Cue(1);}
   return clicked;
  }
  void DrawMineHUD(){
@@ -75,13 +66,10 @@ public partial class Pass {
   // Keep the middle of the screen free for the hero and enemy attack silhouettes.
   var fixedStick=l.Stick;
   Vector2 c=drag?new Vector2(Clamp((anchor.x-padL)/scale,66,W-66),Clamp(h-(anchor.y-padB)/scale,66,h-66)):new Vector2(fixedStick.x,fixedStick.y);
-  float r=fixedStick.r;
-  Box(new Rect(c.x-r,c.y-r,r*2,r*2),new Color(.045f,.055f,.058f,.32f),r);
-  MineRing(c.x,c.y,r,mineBronze,1.6f);MineRing(c.x,c.y,r-7,new Color(.76f,.65f,.47f,.22f),1);
-  Box(new Rect(c.x-22+stick.x*38,c.y-22-stick.y*38,44,44),new Color(.87f,.79f,.65f,.69f),22);
-  if(MineControl(l.Roll,8,cool>0?cool.ToString("0.0"):"翻滚",false,cool>0))rollRequest=.25f;
-  if(MineControl(l.Jump,7,"跳跃"))jumpRequest=.28f;
-  if(MineControl(l.Attack,6,"攻击",touchHeld))Strike();
+  DrawTouchJoystick(c,fixedStick.r,stick,drag);
+  if(MineControl(l.Roll,TouchRoll,false,cool))RequestRoll(.25f);
+  if(MineControl(l.Jump,TouchJump))RequestJump(.28f);
+  if(MineControl(l.Attack,TouchAttack,touchHeld))Strike();
 
   DamageLabels();
   V p=hero.position;

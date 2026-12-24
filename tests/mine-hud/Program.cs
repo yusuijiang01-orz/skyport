@@ -13,7 +13,9 @@ namespace UnityEngine {
  public struct Rect {public float x,y,width,height;public Rect(float x,float y,float width,float height)=>(this.x,this.y,this.width,this.height)=(x,y,width,height);public Vector2 center=>new(x+width/2,y+height/2);}
  public static class Mathf {public static float Clamp(float x,float a,float b)=>Math.Clamp(x,a,b);public static int Clamp(int x,int a,int b)=>Math.Clamp(x,a,b);public static float Clamp01(float x)=>Clamp(x,0,1);public static float Max(float a,float b)=>Math.Max(a,b);}
  public class GUIStyle {public static GUIStyle none=new();}
- public static class GUI {public static bool Button(Rect r,string text,GUIStyle s)=>false;}
+ public class Texture2D {public static implicit operator bool(Texture2D t)=>t!=null;}
+ public static class Resources {public static bool available=true;public static T Load<T>(string path) where T:class,new()=>available&&path=="TouchActionAtlas"?new T():null;}
+ public static class GUI {public static bool Button(Rect r,string text,GUIStyle s)=>false;public static Action<Rect,Texture2D,Rect> onTexture;public static void DrawTextureWithTexCoords(Rect r,Texture2D t,Rect uv)=>onTexture?.Invoke(r,t,uv);}
  public static class Time {public static float unscaledTime=1;}
  public class Transform {public Vector3 position=new(0,0,0);public string name="碎岩虫";}
  public class Camera {public Vector3 WorldToScreenPoint(Vector3 p)=>new(710,330,3);}
@@ -40,9 +42,38 @@ public partial class Pass {
  void Text(string s,float x,float y,int size,Color c,bool center=false,float w=340)=>commands.Add(new("text",x,y,w,size*1.6f,0,0,Col(c),s,size,center));
  void Glyph(int i,float x,float y,float d)=>commands.Add(new("glyph",x-d/2,y-d/2,d,d,0,0,new[]{1f,1f,1f,1f},glyph:i));
  Pass(float w,float h,int stage){W=w;Ht=h;quarryStage=stage;quarryEnemies=stage==3?new[]{new Mob()}:new[]{new Mob{bossRig=null,hp=3,maxHp=3,down=1},new Mob{bossRig=null,hp=3,maxHp=3,down=1},new Mob{hp=9,maxHp=10}};}
- static void Verify(Pass p){p.DrawMineHUD();if(p.commands.Count<24)throw new Exception("incomplete draw");var texts=p.commands.Where(c=>c.type=="text").Select(c=>c.text).ToArray();foreach(var label in new[]{"生命","攻击","跳跃","翻滚","撤离","手动攻击",p.quarryStage==3?"矿晶巨兽":p.quarryStage==2?"矮人符文守护者":"旧采石场 · 入口"})if(!texts.Contains(label))throw new Exception("missing "+label);if(texts.Contains("空"))throw new Exception("farm item leaked into mine HUD");foreach(var c in p.commands.Where(c=>c.type=="box"||c.type=="glyph"))if(c.x<0||c.y<0||c.x+c.w>p.W+.01f||c.y+c.h>p.Ht+.01f||c.w<0||c.h<0)throw new Exception("off-screen draw region "+c);}
+ void RecordTexture(Rect rect,Texture2D tex,Rect uv){
+  if(tex==null||uv.width!=.25f||uv.height!=.25f)throw new Exception("invalid touch texture UV");
+  int col=(int)Math.Round(uv.x*4),row=3-(int)Math.Round(uv.y*4);
+  if(col<0||col>3||row<0||row>2)throw new Exception("invalid tile row");
+  commands.Add(new("touch-atlas",rect.x,rect.y,rect.width,rect.height,0,0,new[]{1f,1f,1f,1f},glyph:row*4+col));
+ }
+ void Capture(){commands.Clear();GUI.onTexture=RecordTexture;DrawMineHUD();GUI.onTexture=null;}
+ void ExpectTile(int index,MineHudLayout.Control control){var c=commands.Single(x=>x.type=="touch-atlas"&&x.glyph==index);if(Math.Abs(c.x+control.r-control.x)>.01f||Math.Abs(c.y+control.r-control.y)>.01f||Math.Abs(c.w-control.r*2)>.01f)throw new Exception("draw/hit circle diverged "+index);}
+ static void Verify(Pass p){
+  p.Capture();if(p.commands.Count<14)throw new Exception("incomplete draw");
+  var texts=p.commands.Where(c=>c.type=="text").Select(c=>c.text).ToArray();
+  foreach(var label in new[]{"生命","撤离","手动攻击",p.quarryStage==3?"矿晶巨兽":p.quarryStage==2?"矮人符文守护者":"旧采石场 · 入口"})if(!texts.Contains(label))throw new Exception("missing "+label);
+  if(texts.Any(x=>new[]{"空","攻击","跳跃","翻滚"}.Contains(x)))throw new Exception("obsolete hotbar or action label leaked into HUD");
+  if(p.commands.Any(c=>c.type=="glyph"))throw new Exception("legacy art used in ready state");
+  p.ExpectTile(0,p.MineLayout.Attack);p.ExpectTile(1,p.MineLayout.Jump);p.ExpectTile(2,p.MineLayout.Roll);p.ExpectTile(3,p.MineLayout.Stick);
+  if(p.commands.Count(c=>c.type=="touch-atlas"&&c.glyph==7)!=1)throw new Exception("missing thumb sprite");
+  foreach(var c in p.commands.Where(c=>c.type=="box"||c.type=="touch-atlas"))if(c.x<0||c.y<0||c.x+c.w>p.W+.01f||c.y+c.h>p.Ht+.01f||c.w<0||c.h<0)throw new Exception("off-screen draw region "+c);
+ }
+ static void VerifyTouchStates(){
+  var p=new Pass(1558,720,1);Time.unscaledTime=1f; p.RequestJump(.28f);p.RequestRoll(.25f);p.FlashTouch(TouchAttack);p.Capture();
+  p.ExpectTile(4,p.MineLayout.Attack);p.ExpectTile(5,p.MineLayout.Jump);p.ExpectTile(6,p.MineLayout.Roll);
+  if(p.jumpRequest!=.28f||p.rollRequest!=.25f)throw new Exception("input buffer changed");
+  Time.unscaledTime=1.14f;p.cool=.6f;p.Capture();p.ExpectTile(0,p.MineLayout.Attack);p.ExpectTile(1,p.MineLayout.Jump);p.ExpectTile(10,p.MineLayout.Roll);
+  if(!p.commands.Any(c=>c.type=="text"&&c.text==.6f.ToString("0.0")))throw new Exception("missing actual cooldown");
+  p.cool=0;p.drag=true;p.anchor=new Vector2(112,108);p.stick=new Vector2(.5f,.25f);p.Capture();
+  if(!p.commands.Any(c=>c.type=="touch-atlas"&&c.glyph==11))throw new Exception("missing active joystick thumb");
+  Resources.available=false;p.touchActionAtlas=null;p.drag=false;p.Capture();
+  if(p.commands.Count(c=>c.type=="glyph")!=3)throw new Exception("missing-resource fallback cannot render actions");
+  Resources.available=true;Time.unscaledTime=1;
+ }
  public static void Main(string[] args){
   if(args.Length==4){var p=new Pass(float.Parse(args[0],System.Globalization.CultureInfo.InvariantCulture),float.Parse(args[1],System.Globalization.CultureInfo.InvariantCulture),int.Parse(args[2]));Verify(p);System.IO.File.WriteAllText(args[3],JsonSerializer.Serialize(p.commands));}
-  else{foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; headless drawing contract, not Unity renderer.");}
+  else{VerifyTouchStates();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
  }
 }

@@ -40,9 +40,9 @@ public partial class Pass{
   if(Input.GetKeyDown(KeyCode.F2))hidden=!hidden;
   if(!InQuarry&&Input.GetKeyDown(KeyCode.Q)&&page==0)inspect=!inspect;
   if(page==0){
-   if(Input.GetKeyDown(KeyCode.Space))jumpRequest=.16f;
-   if(Input.GetKeyDown(KeyCode.LeftShift)||Input.GetKeyDown(KeyCode.K))rollRequest=.18f;
-   if(Input.GetKeyDown(KeyCode.J))Strike();
+   if(Input.GetKeyDown(KeyCode.Space))RequestJump(.16f);
+   if(Input.GetKeyDown(KeyCode.LeftShift)||Input.GetKeyDown(KeyCode.K))RequestRoll(.18f);
+   if(Input.GetKeyDown(KeyCode.J)){FlashTouch(TouchAttack);Strike();}
    if(Input.GetKeyDown(KeyCode.F6))Injure(false);
    if(Input.GetKeyDown(KeyCode.F7))Injure(true);
    if(Input.GetKeyDown(KeyCode.F4)){autoFight=!autoFight;Talk(autoFight?"自动攻击已开启":"手动攻击");}
@@ -64,9 +64,9 @@ public partial class Pass{
       var q=MapTouch(pos);var layout=MineLayout;
       if(layout.Auto.Contains(q.x,q.y)){autoFight=!autoFight;continue;}
       var hit=layout.Hit(q.x,q.y);
-      if(hit==MineHudLayout.Action.Attack){attackFinger=t.fingerId;Strike();}
-      else if(hit==MineHudLayout.Action.Roll)rollRequest=.25f;
-      else if(hit==MineHudLayout.Action.Jump)jumpRequest=.28f;
+      if(hit==MineHudLayout.Action.Attack){attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
+      else if(hit==MineHudLayout.Action.Roll)RequestRoll(.25f);
+      else if(hit==MineHudLayout.Action.Jump)RequestJump(.28f);
       else if(moveFinger<0&&layout.CanMove(q.x,q.y,MineInteractVisible)){moveFinger=t.fingerId;anchor=pos;}
      }else{
      if(AtFishingSpot&&(FishButton.Contains(MapTouch(pos))||FishExit.Contains(MapTouch(pos))))continue;
@@ -78,9 +78,9 @@ public partial class Pass{
      if(moveFinger<0&&pos.x<Screen.width*.46f&&pos.y<Screen.height*.6f){moveFinger=t.fingerId;anchor=pos;}
      else{
       var d=new Vector2(Screen.width-padR-pos.x,pos.y-padB)/scale;
-      if(Vector2.Distance(d,attackPos)<=83){attackFinger=t.fingerId;Strike();}
-      else if(Vector2.Distance(d,jumpPos)<=72)jumpRequest=.28f;
-      else if(Vector2.Distance(d,rollPos)<=72)rollRequest=.25f;
+      if(Vector2.Distance(d,attackPos)<=83){attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
+      else if(Vector2.Distance(d,jumpPos)<=72)RequestJump(.28f);
+      else if(Vector2.Distance(d,rollPos)<=72)RequestRoll(.25f);
      }
      }
     }
@@ -120,16 +120,11 @@ public partial class Pass{
   Text(title,x+(header?15:0),y+h*.5f,18,on||header?Color.white:cream,true,w);
   bool click=GUI.Button(r,"",GUIStyle.none);if(click)Cue(1);return click;
  }
- bool Circle(float x,float y,float r,string title,bool action=false){
-  Rect rect=new Rect(x-r,y-r,r*2,r*2);
-  bool strike=title=="攻击",cooling=title.Length>0&&char.IsDigit(title[0]);
-  Box(rect,strike?new Color(.015f,.235f,.30f,.75f):new Color(.025f,.105f,.17f,.54f),r);
-  Box(rect,strike?mint:new Color(.88f,.96f,1,.77f),r,2);
-  Box(new Rect(x-r+6,y-r+6,2*r-12,2*r-12),new Color(1,1,1,.23f),r-6,1);
-  if(!cooling)Glyph(title=="攻击"?6:title=="跳跃"?7:8,x,y,r*1.45f);
-  if(cooling)Text(title,x-r,y,26,Color.white,true,r*2);
-  bool clicked=GUI.Button(rect,"",GUIStyle.none)&&(!action||Time.unscaledTime>=touchUntil);
-  if(clicked)Cue(1);
+ bool Circle(float x,float y,float r,int symbol,bool held=false,float remaining=0){
+  var rect=new Rect(x-r,y-r,r*2,r*2);
+  DrawTouchAction(x,y,r,symbol,held,remaining);
+  bool clicked=GUI.Button(rect,"",GUIStyle.none)&&Time.unscaledTime>=touchUntil;
+  if(clicked){FlashTouch(symbol);Cue(1);}
   return clicked;
  }
  void OnGUI(){
@@ -175,16 +170,10 @@ public partial class Pass{
    if(Btn(165,283,133,45,"矿洞冒险",!ready))Navigate(Place("mine"));
   }
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,W-70),Clamp(h-(anchor.y-padB)/scale,70,h-70)):new Vector2(128,h-117);
-  Box(new Rect(center.x-66,center.y-66,132,132),new Color(.04f,.1f,.17f,.25f),66);
-  Box(new Rect(center.x-66,center.y-66,132,132),new Color(.98f,.96f,.89f,.65f),66,2);
-  for(int i=0;i<4;i++){
-   Box(new Rect(center.x-3+54*Cos(i*PI/2),center.y-3+54*Sin(i*PI/2),6,6),cream,3);
-  }
-  Box(new Rect(center.x-25+stick.x*44,center.y-25-stick.y*44,50,50),new Color(1,.99f,.85f,.68f),25);
-  if(Circle(w-rollPos.x,h-rollPos.y,66,cool>0?cool.ToString("0.0"):"翻滚",true))rollRequest=.25f;
-  if(Circle(w-jumpPos.x,h-jumpPos.y,66,"跳跃",true))jumpRequest=.28f;
-
-  if(Circle(w-attackPos.x,h-attackPos.y,82,"攻击",true))Strike();
+  DrawTouchJoystick(center,66,stick,drag);
+  if(Circle(w-rollPos.x,h-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
+  if(Circle(w-jumpPos.x,h-jumpPos.y,66,TouchJump))RequestJump(.28f);
+  if(Circle(w-attackPos.x,h-attackPos.y,82,TouchAttack,touchHeld))Strike();
 
   if((!Safe||InQuarry)&&Btn(autoRect.x,autoRect.y,autoRect.width,autoRect.height,autoFight?"自动攻击":"手动攻击",!autoFight)&&Time.unscaledTime>=touchUntil)autoFight=!autoFight;
 
