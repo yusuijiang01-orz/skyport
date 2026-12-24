@@ -33,15 +33,15 @@ public partial class Pass {
     B(s*3, h/2,j*2.4f,.18f,h,.21f,beam);
     B(j*.97f,h/2,s*2.43f,.12f,h,.1f,brown);
    }
-   for(int i=0;i<13;i++){
-    float y=h+i*.15f;
-    B(0,y,0,6,.16f,4.82f-i*.37f,limestone);
+   for(int i=0;i<9;i++){
+    float y=h+i*.225f;
+    B(0,y,0,6,.22f,4.82f-i*.555f,limestone);
    }
-   for(int j=0;j<12;j++){
-    float t=j/12f;
+   for(int j=0;j<8;j++){
+    float t=j/8f;
     town.Beam(new V(-3.42f,h+2.09f-t*2.28f,s*t*3.02f),new V(3.42f,h+2.09f-t*2.28f,s*t*3.02f),.39f,roof*F(.87f,1.13f),.13f);
    }
-   for(int j=-17;j<=17;j++)town.Beam(new V(j*.197f,h+2.22f,0),new V(j*.197f,h-.06f,s*3.04f),.06f,roof*1.24f);
+   for(int j=-10;j<=10;j++)town.Beam(new V(j*.33f,h+2.22f,0),new V(j*.33f,h-.06f,s*3.04f),.06f,roof*1.24f);
    town.Beam(new V(s*3.4f,h+2.1f,0),new V(s*3.4f,h-.19f,3.06f),.17f,beam);
    town.Beam(new V(s*3.4f,h+2.1f,0),new V(s*3.4f,h-.19f,-3.06f),.17f,beam);
    B(0,h-.22f,s*3,6.85f,.18f,.16f,beam);
