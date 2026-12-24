@@ -15,7 +15,11 @@ nodes=mat.node_tree.nodes;links=mat.node_tree.links
 vc=nodes.new("ShaderNodeVertexColor");vc.layer_name="NativeColors"
 bs=nodes.get("Principled BSDF");bs.inputs["Roughness"].default_value=.66;links.new(vc.outputs["Color"],bs.inputs["Base Color"])
 fx=bpy.data.materials.new("Existing portal FX vertex emission preview");fx.use_nodes=True;n=fx.node_tree.nodes;l=fx.node_tree.links
-v=n.new("ShaderNodeVertexColor");v.layer_name="NativeColors";b=n.get("Principled BSDF");l.new(v.outputs["Color"],b.inputs["Base Color"]);l.new(v.outputs["Color"],b.inputs["Emission Color"]);b.inputs["Emission Strength"].default_value=3.2
+v=n.new("ShaderNodeVertexColor");v.layer_name="NativeColors"
+# Preview respects the packed per-vertex alpha. Actual Unity uses SrcAlpha One.
+# Cycles emission mixed with transparency is only a visual approximation.
+transparent=n.new("ShaderNodeBsdfTransparent");em=n.new("ShaderNodeEmission");em.inputs["Strength"].default_value=2.2
+mix=n.new("ShaderNodeMixShader");l.new(v.outputs["Alpha"],mix.inputs[0]);l.new(transparent.outputs[0],mix.inputs[1]);l.new(em.outputs[0],mix.inputs[2]);l.new(v.outputs["Color"],em.inputs["Color"]);l.new(mix.outputs[0],n.get("Material Output").inputs["Surface"])
 def linear(x):
  x=x/255;return x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4
 def build(data,label,effect=False):
@@ -59,5 +63,8 @@ for o in portalobs:o.hide_render=True
 for o in farobs[17:24]:o.hide_render=False
 for o in farobs[32:38]:o.hide_render=True
 for o in runeobs:o.hide_render=False
-sc.camera=camera("Near rune native",( -80,-32,14),(-105,0,30),29)
+sc.camera=camera("Near rune native",(-58,-49,27),(-105,0,30),26)
 sc.render.filepath=str(out/"Native_Rune_Near.png");bpy.ops.render.render(write_still=True)
+
+sc.camera=camera("Rune entry native",(-96,-22,12.0),(-105,-1,15.0),27)
+sc.render.filepath=str(out/"Native_Rune_Entry.png");bpy.ops.render.render(write_still=True)

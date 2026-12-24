@@ -21,4 +21,4 @@ for mode,lim in (("near",80000),("far",38000)):
  assert fx["triangles"]==m["FX_triangles"]==11416 and fx["vertices"]<65535
  reports.append(d)
 assert reports[0]["FX"]==reports[1]["FX"]
-print("Rune tower: six independent groups, real near/far SKF1 mesh stats, 30 entrance, 60 terrace support and 21 step tread rays; separate 11416-triangle original arcane FX. Not runtime-connected.")
+print("Rune tower: six independent groups, real near/far SKF1 mesh stats, 30 entrance, 60 terrace support and 21 step tread rays; separate 11416-triangle original arcane FX. Independent model proof; city integration checked by verify_runtime_bundle.py.")

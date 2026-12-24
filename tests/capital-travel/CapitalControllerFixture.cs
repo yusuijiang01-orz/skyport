@@ -26,8 +26,8 @@ namespace UnityEngine {
  public class Material{public Material(){}public Material(Material m){}public Material(Shader s){}public void SetFloat(string s,float f){}}
  public class TextAsset{public byte[] bytes;}
  public static class Resources{
-  public static string Root;public static bool Fail;
-  public static T Load<T>(string path) where T:class{if(Fail)return null;if(typeof(T)==typeof(Shader))return new Shader() as T;return new TextAsset{bytes=File.ReadAllBytes(Path.Combine(Root,"SkyportUnity/Assets/Resources",path+".bytes"))} as T;}
+  public static string Root;public static bool Fail,NoShader;
+  public static T Load<T>(string path) where T:class{if(Fail)return null;if(typeof(T)==typeof(Shader))return new Shader{isSupported=!NoShader} as T;return new TextAsset{bytes=File.ReadAllBytes(Path.Combine(Root,"SkyportUnity/Assets/Resources",path+".bytes"))} as T;}
  }
  public static class Debug{public static void Log(string s){} public static void LogWarning(string s)=>Console.WriteLine(s);}
  public static class RenderSettings{public static float fogDensity=.022f;}
@@ -132,6 +132,11 @@ public partial class Pass {
   Resources.Fail=true;fallback.Walk(0,-118);fallback.Walk(-80,-118);fallback.Walk(-80,-116);
   Verify(fallback.capitalNearIndex==-1&&fallback.capitalNearFailed[2]&&fallback.capitalNearMeshes.Count==0&&fallback.capitalFarObjects[24].activeSelf,"missing near pack leaves verified far geometry");
   Resources.Fail=false;Verify(fallback.LeaveCapital(),"fallback still allows return to harbor");
+  var fxFallback=new Pass();Verify(fxFallback.EnterCapital(),"FX fallback enters");
+  Resources.NoShader=true;fxFallback.ReleaseCapitalNear();
+  Verify(fxFallback.LoadCapitalNear(3)&&fxFallback.capitalNearIndex==3&&fxFallback.capitalNearMeshes.Count==6&&fxFallback.capitalGlowMaterial==null&&!fxFallback.capitalFarObjects[32].activeSelf,"unsupported transparent shader omits only rune effect, not architecture");
+  Resources.NoShader=false;fxFallback.ReleaseCapitalNear();Verify(fxFallback.LoadCapitalNear(3)&&fxFallback.capitalNearMeshes.Count==7&&fxFallback.capitalGlowMaterial!=null,"FX restored when supported");
+  Verify(fxFallback.LeaveCapital(),"FX fallback returns to harbor");
   return checks;
  }
 }

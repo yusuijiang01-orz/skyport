@@ -91,7 +91,13 @@ public partial class Pass {
     if(shader!=null&&shader.isSupported)capitalGlowMaterial=new Material(shader);
     else Debug.LogWarning("CAPITAL_LANDMARK_FX_UNAVAILABLE");
    }
-   for(int i=0;i<parts.Length;i++)BuildCapitalPart(parts[i],root,((detail==1&&i==7)||(detail==3&&i==6))&&capitalGlowMaterial!=null?capitalGlowMaterial:capitalMaterial,capitalNearMeshes);
+   for(int i=0;i<parts.Length;i++){
+    bool effect=(detail==1&&i==7)||(detail==3&&i==6);
+    // Preserve the architecture if transparency is unavailable; never show
+    // opaque magic ribbons as stone or collide with the absent visual FX.
+    if(effect&&capitalGlowMaterial==null)continue;
+    BuildCapitalPart(parts[i],root,effect?capitalGlowMaterial:capitalMaterial,capitalNearMeshes);
+   }
    capitalNearIndex=detail;capitalNearRoot=root;SetCapitalFarVisible(detail,false);root.gameObject.SetActive(true);
    Debug.Log("CAPITAL_NEAR_READY "+detail+" "+capitalNearMeshes.Count);return true;
   }catch(Exception e){

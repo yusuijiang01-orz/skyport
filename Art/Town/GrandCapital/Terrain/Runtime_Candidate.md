@@ -25,7 +25,7 @@ Capital.bytes 压缩约3.66MB，38个真实原生远景网格单独分批，无�
     python3 tools/grand-capital/verify_runtime_bundle.py
     dotnet run --project tests/capital-travel/CapitalTravel.Tests.csproj
 
-源码/数据的7280项Headless断言及旧测试通过。实际Unity编译、移动、渲染与设备表现没有在云端运行。QA候选已加入实际WebGL的资本入口、传送门步行、矿洞往返、回港测试。用户在本机编译后，再判断是否接近正式游戏体验。未发布线上。
+源码/数据的7284项Headless断言及旧测试通过。实际Unity编译、移动、渲染与设备表现没有在云端运行。QA候选已加入实际WebGL的资本入口、传送门步行、矿洞往返、回港测试。用户在本机编译后，再判断是否接近正式游戏体验。未发布线上。
 
 
 ## 近景几何画质修复（原生资源包实际复验）
@@ -35,7 +35,7 @@ Capital.bytes 压缩约3.66MB，38个真实原生远景网格单独分批，无�
      blender -b -t 6 --python-exit-code 1 --python tools/grand-capital/preview_native_capital.py -- SkyportUnity/Assets/Resources/GrandCapital /tmp/capital-native-preview
      python3 tools/grand-capital/verify_runtime_bundle.py
 
-第二条直接读取真正压缩包中的几何和颜色，使用独立Blender灯光将近景与远景组合渲染，供发现模型破损；不是Unity实机画面或实际Shader截图。没有把预览远山或参考图掺入包。实际设备的帧率与加载延迟、角色新场景切换待验证。
+第二条直接读取真正压缩包中的几何和颜色，使用独立Blender灯光将近景与远景组合渲染，供发现模型破损；不是Unity实机画面或实际Shader截图。没有把预览远山或参考图掺入包。若设备不支持透明特效 shader，只略去非碰撞光带，保留原建筑，避免不透明带破坏画面。实际设备的帧率与加载延迟、角色新场景切换待验证。
 
 ## 第四座符文塔通行验证
 真实南侧七级台阶由同一远景碰撞采样烘焙；塔坪9.425m。单步高度容错只在该窄阶梯区域放宽至0.43m，其他地面保持原0.34m，塔体和平台边缘保守阻挡。12条通行回归包含塔前至门廊 (-105,-2) 再原路下台阶。近景合并几何对入口逐0.1m、三横向采样，423条支撑、1260条身体净空通过。塔内目前只有小门廊；没有新NPC、传送或塔内副本。新增真实Unity QA场景 capital-rune，未执行。
