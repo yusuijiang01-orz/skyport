@@ -74,7 +74,7 @@
       ],
       "height": 65,
       "role": "王城核心、远景辨识；大型翼像、蓝色屋顶、三段石柱立面与大阶梯",
-      "state": "planned"
+      "state": "authored geometry; runtime source integration"
     },
     {
       "id": "central_portal",

@@ -1,6 +1,6 @@
 {
   "mode": "combined-far",
-  "triangles_total": 159452,
+  "triangles_total": 228289,
   "groups": {
     "terrain": {
       "triangles": 31892,
@@ -68,6 +68,24 @@
         "rune-tower-mobile-03.bytes": "1ef8cfb69b94536b30f4fa6dd53ab6c3f48762f1b432578db18d4bea4670c45c",
         "rune-tower-mobile-04.bytes": "ce26dbc324150e2d5bfbf8d7d92079ba0e9567a82669a2e2dcac28132fd598d8",
         "rune-tower-mobile-05.bytes": "bd82c7f706330763b570af55b689c6c4fac2133afa22fa8087c959101ba3ee42"
+      }
+    },
+    "angel_sanctuary": {
+      "triangles": 68837,
+      "module_count": 12,
+      "mesh_sha256": {
+        "angel-sanctuary-mobile-00.bytes": "3dc3cc538dc332e3f629bb285754291e2a3208e8b1c28c0cc016afc987514a3d",
+        "angel-sanctuary-mobile-01.bytes": "c727796162d97994aae6d53c25e7912b400f6dab3f439551d98a7aaa1d678db4",
+        "angel-sanctuary-mobile-02.bytes": "ae4c4de8ad3cf50876081c96b78e17dcd3d33d885035bfe5dccce0ff635f058f",
+        "angel-sanctuary-mobile-03.bytes": "902a574a58a3d5140a9df2f3f9b1eaa634bb7c8b96a8dbc573b56708c3f109fa",
+        "angel-sanctuary-mobile-04.bytes": "c6d7b1793d41fc6afa4579a5e549e2866f379b0adc8c15b7a8b4cb8e4abfd44f",
+        "angel-sanctuary-mobile-05.bytes": "188f9f350e4109d1ab2f6f2d803b28bc35aa031a8cee5589db5a794a550dc0e5",
+        "angel-sanctuary-mobile-06.bytes": "970d3b06e0911f357882d37887e0733032dd974868e161d01a477e0228ec5986",
+        "angel-sanctuary-mobile-07.bytes": "f95fa17c16bb07470ce1d12f7d60b3175853dcfa47ce207cf1a974877ac1e429",
+        "angel-sanctuary-mobile-08.bytes": "f4d7014c436dd8933e2b4f65f813fff0796d38e09dd7721e7cfb461afc66fbed",
+        "angel-sanctuary-mobile-09.bytes": "cb5d3acfb007296d3e4eab48b003b983d3be56906ba7e890ec47bdf9d236946d",
+        "angel-sanctuary-mobile-10.bytes": "e7d1319ab99beaf90537016b2d9fd2289ef5d4c1e136fbf14c4dda23a4f3f795",
+        "angel-sanctuary-mobile-11.bytes": "613f2203f223cbe9fe78a8c974821b508f9088b6f1812e465925e68e63419548"
       }
     }
   },

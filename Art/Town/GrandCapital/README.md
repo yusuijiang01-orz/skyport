@@ -46,3 +46,6 @@ python3 tools/grand-capital/verify_plan_and_portal.py
 
 ## 浮空符文塔第四座作者资源
 [RuneTower/README.md](RuneTower/README.md) 记录曲面蓝石、真开口、悬晶、独立螺旋符文几何和近/远景导出验证。作者资产已完成4/8；三座既有运行场景源码保持原有验证，下一步将第四座加入城市路线和运行包。
+
+## 天使圣殿第五座地标
+[AngelSanctuary/README.md](AngelSanctuary/README.md)：62.9米高、十级石阶和真实开放门廊，位于22米上城台地。5/8座已完成独立建模并接入同一运行源码候选，仍缺学院、教堂与行会，以及真正密集的居住、交易街巷。

@@ -20,4 +20,4 @@ for mode,count,limit in (("near",137946,145000),("far",68837,70000)):
  assert d["module_count"]==len(d["modules"])==12 and set(d["modules"])==set(m["modules"])
  assert all(0<x["vertices"]<65535 and 3*x["triangles"]<=150000 and x["bytes"]==12+28*x["vertices"]+12*x["triangles"] and x["bytes"]<=2200000 and len(x["sha256"])==64 for x in d["modules"].values())
  assert [d[k] for k in ("entry_rays_clear","court_support_rays","entry_stair_tread_rays")]==[42,91,50] and d["static_candidate_only"]
-print("Angel Sanctuary: exact independent 12-module source, sculpted statue and dual native candidate budgets; 42 entry, 91 support, 50 actual tread rays each. Not runtime-connected.")
+print("Angel Sanctuary: exact independent 12-module source, sculpted statue and dual native candidate budgets; 42 entry, 91 support, 50 actual tread rays each. Independent author proof; runtime integration checked separately.")

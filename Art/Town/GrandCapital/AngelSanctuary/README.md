@@ -18,4 +18,4 @@
     blender -b -t 6 --python-exit-code 1 --python tools/grand-capital/preview_angel_sanctuary_native.py -- /tmp/angel-far /tmp/angel-native-preview far
     python3 tools/grand-capital/verify_angel_sanctuary.py
 
-当前5/8座独立模型已制作；既有可游览源码仍为4/8。为保证既有场景的源hash/通行包一致，保持当前规划圣殿状态为预留；下一步明确重建组合地形并验证真正游戏源码接入。手机帧率、真实材质与人物移动需本地Unity构建后验收。独立Blender/原生网格预览不等于真实Unity运行截图。
+当前5/8座独立模型已制作；圣殿已接入同一主城运行源码，详见 Terrain/Runtime_Candidate.md 的第五座集成记录。作者独立验收记录仍保留原始时间与数据。手机帧率、真实材质与人物移动需本地 Unity 构建后验收。独立 Blender/原生网格预览不等于真实 Unity 运行截图。

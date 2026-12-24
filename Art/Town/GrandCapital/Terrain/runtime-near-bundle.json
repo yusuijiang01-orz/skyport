@@ -71,13 +71,37 @@
       "file": "RuneNear.bytes",
       "compressed_bytes": 1382336,
       "sha256": "04d57de1222a8ca604358884f47f434fb69c6f748f8fe3179c57c8a85b245ffc"
+    },
+    "angel_sanctuary": {
+      "geometry_parts": 12,
+      "geometry_triangles": 137946,
+      "native_source_sha256": {
+        "angel-sanctuary-mobile-00.bytes": "e201b0e8cab1427e054e983c05558d65eb13c158a22883ffaf6e6b6ec61eef57",
+        "angel-sanctuary-mobile-01.bytes": "5c657257673bd73edd8ae0ede7d1464e2367a01cfa6693136d8db3672d8765cc",
+        "angel-sanctuary-mobile-02.bytes": "144f55b5b5dfac63c9743e2dad4b12ae05da967950be23fc80f98181da97352b",
+        "angel-sanctuary-mobile-03.bytes": "902a574a58a3d5140a9df2f3f9b1eaa634bb7c8b96a8dbc573b56708c3f109fa",
+        "angel-sanctuary-mobile-04.bytes": "c6d7b1793d41fc6afa4579a5e549e2866f379b0adc8c15b7a8b4cb8e4abfd44f",
+        "angel-sanctuary-mobile-05.bytes": "14c5cfac369b4840f12a0ad63b99c60396d156ac56e61512b0bff45f7b4ccb44",
+        "angel-sanctuary-mobile-06.bytes": "0a8210046201f0f0081ed7cf5f9895028888fee23c86324a09c7afbfd0d7641a",
+        "angel-sanctuary-mobile-07.bytes": "0cabef2e982e316d49ee019b169c7e33cdc9faa387c84482925163a7cd2fb3d3",
+        "angel-sanctuary-mobile-08.bytes": "b51fa629b95fac24fc081ee1d591f058f653986bfa2fdda1bc056fe242a3bd51",
+        "angel-sanctuary-mobile-09.bytes": "cf4c1174cdd58bd5a7e9f3ff75403ce28ce1b3999ae8d576398ca697822f24d8",
+        "angel-sanctuary-mobile-10.bytes": "c069874415efcc360c224e9ce6da7150400d1976815f4463360866a27ec5124c",
+        "angel-sanctuary-mobile-11.bytes": "3595a9f72ecfe99e628df2861134c2e168afaed77da20dc6090cfad4886d8833"
+      },
+      "packed_parts": 12,
+      "file": "SanctuaryNear.bytes",
+      "compressed_bytes": 1791089,
+      "sha256": "746205bad3625102df772fc3167a0774fc3288a3de868e828723a6e37abb18ee"
     }
   },
-  "combined_near_author_geometry_triangles": 314870,
+  "combined_near_author_geometry_triangles": 452816,
   "actual_floor_support_rays": 6216,
   "actual_body_clearance_rays": 18369,
   "actual_stair_tread_rays": 88,
   "rune_entry_near_floor_rays": 423,
   "rune_entry_near_body_rays": 1260,
-  "one_near_group_max_visible_triangles": 213208
+  "sanctuary_entry_near_floor_rays": 588,
+  "sanctuary_entry_near_body_rays": 1755,
+  "one_near_group_max_visible_triangles": 297398
 }

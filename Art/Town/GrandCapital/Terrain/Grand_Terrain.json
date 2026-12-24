@@ -25,10 +25,14 @@
     "floating_rune_tower": {
       "source": "RuneTower/Rune_Tower.blend",
       "sha256": "a5fc9c40d57ca92bac28b1a7e899220d9f2a3c9179240b679fa82451a927d1e0"
+    },
+    "angel_sanctuary": {
+      "source": "AngelSanctuary/Angel_Sanctuary.blend",
+      "sha256": "3d55c95b16521c1a50e6900d7c8b45a4ba335ff99419a34ad1b779a68b3ff9b3"
     }
   },
   "terrain_triangles": 71649,
-  "linked_landmark_triangles": 862984,
+  "linked_landmark_triangles": 1081434,
   "route_count": 10,
   "layout_sample_count": 6234,
   "actual_floor_support_rays": 6216,
@@ -474,6 +478,6 @@
     }
   },
   "runtime_connected": false,
-  "blend_sha256": "5baca2e56eee71719c65e2db29bf7c4e68674b33cfd00c916cbb66aca1940e18",
-  "plan_sha256": "0f4e6aa6d5c29d6f82494f6c5336e7998476ec872bbdb966ae83444b87ca9f7f"
+  "blend_sha256": "39caf66c01b6094434bd6e24b6d816abc4f1320b513a0a4705230fbb8e0164f0",
+  "plan_sha256": "2beef2bee097d85b7b6e89ab16e8f49f26cdc82977059b6c3c24c954ed5c1c6e"
 }

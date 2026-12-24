@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "bundle_sha256": "607f5841df8bc7c49d4b18e3123fa5b6894816a23a0ee240dddbc2ce36e2282b",
-  "raw_sha256": "21334d2d16b0acc8780a83396e036a4fd73ce475cba4a413813a759e9a8fb123",
-  "compressed_bytes": 3655236,
-  "raw_bytes": 14296266,
-  "mesh_parts": 38,
-  "triangles": 159452,
+  "bundle_sha256": "1d38eb4184a3af2eb46a040a68ce9942e00b948e5dfe0184701fa01cd29d7d71",
+  "raw_sha256": "462c84990e3573c9b7b7f36779f7ae9944b1e7036a76bc1dba71b9183a25ce7c",
+  "compressed_bytes": 4828950,
+  "raw_bytes": 18675562,
+  "mesh_parts": 50,
+  "triangles": 228289,
   "grid": {
     "nx": 561,
     "nz": 521,
     "step": 0.5,
-    "open_cells": 208563,
-    "blocked_cells": 83718,
+    "open_cells": 198472,
+    "blocked_cells": 93809,
     "route_samples": {
       "gate_north": 303,
       "mine_front": 591,
@@ -24,6 +24,7 @@
       "cathedral": 2153,
       "sanctuary": 2697,
       "rune_entry": 187,
+      "sanctuary_entry": 266,
       "direct_stairs": 991
     },
     "route_waypoints_x_z_h": {
@@ -464,6 +465,53 @@
           8
         ]
       ],
+      "sanctuary_entry": [
+        [
+          0,
+          80.5,
+          22
+        ],
+        [
+          0,
+          81.5,
+          22
+        ],
+        [
+          0,
+          88,
+          24.055
+        ],
+        [
+          0,
+          93,
+          24.055
+        ],
+        [
+          0,
+          99.5,
+          24.055
+        ],
+        [
+          0,
+          93,
+          24.055
+        ],
+        [
+          0,
+          88,
+          24.055
+        ],
+        [
+          0,
+          81.5,
+          22
+        ],
+        [
+          0,
+          80.5,
+          22
+        ]
+      ],
       "direct_stairs": [
         [
           0,
@@ -508,5 +556,5 @@
       ]
     }
   },
-  "combined_proof_sha256": "c0913bfb100ce14cd3b2c426f1df90cc56a5c9d9ba9e0ede82dfce09fb335085"
+  "combined_proof_sha256": "11e335984c093e9ca8d4bdc4c31e704d7576960c27b576ae71c460040c0fca43"
 }

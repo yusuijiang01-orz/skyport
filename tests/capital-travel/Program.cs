@@ -33,12 +33,12 @@ class Program {
  }
  static void Main(){
   string root=Root();var raw=File.ReadAllBytes(Path.Combine(root,"SkyportUnity/Assets/Resources/GrandCapital/Capital.bytes"));
-  var pack=GrandCapitalData.Parse(raw);Assert(pack.Parts.Length==38,"mesh parts");Assert(pack.Parts.Sum(p=>p.Indices.Length/3)==159452,"actual native triangle count");
-  for(int i=0;i<4;i++){
+  var pack=GrandCapitalData.Parse(raw);Assert(pack.Parts.Length==50,"mesh parts");Assert(pack.Parts.Sum(p=>p.Indices.Length/3)==228289,"actual native triangle count");
+  for(int i=0;i<5;i++){
    var near=GrandCapitalData.ParseNear(File.ReadAllBytes(Path.Combine(root,"SkyportUnity/Assets/Resources/GrandCapital",GrandCapitalDetail.Files[i]+".bytes")),i);
-   Assert(near.Length==(i==3?7:8)&&near.Sum(x=>x.Indices.Length/3)==(i==0?69196:i==1?78140:i==2?66458:89092),"actual near/FX mesh bundle");
+   Assert(near.Length==(i==4?12:i==3?7:8)&&near.Sum(x=>x.Indices.Length/3)==(i==0?69196:i==1?78140:i==2?66458:i==3?89092:137946),"actual near/FX mesh bundle");
   }
-  Assert(GrandCapitalDetail.Select(0,-112,-1)==0&&GrandCapitalDetail.Select(-80,-116,0)==2&&GrandCapitalDetail.Select(57.5f,0,0)==1&&GrandCapitalDetail.Select(0,77,1)==-1,"near detail selection");
+  Assert(GrandCapitalDetail.Select(0,-112,-1)==0&&GrandCapitalDetail.Select(-80,-116,0)==2&&GrandCapitalDetail.Select(57.5f,0,0)==1&&GrandCapitalDetail.Select(0,77,1)==4,"near detail selection");
   Assert(GrandCapitalDetail.Select(-105,-16,0)==3&&GrandCapitalDetail.Select(-105,0,-1)==3,"rune detail selection");
   Assert(GrandCapitalDetail.Select(0,-151,0)==0&&GrandCapitalDetail.Select(0,-151,-1)==-1,"hysteresis prevents threshold churn");
   var g=pack.Grid;using var manifest=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"Art/Town/GrandCapital/Terrain/runtime-bundle.json")));Assert(g.OpenCount==manifest.RootElement.GetProperty("grid").GetProperty("open_cells").GetInt32(),"actual mesh grid count");
@@ -50,6 +50,7 @@ class Program {
   x=-80;z=-101;g.Move(ref x,ref z,6,0,out _);Assert(x< -76.9f,"mine wall stops player");
   x=0;z=-128;g.Move(ref x,ref z,0,-6,out _);Assert(z>=-129.8f,"cliff boundary");
   x=57.5f;z=0;g.Move(ref x,ref z,6,0,out _);Assert(x<59,"portal solid footprint stops player");
+  Assert(g.TryHeight(0,99.5f,out float templeH)&&Math.Abs(templeH-24.055f)<.14f&&!g.TryHeight(20,99,out _),"sanctuary chamber and blocked wall");
   Assert(!g.TryHeight(-100,0,out _)&&!g.TryHeight(-118,0,out _),"tower shell and raised edge block passage");
   Assert(!g.TryHeight(138,-52,out _)&&!g.TryHeight(200,0,out _)&&!g.TryHeight(float.NaN,0,out _),"unwalkable and invalid coordinates");
   Reject(new byte[18]);Reject(raw[..100]);

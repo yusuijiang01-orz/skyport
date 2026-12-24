@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory(prefix="skyport-webgl-qa-") as tmp:
    scenario("capital","01c-capital-central-portal.png")
    scenario("capital-mine","01d-capital-mine-entry.png")
    scenario("capital-rune","01e-capital-rune-tower.png")
+   scenario("capital-angel","01f-capital-angel-sanctuary.png")
    scenario("dwarf","02-dwarf-elite.png")
    scenario("beast","03-quartz-beast.png")
    scenario("beast-impact","03b-armored-contact-fx.png")
