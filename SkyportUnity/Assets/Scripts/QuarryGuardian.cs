@@ -9,7 +9,8 @@ public partial class Pass {
  // the shared economic system retain their existing code paths.
  Rules.Move guardianMove;
  float guardianTimer,guardianDuration;
- int guardianPattern,guardianCracks,guardianPillar=-1;
+ int guardianPattern,guardianCracks,guardianPillar=-1,guardianCombo,guardianClaw,guardianLastClaw;
+ float guardianImpact;Rules.Move guardianLastStrike;
  bool guardianHit,guardianEnraged,quarryManualSaved,quarryOldAuto;
  V guardianFrom,guardianEnd,guardianDirection=V.back;
  Transform guardianLeft,guardianRight,guardianPlateLeft,guardianPlateRight,guardianCore;
@@ -120,6 +121,14 @@ public partial class Pass {
   plate=p.Finish("护甲 · 肩甲",arm,toon);
  }
  Mob BuildGuardian(){
+  var root=Node("矿晶巨兽",quarryRoot,new V(0,0,1.7f));
+  if(naturalMine)root.position=NaturalEncounterPoint(root.position);
+  var rig=LoadMineBoss(root,true);
+  if(rig!=null){
+   guardianLeft=guardianRight=guardianPlateLeft=guardianPlateRight=guardianCore=null;
+   return new Mob{obj=root,surface=rig.surface,bossRig=rig,center=root.position,kind=2,hp=22,maxHp=22,cool=0};
+  }
+  Destroy(root.gameObject);
   var f=new Form();
   Color rock=Hex(0x506071),rim=Hex(0x8897a2),deep=Hex(0x2a3744);
   f.RoundProp(new V(0,.68f,0),new V(.50f,.49f,.37f),rock,8,.24f,Quaternion.Euler(0,0,4));
@@ -144,7 +153,7 @@ public partial class Pass {
  }
  void SetupQuarryDuel(){
   guardianMove=Rules.Move.Wait;guardianTimer=guardianDuration=.85f;guardianPattern=guardianCracks=0;
-  guardianHit=guardianEnraged=false;guardianPillar=-1;guardianDirection=V.back;
+  guardianHit=guardianEnraged=false;guardianPillar=-1;guardianImpact=0;guardianCombo=guardianClaw=guardianLastClaw=0;guardianDirection=V.back;
   guardianWarn=null;step=0;
   quarryEnemies=new[]{BuildGuardian()};
   for(int i=0;i<2;i++){
@@ -155,13 +164,14 @@ public partial class Pass {
    f.Block(V.up*2.46f,new V(.96f,.20f,.96f),Hex(0x8f6949));
    nodes[i]=f.Finish("可撞毁的矿井支柱",quarryRoot,toon);nodes[i].localPosition=new V((i==0?-1:1)*(naturalMine?2.7f:3),0,-1.25f);if(naturalMine)nodes[i].position=NaturalEncounterPoint(nodes[i].position);
   }
-  Talk("深井守卫 · 借它的力量击破护甲");
+  Talk("矿晶巨兽 · 引冲锋撞柱，击破晶甲");
  }
  void GuardianPhase(Rules.Move move,float duration){guardianMove=move;guardianTimer=guardianDuration=duration;}
  void GuardianPose(Mob boss){
   float u=1-Clamp01(guardianTimer/Max(.01f,guardianDuration));
   V facing=guardianMove==Rules.Move.Wait||guardianMove==Rules.Move.Recovery?Flat(TrialPosition-(boss.center-QuarryCenter)):guardianDirection;
   if(facing.sqrMagnitude>.01f)boss.obj.rotation=Quaternion.RotateTowards(boss.obj.rotation,Quaternion.LookRotation(-facing),Time.deltaTime*430);
+  if(boss.bossRig!=null){boss.bossRig.BeastPose(guardianMove,u,guardianImpact,guardianLastStrike,guardianClaw,guardianLastClaw,time,boss.exposed);return;}
   float bend=guardianMove==Rules.Move.ChargeWarning?Lerp(0,-58,u):guardianMove==Rules.Move.SlamWarning?Lerp(0,-125,u):guardianMove==Rules.Move.SweepWarning?Lerp(0,-78,u):guardianMove==Rules.Move.Charge?-65:guardianMove==Rules.Move.Recovery?20:0;
   guardianLeft.localRotation=Quaternion.Euler(bend,0,guardianMove==Rules.Move.SweepWarning?-45:10);
   guardianRight.localRotation=Quaternion.Euler(bend,0,guardianMove==Rules.Move.SweepWarning?48:-10);
@@ -169,7 +179,7 @@ public partial class Pass {
  }
  void ExposeGuardian(Mob boss,bool pillar){
   if(step==0){
-   step=1;guardianPlateLeft.gameObject.SetActive(false);guardianPlateRight.gameObject.SetActive(false);
+   step=1;if(boss.bossRig!=null)boss.bossRig.CrackArmor();if(guardianPlateLeft!=null)guardianPlateLeft.gameObject.SetActive(false);if(guardianPlateRight!=null)guardianPlateRight.gameObject.SetActive(false);
    Talk(pillar?"支柱崩裂 · 晶核暴露，抓紧连击":"护甲碎裂 · 攻击晶核");
   }else Talk("失衡 · 晶核暴露");
   boss.exposed=true;counterTarget=boss;counterTime=.8f;
@@ -202,7 +212,7 @@ public partial class Pass {
   guardianFrom=Flat(boss.center-QuarryCenter);
   V v=Flat(TrialPosition-guardianFrom);
   guardianDirection=v.sqrMagnitude>.01f?v.normalized:V.back;
-  guardianHit=false;guardianPillar=-1;boss.exposed=false;
+  guardianHit=false;guardianPillar=-1;guardianCombo=0;guardianClaw=0;boss.exposed=false;
   bool charge=step==0||guardianPattern%3==2||v.magnitude>3.5f;
   if(step>0)guardianPattern++;
   if(charge){
@@ -224,8 +234,8 @@ public partial class Pass {
   }else if(guardianPattern%3==1){
    guardianEnd=guardianFrom+guardianDirection*Rules.SweepLength;
    QuarryLine(guardianFrom,guardianEnd,Rules.SweepRadius);
-   GuardianPhase(Rules.Move.SweepWarning,Rules.SweepWarning(guardianEnraged));
-   Talk("横扫 · 侧向闪避，反击");
+   guardianCombo=1;GuardianPhase(Rules.Move.SweepWarning,Rules.SweepWarning(guardianEnraged));
+   Talk("左爪横扫 · 小心连招");
   }else{
    guardianWarn=QuarryDisk("震地判定",guardianFrom,Rules.SlamRadius,Hex(0xffbf65),Hex(0x944137));
    GuardianPhase(Rules.Move.SlamWarning,Rules.SlamWarning(guardianEnraged));
@@ -234,8 +244,8 @@ public partial class Pass {
  }
  void GuardianTick(Mob boss,float dt){
   if(boss.hp<=0){ClearMarker(ref guardianWarn);finished=boss.death<=0;return;}
-  if(!guardianEnraged&&boss.hp*2<=boss.maxHp){guardianEnraged=true;Talk("晶核过载 · 攻击加速，留意预警");}
-  guardianTimer-=dt;
+  if(!guardianEnraged&&boss.hp*5<=boss.maxHp*2){guardianEnraged=true;Talk("晶核过载 · 攻击加速，留意预警");}
+  guardianTimer-=dt;guardianImpact=Max(0,guardianImpact-dt);
   V p=Flat(TrialPosition);
   switch(guardianMove){
    case Rules.Move.Wait:
@@ -267,7 +277,20 @@ public partial class Pass {
      bool slam=guardianMove==Rules.Move.SlamWarning;
      GuardianStrike(boss,slam?Rules.Disk(p.x,p.z,guardianFrom.x,guardianFrom.z,Rules.SlamRadius):Rules.Capsule(p.x,p.z,guardianFrom.x,guardianFrom.z,guardianEnd.x,guardianEnd.z,Rules.SweepRadius),guardianEnraged?19:15);
      ClearMarker(ref guardianWarn);kick=Max(kick,.05f);
-     GuardianPhase(Rules.Move.Recovery,boss.exposed?Rules.ExposedTime(false):Rules.RecoveryTime(guardianEnraged));
+     guardianLastStrike=guardianMove;guardianImpact=.16f;guardianLastClaw=guardianClaw;
+     if(!boss.exposed&&guardianCombo>0&&guardianCombo<3){
+      guardianCombo++;guardianClaw=guardianCombo-1;guardianHit=false;
+      guardianFrom=Flat(boss.center-QuarryCenter);
+      V nextDir=Flat(TrialPosition-guardianFrom);if(nextDir.sqrMagnitude>.01f)guardianDirection=nextDir.normalized;
+      if(guardianCombo==2){
+       guardianEnd=guardianFrom+guardianDirection*Rules.SweepLength;
+       QuarryLine(guardianFrom,guardianEnd,Rules.SweepRadius);
+       GuardianPhase(Rules.Move.SweepWarning,guardianEnraged?.50f:.70f);Talk("右爪追击 · 再次闪避");
+      }else{
+       guardianWarn=QuarryDisk("连招终结 · 震地",guardianFrom,Rules.SlamRadius,Hex(0xffbf65),Hex(0x944137));
+       GuardianPhase(Rules.Move.SlamWarning,guardianEnraged?.72f:1.02f);Talk("双爪震地 · 离开红圈");
+      }
+     }else {guardianCombo=0;GuardianPhase(Rules.Move.Recovery,boss.exposed?Rules.ExposedTime(false):Rules.RecoveryTime(guardianEnraged));}
     }
     break;
    case Rules.Move.Recovery:
@@ -323,7 +346,7 @@ public partial class Pass {
   var boss=quarryEnemies[0];
   float w=W;
   string phase=step==0?"护甲 · "+guardianCracks+"/3 裂纹":guardianEnraged?"晶核过载":boss.exposed?"晶核暴露 · 输出窗口":"护甲已破";
-  Text("深井守卫 · "+phase,w/2-230,94,19,cream,true,460);
+  Text("矿晶巨兽 · "+phase,w/2-230,94,19,cream,true,460);
   Box(new Rect(w/2-164,112,328,11),night,5);
   Box(new Rect(w/2-162,114,324f*boss.hp/boss.maxHp,7),boss.exposed?mint:hot,3);
   string hint=guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.Charge?"冲锋 · 横向离开红区":guardianMove==Rules.Move.SlamWarning?"震地 · 离开红圈":guardianMove==Rules.Move.SweepWarning?"横扫 · 侧滚":guardianMove==Rules.Move.Recovery?(step==0?"落空硬直 · 三段重击破甲":boss.exposed?"反击时机 · 第三击伤害更高":"硬直 · 抓紧输出"):"观察动作，不要贪刀";

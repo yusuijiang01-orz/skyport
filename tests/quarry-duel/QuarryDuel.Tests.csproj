@@ -13,5 +13,8 @@
     <Compile Include="../../SkyportUnity/Assets/Scripts/QuarryRoute.cs" Link="QuarryRoute.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/NaturalMineNav.cs" Link="NaturalMineNav.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/NaturalMineAsset.cs" Link="NaturalMineAsset.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/MineBossRig.cs" Link="MineBossRig.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/MineBossMotion.cs" Link="MineBossMotion.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/DwarfElite.cs" Link="DwarfElite.cs" />
   </ItemGroup>
 </Project>

@@ -5,7 +5,7 @@ using V=UnityEngine.Vector3;
 using Rules=QuarryDuelRules;
 
 public partial class Pass {
- static readonly string[] QuarryRooms={"入口 · 碎岩虫","矿脉 · 落石区","深井 · 石像守卫"};
+ static readonly string[] QuarryRooms={"入口 · 碎岩虫","矿脉 · 落石区","深井 · 矿晶巨兽"};
  Mob[] quarryEnemies=System.Array.Empty<Mob>();
  Transform quarryRoot;
  V quarryReturn;
@@ -51,7 +51,7 @@ public partial class Pass {
   if(trial!=10)room.Finish("Quarry chamber",quarryRoot,earth);
   }else if(stage==2)SetupQuarryRock();
   if(trial==0&&stage<3)quarryEnemies=stage==1?new[]{QuarryEnemy(1,-1.2f,0),QuarryEnemy(1,1.2f,2)}
-    :new[]{QuarryEnemy(1,-1.6f,.3f),QuarryEnemy(1,1.6f,.3f),QuarryEnemy(2,0,2.8f)};
+    :new[]{QuarryEnemy(1,-1.6f,.3f),QuarryEnemy(1,1.6f,.3f),BuildDwarfElite()};
   if(trial==10)SetupReef();else SetupTrial();
   page=0;aboard=inspect=false;
   if(!walkIn){
@@ -59,7 +59,7 @@ public partial class Pass {
    hero.SetPositionAndRotation(trial==0?MineOrigin+new V(0,MineFloor(0,MineEntryZ),MineEntryZ):QuarryCenter+V.back*4.15f,Quaternion.identity);
    Play(Act.Idle,.1f);
   }
-  Talk(trial==10?"潮落礁滩":trial==0?(stage==1?"旧采石场 · 沿矿轨走向入口矿区":stage==2?"矿脉 · 留意落石，移动中寻找攻击机会":"深井守卫 · 用冲锋破甲"):trials[trial]);
+  Talk(trial==10?"潮落礁滩":trial==0?(stage==1?"旧采石场 · 沿矿轨走向入口矿区":stage==2?"矿脉 · 矮人符文守护者，留意落石":"矿晶巨兽 · 引导冲锋撞柱"):trials[trial]);
  }
  Mob QuarryEnemy(int kind,float x,float z,bool elite=false){
   var f=new Form();
@@ -122,7 +122,7 @@ public partial class Pass {
   else if(trial!=0)TrialHUD();
   else Text(QuarryRooms[quarryStage-1]+"  "+quarryStage+"/3",w/2-170,97,22,cream,true,340);
   if(trial==0&&!QuarryClear&&quarryStage==1)Text("观察预警 · 精准闪避后反击",w/2-180,127,16,gold,true,360);
-  if(trial==0&&quarryStage==2&&!QuarryClear)Text("追踪落石 · 离开地面标记",w/2-180,127,16,gold,true,360);
+  if(trial==0&&quarryStage==2&&!QuarryClear)Text("矮人符文守护者 · 注意盾击连招和落石",w/2-180,127,16,gold,true,360);
   if(Btn(w-208,100,178,48,"撤离 · 放弃本轮")){ExitQuarry("已撤离采石场");return;}
   if(ContinuousMine&&quarryStage<3&&QuarryClear)Text(quarryStage==1&&(naturalMine?MinePosition.z>=-3:MinePosition.z>=10)?"侧路有矿工补给 · 留意木桥蒸汽":"铁闸已开启 · 沿矿道步行",w/2-190,157,17,mint,true,380);
   if(MineCacheNear&&Btn(w/2-136,h-208,272,56,"调查矿工补给 · F",true))MineCacheUse();
@@ -193,6 +193,7 @@ public partial class Pass {
     for(int stage=1;stage<=3;stage++){
      Check(quarryStage==stage,"stage order");
      if(stage==2){
+      Check(quarryEnemies[2].bossRig!=null&&!quarryEnemies[2].bossRig.beast,"real dwarf skin loaded");
       hero.position=QuarryCenter+V.back*3;QuarryRockTick(2.2f);
       Check(rockWarn!=null&&rockTime>0,"falling rock warning");
       V locked=rockTarget;hero.position=QuarryCenter+V.right*4;int before=hp;
@@ -200,7 +201,7 @@ public partial class Pass {
      }
      foreach(var m in quarryEnemies){
       if(stage==3){
-       Check(QuarryDuel&&step==0,"guardian begins armored");
+       Check(QuarryDuel&&step==0&&m.bossRig!=null&&m.bossRig.beast,"guardian begins armored with real beast skin");
        hero.SetPositionAndRotation(m.obj.position+V.back,Quaternion.identity);
        swingId++;impacts=1;Sweep();Check(m.hp==m.maxHp,"armor blocks damage");
        V dir=(nodes[0].position-m.center).normalized;

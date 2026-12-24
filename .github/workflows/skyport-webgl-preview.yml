@@ -43,6 +43,10 @@ jobs:
           assert (w,h)==(83,200) and len(n)==24+w*h*2
           print('Native mesh and navigation asset headers verified.')
           PY
+      - name: Verify both original Boss meshes and binding data
+        run: python3 tools/boss-rig/verify_rig.py
+      - name: Test mine encounter controller (headless Unity stubs)
+        run: dotnet run --project tests/quarry-duel/QuarryDuel.Tests.csproj
       - name: Test existing server economy logic
         run: node --test server/tests/*.test.mjs
 

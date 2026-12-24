@@ -137,6 +137,10 @@ public partial class Pass {
  void DestroyMineObject(Transform root){
   if(root==null)return;
   root.gameObject.SetActive(false);
+  foreach(var skin in root.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+   if(skin.sharedMesh!=null){var mesh=skin.sharedMesh;skin.sharedMesh=null;Destroy(mesh);}
+   foreach(var material in skin.sharedMaterials)if(material!=null)Destroy(material);
+  }
   foreach(var filter in root.GetComponentsInChildren<MeshFilter>(true)){
    if(filter.sharedMesh==null)continue;
    var mesh=filter.sharedMesh;filter.sharedMesh=null;Destroy(mesh);
@@ -215,6 +219,6 @@ public partial class Pass {
  string MineRouteHint(){
   if(quarryStage==1)return QuarryClear?((naturalMine?MinePosition.z>=-3:MinePosition.z>=10)?"废弃矿道 · 观察蒸汽间隙":"穿过铁闸 · 沿矿道前往矿脉"):"入口矿区 · 清理碎岩虫";
   if(quarryStage==2)return QuarryClear?"穿过铁闸 · 沿矿道前往深井":"矿脉 · 清理敌人，闪避落石";
-  return QuarryClear?"守卫已击败 · 结算返回":"深井 · 击破守卫";
+  return QuarryClear?"守卫已击败 · 结算返回":"深井 · 击破矿晶巨兽";
  }
 }

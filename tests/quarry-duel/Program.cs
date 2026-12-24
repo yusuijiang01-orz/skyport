@@ -5,10 +5,10 @@ using Rules=QuarryDuelRules;
 
 public partial class Pass {
  class Mob {
-  public Transform obj;public Renderer surface;public V center,baseScale;
+  public Transform obj,warning;public Renderer surface;public V center,baseScale,aim;public MineBossRig bossRig;public int pattern,dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap,windup,radius,recovery;
   public int kind,hp,maxHp,lastDamage;public float cool,death,flash;public bool exposed;
  }
- bool InQuarry=true,QuarryClear=false,DodgeWindow,Flying,finished;
+ bool InQuarry=true,QuarryClear=false,DodgeWindow,Flying,finished,Down;
  int quarryStage=3,trial=0,step,page,hp=100;
  float W=1180, time, kick, freeze, counterTime, immune;
  Mob counterTarget;
@@ -25,6 +25,7 @@ public partial class Pass {
  readonly Material earth=new(),toon=new();
  readonly Color cream=new(),mint=new(),gold=new(),hot=new(),night=new();
  void Talk(string s){}
+ Mob QuarryEnemy(int kind,float x,float z)=>new(){kind=kind,obj=new Transform(quarryRoot),center=QuarryCenter+new V(x,0,z),maxHp=5,hp=5};
  void Destroy(GameObject ob){}
  void Destroy(Mesh m){}
  void Destroy(Material m){}
@@ -131,6 +132,7 @@ public partial class Pass {
   p.quarryStage=3;p.hero.position=MineOrigin+new V(0,p.MineFloor(0,17.5f),17.5f);
   p.quarryRoot=new Transform{position=p.QuarryCenter};p.SetupQuarryDuel();
   var boss=p.quarryEnemies[0];
+  Assert(boss.bossRig!=null&&boss.bossRig.beast&&boss.bossRig.joints.Count==22,"final fight binds original beast skin");
   Assert(n.Surface(boss.center.x-MineOrigin.x,boss.center.z-MineOrigin.z,.4f),"guardian spawn is on real floor");
   V d=Flat(p.nodes[0].position-boss.center).normalized;
   p.hero.position=p.nodes[0].position+d*.3f;
@@ -138,6 +140,37 @@ public partial class Pass {
   Assert(p.guardianPillar==0,"natural arena supports reachable pillar break");
   p.Place(V.right*2+V.back*2);p.AdvanceTo(boss,Rules.Move.Recovery);
   Assert(p.step==1&&boss.exposed,"natural guardian charge and armor break work");
+  Resources.NaturalEnabled=false;
+ }
+ static void BeastCombo(){
+  Resources.NaturalEnabled=true;
+  var p=new Pass();p.SetupQuarryDuel();var m=p.quarryEnemies[0];
+  Assert(m.bossRig!=null&&m.bossRig.surface.sharedMesh.boneWeights.Length>50000,"original beast rigid mesh loaded");
+  p.step=1;p.guardianTimer=0;p.Place(m.center-p.QuarryCenter+V.back);
+  p.Frame(m);Assert(p.guardianMove==Rules.Move.SweepWarning&&p.guardianCombo==1&&p.hp==100,"first claw warns without damage");
+  p.Frame(m,.85f);Assert(p.guardianCombo==2&&p.guardianMove==Rules.Move.SweepWarning&&p.hp==85,"first claw strikes once and warns next");
+  p.immune=0;p.Place(m.center-p.QuarryCenter+V.right*4);
+  p.Frame(m,.75f);Assert(p.guardianCombo==3&&p.guardianMove==Rules.Move.SlamWarning&&p.hp==85,"second claw can miss its locked shape, final slam warns");
+  p.Place(m.center-p.QuarryCenter+V.back);p.Frame(m,1.05f);
+  Assert(p.guardianCombo==0&&p.guardianMove==Rules.Move.Recovery&&p.hp==70,"third strike ends the combo and opens recovery");
+  Resources.NaturalEnabled=false;
+ }
+ static void BossAssetsAndDwarf(){
+  Resources.NaturalEnabled=true;
+  var p=new Pass(2);
+  var m=p.BuildDwarfElite();
+  Assert(m.bossRig!=null&&!m.bossRig.beast&&m.bossRig.joints.Count==16&&m.hp==10,"elite binds original dwarf rig");
+  Assert(m.bossRig.surface.sharedMesh.boneWeights.Length>10000&&m.bossRig.surface.sharedMesh.subMeshCount==13,"real dwarf geometry, rigid weights and material groups");
+  Assert(MineBossMotion.Load(.75f)>.99f&&MineBossMotion.Contact(.75f)==0&&MineBossMotion.Load(1)==0&&MineBossMotion.Contact(1)==1,"pose peak and exact attack contact");
+  p.hero.position=m.center+V.back;
+  p.DwarfBegin(m,1,0);V aim=m.aim;
+  p.DwarfThreat(m,.25f);Assert(p.hp==100&&V.Distance(aim,m.aim)==0&&m.windup>0,"shield windup locks and does no damage");
+  p.DwarfThreat(m,.5f);Assert(p.hp==92&&m.dwarfGap>0&&m.dwarfChain==1,"shield resolves once, starts combo gap");
+  p.DwarfThreat(m,.2f);Assert(m.dwarfChain==1&&m.windup>0,"second hit gets separate warning");
+  p.immune=0;p.hero.position=m.center+V.back;p.DodgeWindow=true;
+  p.DwarfThreat(m,.7f);Assert(p.hp==92&&m.exposed&&m.recovery>0&&m.dwarfAttack==-1,"dodge cancels remaining combo and opens counter");
+  p.DodgeWindow=false;p.immune=0;p.DwarfBegin(m,2,0);
+  p.hero.position=m.center+V.right*5;p.DwarfThreat(m,1.2f);Assert(p.hp==92,"rune slam can be avoided by leaving ring");
   Resources.NaturalEnabled=false;
  }
  static void RulesTests(){
@@ -179,8 +212,8 @@ public partial class Pass {
   p.DodgeWindow=true;p.AdvanceTo(b,Rules.Move.Recovery);
   Assert(p.hp==100&&b.exposed&&p.counterTarget==b&&p.counterTime>0,"precise dodge opens counter");
   p.DodgeWindow=false;p.Place(b.center-p.QuarryCenter+V.back);
-  b.hp=11;p.AdvanceTo(b,Rules.Move.SlamWarning);
-  Assert(p.guardianEnraged&&p.guardianDuration==Rules.SlamWarning(true),"half HP enrage uses different tell duration");
+  b.hp=8;p.AdvanceTo(b,Rules.Move.SlamWarning);
+  Assert(p.guardianEnraged&&p.guardianDuration==Rules.SlamWarning(true),"40-percent HP enrage uses different tell duration");
   p.AdvanceTo(b,Rules.Move.Recovery);
   Assert(p.hp==81,"standing inside enrage slam takes expected damage");
   b.hp=0;b.death=.3f;p.Frame(b);Assert(!p.finished,"no clear before death completes");
@@ -219,6 +252,7 @@ public partial class Pass {
  public static void Main(){
   RouteTests();Console.WriteLine("PASS connected floor, gates, bend, optional cache, steam and walk-in stage progression");
   NaturalTests();Console.WriteLine("PASS actual mine binary asset import, bridge and right path, terrain heights, gates, hazard and guardian");
+  BeastCombo();BossAssetsAndDwarf();Console.WriteLine("PASS original rig resource decode, contact curve, shield combo, dodge and rune slam");
   RulesTests();Console.WriteLine("PASS geometry, hit-shape, boundaries, timings and damage");
   PillarRoute();Console.WriteLine("PASS armor, locked charge, stagger, dodge-counter, enrage and clear");
   MissedChargeAndFallback(); Console.WriteLine("PASS missed charge / three-finisher alternate break");

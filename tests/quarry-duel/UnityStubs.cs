@@ -28,6 +28,7 @@ namespace UnityEngine {
  public struct Vector2Int {public int x,y;public Vector2Int(int x,int y){this.x=x;this.y=y;}}
  public struct Quaternion {
   float yaw;
+  public static Quaternion identity=>new();
   public static Quaternion Euler(float x,float y,float z)=>new(){yaw=y};
   public static Quaternion LookRotation(V v)=>new(){yaw=(float)(Math.Atan2(v.x,v.z)*180/Math.PI)};
   public static Quaternion RotateTowards(Quaternion a,Quaternion b,float d)=>b;
@@ -38,8 +39,12 @@ namespace UnityEngine {
  public class Shader {public bool isSupported=true;}
  public class Texture2D {}
  public class TextAsset {public byte[] bytes;}
- public class Material{public Material(){}public Material(Shader s){}public Texture2D mainTexture;public void SetColor(string n,Color c){}}
- public static class Debug{public static void LogWarning(string s)=>Console.WriteLine(s);}
+ public struct Matrix4x4{public static Matrix4x4 operator*(Matrix4x4 a,Matrix4x4 b)=>new();}
+ public struct BoneWeight{public int boneIndex0;public float weight0;}
+ public struct Bounds{public Bounds(V center,V size){}}
+ public enum SkinQuality{Bone1}
+ public class Material{public string name;public void SetFloat(string n,float v){}public Material(){}public Material(Shader s){}public Texture2D mainTexture;public void SetColor(string n,Color c){}}
+ public static class Debug{public static void LogWarning(string s)=>Console.WriteLine(s);public static void LogError(string s)=>Console.WriteLine(s);}
  public static class Resources{
   public static bool NaturalEnabled;
   public static T Load<T>(string path) where T:class{
@@ -53,13 +58,15 @@ namespace UnityEngine {
  }
  public class Mesh{
   public string name;public Rendering.IndexFormat indexFormat;public V[] vertices,normals;public Color[] colors;public Vector2[] uv;public int[] triangles;
+  public BoneWeight[] boneWeights;public Matrix4x4[] bindposes;public int subMeshCount;
+  public void SetTriangles(int[] indices,int submesh,bool bounds){}
   public void RecalculateBounds(){}
  }
  public class MeshFilter {public Mesh sharedMesh=new();}
  public static class Time{public static float deltaTime=.05f;}
  public static class Mathf {
   public const float PI=(float)Math.PI;
-  public static float Max(float a,float b)=>Math.Max(a,b);
+  public static float Max(float a,float b)=>Math.Max(a,b);public static float Min(float a,float b)=>Math.Min(a,b);
   public static float Abs(float a)=>Math.Abs(a);
   public static int Min(int a,int b)=>Math.Min(a,b);
   public static int Max(int a,int b)=>Math.Max(a,b);
@@ -75,18 +82,19 @@ namespace UnityEngine {
  public class Camera{public Transform transform=new();}
  public class Renderer {public Rendering.ShadowCastingMode shadowCastingMode;public bool receiveShadows;}
  public class MeshRenderer:Renderer{public Material sharedMaterial;}
+ public class SkinnedMeshRenderer:Renderer{public Mesh sharedMesh;public Transform[] bones;public Transform rootBone;public Material[] sharedMaterials;public SkinQuality quality;public Bounds localBounds;public bool updateWhenOffscreen;}
  public class Transform {
   readonly Renderer renderer=new();
   readonly MeshFilter meshFilter=new();
   readonly Transform parent;
   public Transform(Transform p=null){parent=p;}
-  public V localPosition,localScale=V.one;
+  public Matrix4x4 worldToLocalMatrix,localToWorldMatrix;public V localPosition,localScale=V.one;
   public V position {get=>parent==null?localPosition:parent.position+localPosition;set=>localPosition=parent==null?value:value-parent.position;}
   public Quaternion rotation,localRotation;
   public GameObject gameObject=new();
   public void LookAt(V pos){}
   public T GetComponent<T>() where T:class=>typeof(T)==typeof(MeshFilter)?meshFilter as T:renderer as T;
-  public T[] GetComponentsInChildren<T>(bool includeInactive) where T:class=>new[]{GetComponent<T>()};
+  public T[] GetComponentsInChildren<T>(bool includeInactive) where T:class=>GetComponent<T>() is T v?new[]{v}:Array.Empty<T>();
  }
  namespace Rendering{public enum ShadowCastingMode{Off}public enum IndexFormat{UInt16,UInt32}}
 }

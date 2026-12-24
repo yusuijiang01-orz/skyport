@@ -7,6 +7,7 @@ public partial class Pass{
  #endif
  // A committed strike keeps its target even when the attacker is hit.
  void Threat(Mob m,float dt){
+  if(m.bossRig!=null&&!m.bossRig.beast){DwarfThreat(m,dt);return;}
   bool boss=m.maxHp>5;
   float reach=boss?2.45f:m.kind==2?1.85f:1.36f;
   V delta=hero.position-m.obj.position;delta.y=0;
@@ -101,7 +102,7 @@ public partial class Pass{
     if(pursuit.magnitude<4.6f&&pursuit.magnitude>1.1f&&page==0&&!inspect)
      m.shove=V.MoveTowards(m.shove,V.ClampMagnitude(pursuit,1.65f),dt*2.4f);
    }
-   if(m.kind!=0&&m.windup<=0&&m.recovery<=0&&!(trial==4&&m.maxHp>5)&&!QuarryGuardian(m)){
+   if(m.kind!=0&&m.windup<=0&&m.recovery<=0&&m.dwarfGap<=0&&!(trial==4&&m.maxHp>5)&&!QuarryGuardian(m)){
     V chase=hero.position-m.center;chase.y=0;
     if(chase.magnitude is >1.02f and <7.8f&&m.stun<=0){
      V next=V.MoveTowards(m.center,hero.position-V.up*lift,dt*(m.kind==1?1.76f:.94f));
@@ -111,15 +112,15 @@ public partial class Pass{
      }else m.center=next;
     }
    }
-   V q=(trial==4&&m.maxHp>5||QuarryGuardian(m))?m.center:m.center+new V(.36f*bob,0,Cos(time*1.9f+i)*.27f)+m.shove;
+   V q=(trial==4&&m.maxHp>5||QuarryGuardian(m)||m.bossRig!=null)?m.center:m.center+new V(.36f*bob,0,Cos(time*1.9f+i)*.27f)+m.shove;
    if(ContinuousMine&&naturalMine&&!naturalNav.Surface(q.x-MineOrigin.x,q.z-MineOrigin.z,.16f))q=m.center;
-   m.obj.position=(m.kind==0?At(q.x,q.z):new V(q.x,ContinuousMine&&naturalMine?MineGroundWorld(q):0,q.z))+V.up*(.025f+(m.stun>0?m.air:.17f*Pow(Max(bob,0),3)));
+   m.obj.position=(m.kind==0?At(q.x,q.z):new V(q.x,ContinuousMine&&naturalMine?MineGroundWorld(q):0,q.z))+V.up*(.025f+(m.stun>0?m.air:m.bossRig!=null?0:.17f*Pow(Max(bob,0),3)));
    float squash=m.flash>0?.53f*Exp(-8*(.49f-m.flash))*Cos(29*(.49f-m.flash)):0;
-   m.obj.localScale=V.Scale(m.baseScale,new V(1+squash*.68f,1-squash+(m.stun>0?0:.16f*bob),1+squash*.68f));
+   m.obj.localScale=m.bossRig!=null?m.baseScale:V.Scale(m.baseScale,new V(1+squash*.68f,1-squash+(m.stun>0?0:.16f*bob),1+squash*.68f));
    V d=m.obj.position-hero.position;d.y=0;
    float dist=d.magnitude;
    if(trial==4&&m.maxHp>5)CrabPose(m);
-   else if(!QuarryGuardian(m)&&dist>.01f)m.obj.rotation=Quaternion.LookRotation(d)*Quaternion.Euler(-squash*60,0,squash*27);
+   else if(!QuarryGuardian(m)&&dist>.01f&&(m.bossRig==null||m.windup<=0&&m.dwarfGap<=0))m.obj.rotation=Quaternion.LookRotation(d)*Quaternion.Euler(-squash*60,0,squash*27);
    if(page!=0||inspect)continue;
    float facing=V.Dot(hero.forward,d.normalized);
    float rank=dist-.48f*facing-(m.stun>0?.45f:0);
@@ -138,7 +139,7 @@ public partial class Pass{
    V d=m.obj.position-hero.position;
    if(Abs(d.y)>1.55f)continue;
    d.y=0;
-   float range=impacts==3?2.34f:2.12f;
+   float range=(impacts==3?2.34f:2.12f)+(m.bossRig!=null&&m.bossRig.beast?.32f:0);
    if(d.sqrMagnitude>range*range||d.sqrMagnitude>.01f&&V.Dot(hero.forward,d.normalized)<(impacts==3?.35f:.09f))continue;
    if(trial==4&&m.maxHp>5&&step==0&&crabMove==CrabMove.Stuck){
     m.last=swingId;
