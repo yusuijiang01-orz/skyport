@@ -47,7 +47,7 @@ jobs:
         run: python3 tools/boss-rig/verify_rig.py
       - name: Test mine encounter controller (headless Unity stubs)
         run: dotnet run --project tests/quarry-duel/QuarryDuel.Tests.csproj
-      - name: Test existing server economy logic
+      - name: Test economy and isolated preview account flow
         run: node --test server/tests/*.test.mjs
 
   webgl:
@@ -119,9 +119,10 @@ jobs:
           cat > preview-bundle/README.txt <<'README'
           Skyport development build. Not the live game.
           Requires Node.js 24 or a compatible Node.js version supporting node:sqlite.
-          Run: cd server && node mobile.mjs
-          Open http://127.0.0.1:18779 locally.
-          This bundle creates a new SQLite database within its own folder.
+          Run: cd server && node mobile.mjs --bundle-preview
+          Open http://127.0.0.1:18780 locally (exact address; not localhost).
+          Create a fresh local test account; do not enter your live credentials.
+          This bundle creates preview-harbor.sqlite in its own folder.
           No live database or private keys are included. Actual gameplay still requires manual testing.
           README
 
@@ -131,18 +132,23 @@ jobs:
           set -euo pipefail
           (
             cd preview-bundle/server
-            node mobile.mjs > ../../skyport-preview-smoke.log 2>&1 &
+            node mobile.mjs --bundle-preview > ../../skyport-preview-smoke.log 2>&1 &
             pid=$!
             trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
             for i in {1..40}; do
-              if curl -fsS --max-time 2 http://127.0.0.1:18779/ -o /tmp/skyport-ci-index.html; then break; fi
+              if curl -fsS --max-time 2 http://127.0.0.1:18780/ -o /tmp/skyport-ci-index.html; then break; fi
               sleep 1
             done
-            curl -fsSI http://127.0.0.1:18779/ | grep -i '^X-Skyport:'
-            curl -fsSI http://127.0.0.1:18779/Build/MioWeb.wasm
+            revision=$(curl -fsSI http://127.0.0.1:18780/ | awk 'tolower($1)=="x-skyport:"{gsub(/\r/,"",$2);print $2}')
+            [[ "$revision" =~ ^[0-9a-f]{12}$ ]]
+            printf 'Git commit: %s\nX-Skyport content revision: %s\nIsolated local preview; not live.\n' "$GITHUB_SHA" "$revision" > ../BUILD-INFO.txt
+            curl -fsS -X POST -H 'Origin: http://127.0.0.1:18780' -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:18780/api/me | grep -Fx '{}'
+            test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://zero.lovenom.eu.org' -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:18780/api/me)" = 403
+            curl -fsSI http://127.0.0.1:18780/Build/MioWeb.wasm
             echo 'Server started and serves WebGL assets. This is not a browser gameplay test.'
           )
-          rm -f preview-bundle/harbor.sqlite preview-bundle/harbor.sqlite-wal preview-bundle/harbor.sqlite-shm
+          test ! -e preview-bundle/harbor.sqlite
+          rm -f preview-bundle/preview-harbor.sqlite preview-bundle/preview-harbor.sqlite-wal preview-bundle/preview-harbor.sqlite-shm
 
       - name: Upload local-preview artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

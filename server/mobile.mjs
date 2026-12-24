@@ -43,4 +43,4 @@ http.createServer((req,res)=>{
  if(gzip)res.setHeader('Content-Encoding','gzip')
  res.writeHead(200,{'Content-Type':f.type,'Content-Length':buf.length,'Vary':'Accept-Encoding','Cache-Control':req.url.endsWith('?v='+rev)?'public,max-age=86400':'no-store','X-Skyport':rev})
  res.end(buf)
-}).listen(process.argv.includes('--preview')?18780:18779,'127.0.0.1',()=>console.log('Mio',rev))
+}).listen((process.argv.includes('--preview')||process.argv.includes('--bundle-preview'))?18780:18779,'127.0.0.1',()=>console.log('Mio',rev))

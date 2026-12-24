@@ -13,6 +13,6 @@ Unity 6000.7.1f1 + WebGL；GameCI 官方 Linux 镜像 ubuntu-6000.7.1f1-webgl-4.
 ## 构建与预览
 - Preflight 验证 Unity 版本、场景、矿洞 mesh/nav 资源及现有两组经济测试。
 - Unity 使用 WebForge.BuildCI 构建到 build/WebGL/MioWeb，不覆盖原有“站点/MioWeb”本地发布路径。
-- 生成包含 Unity WebGL 资源与原有 Node.js server 的独立预览 artifact；先启动本地服务验证首页、X-Skyport 响应头、WASM 资源可用，并清除运行中创建的测试数据库。
-- 若产物成功，下载 Actions 的 skyport-webgl-preview artifact，解压后在 server 目录运行 Node.js 24: node mobile.mjs，打开 http://127.0.0.1:18779。此为独立本地预览，不含生产数据库。
+- 生成包含 Unity WebGL 资源与原有 Node.js server 的独立预览 artifact；先启动本地服务验证首页、X-Skyport 响应头、WASM 资源及本地账号 API；记录实际 Git 提交与内容版本并清除测试数据库。
+- 若产物成功，下载 Actions 的 skyport-webgl-preview artifact，解压后在 server 目录运行 Node.js 24: node mobile.mjs --bundle-preview，打开 http://127.0.0.1:18780（必须使用该精确地址，不用 localhost）。预览仅使用同包目录中的 preview-harbor.sqlite；新建本地测试账号，不使用线上凭据。此为独立本地预览，不含生产数据库。
 - 服务冒烟测试通过不代表游戏已实际试玩。需要玩家实机验证动作、碰撞、界面、移动端和渲染之后才合并发布。

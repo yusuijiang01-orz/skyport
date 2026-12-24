@@ -5,8 +5,10 @@ import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,createHash,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {fileURLToPath} from 'node:url'
-const preview=process.argv.includes('--preview')
-const db=new DatabaseSync(fileURLToPath(new URL(preview?'../TownWork/online/test.sqlite':'../harbor.sqlite',import.meta.url)))
+// Packaged local previews are independently persisted; legacy and live launches remain unchanged.
+const bundlePreview=process.argv.includes('--bundle-preview')
+const preview=bundlePreview||process.argv.includes('--preview')
+const db=new DatabaseSync(fileURLToPath(new URL(bundlePreview?'../preview-harbor.sqlite':preview?'../TownWork/online/test.sqlite':'../harbor.sqlite',import.meta.url)))
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT UNIQUE,salt TEXT,pw TEXT,code TEXT UNIQUE,save TEXT,version INTEGER DEFAULT 0,cash REAL DEFAULT 0,seen INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,uid INTEGER,expires INTEGER);
