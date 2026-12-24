@@ -1,0 +1,57 @@
+{
+  "module_count": 8,
+  "modules": {
+    "Outer west tower": {
+      "triangles": 41244,
+      "objects": 1
+    },
+    "Inner west tower": {
+      "triangles": 28652,
+      "objects": 1
+    },
+    "Outer east tower": {
+      "triangles": 41244,
+      "objects": 1
+    },
+    "Inner east tower": {
+      "triangles": 28652,
+      "objects": 1
+    },
+    "Curtain wall west": {
+      "triangles": 26708,
+      "objects": 1
+    },
+    "Curtain wall east": {
+      "triangles": 26708,
+      "objects": 1
+    },
+    "Central gatehouse and open arch": {
+      "triangles": 32028,
+      "objects": 1
+    },
+    "Winged capital crest": {
+      "triangles": 10384,
+      "objects": 1
+    }
+  },
+  "triangles": 235620,
+  "bounds_blender_m": [
+    [
+      -37.50321578979492,
+      37.50321578979492
+    ],
+    [
+      -6.3532185554504395,
+      6.3532185554504395
+    ],
+    [
+      -0.15000000596046448,
+      20.270000457763672
+    ]
+  ],
+  "clear_passage_rays": 110,
+  "tested_passage_width_m": 9.6,
+  "tested_passage_height_m": 7.3,
+  "runtime_connected": false,
+  "blend_sha256": "94ca8b622741449a21762ae84e8a5b9407f255c6978ddc4d27f1492de6fd3c83"
+}

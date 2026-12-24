@@ -1,0 +1,49 @@
+{
+  "mode": "near",
+  "triangle_count": 69196,
+  "module_count": 8,
+  "clear_rays": 110,
+  "modules": {
+    "Outer west tower": {
+      "triangles": 12700,
+      "vertices": 24244,
+      "bytes": 831244
+    },
+    "Inner west tower": {
+      "triangles": 9228,
+      "vertices": 17492,
+      "bytes": 600524
+    },
+    "Outer east tower": {
+      "triangles": 12700,
+      "vertices": 24244,
+      "bytes": 831244
+    },
+    "Inner east tower": {
+      "triangles": 9228,
+      "vertices": 17492,
+      "bytes": 600524
+    },
+    "Curtain wall west": {
+      "triangles": 7284,
+      "vertices": 14568,
+      "bytes": 495324
+    },
+    "Curtain wall east": {
+      "triangles": 7284,
+      "vertices": 14568,
+      "bytes": 495324
+    },
+    "Central gatehouse and open arch": {
+      "triangles": 7036,
+      "vertices": 18284,
+      "bytes": 596396
+    },
+    "Winged capital crest": {
+      "triangles": 3736,
+      "vertices": 6908,
+      "bytes": 238268
+    }
+  },
+  "static_candidate_only": true
+}

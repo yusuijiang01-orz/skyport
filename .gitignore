@@ -16,3 +16,6 @@ MioWeb/
 /tests/mine-hud/bin/
 /tests/mine-hud/obj/
 /tools/ui-font/__pycache__/
+
+/tests/tide-skill/bin/
+/tests/tide-skill/obj/

@@ -139,7 +139,7 @@
       ],
       "height": 21,
       "role": "南城墙入口；四段圆形城塔、城垛和天使王城徽记，真正开放的城门",
-      "state": "planned"
+      "state": "authored geometry; not runtime-connected"
     },
     {
       "id": "mine_hall",
