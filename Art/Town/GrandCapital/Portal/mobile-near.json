@@ -1,0 +1,44 @@
+{
+  "mode": "near",
+  "triangle_count": 69648,
+  "module_count": 7,
+  "clear_rays": 63,
+  "modules": {
+    "Platform and 8-step approaches": {
+      "triangles": 3048,
+      "vertices": 5952,
+      "bytes": 203244
+    },
+    "Tower west": {
+      "triangles": 21180,
+      "vertices": 39848,
+      "bytes": 1369916
+    },
+    "Tower east": {
+      "triangles": 21180,
+      "vertices": 39848,
+      "bytes": 1369916
+    },
+    "Open colonnade west": {
+      "triangles": 3624,
+      "vertices": 6982,
+      "bytes": 238996
+    },
+    "Open colonnade east": {
+      "triangles": 3624,
+      "vertices": 6982,
+      "bytes": 238996
+    },
+    "Central pointed portal frame": {
+      "triangles": 14656,
+      "vertices": 28000,
+      "bytes": 959884
+    },
+    "Astrolabe crown": {
+      "triangles": 2336,
+      "vertices": 4280,
+      "bytes": 147884
+    }
+  },
+  "static_candidate_only": true
+}

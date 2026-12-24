@@ -53,6 +53,8 @@ jobs:
         run: python3 tools/harbor-modules/verify_modules.py
       - name: Verify capital walkable layout and source integrity
         run: python3 tools/capital/verify_layout.py
+      - name: Verify grand capital landmark plan and portal mesh stats
+        run: python3 tools/grand-capital/verify_plan_and_portal.py
       - name: Verify both original Boss meshes and binding data
         run: python3 tools/boss-rig/verify_rig.py
       - name: Verify native Simplified Chinese UI glyph coverage

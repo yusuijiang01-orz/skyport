@@ -1,0 +1,33 @@
+# 浮空港 · 山间王城（新版美术方向）
+
+用户否定首版 104×130 米白盒尺度，随后提供鸟瞰图和八座独立建筑参考。新版以更大的依山而建、白石蓝瓦、金饰与蓝色魔法、上城圣殿和中央广场的世界观为基准。保留原新手港和原副本，**不是另建游戏**。旧白盒仍在历史路径保存，仅作被否定的尺度验证底稿，不能直接扩放。
+
+`plan.json` 是 280×260 米的新版预留方案（占地约为先前白盒 5.38 倍），分层高度 0/8/22 米。中轴视野走向圣殿，东侧中央传送门广场，西侧浮空魔法区，南侧原有矿洞交通衔接；中间用真实街道与树林花园连通并安排可达坡道。八座地标独立制作，有明确的功能和预留地块。规划验证不等于地形或行走实际实现，不能称为整个新城建成。
+
+| 地标 | 当前制作状态 |
+| --- | --- |
+| 天使圣殿 | 预留场地，待雕塑及柱廊独立模型 |
+| 中央传送门广场建筑 | 第一座真实作者模型完成，待用户美术验收、Unity 接入 |
+| 魔法学院塔楼 | 预留场地，待独立模型 |
+| 教堂式尖顶建筑 | 预留场地，待独立模型 |
+| 主城城门 | 预留场地，待独立模型 |
+| 矿区入口大厅 | 预留场地，待独立模型及旧矿洞传送 |
+| 浮空符文塔 | 预留场地，待独立模型 |
+| 冒险者行会 | 预留场地，待新主城两层木石模型，原港湾行会保留 |
+
+## 传送门精度样板
+`Portal/Central_Portal.blend` 为实际原创几何建模：双尖塔与逐片蓝瓦、石柱、尖拱砌石、蓝色珐琅及连续金饰嵌边、双侧柱廊、八级入口石阶、独立星盘徽记与青蓝能量旋线。实际尺寸 43.40×17.47×29.15 米。7 个建筑集合可独立调节，魔法效果单独集合。模型材质来自程序化自身参数，不把用户参考图作为贴图，不提交用户私有图。
+
+- 作者细节版 213,592 三角面，不作为默认移动版使用；从实际保存的 Blender 文件移除微小 Bevel，烘焙近景候选 69,648 三角面；再对独立模块生成远景候选 29,944 三角面。三个层级每批均实际导出 SKF1，单批顶点 <65,535，7 批静态网格（特效另计）。生产 VRAM/Draw Call/帧率与 LOD 视觉需真实 Unity 验收。
+- 63 条实际 Blender BVH 检测射线在 X -4 至 +4 米、Z 1.3 至 6 米通过中央尖拱，在三个层级都通过；基础台阶/平台的步高、坡道、角色控制器和传送功能尚未接入游戏内验证。
+- 预留地块检查：全部 8 个地标的规划矩形互不重叠且位于对应标高的地块及新版范围内；不代表真实完整城市可达。中央传送门实际模型在预留 44×18×30 米内。
+
+```sh
+blender -b -t 6 --python tools/grand-capital/build_portal.py -- Art/Town/GrandCapital/Portal/Central_Portal.blend /tmp/portal-preview
+blender -b Art/Town/GrandCapital/Portal/Central_Portal.blend -t 4 --python tools/grand-capital/export_portal_mobile.py -- /tmp/portal-near near
+blender -b Art/Town/GrandCapital/Portal/Central_Portal.blend -t 4 --python tools/grand-capital/export_portal_mobile.py -- /tmp/portal-far far
+# 将两个输出目录的 mobile-stats.json 分别保存为 Portal/mobile-near.json、Portal/mobile-far.json
+python3 tools/grand-capital/verify_plan_and_portal.py
+```
+
+真实 Blender 渲染只供建筑美术验收，尚未成为 Unity 主城，未改线上或存档。

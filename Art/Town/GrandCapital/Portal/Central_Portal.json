@@ -1,0 +1,60 @@
+{
+  "source": "Central portal original authored mesh",
+  "module_count": 7,
+  "modules": {
+    "Platform and 8-step approaches": {
+      "triangle_count": 10984,
+      "vertices": 23808,
+      "objects": 1
+    },
+    "Tower west": {
+      "triangle_count": 64160,
+      "vertices": 47542,
+      "objects": 2
+    },
+    "Tower east": {
+      "triangle_count": 64160,
+      "vertices": 47542,
+      "objects": 2
+    },
+    "Open colonnade west": {
+      "triangle_count": 10568,
+      "vertices": 22284,
+      "objects": 1
+    },
+    "Open colonnade east": {
+      "triangle_count": 10568,
+      "vertices": 22284,
+      "objects": 1
+    },
+    "Central pointed portal frame": {
+      "triangle_count": 50816,
+      "vertices": 33644,
+      "objects": 1
+    },
+    "Astrolabe crown": {
+      "triangle_count": 2336,
+      "vertices": 4280,
+      "objects": 1
+    }
+  },
+  "triangle_count": 213592,
+  "bounds_blender_m": [
+    [
+      -21.700000762939453,
+      21.700000762939453
+    ],
+    [
+      -8.734999656677246,
+      8.734999656677246
+    ],
+    [
+      0.0,
+      29.149999618530273
+    ]
+  ],
+  "passage_rays_clear": 63,
+  "FX_separate": true,
+  "runtime_connected": false,
+  "blend_sha256": "201620df699b87bdae098063057fe3202caa94ba99ce15e22712ae6fd0689e80"
+}

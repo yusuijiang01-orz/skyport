@@ -1,0 +1,205 @@
+{
+  "schema": 2,
+  "status": "reference-led authoring plan; gameplay integration pending",
+  "units": "meters, x east, z north, y up",
+  "playable_bounds": [
+    -140,
+    140,
+    -130,
+    130
+  ],
+  "starter_harbor": "existing scene unchanged, transport to capital",
+  "arrival": [
+    0,
+    -112
+  ],
+  "terraces": [
+    {
+      "id": "lower_port",
+      "height": 0,
+      "z_range": [
+        -130,
+        -62
+      ]
+    },
+    {
+      "id": "central_city",
+      "height": 8,
+      "z_range": [
+        -42,
+        40
+      ]
+    },
+    {
+      "id": "upper_semicircle",
+      "height": 22,
+      "z_range": [
+        72,
+        130
+      ]
+    }
+  ],
+  "transition_corridors": [
+    {
+      "id": "gate_approach",
+      "z_range": [
+        -62,
+        -42
+      ],
+      "rise": 8,
+      "accessible_switchback_min_length": 40
+    },
+    {
+      "id": "temple_approach",
+      "z_range": [
+        40,
+        72
+      ],
+      "rise": 14,
+      "accessible_switchback_min_length": 70
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "angel_sanctuary",
+      "label": "天使圣殿",
+      "center": [
+        0,
+        99
+      ],
+      "base_y": 22,
+      "footprint": [
+        74,
+        34
+      ],
+      "height": 65,
+      "role": "王城核心、远景辨识；大型翼像、蓝色屋顶、三段石柱立面与大阶梯",
+      "state": "planned"
+    },
+    {
+      "id": "central_portal",
+      "label": "中央传送门广场建筑",
+      "center": [
+        68,
+        0
+      ],
+      "base_y": 8,
+      "yaw": -90,
+      "footprint_local": [
+        44,
+        18
+      ],
+      "height": 30,
+      "role": "中央广场东翼，传送与远征集散；环形魔法法阵、开放尖拱、双尖塔、侧廊",
+      "state": "authored geometry; not runtime-connected"
+    },
+    {
+      "id": "academy",
+      "label": "魔法学院塔楼",
+      "center": [
+        -84,
+        91
+      ],
+      "base_y": 22,
+      "footprint": [
+        46,
+        34
+      ],
+      "height": 44,
+      "role": "技能学习/法术研究；中央高尖塔、穹顶翼楼、晶石和悬空能量平台",
+      "state": "planned"
+    },
+    {
+      "id": "cathedral",
+      "label": "教堂式尖顶建筑",
+      "center": [
+        85,
+        96
+      ],
+      "base_y": 22,
+      "footprint": [
+        46,
+        40
+      ],
+      "height": 53,
+      "role": "圣堂与剧情地标；大玫瑰窗、重叠尖拱、非对称塔楼与蓝色高坡屋顶",
+      "state": "planned"
+    },
+    {
+      "id": "city_gate",
+      "label": "主城城门",
+      "center": [
+        0,
+        -78
+      ],
+      "base_y": 0,
+      "footprint": [
+        76,
+        18
+      ],
+      "height": 21,
+      "role": "南城墙入口；四段圆形城塔、城垛和天使王城徽记，真正开放的城门",
+      "state": "planned"
+    },
+    {
+      "id": "mine_hall",
+      "label": "矿区入口大厅",
+      "center": [
+        -80,
+        -101
+      ],
+      "base_y": 0,
+      "footprint": [
+        40,
+        28
+      ],
+      "height": 17,
+      "role": "与原连续矿洞衔接；自然岩壁包围石拱、矿晶、木支柱与矿车，保留真实副本入口",
+      "state": "planned"
+    },
+    {
+      "id": "floating_rune_tower",
+      "label": "浮空符文塔",
+      "center": [
+        -105,
+        0
+      ],
+      "base_y": 8,
+      "footprint": [
+        28,
+        28
+      ],
+      "height": 47,
+      "role": "独立圆形塔坪、悬浮晶簇、蓝色符文螺旋与天空岛视觉层次",
+      "state": "planned"
+    },
+    {
+      "id": "adventurer_guild",
+      "label": "冒险者行会",
+      "center": [
+        104,
+        -28
+      ],
+      "base_y": 8,
+      "footprint": [
+        32,
+        22
+      ],
+      "height": 16,
+      "role": "副本委托与成长选择；两层木石建筑、拱门、阳台、公会旗帜与公告栏",
+      "state": "planned"
+    }
+  ],
+  "space_program": [
+    "南方城门和矿区坐落在山间低地，矿轨和山石不是纯装饰通道。",
+    "宽而有内容的中轴通向中央圆形广场，左右设置可通行的花园式支路、商贸与工匠街巷。",
+    "传送门驻于广场东翼，保留中轴眺望天使圣殿；魔法区西翼布置符文塔和学院。",
+    "大型石阶、平台、城墙、悬崖和浮岛形成三层天际线；阶梯旁有实用坡路，远处分块地形和LOD用于手机性能。",
+    "八座地标的模型独立建造，最终同一套材质、模块、人体比例和实际可达性测试；不可用放大旧村屋替代。"
+  ],
+  "acceptance": {
+    "scale": "280 x 260 proposed footprint, more than 5x first rejected capital footprint; actual route/sightline tests after terrain authoring",
+    "visual": "bright white-gray masonry / deep blue slate / restrained gilded architectural lines / blue magic; guild wood & stone; landscape and dense streets built as real meshes, no screenshot plane",
+    "runtime": "not implemented; route verification, building collision/ports, mobile draw-call/LOD and actual Unity play required"
+  }
+}
