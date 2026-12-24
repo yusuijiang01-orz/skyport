@@ -151,9 +151,9 @@ public partial class Pass{
   if(act==Act.Combo)chain=Min(3,chain+1);
   else attackRequest=.23f;
  }
- void Injure(bool knock){
+ void Injure(bool knock,int damage=7){
   if(Down||Flying||act==Act.Roll)return;
-  hp=Max(0,hp-7);hurt=.4f;immune=.85f;freeze=.045f;inspect=false;
+  hp=Max(0,hp-damage);hurt=.4f;immune=.85f;freeze=.045f;inspect=false;
   velocity=V.zero;
   Play(hp==0?Act.Fall:knock?Act.Knock:Act.Hurt,.075f);
  }

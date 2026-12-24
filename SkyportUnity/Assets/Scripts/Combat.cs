@@ -5,6 +5,53 @@ public partial class Pass{
  #if UNITY_WEBGL && !UNITY_EDITOR
  [System.Runtime.InteropServices.DllImport("__Internal")] static extern void MioHit(int stage);
  #endif
+ // A committed strike keeps its target even when the attacker is hit.
+ void Threat(Mob m,float dt){
+  bool boss=m.maxHp>5;
+  float reach=boss?2.45f:m.kind==2?1.85f:1.36f;
+  V delta=hero.position-m.obj.position;delta.y=0;
+  if(m.windup>0){
+   m.windup-=dt;
+   if(m.windup>0)return;
+   m.warning.gameObject.SetActive(false);
+   V offset=hero.position-m.aim;offset.y=0;
+   bool hit=offset.sqrMagnitude<=m.radius*m.radius;
+   if(hit&&act==Act.Roll){
+    m.recovery=boss?2.2f:1.35f;
+    m.exposed=true;Talk("完美闪避 · 反击伤害翻倍");
+   }else{
+    m.recovery=boss?1.15f:.84f;
+    if(hit&&immune<=0&&!Down&&!Flying){
+     Injure(boss||m.kind==2,boss?18:m.kind==2?12:7);
+    }
+   }
+   return;
+  }
+  m.recovery=Max(0,m.recovery-dt);
+  if(m.recovery>0)return;
+  m.exposed=false;
+  m.cool=Max(0,m.cool-dt);
+  if(m.cool>0||delta.magnitude>(boss?5.8f:reach+1.4f))return;
+  bool slam=boss&&m.pattern++%2==0&&delta.magnitude<3.2f;
+  m.radius=slam?2.35f:reach;
+  m.aim=slam?m.obj.position:hero.position;
+  m.aim.y=m.obj.position.y+.035f;
+  m.windup=slam?1.25f:boss?.9f:m.kind==2?1.05f:.78f;
+  m.cool=boss?.28f:.6f;
+  if(m.warning==null){
+   var ring=new Form();
+   for(int j=0;j<24;j++){
+    V a=Quaternion.Euler(0,j*15,0)*V.forward,b=Quaternion.Euler(0,(j+1)*15,0)*V.forward;
+    ring.Quad(a*.86f,a,b,b*.86f,Form.Hex(0xff4639));
+   }
+   m.warning=ring.Finish("Attack warning",m.obj.parent,toon);
+   m.warning.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+  }
+  m.warning.position=m.aim;
+  m.warning.localScale=V.one*m.radius;
+  m.warning.gameObject.SetActive(true);
+  if(boss)Talk(slam?"守卫震地 · 离开红圈":"守卫重击 · 翻滚反击");
+ }
  int swingId,fps,frameCount;
  float kick,safeJump,fpsTime;
  MaterialPropertyBlock tint;
@@ -49,7 +96,12 @@ public partial class Pass{
    if(m.air<=0)m.vy=0;
    float bob=Sin(time*3+i*2);
    if(m.stun<=0)m.shove=V.MoveTowards(m.shove,V.zero,dt*.87f);
-   if(m.kind!=0){
+   if(m.kind==0&&m.stun<=0){
+    V pursuit=hero.position-m.center;pursuit.y=0;
+    if(pursuit.magnitude<4.6f&&pursuit.magnitude>1.1f&&page==0&&!inspect)
+     m.shove=V.MoveTowards(m.shove,V.ClampMagnitude(pursuit,1.65f),dt*2.4f);
+   }
+   if(m.kind!=0&&m.windup<=0&&m.recovery<=0){
     V chase=hero.position-m.center;chase.y=0;
     if(chase.magnitude is >1.02f and <7.8f&&m.stun<=0)
      m.center=V.MoveTowards(m.center,hero.position-V.up*lift,dt*(m.kind==1?1.76f:.94f));
@@ -65,8 +117,9 @@ public partial class Pass{
    float facing=V.Dot(hero.forward,d.normalized);
    float rank=dist-.48f*facing-(m.stun>0?.45f:0);
    if(dist<(act==Act.Combo?2.65f:1.95f)&&rank<score){score=rank;best=m;}
-   if(dist<(m.kind==2?1.55f:1.13f)&&m.stun<=0&&!Down&&!Flying&&act!=Act.Roll&&immune<=0&&(m.cool-=dt)<0){
-    m.cool=m.kind==2?2.15f:1.48f;Injure(m.kind==2||++hits%3==0);
+   if(m.kind!=0)Threat(m,dt);
+   else if(dist<1.13f&&m.stun<=0&&!Down&&!Flying&&act!=Act.Roll&&immune<=0&&(m.cool-=dt)<0){
+    m.cool=1.48f;Injure(++hits%3==0);
    }
   }
   return best;
@@ -84,13 +137,18 @@ public partial class Pass{
    #if UNITY_WEBGL && !UNITY_EDITOR
    if(!sounded){MioHit(m.hp==1?3:impacts);sounded=true;}
    #endif
-   m.flash=.49f;m.cool=1.05f;
+   m.flash=.49f;if(m.kind==0)m.cool=1.05f;
    m.stun=impacts==1?.46f:.83f;
    m.shove=V.ClampMagnitude(m.shove+d.normalized*.22f,.44f);
    m.vy=impacts==1?1.75f:4.95f;
+   if(m.kind!=0&&(m.windup>0||m.maxHp>5)){
+    m.stun=m.vy=0;m.shove=V.zero;
+   }
    Tint(m,1);
    kick=impacts==3?.067f:.036f;freeze=impacts==3?.082f:.042f;
-   if(--m.hp==0){
+   m.hp=Max(0,m.hp-(m.exposed?2:1));
+   if(m.hp==0){
+    if(m.warning!=null)m.warning.gameObject.SetActive(false);
     m.death=.68f;m.anchor=m.obj.position;m.shove=d.normalized*.84f;
     if(m.kind!=0)continue;
     life.ore++;if(++life.kills%2==0)life.gear++;Reward();Talk("讨伐 +30 金 · 矿石 +1"+(life.kills%2==0?" · 装备 +1":""));
@@ -106,7 +164,7 @@ public partial class Pass{
    if(a.z<=0)continue;
    float x=MapTouch(a).x,y=MapTouch(a).y;
    Color c=killed?cream:mint;c.a=1-t*t;
-   Text(killed?"击破":"-1",x-65,y-94-t*76,killed?34:31,c,true,130);
+   Text(killed?"击破":m.exposed?"-2":"-1",x-65,y-94-t*76,killed?34:31,c,true,130);
    for(int i=0;i<(killed?16:9);i++){
     float theta=i*2.4f,r=(27+118*t)*(1+.22f*Sin(i*5)),s=(killed?14:9)*(1-t);
     Box(new Rect(x+r*Cos(theta),y+r*Sin(theta)+46*t*t,s,s),i%2==0?c:new Color(1,1,.82f,c.a),s*.5f);

@@ -74,7 +74,7 @@ public partial class Pass {
   var obj=f.Finish(elite?"深井守卫":kind==1?"碎岩虫":"矿晶石像",quarryRoot,toon);
   obj.localPosition=new V(x,0,z);
   if(elite)obj.localScale=V.one*1.25f;
-  int health=kind==1?3:elite?9:5;
+  int health=kind==1?3:elite?15:5;
   return new Mob{obj=obj,surface=obj.GetComponent<Renderer>(),center=obj.position,kind=kind,hp=health,maxHp=health,baseScale=obj.localScale,cool=.7f};
  }
  void QuarryAdvance(){
@@ -98,6 +98,10 @@ public partial class Pass {
   Text(QuarryRooms[quarryStage-1]+"  "+quarryStage+"/3",w/2-170,97,22,cream,true,340);
   if(quarryStage==2&&!QuarryClear)Text("中央落石 · 留意提示，往两侧闪避",w/2-180,127,16,gold,true,360);
   if(Btn(w-208,100,178,48,"撤离 · 放弃本轮")){ExitQuarry("已撤离采石场");return;}
+  if(quarryStage==3&&!QuarryClear){
+   var boss=quarryEnemies[0];
+   if(boss.hp>0)Text("深井守卫  "+boss.hp+" / "+boss.maxHp+"  "+(boss.exposed?"反击机会":boss.windup>0?"蓄力中":"攻防交替"),w/2-175,130,19,gold,true,350);
+  }
   if(QuarryClear&&Btn(w/2-150,h-208,300,56,quarryStage==3?"结算并返回":"进入下一段",true))QuarryAdvance();
  }
  void QuarryTick(float dt){
@@ -130,6 +134,24 @@ public partial class Pass {
    hp=100;
    EnterQuarry();
    Check(InQuarry&&quarryEnemies.Length==2,"enter");
+   var attacker=quarryEnemies[0];
+   hero.position=attacker.obj.position+V.back;
+   attacker.cool=0;
+   Threat(attacker,.01f);
+   Check(attacker.windup>0,"telegraph starts");
+   swingId++;impacts=1;Sweep();
+   Check(attacker.windup>0,"attack survives a hit");
+   Threat(attacker,1.3f);
+   Check(hp==93,"standing in danger takes damage");
+   hp=100;immune=0;Play(Act.Idle,.1f);
+   attacker.recovery=attacker.cool=0;
+   Threat(attacker,.01f);
+   Play(Act.Roll,.1f);
+   Threat(attacker,1.3f);
+   Check(hp==100&&attacker.exposed,"rolling through strike opens counter");
+   Play(Act.Idle,.1f);
+   swingId++;impacts=1;Sweep();
+   Check(attacker.hp==0,"counter deals double damage");
    TravelBy(V.right*500);
    Check(Abs(hero.position.x-QuarryCenter.x)<=4.651f,"arena bounds");
    QuarryAdvance();
