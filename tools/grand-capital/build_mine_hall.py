@@ -326,7 +326,10 @@ m.finish("Flush paving, side rails, timber carts with crystal payload",c,.004)
 p=Mesh();p.box(0,0,-.29,220,220,.30,pave[2]);p.finish("Backdrop ground",studio)
 # Studio-only dark recess at the continuation boundary, so the exterior
 # model can be reviewed without pretending the future connected mine is built.
-recess=Mesh();recess.box(0,19,5.0,12.7,.24,10.1,dark);recess.finish("Preview continuation backdrop (not a game asset)",studio)
+recess=Mesh()
+recess.extrude([(6.15*cos(pi*j/24),10.2*sin(pi*j/24)) for j in range(25)],14.02,14.18,dark)
+recess.box(0,13.83,-.13,12.30,.62,.24,dark)
+recess.finish("Preview continuation backdrop (not a game asset)",studio)
 mk=Mesh();mk.cylinder(0,-12.3,.0,.18,1.39,deep,12);mk.cylinder(0,-12.3,1.39,.17,.32,azure,12);mk.finish("1.71m scale mannequin",studio)
 sun=bpy.data.lights.new("Warm mountain sun","SUN");sun.energy=2.6;sun.angle=.15;sun.color=(1,.92,.80);o=bpy.data.objects.new("Sun",sun);studio.objects.link(o);o.rotation_euler=(.61,-.6,-.30)
 def area(n,loc,power,c,size,target=(0,0,6)):
@@ -337,9 +340,9 @@ area("Crystal bounce",(1,-3,4.5),115,(.22,.58,1),3.5,(0,1,7))
 world=bpy.data.worlds.new("Clear mountain air");world.use_nodes=True;world.node_tree.nodes["Background"].inputs[0].default_value=(.35,.46,.60,1);world.node_tree.nodes["Background"].inputs[1].default_value=.48;sc.world=world
 def camera(name,loc,target,scale):
  d=bpy.data.cameras.new(name);o=bpy.data.objects.new(name,d);studio.objects.link(o);o.location=loc;o.rotation_euler=(Vector(target)-o.location).to_track_quat("-Z","Y").to_euler();d.type="ORTHO";d.ortho_scale=scale;return o
-front=camera("Mine hall perspective",(23,-75,22),(0,-1.8,6.8),46);elev=camera("Architectural front",(0,-85,8.4),(0,-1.0,8.4),43.5)
+front=camera("Mine hall perspective",(12,-85,17),(0,-1.8,7.2),45);elev=camera("Architectural front",(0,-85,8.4),(0,-1.0,8.4),43.5)
 detail=camera("Walk to the cavern",(-6,-36,8.5),(0,-5,5.1),24)
-sc.camera=front;sc.render.engine="CYCLES";sc.cycles.samples=48;sc.cycles.use_denoising=False;sc.render.resolution_x=1920;sc.render.resolution_y=1120;sc.render.resolution_percentage=100;sc.view_settings.view_transform="AgX";sc.render.image_settings.file_format="PNG"
+sc.camera=front;sc.render.engine="CYCLES";sc.cycles.samples=36;sc.cycles.use_denoising=False;sc.render.resolution_x=1600;sc.render.resolution_y=940;sc.render.resolution_percentage=100;sc.view_settings.view_transform="AgX";sc.render.image_settings.file_format="PNG"
 # Evaluated mesh acceptance: both ends open and a continuous safe-width floor.
 bpy.context.view_layer.update();deps=bpy.context.evaluated_depsgraph_get();vs=[];fs=[];stats={};bounds=[[1e9,-1e9] for _ in range(3)]
 for c in game.children:
@@ -366,5 +369,5 @@ report={"module_count":len(stats),"modules":stats,"triangles":sum(x["triangles"]
 print("MINE_HALL_VERIFIED",json.dumps(report),flush=True)
 bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(out),compress=True)
 report["blend_sha256"]=hashlib.sha256(out.read_bytes()).hexdigest();out.with_suffix(".json").write_text(json.dumps(report,indent=2)+"\n")
-for cam,name in [(front,"Mine_Hall_Perspective.png"),(elev,"Mine_Hall_Elevation.png"),(detail,"Mine_Hall_Entrance.png")]:
+for cam,name in [(elev,"Mine_Hall_Elevation.png"),(front,"Mine_Hall_Perspective.png"),(detail,"Mine_Hall_Entrance.png")]:
  sc.camera=cam;sc.render.filepath=str(preview/name);bpy.ops.render.render(write_still=True)
