@@ -54,12 +54,7 @@ public partial class Pass {
   B(6.08f,3.99f,-53,.154f,.096f,6.4f,gold);
   Section("Gilded wings",V.zero);
   // Small fishing skiff with an outboard, two oars and baskets.
-  for(int j=-8;j<=8;j++){
-   float r=Sqrt(1-j*j/72f);
-   B(0,.06f,j*.31f,r*1.84f,.33f,.32f,blueRoof);
-   foreach(int s in new[]{-1,1})B(s*.89f*r,.31f,j*.31f,.088f,.29f,.33f,limestone);
-   if(j%4==0)B(0,.33f,j*.31f,1.83f*r,.08f,.24f,brown);
-  }
+  Fit(town,"Skiff",V.zero);
   for(int j=-1;j<=1;j+=2){
    town.Pipe(new V(.28f*j,.41f,0),new V(1.64f*j,.13f,-1.21f),.038f,.051f,brown);
    town.Pipe(new V(.25f*j,.31f,1),new V(.25f*j,.73f,1),.18f,.26f,gold,10);

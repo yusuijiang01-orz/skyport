@@ -33,15 +33,11 @@ public partial class Pass {
     B(s*3, h/2,j*2.4f,.18f,h,.21f,beam);
     B(j*.97f,h/2,s*2.43f,.12f,h,.1f,brown);
    }
-   for(int i=0;i<9;i++){
-    float y=h+i*.225f;
-    B(0,y,0,6,.22f,4.82f-i*.555f,limestone);
+   if(s<0){
+    Fit(town,"Market",V.up*h,1,style%2==0?0xb64132:0x345780);
+    for(int i=0;i<13;i++)B(0,h+i*.15f,0,6,.16f,4.82f-i*.37f,limestone);
    }
-   for(int j=0;j<8;j++){
-    float t=j/8f;
-    town.Beam(new V(-3.42f,h+2.09f-t*2.28f,s*t*3.02f),new V(3.42f,h+2.09f-t*2.28f,s*t*3.02f),.39f,roof*F(.87f,1.13f),.13f);
-   }
-   for(int j=-10;j<=10;j++)town.Beam(new V(j*.33f,h+2.22f,0),new V(j*.33f,h-.06f,s*3.04f),.06f,roof*1.24f);
+   for(int j=0;j<12;j++)F(.87f,1.13f);
    town.Beam(new V(s*3.4f,h+2.1f,0),new V(s*3.4f,h-.19f,3.06f),.17f,beam);
    town.Beam(new V(s*3.4f,h+2.1f,0),new V(s*3.4f,h-.19f,-3.06f),.17f,beam);
    B(0,h-.22f,s*3,6.85f,.18f,.16f,beam);
@@ -90,12 +86,8 @@ public partial class Pass {
   FenceBox(x,z,3.74f,3.36f,true);
  }
  void Flowers(V p,float w){
-  town.Block(p,new V(w,.25f,.36f),Hex(0xbd5b40));
-  for(int j=0;j<10;j++){
-   V q=p+new V(F(-.43f,.43f)*w,F(.16f,.3f),F(-.15f,.15f));
-   town.Ball(q,new V(.18f,.15f,.15f),Hex(0x508239),6);
-   town.Ball(q+V.up*.12f,V.one*F(.067f,.11f),j%2==0?Hex(0xff5276):ivory,6);
-  }
+  Fit(town,"Planter",p,w);
+  for(int j=0;j<10;j++){F(-.43f,.43f);F(.16f,.3f);F(-.15f,.15f);F(.067f,.11f);}
  }
  void Home(){
   for(int i=0;i<24;i++)B(0,.003f,-3.8f+i*.327f,8,.045f,.324f,Hex(0xcb8650)*F(.83f,1.18f));
@@ -148,7 +140,7 @@ public partial class Pass {
   town.Ball(new V(-2.74f,.94f,1.18f),new V(.78f,.18f,.4f),ivory);
   B(-2.74f,.74f,1.78f,2.07f,1.4f,.12f,brown);
   FenceBox(-2.74f,-53,1.26f,2.1f);
-  B(3,.47f,.6f,1.47f,.94f,2.76f,brown);B(3,.99f,.6f,1.55f,.12f,2.92f,Hex(0xd39756));
+  Fit(town,"Desk",new V(3,0,.6f));
   for(int j=0;j<5;j++)B(3,1.1f+j*.092f,1.5f,.71f,.086f,.5f,j%2==0?redRoof:pine);
   B(2.85f,1.066f,.5f,.72f,.022f,.84f,ivory);
   town.Pipe(new V(3.1f,1,-.36f),new V(3.1f,1.55f,-.36f),.065f,.046f,gold);
@@ -187,7 +179,10 @@ public partial class Pass {
   for(int i=0;i<28;i++)for(int j=0;j<15;j++){
    float x=-16+j*2,z=-27+i*2;
    if(Abs(x)>3&&Abs(z)>4&&Abs(z+16)>1&&x<10)continue;
-   for(int k=0;k<4;k++)B(x+(k%2)*1f,.001f,z+(k/2)*1f,.984f,.032f,.984f,Hex(0xffe5bf)*F(.79f,1.04f));
+   for(int k=0;k<4;k++){
+    V p=new V(x+k%2,.017f,z+k/2),a=V.right*.492f,b=V.forward*.492f;
+    town.Quad(p-a-b,p-a+b,p+a+b,p+a-b,Hex(0xffe5bf)*F(.79f,1.04f));
+   }
   }
   for(int i=-28;i<=28;i++){
    B(12.8f,.06f,i,.51f,.23f,.975f,limestone);
@@ -211,17 +206,14 @@ public partial class Pass {
    town.Pipe(V.up*.48f,V.up*4,.046f,.032f,brown);
    for(int s=-1;s<=1;s+=2){
     V a=new V(0,.71f,.07f*s),b=new V(0,.71f,1.6f*s),c=new V(0,s<0?3.91f:3.33f,.07f*s);
-    town.Quad(a,b,c,c,s<0?ivory:i%2==0?redRoof:pine);
+    town.Quad(a,b,V.Lerp(b,c,.985f),V.Lerp(a,c,.985f),s<0?ivory:i%2==0?redRoof:pine);
    }
    for(int j=0;j<town.pts.Count;j++)town.pts[j]=V.Scale(town.pts[j],new V(1,1,1.94f));
    sail=town.Finish("Lateen",transform,earth);town=new();
    sail.position=new V(new float[]{21,17,26,40,48,32}[i],2.54f,new float[]{-43,-24,-18,-40,-52,-11}[i]);
    sail.localScale=V.one*r;sail.Rotate(0,12+i*13,0);
   }
-  for(int i=0;i<6;i++){
-   V p=new V(17,2.5f,-12);
-   town.Pipe(p+V.up*(i*1.1f),p+V.up*((i+1)*1.1f),1.45f-.1f*i,1.35f-.1f*i,i%2==0?ivory:redRoof,18);
-  }
+  Fit(town,"Beacon",new V(17,2.5f,-12));
   for(int i=0;i<16;i++){
    float z=F(-86,1),x=F(54,74),r=F(3,8);
    town.Ball(new V(x,1,z),new V(r,r*.59f,r),Hex(0x637e8a),10,.37f);
@@ -234,9 +226,7 @@ public partial class Pass {
     }
    }
   }
-  town.Pipe(new V(17,9,-12),new V(17,9.32f,-12),1.49f,1.49f,blueRoof,20);
-  glow.Pipe(new V(17,9.3f,-12),new V(17,10.64f,-12),.81f,.81f,gold,12);
-  town.Pipe(new V(17,10.63f,-12),new V(17,11.84f,-12),1.41f,.06f,redRoof,16);
+  glow.Pipe(new V(17,9.5f,-12),new V(17,10.64f,-12),.845f,.845f,gold,16);
   Section("Beacon",V.zero);
  }
  void Plaza(){
@@ -252,7 +242,7 @@ public partial class Pass {
    var pool=new Form();
    for(int j=0;j<36;j++){
     V Edge(int n)=>Quaternion.Euler(0,n*10,0)*V.forward*(r*.99f);
-    pool.Quad(V.zero,Edge(j),Edge(j+1),V.zero,Hex(0x76efff));
+    if(j%2==0)pool.Quad(V.zero,Edge(j),Edge(j+1),Edge(j+2),Hex(0x76efff));
    }
    pool.Finish("Basin",transform,clearWater).position=o+V.up*(y+.487f);
   }
@@ -261,7 +251,7 @@ public partial class Pass {
   town.Block(V.up*2.42f,new V(.49f,.49f,.49f),gold,Quaternion.Euler(45,0,45));
   Section("Compass fountain",o);FenceBox(0,-31,1.99f,1.99f,true);
   // Each jet is one continuous tube. Only the small splashes at its foot recycle.
-  const int segments=28,sides=7;
+  const int segments=16,sides=6;
   for(int i=0;i<8;i++){
    V d=Quaternion.Euler(0,i*45,0)*V.forward;
    V tangent=V.Cross(V.up,d);

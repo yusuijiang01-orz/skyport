@@ -60,7 +60,7 @@ public class Form {
  }
  public Transform Finish(string name,Transform parent,Material m){
   var t=Node(name,parent,V.zero);var f=t.gameObject.AddComponent<MeshFilter>();
-  var mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+  var mesh=new Mesh{name=name,indexFormat=pts.Count<65535?UnityEngine.Rendering.IndexFormat.UInt16:UnityEngine.Rendering.IndexFormat.UInt32};
   mesh.SetVertices(pts);mesh.SetColors(colors);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
   f.sharedMesh=mesh;t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=m;return t;
  }

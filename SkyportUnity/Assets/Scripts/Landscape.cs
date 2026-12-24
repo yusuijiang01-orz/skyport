@@ -124,7 +124,7 @@ public partial class Pass{
    V tip=p+(d*F(.16f,.29f)+V.up*F(.58f,.9f))*h;
    rock.Pipe(V.Lerp(p,end,F(.37f,.72f)),tip,h*.021f,h*.009f,bark,Abs(x)>13?3:5);
    Crown(tip,h*F(.22f,.385f),tint*F(.77f,1.28f));
-   if(z<35)rock.Pipe(p+V.up*.81f,p+d*h*.14f,.22f,.044f,bark,4);
+   if(z<35&&Abs(x)<16)rock.Pipe(p+V.up*.81f,p+d*h*.14f,.22f,.044f,bark,4);
   }
   Crown(end+V.up*h*.16f,h*.39f,tint*1.17f);
   if(Abs(x)<16)walls.Add(new Vector4(x,z,h*.055f+.23f,h*.055f+.23f));
@@ -155,9 +155,11 @@ public partial class Pass{
     float a=F(0,6.28f);V u=new V(Sin(a),0,Cos(a));
     V root=p+u*.066f;
     V side=V.Cross(u,V.up)*F(.024f,.039f);
+    float reach=F(.6f,1.15f),shade=F(.18f,.8f);
+    if(j>=(Abs(x)>9?1:Abs(x)>5?2:4))continue;
     int k=flora.Add(root-side,baseC*.63f);
     flora.Add(root+side,baseC*.67f);
-    flora.Add(root+u*h*.47f+V.up*h*F(.6f,1.15f),Color.Lerp(baseC,Hex(0xe2ea52),F(.18f,.8f)),.5f,1);
+    flora.Add(root+u*h*.47f+V.up*h*reach,Color.Lerp(baseC,Hex(0xe2ea52),shade),.5f,1);
     flora.Tri(k,k+1,k+2);
    }
    if(i%27==0){
