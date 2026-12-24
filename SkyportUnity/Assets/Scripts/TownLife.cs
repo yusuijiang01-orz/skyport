@@ -102,6 +102,7 @@ public partial class Pass {
  }
  string District(){
   V p=hero.position;
+  if(InQuarry)return "旧采石场";
   if(Inside)return "潮声公寓  ·  201";
   if(p.z< -48)return "海风住宅区";
   if(p.z< -36)return "晨市长街";
@@ -116,6 +117,7 @@ public partial class Pass {
   Persist();
  }
  void TownHUD(float w,float h){
+  if(InQuarry){QuarryHUD();return;}
   if(HousingHUD())return;
   V p=hero.position;
   bool Near(float x,float z,float r=2.6f)=>Abs(p.x-x)<r&&Abs(p.z-z)<r;

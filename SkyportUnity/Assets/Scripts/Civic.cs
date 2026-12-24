@@ -39,6 +39,8 @@ public partial class Pass {
   public bool starterClaimed;
   public int ore,gear,food,kills,shops,inventory,sold;
   public bool yacht;
+  public int quarryClears,quarryOrders;
+  public long quarryReady;
   public long rentEnd,nextSale,nextMine,nextRuin,auctionEnd,shiftEnd;
   public int bid,offers;
   public int yachtValue;
@@ -166,12 +168,15 @@ public partial class Pass {
     Info("白帆码头  ·  专属泊位");
     if(!life.yacht&&Do(0,"购买游艇  ·  "+data.yacht+" 金")&&Spend(data.yacht)){life.yacht=true;life.yachtValue=data.yacht;Finish("游艇已停靠在栈桥旁");}
     if(life.yacht&&Do(1,"登船观景")){page=0;aboard=true;orbit=90;Talk("移动即可返回栈桥");}break;
-   case "mine":case "ruin":
-    bool mine=location.id=="mine";long next=mine?life.nextMine:life.nextRuin;
-    Info(mine?"矿石可以在铁匠铺加工":"搜寻旧港守卫遗留的装备");
-    if(Do(0,next>Now?"等待 "+Seconds(next)+" 秒":mine?"采集矿石":"搜寻遗迹")&&Now>=next){
-     if(mine){life.nextMine=Now+Ticks(40);life.ore+=2;}else{life.nextRuin=Now+Ticks(120);life.gear++;}
-     Finish(mine?"矿石 +2":"装备 +1");
+   case "mine":
+    Info("三段战斗 · 通关得矿石 8 块、金币 12 枚");
+    if(Do(0,CanEnterQuarry?"进入旧采石场":"下一轮 "+Seconds(life.quarryReady)+" 秒")&&CanEnterQuarry)EnterQuarry();
+    if(Do(1,"前往铁匠铺 · 加工与委托"))Navigate(Place("smith"));
+    break;
+   case "ruin":
+    Info("搜寻旧港守卫遗留的装备");
+    if(Do(0,life.nextRuin>Now?"等待 "+Seconds(life.nextRuin)+" 秒":"搜寻遗迹")&&Now>=life.nextRuin){
+     life.nextRuin=Now+Ticks(120);life.gear++;Finish("装备 +1");
     }break;
    case "auction":
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -189,6 +194,10 @@ public partial class Pass {
     if(Do(0,"出售一件装备  +"+bid+" 金")){if(life.gear>0){life.gear--;state.cash+=bid;Finish("装备已售出");}else Talk("去遗迹或野外收集装备");}
     if(Do(1,"出售一块矿石  +2 金")){if(life.ore>0){life.ore--;state.cash+=2;Finish("矿石已售出");}else Talk("没有矿石");}
     if(location.id=="smith"&&Do(2,"三块矿石锻造一件装备")){if(life.ore>=3){life.ore-=3;life.gear++;Finish("锻造成功");}else Talk("矿石不足");}
+    if(location.id=="smith"&&Do(3,"矿业委托 · 交 4 矿石得 18 金")){
+     if(QuarryCommission())Talk("采石场委托完成 · +18 金");
+     else Talk(life.quarryOrders>=life.quarryClears?"先通关旧采石场":"还需要 4 块矿石");
+    }
     break;
    default:
     Info("打包后可在导览页使用  ·  食物 "+life.food+" 份");

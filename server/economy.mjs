@@ -186,12 +186,25 @@ function townChange(old,next,now){
  }
  for(const key of ['nextMine','nextRuin'])requireOk(!a[key]||b[key]>=a[key])
  const mine=Number(timer('nextMine',40)),ruin=Number(timer('nextRuin',120))
+ for(const key of ['quarryClears','quarryOrders','quarryReady'])if(!(key in b)&&key in a)b[key]=a[key]
+ const clears=d('quarryClears'),commissions=d('quarryOrders')
+ requireOk([b.quarryClears??0,b.quarryOrders??0].every(integer)&&
+  (b.quarryOrders??0)<=(b.quarryClears??0)&&[0,1].includes(clears)&&[0,1].includes(commissions)&&clears+commissions<=1,
+  '采石场结算次数不正确')
+ if(clears){
+  const ready=due(b.quarryReady)
+  requireOk(now>=due(a.quarryReady)-1500&&ready>=now+25000&&ready<=now+45000,'采石场仍在冷却')
+  requireOk(!kills&&!mine&&d('ore')===8&&d('gear')===0,'采石场通关物品不匹配')
+ }else requireOk((b.quarryReady??0)===(a.quarryReady??0),'采石场冷却不能单独修改')
+ if(commissions)requireOk((a.quarryOrders??0)<(a.quarryClears??0)&&!mine&&!kills&&
+  (a.ore??0)>=4&&d('ore')===-4&&d('gear')===0,'采石场委托需要通关凭证和四块矿石')
+
  if(shift)requireOk(due(a.shiftEnd)<=now+2000)
  timer('shiftEnd',30)
- let delta=30*(kills+Number(medicine))+config.deliveryPay*Number(parcel)+5*shift-farmCost+livestock
+ let delta=30*(kills+Number(medicine))+config.deliveryPay*Number(parcel)+5*shift-farmCost+livestock+12*clears+18*commissions
  const listing=Number(timer('auctionEnd',30)),auction=!!a.auctionEnd&&!b.auctionEnd
  if(auction){requireOk(due(a.auctionEnd)<=now+2000&&integer(b.bid)&&b.bid>=6&&b.bid<=52);delta+=b.bid}
- const ore=kills+2*mine-d('ore'),gear=ruin+Math.floor(b.kills/2)-Math.floor((a.kills||0)/2)-listing-d('gear')
+ const ore=kills+2*mine+8*clears-4*commissions-d('ore'),gear=ruin+Math.floor(b.kills/2)-Math.floor((a.kills||0)/2)-listing-d('gear')
  if(gear===-1)requireOk(ore===3)
  else{requireOk(ore>=0&&gear>=0);delta+=2*ore+8*gear}
  let wholesale=0

@@ -18,7 +18,7 @@ public partial class Pass:MonoBehaviour{
   public System.Collections.Generic.List<Ticket> positions=new(),orders=new();
  }
  Save state=new();
- class Mob{public Transform obj;public Renderer surface; public float stun,air,vy,death;public V shove,anchor;public int last; public V center;public int hp=3;public float down,flash,cool=1;}
+ class Mob{public Transform obj;public Renderer surface; public float stun,air,vy,death;public V shove,anchor;public int last; public V center;public int hp=3,maxHp=3,kind; public V baseScale=V.one;public float down,flash,cool=1;}
  Mob[] mobs=new Mob[8];
  int contract,leverage=1;
  bool toxic;
@@ -112,6 +112,12 @@ public partial class Pass:MonoBehaviour{
  }
  void Follow(){
   V p=hero.position-V.up*lift*.68f;
+  if(InQuarry){
+   V back=View*V.back;
+   cam.transform.position=p+back*4.9f+V.up*3.35f;
+   cam.transform.LookAt(p+V.up*.74f);
+   return;
+  }
   HarbourCamera(p);
   if(p.z>=-2&&orbit==0){cam.transform.position=p+new V(.98f,2.38f+Max(0,Floor(p.x,p.z-5)-p.y)*.44f,-5.16f);cam.transform.rotation=Quaternion.Euler(12.4f,1.3f,0);}
   if(inspect&&(!Inside||p.z> -55.1f)){
@@ -137,7 +143,7 @@ public partial class Pass:MonoBehaviour{
   time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();AudioTick(dt);
   if(offlineFade>0f)offlineFade-=dt;
   if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15f;Persist();}
-  Tick(dt,Axis(),page==0&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();Follow();HousingTick(dt);
+  Tick(dt,Axis(),page==0&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();QuarryTick(dt);Follow();HousingTick(dt);
  }
  IEnumerator Preview(){
   yield return new WaitForSecondsRealtime(3f);

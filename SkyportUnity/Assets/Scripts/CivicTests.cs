@@ -2,6 +2,7 @@
 using UnityEngine;
 public partial class Pass {
  void CivicQA(){
+  QuarryQA();
   FarmModelTests.RunAll();
   HousingQA();ShopQA();GardenQA();FishingQA();PigQA();
   FarmAimTests.RunAll();

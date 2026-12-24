@@ -130,6 +130,11 @@ public partial class Pass{
  }
  void TravelBy(V delta){
   V p=hero.position;
+  if(InQuarry){
+   V center=QuarryCenter;
+   hero.position=new V(Clamp(p.x+delta.x,center.x-4.65f,center.x+4.65f),lift,Clamp(p.z+delta.z,center.z-5.1f,center.z+5.1f));
+   return;
+  }
   if(Free(p.x+delta.x,p.z))p.x+=delta.x;
   if(Free(p.x,p.z+delta.z))p.z+=delta.z;
   hero.position=At(p.x,p.z)+V.up*lift;
@@ -172,7 +177,10 @@ public partial class Pass{
   if(Recovering&&(current.t>.68f||current.t>.19f&&axis.magnitude>.1f))Play(Act.Guard,.13f);
   if(act==Act.Knock&&t>=current.length)Play(Act.Rise,.16f);
   if(act==Act.Fall&&t>=current.length){
-   hp=100;hero.position=At(0,-53);orbit=0;Play(Act.Rise,.2f);Talk("已回到公寓休整");
+   hp=100;
+   if(InQuarry)ExitQuarry("挑战失败 · 已撤回矿洞入口");
+   else{hero.position=At(0,-53);orbit=0;Talk("已回到公寓休整");}
+   Play(Act.Rise,.2f);
   }
   if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
   if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land)){

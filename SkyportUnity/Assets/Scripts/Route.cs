@@ -92,6 +92,7 @@ public partial class Pass {
   return true;
  }
  void Navigate(Venue v){
+  if(InQuarry){Talk("请先离开采石场");return;}
   page=0;aboard=inspect=false;velocity=V.zero;walking=pin=null;
   if(!Plan(hero.position,v)){Talk("暂时无法到达，请移到路面再试");return;}
   walking=pin=v;Talk("自动前往 "+v.name+" · 移动摇杆可中止");

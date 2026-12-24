@@ -19,8 +19,10 @@ public partial class Pass{
  }
  Mob Enemies(float dt){
   Mob best=null;float score=100;
-  for(int i=0;i<mobs.Length;i++){
-   var m=mobs[i];
+  var enemies=ActiveEnemies;
+  for(int i=0;i<enemies.Length;i++){
+   var m=enemies[i];
+   if(m.kind!=0&&m.hp<=0&&m.death<=0)continue;
    if(m.down>0){
     m.down-=dt;
     if(m.down<=0){
@@ -47,10 +49,15 @@ public partial class Pass{
    if(m.air<=0)m.vy=0;
    float bob=Sin(time*3+i*2);
    if(m.stun<=0)m.shove=V.MoveTowards(m.shove,V.zero,dt*.87f);
+   if(m.kind!=0){
+    V chase=hero.position-m.center;chase.y=0;
+    if(chase.magnitude is >1.02f and <7.8f&&m.stun<=0)
+     m.center=V.MoveTowards(m.center,hero.position-V.up*lift,dt*(m.kind==1?1.76f:.94f));
+   }
    V q=m.center+new V(.36f*bob,0,Cos(time*1.9f+i)*.27f)+m.shove;
-   m.obj.position=At(q.x,q.z)+V.up*(.025f+(m.stun>0?m.air:.17f*Pow(Max(bob,0),3)));
+   m.obj.position=(m.kind==0?At(q.x,q.z):new V(q.x,0,q.z))+V.up*(.025f+(m.stun>0?m.air:.17f*Pow(Max(bob,0),3)));
    float squash=m.flash>0?.53f*Exp(-8*(.49f-m.flash))*Cos(29*(.49f-m.flash)):0;
-   m.obj.localScale=new V(1+squash*.68f,1-squash+(m.stun>0?0:.16f*bob),1+squash*.68f);
+   m.obj.localScale=V.Scale(m.baseScale,new V(1+squash*.68f,1-squash+(m.stun>0?0:.16f*bob),1+squash*.68f));
    V d=m.obj.position-hero.position;d.y=0;
    float dist=d.magnitude;
    if(dist>.01f)m.obj.rotation=Quaternion.LookRotation(d)*Quaternion.Euler(-squash*60,0,squash*27);
@@ -58,15 +65,15 @@ public partial class Pass{
    float facing=V.Dot(hero.forward,d.normalized);
    float rank=dist-.48f*facing-(m.stun>0?.45f:0);
    if(dist<(act==Act.Combo?2.65f:1.95f)&&rank<score){score=rank;best=m;}
-   if(dist<1.13f&&m.stun<=0&&!Down&&!Flying&&act!=Act.Roll&&immune<=0&&(m.cool-=dt)<0){
-    m.cool=1.48f;Injure(++hits%3==0);
+   if(dist<(m.kind==2?1.55f:1.13f)&&m.stun<=0&&!Down&&!Flying&&act!=Act.Roll&&immune<=0&&(m.cool-=dt)<0){
+    m.cool=m.kind==2?2.15f:1.48f;Injure(m.kind==2||++hits%3==0);
    }
   }
   return best;
  }
  void Sweep(){
   bool sounded=false;
-  foreach(var m in mobs){
+  foreach(var m in ActiveEnemies){
    if(m.hp<=0||m.down>0||m.last==swingId)continue;
    V d=m.obj.position-hero.position;
    if(Abs(d.y)>1.55f)continue;
@@ -84,12 +91,14 @@ public partial class Pass{
    Tint(m,1);
    kick=impacts==3?.067f:.036f;freeze=impacts==3?.082f:.042f;
    if(--m.hp==0){
-    m.death=.68f;m.anchor=m.obj.position;m.shove=d.normalized*.84f;life.ore++;if(++life.kills%2==0)life.gear++;Reward();Talk("讨伐 +30 金 · 矿石 +1"+(life.kills%2==0?" · 装备 +1":""));
+    m.death=.68f;m.anchor=m.obj.position;m.shove=d.normalized*.84f;
+    if(m.kind!=0)continue;
+    life.ore++;if(++life.kills%2==0)life.gear++;Reward();Talk("讨伐 +30 金 · 矿石 +1"+(life.kills%2==0?" · 装备 +1":""));
    }
   }
  }
  void DamageLabels(){
-  foreach(var m in mobs){
+  foreach(var m in ActiveEnemies){
    if(m.flash<=0&&m.death<=0)continue;
    bool killed=m.death>0;
    float t=killed?1-m.death/.68f:1-m.flash/.49f;
