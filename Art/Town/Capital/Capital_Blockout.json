@@ -1,0 +1,13 @@
+{
+  "layout_sha256": "e5a5753945dd8dfed9e38f466e764dcfe0912c79bb7d353e9fccaec28d035fb8",
+  "evaluated_mesh_instances": 6898,
+  "triangles_including_preview": 208902,
+  "structures": 30,
+  "height_m": 39,
+  "dimensions_m": [
+    104,
+    130
+  ],
+  "runtime_connected": false,
+  "blend_sha256": "49d3bae2759d786e4025421cb72cdff19ec76d7ea6e947e0f3f74e2ffd6f7883"
+}

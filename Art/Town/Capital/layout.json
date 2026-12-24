@@ -1,0 +1,392 @@
+{
+  "format": 1,
+  "name": "浮空港 · 主城（暂名）",
+  "units": "meters, x east, z north, y height",
+  "bounds": [
+    -52,
+    52,
+    -62,
+    68
+  ],
+  "player_radius": 0.45,
+  "terrain": {
+    "ramp_start_z": 8,
+    "ramp_end_z": 28,
+    "rise": 4
+  },
+  "spawn": [
+    0,
+    -56
+  ],
+  "structures": [
+    {
+      "id": "gate_west",
+      "type": "gate_tower",
+      "x": -10,
+      "z": -36,
+      "w": 8,
+      "d": 9,
+      "h": 19
+    },
+    {
+      "id": "gate_east",
+      "type": "gate_tower",
+      "x": 10,
+      "z": -36,
+      "w": 8,
+      "d": 9,
+      "h": 19
+    },
+    {
+      "id": "wall_west",
+      "type": "wall",
+      "x": -32,
+      "z": -36,
+      "w": 36,
+      "d": 4,
+      "h": 8
+    },
+    {
+      "id": "wall_east",
+      "type": "wall",
+      "x": 32,
+      "z": -36,
+      "w": 36,
+      "d": 4,
+      "h": 8
+    },
+    {
+      "id": "west_rampart",
+      "type": "wall",
+      "x": -50,
+      "z": 10,
+      "w": 4,
+      "d": 88,
+      "h": 8
+    },
+    {
+      "id": "east_rampart",
+      "type": "wall",
+      "x": 50,
+      "z": 10,
+      "w": 4,
+      "d": 88,
+      "h": 8
+    },
+    {
+      "id": "left_entry_house",
+      "type": "guild_module",
+      "x": -22,
+      "z": -23,
+      "w": 10,
+      "d": 11,
+      "h": 8,
+      "yaw": 90,
+      "scale": 1.45
+    },
+    {
+      "id": "right_entry_house",
+      "type": "guild_module",
+      "x": 22,
+      "z": -23,
+      "w": 10,
+      "d": 11,
+      "h": 8,
+      "yaw": -90,
+      "scale": 1.45
+    },
+    {
+      "id": "market_hall",
+      "type": "hall",
+      "x": -31,
+      "z": -3,
+      "w": 16,
+      "d": 17,
+      "h": 12,
+      "yaw": 90,
+      "accent": "green"
+    },
+    {
+      "id": "workshop_hall",
+      "type": "hall",
+      "x": 31,
+      "z": -3,
+      "w": 16,
+      "d": 17,
+      "h": 12,
+      "yaw": -90,
+      "accent": "red"
+    },
+    {
+      "id": "west_stall_1",
+      "type": "market_module",
+      "x": -15,
+      "z": -15,
+      "w": 2.4,
+      "d": 3.5,
+      "h": 3.0,
+      "yaw": 90,
+      "scale": 1
+    },
+    {
+      "id": "west_stall_2",
+      "type": "market_module",
+      "x": -15,
+      "z": -8,
+      "w": 2.4,
+      "d": 3.5,
+      "h": 3.0,
+      "yaw": 90,
+      "scale": 1
+    },
+    {
+      "id": "east_stall_1",
+      "type": "market_module",
+      "x": 15,
+      "z": -15,
+      "w": 2.4,
+      "d": 3.5,
+      "h": 3.0,
+      "yaw": -90,
+      "scale": 1
+    },
+    {
+      "id": "east_stall_2",
+      "type": "market_module",
+      "x": 15,
+      "z": -8,
+      "w": 2.4,
+      "d": 3.5,
+      "h": 3.0,
+      "yaw": -90,
+      "scale": 1
+    },
+    {
+      "id": "fountain",
+      "type": "fountain",
+      "x": 0,
+      "z": -2,
+      "w": 8.4,
+      "d": 8.4,
+      "h": 4
+    },
+    {
+      "id": "terrace_west",
+      "type": "landmark_tower",
+      "x": -18,
+      "z": 34,
+      "w": 10,
+      "d": 10,
+      "h": 25
+    },
+    {
+      "id": "terrace_east",
+      "type": "landmark_tower",
+      "x": 18,
+      "z": 34,
+      "w": 10,
+      "d": 10,
+      "h": 25
+    },
+    {
+      "id": "guild_hall",
+      "type": "hall",
+      "x": 30,
+      "z": 47,
+      "w": 17,
+      "d": 20,
+      "h": 15,
+      "yaw": -90,
+      "accent": "blue"
+    },
+    {
+      "id": "academy",
+      "type": "hall",
+      "x": -30,
+      "z": 47,
+      "w": 17,
+      "d": 20,
+      "h": 15,
+      "yaw": 90,
+      "accent": "blue"
+    },
+    {
+      "id": "citadel",
+      "type": "citadel",
+      "x": 0,
+      "z": 58,
+      "w": 31,
+      "d": 14,
+      "h": 35
+    },
+    {
+      "id": "north_wall_west",
+      "type": "wall",
+      "x": -32,
+      "z": 65,
+      "w": 35,
+      "d": 4,
+      "h": 8
+    },
+    {
+      "id": "north_wall_east",
+      "type": "wall",
+      "x": 32,
+      "z": 65,
+      "w": 35,
+      "d": 4,
+      "h": 8
+    },
+    {
+      "id": "west_outer_entry",
+      "type": "guild_module",
+      "x": -39,
+      "z": -24,
+      "w": 8.030000000000001,
+      "d": 8.14,
+      "h": 6.105,
+      "yaw": 90,
+      "scale": 1.1,
+      "variant": "residence"
+    },
+    {
+      "id": "west_plaza_service",
+      "type": "guild_module",
+      "x": -14,
+      "z": 3,
+      "w": 8.176,
+      "d": 8.288000000000002,
+      "h": 6.216,
+      "yaw": 90,
+      "scale": 1.12,
+      "variant": "service"
+    },
+    {
+      "id": "west_upper_side",
+      "type": "guild_module",
+      "x": -38,
+      "z": 32,
+      "w": 8.540999999999999,
+      "d": 8.658,
+      "h": 6.493499999999999,
+      "yaw": 90,
+      "scale": 1.17,
+      "variant": "residence"
+    },
+    {
+      "id": "west_forecourt_pavilion",
+      "type": "guild_module",
+      "x": -10,
+      "z": 44,
+      "w": 7.3,
+      "d": 7.4,
+      "h": 5.55,
+      "yaw": 90,
+      "scale": 1.0,
+      "variant": "service"
+    },
+    {
+      "id": "east_outer_entry",
+      "type": "guild_module",
+      "x": 39,
+      "z": -24,
+      "w": 8.030000000000001,
+      "d": 8.14,
+      "h": 6.105,
+      "yaw": -90,
+      "scale": 1.1,
+      "variant": "residence"
+    },
+    {
+      "id": "east_plaza_service",
+      "type": "guild_module",
+      "x": 14,
+      "z": 3,
+      "w": 8.176,
+      "d": 8.288000000000002,
+      "h": 6.216,
+      "yaw": -90,
+      "scale": 1.12,
+      "variant": "service"
+    },
+    {
+      "id": "east_upper_side",
+      "type": "guild_module",
+      "x": 38,
+      "z": 32,
+      "w": 8.540999999999999,
+      "d": 8.658,
+      "h": 6.493499999999999,
+      "yaw": -90,
+      "scale": 1.17,
+      "variant": "residence"
+    },
+    {
+      "id": "east_forecourt_pavilion",
+      "type": "guild_module",
+      "x": 10,
+      "z": 44,
+      "w": 7.3,
+      "d": 7.4,
+      "h": 5.55,
+      "yaw": -90,
+      "scale": 1.0,
+      "variant": "service"
+    }
+  ],
+  "destinations": {
+    "arrival": [
+      0,
+      -56
+    ],
+    "main_gate": [
+      0,
+      -36
+    ],
+    "central_plaza": [
+      0,
+      -12
+    ],
+    "market": [
+      -19,
+      -3
+    ],
+    "forge": [
+      19,
+      -3
+    ],
+    "fountain_east": [
+      6,
+      -2
+    ],
+    "fountain_west": [
+      -6,
+      -2
+    ],
+    "upper_terrace": [
+      0,
+      30
+    ],
+    "adventurer_guild": [
+      19,
+      47
+    ],
+    "academy": [
+      -19,
+      47
+    ],
+    "citadel_forecourt": [
+      0,
+      47
+    ]
+  },
+  "gates_overhead": [
+    {
+      "x": 0,
+      "z": -36,
+      "clear_width": 12,
+      "clear_height": 8
+    }
+  ],
+  "note": "Authoring layout only. The named venues are planned interaction points, not functioning runtime NPCs. Original starter town unchanged."
+}
