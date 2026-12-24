@@ -26,8 +26,8 @@ public partial class Pass {
    }
    for(int i=-3;i<=3;i++){
     V a=new V(i*.285f,1.02f,-.16f);
-    if(v.stall==1){town.Pipe(a,a+V.up*.29f,.1f,.086f,pine);town.Pipe(a+V.up*.29f,a+V.up*.48f,.046f,.046f,gold);}
-    else if(v.stall>=4){town.Pipe(a,a+V.up*.69f,.054f,.01f,silver,4);town.Block(a+V.up*.16f,new V(.23f,.05f,.05f),gold);}
+    if(v.stall==1){town.PropPipe(a,a+V.up*.29f,.1f,.086f,pine);town.PropPipe(a+V.up*.29f,a+V.up*.48f,.046f,.046f,gold);}
+    else if(v.stall>=4){town.PropPipe(a,a+V.up*.69f,.054f,.01f,silver,4);town.Block(a+V.up*.16f,new V(.23f,.05f,.05f),gold);}
     else town.RoundProp(a+V.up*.14f,new V(.14f,.17f,.13f),i%2==0?gold:redRoof,8);
    }
    Section(v.name,q,s*90);FenceBox(q.x,q.z,.87f,1.61f,true);
@@ -39,7 +39,7 @@ public partial class Pass {
   }
   // The winged compass above the two basins.
   V o=Pier(0,-31);
-  town.Pipe(o+V.up*2.54f,o+V.up*3.39f,.24f,.11f,gold,12);
+  town.PropPipe(o+V.up*2.54f,o+V.up*3.39f,.24f,.11f,gold,12);
   town.RoundProp(o+V.up*3.49f,V.one*.186f,gold);
   foreach(int s in new[]{-1,1})for(int j=0;j<7;j++){
    V at=o+new V(s*(.34f+j*.047f),3.19f+j*.059f,0);
@@ -49,15 +49,15 @@ public partial class Pass {
   B(6.73f,3.1f,-53,1.6f,.23f,6.95f,limestone);
   for(int i=-3;i<=3;i++){
    B(6.08f,3.51f,-53+i,.112f,.93f,.112f,ivory);
-   if(i%3==0)town.Pipe(Pier(6.08f,-53+i),Pier(6.08f,-53+i)+V.up*3,.14f,.11f,ivory);
+   if(i%3==0)town.PropPipe(Pier(6.08f,-53+i),Pier(6.08f,-53+i)+V.up*3,.14f,.11f,ivory);
   }
   B(6.08f,3.99f,-53,.154f,.096f,6.4f,gold);
   Section("Gilded wings",V.zero);
   // Small fishing skiff with an outboard, two oars and baskets.
   Fit(town,"Skiff",V.zero);
   for(int j=-1;j<=1;j+=2){
-   town.Pipe(new V(.28f*j,.41f,0),new V(1.64f*j,.13f,-1.21f),.038f,.051f,brown);
-   town.Pipe(new V(.25f*j,.31f,1),new V(.25f*j,.73f,1),.18f,.26f,gold,10);
+   town.PropPipe(new V(.28f*j,.41f,0),new V(1.64f*j,.13f,-1.21f),.038f,.051f,brown);
+   town.PropPipe(new V(.25f*j,.31f,1),new V(.25f*j,.73f,1),.18f,.26f,gold,10);
   }
   Section("Fishing skiff",new V(15,2.68f,-46),22);
   V cave=At(-7.4f,4);
@@ -87,7 +87,7 @@ public partial class Pass {
    if(j==0)Fit(town,"Hull",V.zero);
    foreach(int s in new[]{-1,1}){
     V a=new V(s*r,.98f+t*t*.2f,j*.57f);
-    town.Pipe(a,a+V.up*.52f,.024f,.024f,silver,5);
+    town.PropPipe(a,a+V.up*.52f,.024f,.024f,silver,5);
     if(j>0)town.Beam(a+V.up*.52f,new V(s*1.36f*Sqrt(1-Pow((j-1)/14f,3)),1.5f+t*t*.2f,(j-1)*.57f),.045f,ivory);
    }
   }
@@ -100,7 +100,7 @@ public partial class Pass {
   cruiser=town.Finish("Evening Star",transform,earth);town=new();
   for(int i=0;i<3;i++){
    V p=i==0?Pier(-4.85f,-12):i==1?Pier(4.85f,-12):Pier(-13,-11);
-   town.Pipe(p,p+V.up*1.6f,.044f,.044f,brown);
+   town.PropPipe(p,p+V.up*1.6f,.044f,.044f,brown);
    town.Block(p+V.up*1.58f,new V(.43f,.43f,.061f),gold,Quaternion.Euler(0,0,45));
    displays[i]=town.Finish("Harvest",transform,toon);town=new();
   }

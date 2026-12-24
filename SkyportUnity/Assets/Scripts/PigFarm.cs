@@ -141,14 +141,7 @@ public partial class Pass {
   var r=new PigRig();
   var yard=Node("Pig pen "+i,transform,new V(6.65f+i*2.7f,quay+.1f,-12));
   var f=new Form();
-  for(int j=0;j<2;j++){
-   var c=new V(j*.92f,.09f,-2.28f);
-   f.Block(c,new V(.85f,.16f,.52f),Hex(0x794831));
-   foreach(int s in new[]{-1,1}){
-    f.Block(c+new V(0,.08f,s*.24f),new V(.85f,.18f,.05f),Hex(0xc58754));
-    f.Block(c+new V(s*.4f,.08f,0),new V(.05f,.18f,.48f),Hex(0xc58754));
-   }
-  }
+  for(int j=0;j<2;j++)Fit(f,"Trough",new V(j*.92f,.09f,-2.28f));
   f.Finish("Troughs",yard,toon);
   f=new Form();f.RoundProp(new V(0,.21f,-2.28f),new V(.38f,.11f,.21f),gold);
   r.grain=f.Finish("Corn",yard,toon);

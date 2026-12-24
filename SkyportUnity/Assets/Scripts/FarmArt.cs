@@ -31,11 +31,11 @@ public partial class Pass {
    f.Ball(new V(.085f*s,.48f*s,.53f*s),V.one*.035f*s,Hex(0x342e3c),8);
   }else if(crop==FarmCrop.Fruit){
    float h=mature?1.15f:.48f;
-   f.Pipe(V.zero,V.up*h,.09f,.065f,Hex(0x825334),8);
+   f.PropPipe(V.zero,V.up*h,.09f,.065f,Hex(0x825334),8);
    f.RoundProp(V.up*h,new V(mature?.47f:.24f,mature?.39f:.22f,mature?.43f:.24f),leaf,12);
    if(mature)foreach(int side in new[]{-1,1})f.RoundProp(new V(side*.25f,.83f,.12f),V.one*.12f,Hex(0xf2a33c),10);
   }else{
-   f.Pipe(V.zero,V.up*(mature?.55f:.33f),.043f,.037f,Hex(0x487b3c),7);
+   f.PropPipe(V.zero,V.up*(mature?.55f:.33f),.043f,.037f,Hex(0x487b3c),7);
    foreach(int side in new[]{-1,1}){
     f.RoundProp(new V(side*.17f,.16f,.025f),new V(.25f,.095f,.16f),leaf,10,0,Quaternion.Euler(0,0,side*17));
    }

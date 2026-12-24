@@ -26,11 +26,11 @@ public partial class Pass{
   House(-12,10.4f);House(9,23);House(-6.35f,24);House(6.4f,31);House(-7.2f,34);House(7,40);
   for(int i=0;i<7;i++){
    V p=At((i%2==0?1:-1)*2.67f,new float[]{6,18.7f,24,29,34,37,42}[i]);
-   rock.Pipe(p,p+V.up*2.92f,.09f,.071f,brown);
+   rock.PropPipe(p,p+V.up*2.92f,.09f,.071f,brown);
    V top=p+V.up*2.74f;
    rock.Beam(top-V.right*.56f,top+V.right*.54f,.088f,beam);
    V l=top+new V(-.4f,-.42f,0);
-   rock.Pipe(top-V.right*.4f,l,.014f,.014f,beam);
+   rock.PropPipe(top-V.right*.4f,l,.014f,.014f,beam);
    Lantern(l);
   }
   Form f=new();f.Pipe(V.zero,V.up*1.9f,.05f,.04f,brown);

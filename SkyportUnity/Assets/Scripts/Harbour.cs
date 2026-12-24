@@ -125,11 +125,11 @@ public partial class Pass {
    town.Block(new V(s*1.53f,2.1f,-3.8f),new V(.32f,.32f,.04f),gold,Quaternion.Euler(0,0,45));
   }
   V dial=new V(0,2.45f,-3.86f);
-  town.Pipe(dial,dial+V.forward*.085f,.49f,.49f,beam,32);
+  town.PropPipe(dial,dial+V.forward*.085f,.49f,.49f,beam,20);
   dial+=V.forward*.089f;
-  town.Pipe(dial,dial+V.forward*.012f,.426f,.426f,gold,32);
+  town.PropPipe(dial,dial+V.forward*.012f,.426f,.426f,gold,20);
   dial+=V.forward*.02f;
-  town.Pipe(dial,dial+V.forward*.012f,.39f,.39f,ivory,32);
+  town.PropPipe(dial,dial+V.forward*.012f,.39f,.39f,ivory,20);
   dial+=V.forward*.02f;
   for(int j=0;j<12;j++)town.RoundProp(dial+Quaternion.Euler(0,0,j*30)*V.up*.33f,V.one*.022f,brown,6);
   town.Beam(dial,dial+new V(.19f,.12f,0),.044f,beam);
@@ -143,11 +143,11 @@ public partial class Pass {
   Fit(town,"Desk",new V(3,0,.6f));
   for(int j=0;j<5;j++)B(3,1.1f+j*.092f,1.5f,.71f,.086f,.5f,j%2==0?redRoof:pine);
   B(2.85f,1.066f,.5f,.72f,.022f,.84f,ivory);
-  town.Pipe(new V(3.1f,1,-.36f),new V(3.1f,1.55f,-.36f),.065f,.046f,gold);
-  town.Pipe(new V(3.1f,1.45f,-.36f),new V(3.1f,1.86f,-.36f),.37f,.22f,gold,16);
+  town.PropPipe(new V(3.1f,1,-.36f),new V(3.1f,1.55f,-.36f),.065f,.046f,gold);
+  town.PropPipe(new V(3.1f,1.45f,-.36f),new V(3.1f,1.86f,-.36f),.37f,.22f,gold,16);
   FenceBox(3,-52.4f,1.08f,1.82f);
   Section("Tide loft • room",Pier(0,-53));
-  for(int s=-1;s<=1;s+=2)town.Beam(new V(0,5.8f,0),new V(0,3.67f,4.53f*s),8.75f,redRoof,.26f);
+  Fit(town,"RoofLoft",V.zero);
   Section("Tide loft • roof",Pier(0,-53));roomRoof=blocks[blocks.Count-1].transform;
  }
 
@@ -195,20 +195,13 @@ public partial class Pass {
   for(int j=0;j<39;j++)B(13+j*.31f,.02f,0,.302f,.13f,4.28f,brown*F(1.2f,2));
   for(int s=-1;s<=1;s+=2)for(int j=0;j<5;j++){
    V q=new V(13.4f+j*2.74f,0,s*2.12f);
-   town.Pipe(q-V.up*1.4f,q+V.up*.69f,.16f,.15f,brown);
-   town.Pipe(q+V.up*.46f,q+V.up*.59f,.17f,.17f,limestone);
+   town.PropPipe(q-V.up*1.4f,q+V.up*.69f,.16f,.15f,brown);
+   town.PropPipe(q+V.up*.46f,q+V.up*.59f,.17f,.17f,limestone);
   }
   Section("Promenade",Pier(0,-31));
   for(int i=0;i<6;i++){
    float r=i==0?1.47f:1;
-   town.Pipe(V.zero,V.up*.42f,.84f,1.07f,blueRoof,16);
-   town.Pipe(V.up*.42f,V.up*.48f,1.09f,1.09f,ivory,16);
-   town.Pipe(V.up*.48f,V.up*4,.046f,.032f,brown);
-   for(int s=-1;s<=1;s+=2){
-    V a=new V(0,.71f,.07f*s),b=new V(0,.71f,1.6f*s),c=new V(0,s<0?3.91f:3.33f,.07f*s);
-    town.Quad(a,b,V.Lerp(b,c,.985f),V.Lerp(a,c,.985f),s<0?ivory:i%2==0?redRoof:pine);
-   }
-   for(int j=0;j<town.pts.Count;j++)town.pts[j]=V.Scale(town.pts[j],new V(1,1,1.94f));
+   Fit(town,"Lateen",V.zero,tint:i%2==0?0xb64132:0x49724c);
    sail=town.Finish("Lateen",transform,earth);town=new();
    sail.position=new V(new float[]{21,17,26,40,48,32}[i],2.54f,new float[]{-43,-24,-18,-40,-52,-11}[i]);
    sail.localScale=V.one*r;sail.Rotate(0,12+i*13,0);
@@ -226,7 +219,7 @@ public partial class Pass {
     }
    }
   }
-  glow.Pipe(new V(17,9.5f,-12),new V(17,10.64f,-12),.845f,.845f,gold,16);
+  glow.PropPipe(new V(17,9.5f,-12),new V(17,10.64f,-12),.845f,.845f,gold,16);
   Section("Beacon",V.zero);
  }
  void Plaza(){
@@ -236,9 +229,7 @@ public partial class Pass {
    town.Block(new V(3.54f*Sin(a),.027f,3.54f*Cos(a)),new V(.6f,.034f,.22f),pine,Quaternion.Euler(0,j*10,0));
   }
   void Bowl(float y,float r){
-   town.Pipe(V.up*y,V.up*(y+.32f),r*.84f,r,limestone,28);
-   town.Pipe(V.up*(y+.32f),V.up*(y+.41f),r,r,gold,28);
-   town.Pipe(V.up*(y+.41f),V.up*(y+.43f),r*.93f,r*.93f,Hex(0x2daab7),28);
+   Fit(town,"Basin",V.up*y,width:r,depth:r);
    var pool=new Form();
    for(int j=0;j<36;j++){
     V Edge(int n)=>Quaternion.Euler(0,n*10,0)*V.forward*(r*.99f);
@@ -247,7 +238,7 @@ public partial class Pass {
    pool.Finish("Basin",transform,clearWater).position=o+V.up*(y+.487f);
   }
   Bowl(.04f,1.86f);Bowl(1.28f,.96f);
-  town.Pipe(V.up*.4f,V.up*2.09f,.41f,.16f,limestone,18);
+  town.PropPipe(V.up*.4f,V.up*2.09f,.41f,.16f,limestone,18);
   town.Block(V.up*2.42f,new V(.49f,.49f,.49f),gold,Quaternion.Euler(45,0,45));
   Section("Compass fountain",o);FenceBox(0,-31,1.99f,1.99f,true);
   // Each jet is one continuous tube. Only the small splashes at its foot recycle.
@@ -284,7 +275,7 @@ public partial class Pass {
    foreach(float z in new[]{-46,-37,-25,-17,-10}){
     V p=new V(3.94f*s,0,z);
     Fit(town,"Lamp",p);
-    glow.Pipe(p+V.up*(quay+2.94f),p+V.up*(quay+3.49f),.273f,.358f,Hex(0xffdf89),8);
+    glow.PropPipe(p+V.up*(quay+2.94f),p+V.up*(quay+3.49f),.273f,.358f,Hex(0xffdf89),8);
     Flowers(p+V.up*.18f,1.2f);
     FenceBox(p.x,z,.73f,.55f);
    }

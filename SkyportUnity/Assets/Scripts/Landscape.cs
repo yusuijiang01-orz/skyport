@@ -117,14 +117,14 @@ public partial class Pass{
   V p=At(x,z)-V.up*.18f;
   Color bark=Hex(0x68412d),tint=Color.Lerp(Hex(0x66b6a3),Hex(0xc1e396),R.value);
   V end=p+new V(.12f,h*.76f,0);
-  rock.Pipe(p,end,.058f*h,.02f*h,bark,Abs(x)>13?5:8);
+  rock.PropPipe(p,end,.058f*h,.02f*h,bark,Abs(x)>13?5:8);
   for(int i=0;i<7;i++){
    float a=i*2.4f;
    V d=new V(Sin(a),0,Cos(a));
    V tip=p+(d*F(.16f,.29f)+V.up*F(.58f,.9f))*h;
-   rock.Pipe(V.Lerp(p,end,F(.37f,.72f)),tip,h*.021f,h*.009f,bark,Abs(x)>13?3:5,false);
+   rock.PropPipe(V.Lerp(p,end,F(.37f,.72f)),tip,h*.021f,h*.009f,bark,Abs(x)>13?3:5,false);
    Crown(tip,h*F(.22f,.385f),tint*F(.77f,1.28f));
-   if(z<35&&Abs(x)<16)rock.Pipe(p+V.up*.81f,p+d*h*.14f,.22f,.044f,bark,4,false);
+   if(z<35&&Abs(x)<16)rock.PropPipe(p+V.up*.81f,p+d*h*.14f,.22f,.044f,bark,4,false);
   }
   Crown(end+V.up*h*.16f,h*.39f,tint*1.17f);
   if(Abs(x)<16)walls.Add(new Vector4(x,z,h*.055f+.23f,h*.055f+.23f));
@@ -164,7 +164,7 @@ public partial class Pass{
    }
    if(i%27==0){
     V tip=p+V.up*(h+.117f);Color col=i%5==0?Hex(0x9189ff):i%3==0?Hex(0xffc427):Color.white;
-    rock.Pipe(p,tip,.009f,.005f,baseC,3);
+    rock.PropPipe(p,tip,.009f,.005f,baseC,3);
     for(int j=0;j<5;j++){
      V d=new V(Sin(j*1.257f),.46f,Cos(j*1.257f))*.062f;
      V s=V.Cross(d,V.up)*.38f;

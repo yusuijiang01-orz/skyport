@@ -23,14 +23,25 @@ public class Form {
  public void Beam(V a,V b,float w,Color c,float depth=0){
   Block((a+b)*.5f,new V(w,depth>0?depth:w,V.Distance(a,b)),c,Quaternion.LookRotation(b-a,Abs((a-b).normalized.y)>.99?V.right:V.up));
  }
- public void Pipe(V a,V b,float ra,float rb,Color c,int n=8,bool capped=true){
+ public void Pipe(V a,V b,float ra,float rb,Color c,int n=8,bool capped=true,bool quadCaps=false){
   V d=(b-a).normalized,x=V.Cross(d,Abs(d.y)>.95?V.right:V.up).normalized,z=V.Cross(d,x);
   int u=pts.Count;
   for(int i=0;i<n;i++){
    float t=i*PI*2/n;V e=x*Cos(t)+z*Sin(t);
    Add(a+ra*e,c*.88f);Add(b+rb*e,c);
   }
-  for(int i=0;i<n;i++){int l=u+i*2,r=u+(i+1)%n*2;Join(l,r,r+1,l+1);if(capped&&i>0&&i<n-1){Tri(u,r,l);Tri(u+1,l+1,r+1);}}
+  for(int i=0;i<n;i++){int l=u+i*2,r=u+(i+1)%n*2;Join(l,r,r+1,l+1);if(capped&&!quadCaps&&i>0&&i<n-1){Tri(u,r,l);Tri(u+1,l+1,r+1);}}
+ }
+ // Environment pipes retain quad sides and even-sided quad end caps.
+ public void PropPipe(V a,V b,float ra,float rb,Color c,int n=8,bool capped=true){
+  int first=pts.Count;
+  Pipe(a,b,ra,rb,c,n,capped,n%2==0);
+  if(!capped||n%2!=0)return;
+  for(int i=1;i<n-1;i+=2){
+   int j=first+2*i;
+   Join(first,j+4,j+2,j);
+   Join(first+1,j+1,j+3,j+5);
+  }
  }
  // Truncated latitude rings with quad fans on both ends. Keep tiny octahedra cheap.
  public void RoundProp(V p,V scale,Color col,int n=12,float rough=0,Quaternion rot=default){

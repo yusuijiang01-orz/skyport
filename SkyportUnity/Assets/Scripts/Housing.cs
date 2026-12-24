@@ -240,8 +240,8 @@ public partial class Pass {
    B(2.55f*s,.14f,-3.98f,3,.28f,.13f,oak);
 
   }
-  f.Pipe(V.zero,V.up*.012f,1.7f,1.7f,sand,24);
-  f.Pipe(V.zero,V.up*.016f,1.56f,1.56f,blue,24);
+  f.PropPipe(V.zero,V.up*.012f,1.7f,1.7f,sand,24);
+  f.PropPipe(V.zero,V.up*.016f,1.56f,1.56f,blue,24);
   B(0,.012f,-3.55f,1.84f,.024f,.7f,tile);
   f.Finish("Bay windows",houseRoot,toon);
   f=new Form();
@@ -262,11 +262,7 @@ public partial class Pass {
   }
   fittings[1]=f.Finish("Bistro",houseRoot,toon);
   f=new Form();
-  f.Pipe(V.zero,V.up*.12f,.33f,.22f,tile,16);
-  f.Pipe(V.up*.1f,V.up*1.8f,.055f,.04f,oak);
-  f.Beam(V.up*1.8f,new V(.4f,1.8f,0),.07f,oak);
-  f.Pipe(new V(.4f,1.32f,0),new V(.4f,1.8f,0),.39f,.18f,Hex(0xffb447),16);
-  f.RoundProp(new V(.4f,1.32f,0),V.one*.19f,linen);
+  Fit(f,"ReadingLamp",V.zero);
   fittings[2]=f.Finish("Reading lamp",houseRoot,toon);
  }
 }

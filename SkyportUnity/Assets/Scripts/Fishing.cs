@@ -156,11 +156,11 @@ public partial class Pass {
  void PrepareFishingGear(){
   if(fishRod==null){
    var rod=new Form();
-   rod.Pipe(V.back*.28f,V.forward*.28f,.041f,.035f,Hex(0xa96737));
-   rod.Pipe(V.forward*.28f,V.forward*2.3f,.034f,.011f,Hex(0x24435b));
+   rod.PropPipe(V.back*.28f,V.forward*.28f,.041f,.035f,Hex(0xa96737));
+   rod.PropPipe(V.forward*.28f,V.forward*2.3f,.034f,.011f,Hex(0x24435b));
    for(int k=0;k<5;k++){
     V p=V.forward*(.28f+.49f*k);
-    rod.Pipe(p,p+V.forward*.055f,.039f-.005f*k,.039f-.005f*k,gold);
+    rod.PropPipe(p,p+V.forward*.055f,.039f-.005f*k,.039f-.005f*k,gold);
    }
    rod.RoundProp(new V(0,-.08f,.15f),new V(.055f,.09f,.09f),gold);
    fishRod=rod.Finish("Pier rod",transform,toon);
@@ -168,7 +168,7 @@ public partial class Pass {
    Fit(bob,"Bobber",V.zero);
    fishFloat=bob.Finish("Bite float",transform,toon);
    var cord=new Form();
-   cord.Pipe(V.zero,V.forward,.008f,.008f,cream,5);
+   cord.PropPipe(V.zero,V.forward,.008f,.008f,cream,5);
    fishCord=cord.Finish("Fishing line",transform,toon);
   }
   fishRod.gameObject.SetActive(true);
