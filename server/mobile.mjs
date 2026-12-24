@@ -3,7 +3,8 @@ import http from 'node:http'
 import fs from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
-process.chdir(new URL('.',import.meta.url).pathname.slice(1).split('/').map(decodeURIComponent).join('/'))
+import {fileURLToPath} from 'node:url'
+process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const files=new Map(),hash=createHash('sha256')
 function add(path,type,body){
  hash.update(body)

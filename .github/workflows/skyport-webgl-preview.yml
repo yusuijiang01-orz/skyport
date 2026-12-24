@@ -1,0 +1,157 @@
+name: Skyport WebGL preview (development only)
+
+on:
+  push:
+    branches:
+      - codex/natural-mine-boss-preview
+  workflow_dispatch:
+
+# Never deploy, create releases, or write to the repository from a runner.
+permissions:
+  contents: read
+
+concurrency:
+  group: skyport-preview-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/codex/natural-mine-boss-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Verify Unity project and mine assets
+        run: |
+          set -euo pipefail
+          grep -Fx 'm_EditorVersion: 6000.7.1f1' SkyportUnity/ProjectSettings/ProjectVersion.txt
+          test -s SkyportUnity/Assets/Valley.unity
+          python3 - <<'PY'
+          import pathlib, struct
+          p = pathlib.Path('SkyportUnity/Assets/Resources/NaturalMine')
+          b=(p/'mine-mesh.bytes').read_bytes()
+          assert b[:4] == b'SKM1'
+          assert struct.unpack_from('<I',b,4)[0] == 16
+          n=(p/'mine-nav.bytes').read_bytes()
+          assert n[:4] == b'SKN1'
+          w,h=struct.unpack_from('<2I',n,16)
+          assert (w,h)==(83,200) and len(n)==24+w*h*2
+          print('Native mesh and navigation asset headers verified.')
+          PY
+      - name: Test existing server economy logic
+        run: node --test server/tests/*.test.mjs
+
+  webgl:
+    if: github.ref == 'refs/heads/codex/natural-mine-boss-preview'
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Check only presence; never echo or store credential values in logs.
+      - name: Unity license preflight
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$UNITY_EMAIL" || -z "$UNITY_PASSWORD" || ( -z "$UNITY_LICENSE" && -z "$UNITY_SERIAL" ) ]]; then
+            echo "::error::Unity license secrets not configured. Add the legitimate Unity license and credentials in repository Actions secrets, then rerun the failed job."
+            exit 1
+          fi
+          echo 'Required Unity license secret names are configured; activation occurs in the build step.'
+
+      - name: Free disk on ephemeral GitHub runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h "$GITHUB_WORKSPACE"
+          # These preinstalled SDKs are not used by this WebGL-only build.
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h "$GITHUB_WORKSPACE"
+          docker system df
+
+      - name: Compile Skyport with the exact Unity version
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          projectPath: SkyportUnity
+          unityVersion: 6000.7.1f1
+          targetPlatform: WebGL
+          buildMethod: WebForge.BuildCI
+          buildName: MioWeb
+          buildsPath: build
+          customImage: unityci/editor:ubuntu-6000.7.1f1-webgl-4.0.0@sha256:2dc1e6e766fdc1cb391d1fb824d398fccdcbd45e3662530f43bf0bc5f18e0c44
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+
+      - name: Package isolated local preview (no live server)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in loader.js framework.js data wasm; do
+            test -s "build/WebGL/MioWeb/Build/MioWeb.$f"
+          done
+          mkdir -p preview-bundle/server/MioWeb
+          cp -a server/. preview-bundle/server/
+          cp -a build/WebGL/MioWeb/. preview-bundle/server/MioWeb/
+          cat > preview-bundle/README.txt <<'README'
+          Skyport development build. Not the live game.
+          Requires Node.js 24 or a compatible Node.js version supporting node:sqlite.
+          Run: cd server && node mobile.mjs
+          Open http://127.0.0.1:18779 locally.
+          This bundle creates a new SQLite database within its own folder.
+          No live database or private keys are included. Actual gameplay still requires manual testing.
+          README
+
+      - name: Smoke check packaged server and WebGL files
+        shell: bash
+        run: |
+          set -euo pipefail
+          (
+            cd preview-bundle/server
+            node mobile.mjs > ../../skyport-preview-smoke.log 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+            for i in {1..40}; do
+              if curl -fsS --max-time 2 http://127.0.0.1:18779/ -o /tmp/skyport-ci-index.html; then break; fi
+              sleep 1
+            done
+            curl -fsSI http://127.0.0.1:18779/ | grep -i '^X-Skyport:'
+            curl -fsSI http://127.0.0.1:18779/Build/MioWeb.wasm
+            echo 'Server started and serves WebGL assets. This is not a browser gameplay test.'
+          )
+          rm -f preview-bundle/harbor.sqlite preview-bundle/harbor.sqlite-wal preview-bundle/harbor.sqlite-shm
+
+      - name: Upload local-preview artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: skyport-webgl-preview
+          path: preview-bundle
+          retention-days: 2
+          if-no-files-found: error
+      - name: Upload server smoke log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: skyport-preview-smoke-log
+          path: skyport-preview-smoke.log
+          retention-days: 2
+          if-no-files-found: ignore
