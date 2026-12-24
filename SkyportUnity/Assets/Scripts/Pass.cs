@@ -112,12 +112,12 @@ public partial class Pass:MonoBehaviour{
  }
  void Follow(){
   V p=hero.position-V.up*lift*.68f;
-  if(ContinuousMine){MineCamera();return;}
+  if(ContinuousMine){MineCamera();CombatCameraFeedback(.65f);return;}
   if(InQuarry){
    V back=View*V.back;
    cam.transform.position=p+back*4.9f+V.up*3.35f;
    cam.transform.LookAt(p+V.up*.74f);
-   return;
+   CombatCameraFeedback(.65f);return;
   }
   HarbourCamera(p);
   if(p.z>=-2&&orbit==0){cam.transform.position=p+new V(.98f,2.38f+Max(0,Floor(p.x,p.z-5)-p.y)*.44f,-5.16f);cam.transform.rotation=Quaternion.Euler(12.4f,1.3f,0);}
@@ -126,7 +126,7 @@ public partial class Pass:MonoBehaviour{
    cam.transform.position=p+new V(.035f,1.32f,-1.53f);
    cam.transform.rotation=Quaternion.Euler(2,0,0);
   }
-  cam.transform.position+=cam.transform.right*(kick*Sin(kick*93)) + V.up*(kick*.55f*Cos(kick*124));
+  CombatCameraFeedback(1);
   if(aboard){
    if(velocity.sqrMagnitude>.01f||!life.yacht)aboard=false;
    else{
@@ -137,6 +137,9 @@ public partial class Pass:MonoBehaviour{
   GroundShadows();
   ship.gameObject.SetActive(state.boat);flag.gameObject.SetActive(state.manor);
   ship.position=new V(-1,6.4f+Sin(time)*.27f,55);
+ }
+ void CombatCameraFeedback(float strength){
+  cam.transform.position+=strength*(cam.transform.right*(kick*Sin(kick*93))+V.up*(kick*.55f*Cos(kick*124)));
  }
  void Update(){
   if(checking||probe||walletOpen)return;

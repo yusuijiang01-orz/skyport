@@ -205,6 +205,18 @@ function townChange(old,next,now){
  if(shift)requireOk(due(a.shiftEnd)<=now+2000)
  timer('shiftEnd',30)
  let delta=30*(kills+Number(medicine))+config.deliveryPay*Number(parcel)+5*shift-farmCost+livestock+12*clears+18*commissions
+ // Permanent weapon rank is distinct from equipment goods and cannot mint gold.
+ // An old client omitting the new field must preserve the saved rank.
+ const previousWeapon=a.weaponRank??0
+ if(!Object.hasOwn(b,'weaponRank'))b.weaponRank=previousWeapon
+ const weapon=b.weaponRank,weaponPrices=[20,55,120,240]
+ requireOk(Number.isSafeInteger(previousWeapon)&&previousWeapon>=0&&previousWeapon<=4&&Number.isSafeInteger(weapon)&&weapon>=0&&weapon<=4&&[0,1].includes(weapon-previousWeapon),'武器阶级无效')
+ if(weapon>previousWeapon){
+  const cost=weaponPrices[previousWeapon]
+  requireOk(old.cash>=cost,'武器升阶金币不足')
+  delta-=cost
+ }
+
  const listing=Number(timer('auctionEnd',30)),auction=!!a.auctionEnd&&!b.auctionEnd
  if(auction){requireOk(due(a.auctionEnd)<=now+2000&&integer(b.bid)&&b.bid>=6&&b.bid<=52);delta+=b.bid}
  const ore=kills+2*mine+8*clears-4*commissions-d('ore'),gear=ruin+Math.floor(b.kills/2)-Math.floor((a.kills||0)/2)-listing-d('gear')

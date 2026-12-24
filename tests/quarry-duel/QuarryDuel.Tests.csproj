@@ -16,5 +16,6 @@
     <Compile Include="../../SkyportUnity/Assets/Scripts/MineBossRig.cs" Link="MineBossRig.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/MineBossMotion.cs" Link="MineBossMotion.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/DwarfElite.cs" Link="DwarfElite.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/WeaponProgression.cs" Link="WeaponProgression.cs" />
   </ItemGroup>
 </Project>

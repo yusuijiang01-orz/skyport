@@ -151,7 +151,8 @@ public partial class Pass {
   Text("行囊",x,y+118,23,cream);
   Text("金币  "+Coins(state.cash),x,y+163,21,gold);
   Text("南瓜 "+life.stock[0]+"    仔猪 "+life.stock[1]+"    柑橘 "+life.stock[2],x,y+210,18,Color.white);
-  Text("矿石 "+life.ore+"    装备 "+life.gear+"    食物 "+life.food,x,y+251,18,Color.white);
+  Text("矿石 "+life.ore+"    装备货物 "+life.gear+"    食物 "+life.food,x,y+251,16,Color.white);
+  Text("武器 "+WeaponProgression.Name(life.weaponRank),x,y+187,15,mint);
   if(Btn(x,y+278,298,52,"食用一份  +45")){
    if(life.food<=0)Talk("请先到餐厅购买食物");else if(hp>=100)Talk("体力充足");else{life.food--;hp=Min(100,hp+45);Persist();}
   }

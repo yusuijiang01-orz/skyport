@@ -38,6 +38,7 @@ public partial class Pass {
   public FishSave fishing=new FishSave();
   public bool starterClaimed;
   public int ore,gear,food,kills,shops,inventory,sold;
+  public int weaponRank; // equipped weapon, separate from sellable gear
   public bool yacht;
   public bool harborRescued;
   public int quarryClears,quarryOrders;
@@ -189,8 +190,22 @@ public partial class Pass {
      Text("结束倒计时 "+Seconds(life.auctionEnd)+" 秒，自动结算",x+30,y+282,19,cream);
     }else if(Do(0,"寄拍一件装备  ·  保底 6 金"))ListGear();
     break;
-   case "smith":case "gear":
-    Info("矿石 "+life.ore+"   ·   装备 "+life.gear);
+   case "gear":
+    int rank=WeaponProgression.Rank(life.weaponRank),price=WeaponProgression.NextCost(rank);
+    Info(WeaponProgression.Name(rank)+"  ·  武器 "+rank+"/"+WeaponProgression.MaxRank+" 阶");
+    if(Do(0,price==0?"武器已满阶":WeaponProgression.Name(rank+1)+"  ·  "+price+" 金 · 升阶")&&price>0){
+     if(WeaponProgression.CanUpgrade(rank,state.cash)&&Spend(price)){
+      life.weaponRank=rank+1;RefreshWeaponVisual();
+      Finish("已装备 "+WeaponProgression.Name(life.weaponRank)+" · 攻击强化");
+     }else Talk("还需 "+Coins(Max(0,price-state.cash))+" 金 · 码头或农场可赚钱");
+    }
+    int normal=WeaponProgression.Bonus(rank,1),heavy=WeaponProgression.Bonus(rank,3);
+    Text("普通攻击 +"+normal+"  ·  连击终结 +"+heavy,x+30,y+232,20,mint,true,550);
+    if(Do(2,"出售一件装备货物  +8 金")){if(life.gear>0){life.gear--;state.cash+=8;Finish("装备货物已售出");}else Talk("没有装备货物 · 你的武器不会出售");}
+    if(Do(3,"前往矿洞 · 试剑"))Navigate(Place("mine"));
+    break;
+   case "smith":
+    Info("矿石 "+life.ore+"   ·   装备货物 "+life.gear);
     int bid=8;
     if(Do(0,"出售一件装备  +"+bid+" 金")){if(life.gear>0){life.gear--;state.cash+=bid;Finish("装备已售出");}else Talk("去遗迹或野外收集装备");}
     if(Do(1,"出售一块矿石  +2 金")){if(life.ore>0){life.ore--;state.cash+=2;Finish("矿石已售出");}else Talk("没有矿石");}

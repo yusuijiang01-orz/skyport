@@ -168,7 +168,8 @@ public partial class Pass{
    }
    Tint(m,1);
    kick=impacts==3?.067f:.036f;freeze=impacts==3?.082f:.042f;
-   int damage=QuarryGuardian(m)?QuarryDuelRules.Damage(m.exposed,impacts):m.exposed?2:1;
+   int baseDamage=QuarryGuardian(m)?QuarryDuelRules.Damage(m.exposed,impacts):m.exposed?2:1;
+   int damage=WeaponProgression.Damage(life.weaponRank,impacts,baseDamage);
    m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
    if(m.hp==0){
     if(m.warning!=null)m.warning.gameObject.SetActive(false);

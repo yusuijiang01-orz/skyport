@@ -173,6 +173,14 @@ public partial class Pass {
   p.hero.position=m.center+V.right*5;p.DwarfThreat(m,1.2f);Assert(p.hp==92,"rune slam can be avoided by leaving ring");
   Resources.NaturalEnabled=false;
  }
+ static void WeaponTests(){
+  Assert(WeaponProgression.NextCost(0)==20&&WeaponProgression.NextCost(3)==240&&WeaponProgression.NextCost(4)==0,"weapon price curve and cap");
+  Assert(!WeaponProgression.CanUpgrade(0,19)&&WeaponProgression.CanUpgrade(0,20)&&!WeaponProgression.CanUpgrade(4,9999),"weapon purchase threshold");
+  Assert(WeaponProgression.Damage(0,1,1)==1&&WeaponProgression.Damage(1,1,1)==1&&WeaponProgression.Damage(1,3,1)==2,"first rank rewards combo end");
+  Assert(WeaponProgression.Damage(2,1,1)==2&&WeaponProgression.Damage(3,3,1)==3&&WeaponProgression.Damage(4,1,1)==3,"stronger weapons improve real hit damage");
+  Assert(WeaponProgression.Damage(4,3,0)==0&&WeaponProgression.Damage(999,3,1)==1,"upgrade cannot turn blocked damage into hit");
+  Assert(WeaponProgression.Damage(3,3,Rules.Damage(true,3))==5,"weapon bonus stacks after exposed core, not before armor check");
+ }
  static void RulesTests(){
   Assert(Rules.Disk(1.45f,0,0,0,Rules.RockRadius),"radius edge included");
   Assert(!Rules.Disk(1.451f,0,0,0,Rules.RockRadius),"outside radius excluded");
@@ -253,6 +261,7 @@ public partial class Pass {
   RouteTests();Console.WriteLine("PASS connected floor, gates, bend, optional cache, steam and walk-in stage progression");
   NaturalTests();Console.WriteLine("PASS actual mine binary asset import, bridge and right path, terrain heights, gates, hazard and guardian");
   BeastCombo();BossAssetsAndDwarf();Console.WriteLine("PASS original rig resource decode, contact curve, shield combo, dodge and rune slam");
+  WeaponTests();Console.WriteLine("PASS actual weapon damage progression, cost and cap");
   RulesTests();Console.WriteLine("PASS geometry, hit-shape, boundaries, timings and damage");
   PillarRoute();Console.WriteLine("PASS armor, locked charge, stagger, dodge-counter, enrage and clear");
   MissedChargeAndFallback(); Console.WriteLine("PASS missed charge / three-finisher alternate break");

@@ -6,7 +6,8 @@ using static Form;
 using V=UnityEngine.Vector3;
 
 public partial class Pass{
- Transform hero,blade;
+ Transform hero,blade,weaponGrip;
+ int renderedWeaponRank=-1;
  Color ivory=Hex(0xfff7e8),silver=Hex(0xe7e6f3),slate=Hex(0x20203b),teal=Hex(0x226484),skin=Hex(0xffd4c5);
  enum Act{Idle,Walk,Run,Sprint,Jump,Air,Land,Roll,Hurt,Fall,Rise,Knock,Guard,Combo,Recover1,Recover2}
  class TrackData{
@@ -51,20 +52,49 @@ public partial class Pass{
    var bone=System.Array.Find(all,t=>t.name=="Mantle.0"+(j+1));
    locks[j]=new Strand{bone=bone,rest=bone.localRotation};
   }
-  var f=new Form();
-  f.Pipe(V.back*.15f,V.forward*.11f,.017f,.018f,slate);
-  f.Pipe(V.back*.18f,V.back*.14f,.019f,.028f,gold);
-  f.Pipe(new V(0,-.12f,.12f),new V(0,.12f,.12f),.019f,.019f,gold);
-  f.Ball(V.forward*.12f,new V(.035f,.051f,.055f),teal);
-  f.Pipe(V.forward*.14f,V.forward*.93f,.041f,.023f,Hex(0xd2f4ff),4);
-  f.Pipe(V.forward*.93f,V.forward*1.04f,.023f,0,Color.white,4);
-  blade=f.Finish("Tide",hand,toon);
+  weaponGrip=hand;
+  RefreshWeaponVisual();
   var hoe=new Form();
   hoe.Pipe(V.back*.15f,V.forward,.028f,.024f,brown);
   hoe.Block(V.forward*.97f+V.left*.095f,new V(.27f,.035f,.14f),Hex(0xbad1cf));
   implement=hoe.Finish("Garden hoe",hand,toon);implement.gameObject.SetActive(false);
   SetupWake();
   rig.Play();Play(Act.Idle,0);Sample(0,1);
+ }
+ void RefreshWeaponVisual(){
+  int rank=WeaponProgression.Rank(life.weaponRank);
+  if(weaponGrip==null||rank==renderedWeaponRank)return;
+  if(blade!=null){
+   blade.gameObject.SetActive(false);
+   var f=blade.GetComponent<MeshFilter>();if(f!=null&&f.sharedMesh!=null){var old=f.sharedMesh;f.sharedMesh=null;Destroy(old);}
+   Destroy(blade.gameObject);
+  }
+  // Fixed virtual sword reach across ranks: ornament and material change, not
+  // misleading extra reach. Wake samples always follow this actual blade.
+  var model=new Form();
+  Color metal=rank==0?Hex(0xd2f4ff):rank==1?Hex(0xf2c180):rank==2?Hex(0xc6d4e1):rank==3?Hex(0x78deea):Hex(0x7dbcf7);
+  Color rim=rank==4?Hex(0xe0ffff):rank==3?Hex(0xb7ffe8):Color.white;
+  Color guard=rank==0?gold:rank==1?Hex(0xb7783f):rank==2?Hex(0xc1a16b):rank==3?Hex(0x57aabf):Hex(0xd4c2fa);
+  model.Pipe(V.back*.15f,V.forward*.11f,.017f,.018f,slate);
+  model.Pipe(V.back*.18f,V.back*.14f,.019f,.028f,guard);
+  if(rank<2)model.Pipe(new V(0,-.12f,.12f),new V(0,.12f,.12f),.019f,.019f,guard);
+  else for(int side=-1;side<=1;side+=2){
+   model.Pipe(new V(0,0,.12f),new V(0,side*.095f,.115f),.025f,.019f,guard);
+   model.Pipe(new V(0,side*.095f,.115f),new V(0,side*.15f,.19f),.019f,.005f,rim);
+  }
+  model.Ball(V.forward*.12f,new V(.035f,.051f,.055f),rank>=3?rim:teal);
+  float width=.041f+rank*.0045f;
+  model.Pipe(V.forward*.14f,V.forward*.93f,width,.023f,metal,4);
+  model.Pipe(V.forward*.93f,V.forward*1.04f,.023f,0,rim,4);
+  if(rank>0)for(int i=0;i<3;i++){
+   float z=.22f+i*.17f;
+   for(int side=-1;side<=1;side+=2)
+    model.Ball(new V(side*.011f,0,z),new V(.007f,.012f,.028f),rank>=3?rim:guard);
+  }
+  if(rank==4)model.Ball(V.forward*.23f,new V(.05f,.055f,.096f),rim);
+  blade=model.Finish(WeaponProgression.Name(rank),weaponGrip,toon);
+  renderedWeaponRank=rank;
+  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||Recovering);
  }
  class Strand{
   public Transform bone;public Quaternion rest;

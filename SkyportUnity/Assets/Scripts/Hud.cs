@@ -21,6 +21,8 @@ public partial class Pass{
 #endif
  }
  readonly Rect autoRect=new Rect(28,295,158,64);
+ readonly Rect journeyRect=new Rect(22,283,276,52);
+ bool JourneyChoices=>hero!=null&&page==0&&!InQuarry&&Safe&&!inspect&&walking==null&&pin==null&&!state.parcel&&!state.delivery&&life.quarryClears<2&&life.weaponRank<2;
  bool touchHeld;
  int attackFinger=-1;
  int moveFinger=-1;float touchUntil;
@@ -59,7 +61,7 @@ public partial class Pass{
      int slot=HotbarHit(pos);
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
      var local=MapTouch(pos);
-     if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<285&&local.x<310)continue;
+     if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<285&&local.x<310||JourneyChoices&&journeyRect.Contains(local))continue;
      if((!Safe||InQuarry)&&autoRect.Contains(MapTouch(pos))){autoFight=!autoFight;continue;}
      if(moveFinger<0&&pos.x<Screen.width*.46f&&pos.y<Screen.height*.6f){moveFinger=t.fingerId;anchor=pos;}
      else{
@@ -77,7 +79,7 @@ public partial class Pass{
   }
   moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
   if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
-  if(Input.GetMouseButtonDown(0)&&Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&page==0&&!HotbarRect.Contains(MapTouch(Input.mousePosition))){
+  if(Input.GetMouseButtonDown(0)&&Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&page==0&&!HotbarRect.Contains(MapTouch(Input.mousePosition))&&(!JourneyChoices||!journeyRect.Contains(MapTouch(Input.mousePosition)))){
    anchor=Input.mousePosition;drag=true;
   }
   if(!Input.GetMouseButton(0)||page!=0)drag=false;
@@ -144,9 +146,19 @@ public partial class Pass{
    title=pin!=null?"前往 "+pin.name:Inside?"潮声公寓 · 早安":state.delivery?"药箱委托":state.parcel?"送货 · "+data.deliveryPay+" 金币":"白帆码头正在招工";
    note=walking!=null?"自动行走 · 移动摇杆中止":pin!=null?"跟随金色标记，点击正朝北":Inside?"向前走出门，右侧滑动转向":state.delivery?"出北门，过桥去左侧药店":state.parcel?"去广场南边的麦穗面包房":"喷泉右转，找猫咪领班";
   }
+  if(JourneyChoices){
+   title=life.weaponRank>0?"试剑旅程":"冒险与生活";
+   int price=WeaponProgression.NextCost(life.weaponRank);
+   note=WeaponProgression.CanUpgrade(life.weaponRank,state.cash)?"用收入升级武器，再入矿洞":life.weaponRank>0?"去矿洞检验新武器":"选择赚钱或探索，不强制任务";
+  }
   Box(new Rect(22,207,276,70),new Color(.02f,.079f,.12f,.78f),12);
   Box(new Rect(24,219,4,46),mint,2);
   Text(title,41,229,20,cream);Text(note,41,256,16,Color.white);
+  if(JourneyChoices){
+   bool ready=WeaponProgression.CanUpgrade(life.weaponRank,state.cash);
+   if(Btn(22,283,133,45,ready?"武器升阶":"码头接单",ready))Navigate(Place(ready?"gear":"dock"));
+   if(Btn(165,283,133,45,"矿洞冒险",!ready))Navigate(Place("mine"));
+  }
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,W-70),Clamp(h-(anchor.y-padB)/scale,70,h-70)):new Vector2(128,h-117);
   Box(new Rect(center.x-66,center.y-66,132,132),new Color(.04f,.1f,.17f,.25f),66);
   Box(new Rect(center.x-66,center.y-66,132,132),new Color(.98f,.96f,.89f,.65f),66,2);
