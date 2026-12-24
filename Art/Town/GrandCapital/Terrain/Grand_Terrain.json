@@ -1,0 +1,475 @@
+{
+  "schema": 1,
+  "dimensions_m": [
+    280,
+    260
+  ],
+  "terrace_heights_m": [
+    0,
+    8,
+    22
+  ],
+  "authored_landmarks": {
+    "city_gate": {
+      "source": "Gate/City_Gate.blend",
+      "sha256": "94ca8b622741449a21762ae84e8a5b9407f255c6978ddc4d27f1492de6fd3c83"
+    },
+    "central_portal": {
+      "source": "Portal/Central_Portal.blend",
+      "sha256": "201620df699b87bdae098063057fe3202caa94ba99ce15e22712ae6fd0689e80"
+    },
+    "mine_hall": {
+      "source": "MineHall/Mine_Hall.blend",
+      "sha256": "90005f37e7523c1ca856293b4b772db394b54a5d08f0b1b1ea2a7f055f7f1010"
+    }
+  },
+  "terrain_triangles": 71649,
+  "linked_landmark_triangles": 682168,
+  "route_count": 10,
+  "layout_sample_count": 6234,
+  "actual_floor_support_rays": 6216,
+  "actual_body_clearance_rays": 18369,
+  "actual_stair_tread_rays": 88,
+  "max_floor_height_error_m": 0.07,
+  "ramp_slopes": {
+    "lower_west": 0.16552,
+    "lower_east": 0.16552,
+    "upper_west": 0.18629,
+    "upper_east": 0.18629
+  },
+  "routes": {
+    "gate_north": {
+      "distance_m": 45.0,
+      "seconds_at_4mps": 11.2,
+      "waypoints_x_z_h": [
+        [
+          0,
+          -112,
+          0
+        ],
+        [
+          0,
+          -90,
+          0
+        ],
+        [
+          0,
+          -67,
+          0
+        ]
+      ]
+    },
+    "mine_front": {
+      "distance_m": 88.0,
+      "seconds_at_4mps": 22.0,
+      "waypoints_x_z_h": [
+        [
+          0,
+          -112,
+          0
+        ],
+        [
+          0,
+          -118,
+          0
+        ],
+        [
+          -80,
+          -118,
+          0
+        ],
+        [
+          -80,
+          -116,
+          0
+        ]
+      ]
+    },
+    "mine_through": {
+      "distance_m": 118.0,
+      "seconds_at_4mps": 29.5,
+      "waypoints_x_z_h": [
+        [
+          0,
+          -112,
+          0
+        ],
+        [
+          0,
+          -118,
+          0
+        ],
+        [
+          -80,
+          -118,
+          0
+        ],
+        [
+          -80,
+          -116,
+          0
+        ],
+        [
+          -80,
+          -86,
+          0
+        ]
+      ]
+    },
+    "plaza": {
+      "distance_m": 199.48,
+      "seconds_at_4mps": 49.9,
+      "waypoints_x_z_h": [
+        [
+          0,
+          -112,
+          0
+        ],
+        [
+          0,
+          -90,
+          0
+        ],
+        [
+          0,
+          -67,
+          0
+        ],
+        [
+          13,
+          -62,
+          0
+        ],
+        [
+          57,
+          -42,
+          8
+        ],
+        [
+          0,
+          -34,
+          8
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ]
+    },
+    "portal": {
+      "distance_m": 256.98,
+      "seconds_at_4mps": 64.2,
+      "waypoints_x_z_h": [
+        [
+          0,
+          -112,
+          0
+        ],
+        [
+          0,
+          -90,
+          0
+        ],
+        [
+          0,
+          -67,
+          0
+        ],
+        [
+          13,
+          -62,
+          0
+        ],
+        [
+          57,
+          -42,
+          8
+        ],
+        [
+          0,
+          -34,
+          8
+        ],
+        [
+          0,
+          0,
+          8
+        ],
+        [
+          57.5,
+          0,
+          8
+        ]
+      ]
+    },
+    "rune_tower": {
+      "distance_m": 171.23,
+      "seconds_at_4mps": 42.8,
+      "waypoints_x_z_h": [
+        [
+          0,
+          -112,
+          0
+        ],
+        [
+          0,
+          -90,
+          0
+        ],
+        [
+          0,
+          -67,
+          0
+        ],
+        [
+          -13,
+          -62,
+          0
+        ],
+        [
+          -57,
+          -42,
+          8
+        ],
+        [
+          -63,
+          -22,
+          8
+        ],
+        [
+          -105,
+          -16,
+          8
+        ]
+      ]
+    },
+    "guild": {
+      "distance_m": 155.04,
+      "seconds_at_4mps": 38.8,
+      "waypoints_x_z_h": [
+        [
+          0,
+          -112,
+          0
+        ],
+        [
+          0,
+          -90,
+          0
+        ],
+        [
+          0,
+          -67,
+          0
+        ],
+        [
+          13,
+          -62,
+          0
+        ],
+        [
+          57,
+          -42,
+          8
+        ],
+        [
+          74,
+          -40,
+          8
+        ],
+        [
+          104,
+          -40,
+          8
+        ]
+      ]
+    },
+    "academy": {
+      "distance_m": 321.14,
+      "seconds_at_4mps": 80.3,
+      "waypoints_x_z_h": [
+        [
+          0,
+          -112,
+          0
+        ],
+        [
+          0,
+          -90,
+          0
+        ],
+        [
+          0,
+          -67,
+          0
+        ],
+        [
+          13,
+          -62,
+          0
+        ],
+        [
+          57,
+          -42,
+          8
+        ],
+        [
+          0,
+          -34,
+          8
+        ],
+        [
+          0,
+          0,
+          8
+        ],
+        [
+          -13,
+          40,
+          8
+        ],
+        [
+          -81,
+          72,
+          22
+        ],
+        [
+          -84,
+          73,
+          22
+        ]
+      ]
+    },
+    "cathedral": {
+      "distance_m": 322.87,
+      "seconds_at_4mps": 80.7,
+      "waypoints_x_z_h": [
+        [
+          0,
+          -112,
+          0
+        ],
+        [
+          0,
+          -90,
+          0
+        ],
+        [
+          0,
+          -67,
+          0
+        ],
+        [
+          13,
+          -62,
+          0
+        ],
+        [
+          57,
+          -42,
+          8
+        ],
+        [
+          0,
+          -34,
+          8
+        ],
+        [
+          0,
+          0,
+          8
+        ],
+        [
+          13,
+          40,
+          8
+        ],
+        [
+          81,
+          72,
+          22
+        ],
+        [
+          85,
+          74.8,
+          22
+        ]
+      ]
+    },
+    "sanctuary": {
+      "distance_m": 403.9,
+      "seconds_at_4mps": 101.0,
+      "waypoints_x_z_h": [
+        [
+          0,
+          -112,
+          0
+        ],
+        [
+          0,
+          -90,
+          0
+        ],
+        [
+          0,
+          -67,
+          0
+        ],
+        [
+          13,
+          -62,
+          0
+        ],
+        [
+          57,
+          -42,
+          8
+        ],
+        [
+          0,
+          -34,
+          8
+        ],
+        [
+          0,
+          0,
+          8
+        ],
+        [
+          13,
+          40,
+          8
+        ],
+        [
+          81,
+          72,
+          22
+        ],
+        [
+          81,
+          73.3,
+          22
+        ],
+        [
+          60,
+          73.3,
+          22
+        ],
+        [
+          0,
+          77,
+          22
+        ],
+        [
+          0,
+          80.5,
+          22
+        ]
+      ]
+    }
+  },
+  "runtime_connected": false,
+  "blend_sha256": "f0aa40fd7dcb4ebd89f56144ecb55d7e8a4751c9c47a2dafec6279dd124904fb",
+  "plan_sha256": "2e33ab2699265e068e5352aa3d1d7d99c2c8a1936f2e0ddb805334bfb0fdc28e"
+}

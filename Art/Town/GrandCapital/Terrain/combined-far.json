@@ -1,0 +1,66 @@
+{
+  "mode": "combined-far",
+  "triangles_total": 124116,
+  "groups": {
+    "terrain": {
+      "triangles": 31892,
+      "module_count": 9,
+      "mesh_sha256": {
+        "terrain-00-00.bytes": "62f88c0f04976d10d99cc03d5b6cc4ad3e05463b2a135ba372e4958899a204dc",
+        "terrain-01-00.bytes": "ee3a5026ad5ecc159bcb21e6dcd4ffd3e0a3a487ac94a5dd135196fdaef01dea",
+        "terrain-02-00.bytes": "395412f0471349039edba5943babe9d14622430999f180e6fc5eb17fee174c67",
+        "terrain-03-00.bytes": "1739368b0054632cb0aefb956ee22b32a00958f9318d68e8751e3a87d5eff3dc",
+        "terrain-04-00.bytes": "ea9414327c9980390206d6a213fd6f5c0929f71971eec8938bce1f05f530f1f4",
+        "terrain-05-00.bytes": "aca33309652e55c2823347421f0aa6b991c7edcc85ddc010500978762049621e",
+        "terrain-06-00.bytes": "291e85e4bdcb817bc88f05ea46eaa6c802486b1c101b1cb33f5aaf4ac98afeee",
+        "terrain-07-00.bytes": "3c2548ec55d5d91823588caba299c3c23683e9db941040f4effa7a5c793be790",
+        "terrain-08-00.bytes": "a5135ea916802d5d2f7c4eadd7e45a07d4325f1c3f402f21ac8bbef72faed94d"
+      }
+    },
+    "city_gate": {
+      "triangles": 30508,
+      "module_count": 8,
+      "mesh_sha256": {
+        "gate-mobile-00.bytes": "c7bcecf98a0c0e7446e8992de924de7df0956bdfb943391c1e2bd166e08cb997",
+        "gate-mobile-01.bytes": "5e2227d584123f8cd713c7732b13d9e6526c0f4ad226ce5fa2d1380587fa88be",
+        "gate-mobile-02.bytes": "9147fae361548a892e933926dcbd651cbd3f0df500d6a0d94937f0e97b4b98d2",
+        "gate-mobile-03.bytes": "b388c2a1bccb4da9630ffad14db3db1d3e8181e4ce4a69c3c65465d07f724578",
+        "gate-mobile-04.bytes": "ebd43f43ea81f9908ec023b5dc87f60eab48509e3a763a9b835671abdf599c89",
+        "gate-mobile-05.bytes": "b64d1a18c9345827666c13664e7a0a7f4f73f22cf038b8894fa17dbe3d9d8313",
+        "gate-mobile-06.bytes": "f3a9c11e57853e7dff27988aae61a3d3b9f490e7547b9203e1507eedb8b5b03d",
+        "gate-mobile-07.bytes": "6d581f5a2bbd6fff7a4c7b6aab1bdf75479704f68d281ffe5a9d9fe1b06369dc"
+      }
+    },
+    "central_portal": {
+      "triangles": 29944,
+      "module_count": 7,
+      "mesh_sha256": {
+        "portal-mobile-00.bytes": "f3e8b09c54dd5bc4c6a191a7f618354f9f41b70d18ff239a86772815c38b69c6",
+        "portal-mobile-01.bytes": "35f1f646473617122c4b9e21a3c3e810c5cc2c64974d2dedbf28ab63e31b120c",
+        "portal-mobile-02.bytes": "6552ccd1cb889cd14502115ea0671ec3abd33c7d5cce054e2e53bd4e12fd9905",
+        "portal-mobile-03.bytes": "5ada9397fdd3714dbd908b8f81805a1116cb5a39b5760950677da3e2912fbb1f",
+        "portal-mobile-04.bytes": "6abb69b199847746a908d4828f1efe3282b69e3030d01570df45cf800cae51c0",
+        "portal-mobile-05.bytes": "50db61f574c9093bf0c3a5164557d1ed3fddc5eba65bab7e087666f560108b72",
+        "portal-mobile-06.bytes": "d84131e0f593b8d7785d903637a786bc4be9dbcea874bb533dd2ceb1bab50bb6"
+      }
+    },
+    "mine_hall": {
+      "triangles": 31772,
+      "module_count": 8,
+      "mesh_sha256": {
+        "mine-hall-mobile-00.bytes": "1320abe40862f36ef632ff57ba4d7bc199e7f1c28d4c5e5d7626245632f79102",
+        "mine-hall-mobile-01.bytes": "a32999ca96357dc7f61a9ba0ef55f3ad7c859f872a0c9ac062e2d3c1f741650a",
+        "mine-hall-mobile-02.bytes": "b9a28bfeb7a4ce9c6d4bc106fe4555837f95db0867012e683ba0d71b63241037",
+        "mine-hall-mobile-03.bytes": "75fdb1736c7500ffd4c63dc5337383d1a86ea855724116b0621e56870b9b73e9",
+        "mine-hall-mobile-04.bytes": "b2c5a29a0186fac0fe2684acc8860c65156e9ad7ce8653198a0f150b498067b3",
+        "mine-hall-mobile-05.bytes": "043cb890eb5cd099fe062df2dfecf32d5e2f2d288b0d887023c767b99913cc22",
+        "mine-hall-mobile-06.bytes": "8166cac71cb1a419c32266c8fcbf3b84d0102f8a371db022ee39968fdd011111",
+        "mine-hall-mobile-07.bytes": "99bb97c8f01c381ff2142d3e7a5410e5f8a84598a94ea6c226214be19f341361"
+      }
+    }
+  },
+  "actual_floor_support_rays": 6216,
+  "actual_body_clearance_rays": 18369,
+  "actual_stair_tread_rays": 88,
+  "runtime_connected": false
+}

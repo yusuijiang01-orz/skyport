@@ -1,0 +1,75 @@
+{
+  "mode": "near",
+  "triangle_count": 42303,
+  "module_count": 9,
+  "actual_floor_support_rays": 6216,
+  "actual_body_clearance_rays": 18369,
+  "actual_stair_tread_rays": 88,
+  "linked_author_tris": 682168,
+  "modules": {
+    "terrain-00-00.bytes": {
+      "object": "Exact walkable surfaces: 3 terraces plus 4 ramps",
+      "triangles": 20,
+      "vertices": 34,
+      "bytes": 1204,
+      "sha256": "62f88c0f04976d10d99cc03d5b6cc4ad3e05463b2a135ba372e4958899a204dc"
+    },
+    "terrain-01-00.bytes": {
+      "object": "lower_port cliff under terrace",
+      "triangles": 305,
+      "vertices": 915,
+      "bytes": 29292,
+      "sha256": "f83d2f3ddfd2b5c04f9dd55c03d117ee243e24c24d4ab58c1f4468f929603689"
+    },
+    "terrain-02-00.bytes": {
+      "object": "central_city cliff under terrace",
+      "triangles": 315,
+      "vertices": 945,
+      "bytes": 30252,
+      "sha256": "a08c3c4ab9580d4199ec8a2eb0b99052f99edaa8e2c05983924073c37324bcf3"
+    },
+    "terrain-03-00.bytes": {
+      "object": "upper_city cliff under terrace",
+      "triangles": 299,
+      "vertices": 897,
+      "bytes": 28716,
+      "sha256": "37f900cbd0fd89c546e19eef368be699c7797b2c937b1b16c77c358b28b5b185"
+    },
+    "terrain-04-00.bytes": {
+      "object": "Continuous mountainside below transport inclines",
+      "triangles": 7254,
+      "vertices": 21012,
+      "bytes": 675396,
+      "sha256": "ea9414327c9980390206d6a213fd6f5c0929f71971eec8938bce1f05f530f1f4"
+    },
+    "terrain-05-00.bytes": {
+      "object": "Four stone inclines with grades below 20 percent",
+      "triangles": 7848,
+      "vertices": 14864,
+      "bytes": 510380,
+      "sha256": "aca33309652e55c2823347421f0aa6b991c7edcc85ddc010500978762049621e"
+    },
+    "terrain-06-00.bytes": {
+      "object": "Connected roads and larger engraved compass plaza",
+      "triangles": 4712,
+      "vertices": 9156,
+      "bytes": 312924,
+      "sha256": "291e85e4bdcb817bc88f05ea46eaa6c802486b1c101b1cb33f5aaf4ac98afeee"
+    },
+    "terrain-07-00.bytes": {
+      "object": "88 actual stairs and stone balustrades",
+      "triangles": 4488,
+      "vertices": 8976,
+      "bytes": 305196,
+      "sha256": "3c2548ec55d5d91823588caba299c3c23683e9db941040f4effa7a5c793be790"
+    },
+    "terrain-08-00.bytes": {
+      "object": "Alpine pines and raised planter gardens",
+      "triangles": 17062,
+      "vertices": 51186,
+      "bytes": 1637964,
+      "sha256": "0e4751dab72655b22e8babf053401d0a9f74b66deb4a14a8497e9b5194d1e081"
+    }
+  },
+  "static_candidate_only": true
+}

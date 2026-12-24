@@ -1,0 +1,475 @@
+{
+  "schema": 1,
+  "coordinate_order": "x,z,height",
+  "actor_radius_m": 0.45,
+  "walkable_platforms": [
+    {
+      "id": "lower_port",
+      "height": 0,
+      "polygon_x_z": [
+        [
+          -124,
+          -130
+        ],
+        [
+          124,
+          -130
+        ],
+        [
+          140,
+          -114
+        ],
+        [
+          140,
+          -62
+        ],
+        [
+          -140,
+          -62
+        ],
+        [
+          -140,
+          -114
+        ]
+      ]
+    },
+    {
+      "id": "central_city",
+      "height": 8,
+      "polygon_x_z": [
+        [
+          -140,
+          -42
+        ],
+        [
+          140,
+          -42
+        ],
+        [
+          140,
+          24
+        ],
+        [
+          124,
+          40
+        ],
+        [
+          -124,
+          40
+        ],
+        [
+          -140,
+          24
+        ]
+      ]
+    },
+    {
+      "id": "upper_city",
+      "height": 22,
+      "polygon_x_z": [
+        [
+          -140,
+          72
+        ],
+        [
+          140,
+          72
+        ],
+        [
+          140,
+          116
+        ],
+        [
+          126,
+          130
+        ],
+        [
+          -126,
+          130
+        ],
+        [
+          -140,
+          116
+        ]
+      ]
+    }
+  ],
+  "accessible_ramps": [
+    {
+      "id": "lower_west",
+      "start_x_z_h": [
+        -13,
+        -62,
+        0
+      ],
+      "end_x_z_h": [
+        -57,
+        -42,
+        8
+      ],
+      "cross_section_width_x": 13
+    },
+    {
+      "id": "lower_east",
+      "start_x_z_h": [
+        13,
+        -62,
+        0
+      ],
+      "end_x_z_h": [
+        57,
+        -42,
+        8
+      ],
+      "cross_section_width_x": 13
+    },
+    {
+      "id": "upper_west",
+      "start_x_z_h": [
+        -13,
+        40,
+        8
+      ],
+      "end_x_z_h": [
+        -81,
+        72,
+        22
+      ],
+      "cross_section_width_x": 15
+    },
+    {
+      "id": "upper_east",
+      "start_x_z_h": [
+        13,
+        40,
+        8
+      ],
+      "end_x_z_h": [
+        81,
+        72,
+        22
+      ],
+      "cross_section_width_x": 15
+    }
+  ],
+  "stairs": [
+    {
+      "id": "lower_stairs",
+      "z_start": -62,
+      "z_end": -42,
+      "y_start": 0,
+      "y_end": 8,
+      "treads": 32,
+      "width": 10
+    },
+    {
+      "id": "upper_stairs",
+      "z_start": 40,
+      "z_end": 72,
+      "y_start": 8,
+      "y_end": 22,
+      "treads": 56,
+      "width": 12
+    }
+  ],
+  "nodes": {
+    "arrival": [
+      0,
+      -112,
+      0
+    ],
+    "mine_front": [
+      -80,
+      -116,
+      0
+    ],
+    "mine_through": [
+      -80,
+      -86,
+      0
+    ],
+    "gate_south": [
+      0,
+      -90,
+      0
+    ],
+    "gate_north": [
+      0,
+      -67,
+      0
+    ],
+    "lower_west": [
+      -13,
+      -62,
+      0
+    ],
+    "lower_east": [
+      13,
+      -62,
+      0
+    ],
+    "central_west": [
+      -57,
+      -42,
+      8
+    ],
+    "central_east": [
+      57,
+      -42,
+      8
+    ],
+    "central_south": [
+      0,
+      -34,
+      8
+    ],
+    "plaza": [
+      0,
+      0,
+      8
+    ],
+    "portal": [
+      57.5,
+      0,
+      8
+    ],
+    "west_cross": [
+      -63,
+      -22,
+      8
+    ],
+    "rune_tower": [
+      -105,
+      -16,
+      8
+    ],
+    "east_cross": [
+      74,
+      -40,
+      8
+    ],
+    "guild": [
+      104,
+      -40,
+      8
+    ],
+    "upper_west": [
+      -13,
+      40,
+      8
+    ],
+    "upper_east": [
+      13,
+      40,
+      8
+    ],
+    "academy_approach": [
+      -81,
+      72,
+      22
+    ],
+    "cathedral_approach": [
+      81,
+      72,
+      22
+    ],
+    "academy": [
+      -84,
+      73,
+      22
+    ],
+    "cathedral": [
+      85,
+      74.8,
+      22
+    ],
+    "upper_square": [
+      0,
+      77,
+      22
+    ],
+    "sanctuary": [
+      0,
+      80.5,
+      22
+    ]
+  },
+  "edges": [
+    {
+      "from": "arrival",
+      "to": "mine_front",
+      "via": [
+        [
+          0,
+          -118,
+          0
+        ],
+        [
+          -80,
+          -118,
+          0
+        ]
+      ]
+    },
+    {
+      "from": "mine_front",
+      "to": "mine_through",
+      "via": []
+    },
+    {
+      "from": "arrival",
+      "to": "gate_south",
+      "via": []
+    },
+    {
+      "from": "gate_south",
+      "to": "gate_north",
+      "via": []
+    },
+    {
+      "from": "gate_north",
+      "to": "lower_west",
+      "via": []
+    },
+    {
+      "from": "gate_north",
+      "to": "lower_east",
+      "via": []
+    },
+    {
+      "from": "lower_west",
+      "to": "central_west",
+      "via": []
+    },
+    {
+      "from": "lower_east",
+      "to": "central_east",
+      "via": []
+    },
+    {
+      "from": "central_west",
+      "to": "central_south",
+      "via": []
+    },
+    {
+      "from": "central_east",
+      "to": "central_south",
+      "via": []
+    },
+    {
+      "from": "central_south",
+      "to": "plaza",
+      "via": []
+    },
+    {
+      "from": "plaza",
+      "to": "portal",
+      "via": []
+    },
+    {
+      "from": "central_west",
+      "to": "west_cross",
+      "via": []
+    },
+    {
+      "from": "west_cross",
+      "to": "rune_tower",
+      "via": []
+    },
+    {
+      "from": "central_east",
+      "to": "east_cross",
+      "via": []
+    },
+    {
+      "from": "east_cross",
+      "to": "guild",
+      "via": []
+    },
+    {
+      "from": "plaza",
+      "to": "upper_west",
+      "via": []
+    },
+    {
+      "from": "plaza",
+      "to": "upper_east",
+      "via": []
+    },
+    {
+      "from": "upper_west",
+      "to": "academy_approach",
+      "via": []
+    },
+    {
+      "from": "upper_east",
+      "to": "cathedral_approach",
+      "via": []
+    },
+    {
+      "from": "academy_approach",
+      "to": "academy",
+      "via": []
+    },
+    {
+      "from": "cathedral_approach",
+      "to": "cathedral",
+      "via": []
+    },
+    {
+      "from": "academy_approach",
+      "to": "upper_square",
+      "via": [
+        [
+          -81,
+          73.3,
+          22
+        ],
+        [
+          -59,
+          73.3,
+          22
+        ]
+      ]
+    },
+    {
+      "from": "cathedral_approach",
+      "to": "upper_square",
+      "via": [
+        [
+          81,
+          73.3,
+          22
+        ],
+        [
+          60,
+          73.3,
+          22
+        ]
+      ]
+    },
+    {
+      "from": "upper_square",
+      "to": "sanctuary",
+      "via": []
+    }
+  ],
+  "arrival": [
+    0,
+    -112,
+    0
+  ],
+  "destinations": [
+    "gate_north",
+    "mine_front",
+    "mine_through",
+    "plaza",
+    "portal",
+    "rune_tower",
+    "guild",
+    "academy",
+    "cathedral",
+    "sanctuary"
+  ],
+  "runtime_connected": false
+}
