@@ -49,3 +49,6 @@ python3 tools/grand-capital/verify_plan_and_portal.py
 
 ## 天使圣殿第五座地标
 [AngelSanctuary/README.md](AngelSanctuary/README.md)：62.9米高、十级石阶和真实开放门廊，位于22米上城台地。5/8座已完成独立建模并接入同一运行源码候选，仍缺学院、教堂与行会，以及真正密集的居住、交易街巷。
+
+## 魔法学院第六座作者资源
+[MagicAcademy/README.md](MagicAcademy/README.md)：中央天文尖塔、双翼书斋、完整弧形穹顶、四座悬晶观测台和可通行的五级石阶/阅读室。6/8 座作者模型已完成，5/8 已接入 Unity 源码，学院待接入。未来需真实技能成长功能，不把建筑当作功能已落地。

@@ -1,0 +1,77 @@
+{
+  "mode": "far",
+  "triangle_count": 56840,
+  "module_count": 11,
+  "entry_rays_clear": 42,
+  "court_support_rays": 77,
+  "entry_stair_tread_rays": 25,
+  "modules": {
+    "Ivory foundation, five steps and compass court": {
+      "triangles": 2128,
+      "vertices": 3895,
+      "bytes": 134608,
+      "sha256": "6621090e25199ff6c3090d6fe71d3447eaa32c0eda2f1d550dd3958438aef6d3"
+    },
+    "Ivory rotunda complete shell and buttress supports": {
+      "triangles": 4640,
+      "vertices": 9152,
+      "bytes": 311948,
+      "sha256": "295f850aeb7aea4e3c8cceb50724f5c930e05c8dad1ffb7c491030a70cedc209"
+    },
+    "Rotunda lancet windows and sculpted buttresses": {
+      "triangles": 9964,
+      "vertices": 29124,
+      "bytes": 935052,
+      "sha256": "71ffd8f8d83feb0f58ab6c60e5bf8d0f874d4b3ef5a53556adb4a375c519f311"
+    },
+    "Wide indigo observatory dome and gold ribs": {
+      "triangles": 7406,
+      "vertices": 18765,
+      "bytes": 614304,
+      "sha256": "4fb9faee70863c3a89c3e7dda24e22d3f46be1e19d7705c6d95dd5c3a3b2051f"
+    },
+    "Western study wing": {
+      "triangles": 6462,
+      "vertices": 11830,
+      "bytes": 408796,
+      "sha256": "81ccadf6b93f670be21e4935266189969ae06de0609feaf25726d39cdeac7b4e"
+    },
+    "Eastern study wing": {
+      "triangles": 6462,
+      "vertices": 11824,
+      "bytes": 408628,
+      "sha256": "eb75659f6da47cd9da4c788c39caea14869081ac35d7dd7b84947e524c6f50f9"
+    },
+    "Central ivory observatory, open doorway and carved masonry": {
+      "triangles": 5412,
+      "vertices": 10154,
+      "bytes": 349268,
+      "sha256": "ffd03d9ca9f7e674baf8db77f95eff5c6c003a0d9e59584cf5f87d1da2ea24ea"
+    },
+    "Sapphire astral medallion, tracery and carved stone relief": {
+      "triangles": 2416,
+      "vertices": 6676,
+      "bytes": 215932,
+      "sha256": "e4d02bb02fd70095f72537e930e530935727e309a852b8c81ad4f4bdbe861827"
+    },
+    "Tall octagonal cobalt spire and aether finial": {
+      "triangles": 2530,
+      "vertices": 4758,
+      "bytes": 163596,
+      "sha256": "b79549c22fa6289f212d057679ef31674b91e8283513713e25956a1d5561078c"
+    },
+    "Four suspended crystal observatory platforms": {
+      "triangles": 7744,
+      "vertices": 14324,
+      "bytes": 494012,
+      "sha256": "f18020d3eef34cd2dc786fc01af1fb3298e04bdd6365727e659458c7a8bfdc91"
+    },
+    "Ground floor study chamber and reading furniture": {
+      "triangles": 1676,
+      "vertices": 3284,
+      "bytes": 112076,
+      "sha256": "a013eb205d1893d6ffb04c593b5cdf7504d31ac1d96d74c176c0fb64e87cac66"
+    }
+  },
+  "static_candidate_only": true
+}
