@@ -51,6 +51,12 @@ for x in (-.8,-.4,0,.4,.8):
   hit=bvh.ray_cast(Vector((x,-6.3,z)),Vector((0,1,0)),6.3)[0];assert hit is None,(x,z,hit);checks+=1
  for y in (-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0):
   hit=bvh.ray_cast(Vector((x,y,1.62)),Vector((0,0,-1)),.43)[0];assert hit is not None and 1.32<=hit.z<=1.48,(x,y,hit);floor+=1
+stair=0
+for x in (-1.25,0,1.25):
+ for i in range(7):
+  y=-13.82+i*.39+.195;h=(i+1)*1.37/7
+  q=bvh.ray_cast(Vector((x,y,1.8)),Vector((0,0,-1)),2.0)[0]
+  assert q is not None and abs(q.z-h)<.026,("actual stair tread",x,y,h,q);stair+=1
 total=sum(r["triangles"] for r in report.values());assert total<(80000 if mode=="near" else 38000),total
 # Existing authored aurora geometry exports separately, with real per-vertex
 # alpha; no colliders or fake building surface.
@@ -72,5 +78,5 @@ with path.open("wb") as f:
  for a in v:f.write(struct.pack("<6f4B",*a))
  f.write(struct.pack("<"+"I"*len(ind),*ind))
 fxreport={"triangles":len(ind)//3,"vertices":len(v),"bytes":path.stat().st_size,"sha256":hashlib.sha256(path.read_bytes()).hexdigest(),"separate_noncollider":True}
-d={"mode":mode,"triangle_count":total,"module_count":len(report),"clear_rays":checks,"floor_support_rays":floor,"modules":report,"FX":fxreport,"static_candidate_only":True}
+d={"mode":mode,"triangle_count":total,"module_count":len(report),"clear_rays":checks,"floor_support_rays":floor,"entry_stair_tread_rays":stair,"modules":report,"FX":fxreport,"static_candidate_only":True}
 print("RUNE_TOWER_MOBILE",json.dumps(d),flush=True);(out/"mobile-stats.json").write_text(json.dumps(d,indent=2)+"\n")

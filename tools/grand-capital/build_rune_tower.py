@@ -49,10 +49,23 @@ def tube(m,points,r,mat,n=8):
  for j in range(len(p)-1):
   for k in range(n):a=j*n+k;b=j*n+(k+1)%n;f.append((a,b,b+n,a+n))
  m.add(v,f,mat)
+# Front notch in the actual circular terrace: the old radial disk
+# occluded the lower stair risers. All stone/ring layers now share this
+# same south-side cutout and let the broad seven-step stair rise flush.
+def notch(r,a):
+ if abs((a+pi/2+pi)%(2*pi)-pi)<.205 and sin(a)<-.8:return min(r,11.10/(-sin(a)))
+ return r
+def notched_lathe(m,profile,mat,n=92):
+ v=[(notch(r,2*pi*i/n)*cos(2*pi*i/n),notch(r,2*pi*i/n)*sin(2*pi*i/n),z) for z,r in profile for i in range(n)]
+ f=[tuple(range(n-1,-1,-1)),tuple((len(profile)-1)*n+i for i in range(n))]
+ for j in range(len(profile)-1):
+  for i in range(n):k=j*n+i;l=j*n+(i+1)%n;f.append((k,l,l+n,k+n))
+ m.add(v,f,mat)
 def ringflat(m,r0,r1,z,mat,n=80,gap=.0):
  for i in range(n):
   a=2*pi*(i+gap)/n;b=2*pi*(i+1-gap)/n
-  v=[(r*cos(t),r*sin(t),z) for r,t in [(r0,a),(r1,a),(r1,b),(r0,b)]]
+  if notch(r1,a)-notch(r0,a)<1e-6 and notch(r1,b)-notch(r0,b)<1e-6:continue
+  v=[(notch(r,t)*cos(t),notch(r,t)*sin(t),z) for r,t in [(r0,a),(r1,a),(r1,b),(r0,b)]]
   m.add(v,[(0,1,2,3)],mat[i%len(mat)] if isinstance(mat,list) else mat)
 def diamond(m,x,y,z,w,h,depth,mat):
  m.extrude([(x,z+h),(x+w,z),(x,z-h),(x-w,z)],y-depth/2,y+depth/2,mat)
@@ -72,9 +85,9 @@ def crystal_poly(m,x,y,z,r,h,rot=0,leanx=0,leany=0):
   m.add([v[2*n+i],v[2*n+(i+1)%n],v[-1]],[(0,1,2)],ore[1+i%4])
 # Tiered circular stone plaza, radial inlays and a true front stair.
 c=mod("Circular terrace and broad stone stairs");m=Mesh()
-m.lathe(0,0,[(-.14,13.35),(.15,13.35),(.36,13.05),(.51,12.9),(1.07,12.9),(1.35,12.65)],stone[1],92)
-m.lathe(0,0,[(.20,13.40),(.34,13.40),(.56,13.03)],marble,92)
-m.lathe(0,0,[(1.10,12.95),(1.27,12.95),(1.36,12.78)],marble,92)
+notched_lathe(m,[(-.14,13.35),(.15,13.35),(.36,13.05),(.51,12.9),(1.07,12.9),(1.35,12.65)],stone[1],92)
+notched_lathe(m,[(.20,13.40),(.34,13.40),(.56,13.03)],marble,92)
+notched_lathe(m,[(1.10,12.95),(1.27,12.95),(1.36,12.78)],marble,92)
 # Alternate raised ashlar voussoirs and gold motifs around the circular podium;
 # leave the entire front stairs free of the raised frieze.
 for i in range(72):
@@ -89,6 +102,7 @@ for r0,r1,mat in [(0,5.0,pave),(5,5.15,gold),(5.15,6.3,azure),(6.3,6.46,marble),
  ringflat(m,r0,r1,1.37,mat,92,.006)
 for i in range(12):
  a=2*pi*i/12
+ if abs((a+pi/2+pi)%(2*pi)-pi)<.235:continue
  # Small stone compass needle inlays within the outside walking annulus.
  v=[(r*cos(t),r*sin(t),1.379) for r,t in [(10.7,a),(11.45,a-.023),(12.13,a),(11.45,a+.023)]]
  m.add(v,[(0,1,2,3)],gold if i%3==0 else azure)
@@ -333,11 +347,18 @@ for x in (-.8,-.4,0,.4,.8):
   hit=bvh.ray_cast(Vector((x,-6.3,z)),Vector((0,1,0)),6.3)[0];assert hit is None,(x,z,hit);clear+=1
  for y in (-11.0,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0):
   hit=bvh.ray_cast(Vector((x,y,1.62)),Vector((0,0,-1)),.43)[0];assert hit is not None and 1.32<=hit.z<=1.48,(x,y,hit);ground+=1
+stair=0
+for x in (-1.25,0,1.25):
+ for i in range(7):
+  y=-13.82+i*.39+.195;h=(i+1)*1.37/7
+  q=bvh.ray_cast(Vector((x,y,1.8)),Vector((0,0,-1)),2.0)[0]
+  assert q is not None and abs(q.z-h)<.026,("actual stair tread",x,y,h,q)
+  stair+=1
 assert len(stats)==6 and all(max(abs(v) for v in b)<=l for b,l in zip(bounds,[14,14,47])),bounds
 fxcount=0
 for ob in fx.objects:
  ob.data.calc_loop_triangles();fxcount+=len(ob.data.loop_triangles)
-report={"module_count":len(stats),"modules":stats,"triangles":sum(s["triangles"] for s in stats.values()),"bounds_blender_m":bounds,"vestibule_rays_clear":clear,"terrace_support_rays":ground,"tested_clear_width_m":1.6,"tested_clear_height_above_floor_m":3.2,"FX_separate":True,"FX_triangles":fxcount,"runtime_connected":False}
+report={"module_count":len(stats),"modules":stats,"triangles":sum(s["triangles"] for s in stats.values()),"bounds_blender_m":bounds,"vestibule_rays_clear":clear,"terrace_support_rays":ground,"entry_stair_tread_rays":stair,"tested_clear_width_m":1.6,"tested_clear_height_above_floor_m":3.2,"FX_separate":True,"FX_triangles":fxcount,"runtime_connected":False}
 print("RUNE_TOWER_VERIFIED",json.dumps(report),flush=True)
 bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(out),compress=True)
 report["blend_sha256"]=hashlib.sha256(out.read_bytes()).hexdigest();out.with_suffix(".json").write_text(json.dumps(report,indent=2)+"\n")

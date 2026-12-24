@@ -1,15 +1,16 @@
 {
   "mode": "near",
-  "triangle_count": 77678,
+  "triangle_count": 77676,
   "module_count": 6,
   "clear_rays": 30,
   "floor_support_rays": 60,
+  "entry_stair_tread_rays": 21,
   "modules": {
     "Circular terrace and broad stone stairs": {
-      "triangles": 7436,
-      "vertices": 14584,
-      "bytes": 497596,
-      "sha256": "22623bd0475d162c95755eb795169c9d023a13e7a8b9a2a778408d2bd9f48307"
+      "triangles": 7434,
+      "vertices": 14448,
+      "bytes": 493764,
+      "sha256": "eea1332019dd7a75c570e02d6324d71a850e55d9b4a07ff578525eea35902d25"
     },
     "Open vestibule and carved base": {
       "triangles": 9472,
