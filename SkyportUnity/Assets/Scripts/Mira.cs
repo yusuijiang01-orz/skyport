@@ -1,0 +1,237 @@
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+using static UnityEngine.Mathf;
+using static Form;
+using V=UnityEngine.Vector3;
+
+public partial class Pass{
+ Transform hero,blade;
+ Color ivory=Hex(0xfff7e8),silver=Hex(0xe7e6f3),slate=Hex(0x20203b),teal=Hex(0x226484),skin=Hex(0xffd4c5);
+ enum Act{Idle,Walk,Run,Sprint,Jump,Air,Land,Roll,Hurt,Fall,Rise,Knock,Guard,Combo,Recover1,Recover2}
+ class TrackData{
+  public AnimationClipPlayable handle;
+  public AnimationCurve travel;
+  public float length,t,weight,from;
+  public bool loop;
+ }
+ PlayableGraph rig;
+ AnimationMixerPlayable mixer;
+ TrackData[] clips;
+ Act act;
+ TrackData current=>clips[(int)act];
+ float blend,fadeTime,lift;
+ bool Moving=>act==Act.Walk||act==Act.Run||act==Act.Sprint;
+ bool Ready=>Moving||act==Act.Idle||act==Act.Guard;
+ bool Recovering=>act==Act.Recover1||act==Act.Recover2;
+ bool Flying=>act==Act.Jump||act==Act.Air;
+ bool Down=>act==Act.Knock||act==Act.Fall||act==Act.Rise;
+ void Hero(){
+  hero=Node("Mio",transform,V.zero);
+  var model=Instantiate(Resources.Load<GameObject>("Mio/Mio"),hero,false);
+  var animator=model.GetComponent<Animator>();
+  animator.applyRootMotion=false;
+  rig=PlayableGraph.Create("Mio");
+  rig.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+  clips=new TrackData[System.Enum.GetNames(typeof(Act)).Length];
+  mixer=AnimationMixerPlayable.Create(rig,clips.Length);
+  AnimationPlayableOutput.Create(rig,"Mio",animator).SetSourcePlayable(mixer);
+  for(int i=0;i<clips.Length;i++){
+   string path="Mio/"+(Act)i;
+   var asset=Resources.Load<AnimationClip>(path);
+   var p=AnimationClipPlayable.Create(rig,asset);
+   p.SetSpeed(0);
+   clips[i]=new TrackData{handle=p,length=asset.length,travel=Resources.Load<Travel>(path+"Travel").z,loop=asset.isLooping};
+   rig.Connect(p,0,mixer,i);
+  }
+  clips[0].weight=1;
+  var hand=System.Array.Find(model.GetComponentsInChildren<Transform>(),t=>t.name=="Grip");
+  var all=model.GetComponentsInChildren<Transform>();
+  for(int j=0;j<locks.Length;j++){
+   var bone=System.Array.Find(all,t=>t.name=="Mantle.0"+(j+1));
+   locks[j]=new Strand{bone=bone,rest=bone.localRotation};
+  }
+  var f=new Form();
+  f.Pipe(V.back*.15f,V.forward*.11f,.017f,.018f,slate);
+  f.Pipe(V.back*.18f,V.back*.14f,.019f,.028f,gold);
+  f.Pipe(new V(0,-.12f,.12f),new V(0,.12f,.12f),.019f,.019f,gold);
+  f.Ball(V.forward*.12f,new V(.035f,.051f,.055f),teal);
+  f.Pipe(V.forward*.14f,V.forward*.93f,.041f,.023f,Hex(0xd2f4ff),4);
+  f.Pipe(V.forward*.93f,V.forward*1.04f,.023f,0,Color.white,4);
+  blade=f.Finish("Tide",hand,toon);
+  var hoe=new Form();
+  hoe.Pipe(V.back*.15f,V.forward,.028f,.024f,brown);
+  hoe.Block(V.forward*.97f+V.left*.095f,new V(.27f,.035f,.14f),Hex(0xbad1cf));
+  implement=hoe.Finish("Garden hoe",hand,toon);implement.gameObject.SetActive(false);
+  SetupWake();
+  rig.Play();Play(Act.Idle,0);Sample(0,1);
+ }
+ class Strand{
+  public Transform bone;public Quaternion rest;
+  public V offset,speed;
+ }
+ readonly Strand[] locks=new Strand[4];
+ V lastHead;
+ void FollowHair(float dt){
+  // Damped secondary motion from the head's velocity, in character space.
+  V head=locks[0].bone.position;
+  var wind=dt>0?hero.InverseTransformDirection(V.ClampMagnitude((lastHead-head)/dt,7)):V.zero;
+  lastHead=head;
+  var goal=new V(Clamp(-wind.z*1.45f,-1.2f,10),0,wind.x*1.3f);
+  if(Down||act==Act.Roll)goal=V.zero;
+  for(int j=0;j<locks.Length;j++){
+   var b=locks[j];
+   float s=Min(dt,.034f);
+   b.speed+=(goal-b.offset)*230*s;
+   b.speed*=Exp(-14*s);
+   b.offset+=s*b.speed;
+   var q=b.bone.parent.rotation*b.rest;
+   b.bone.rotation=hero.rotation*Quaternion.Euler(b.offset)*Quaternion.Inverse(hero.rotation)*q;
+   goal=b.offset*.92f;
+  }
+ }
+ void OnDestroy(){ReleaseFields();if(rig.IsValid())rig.Destroy();}
+ void Play(Act next,float duration){
+  if(next==Act.Jump)Cue(4);
+  if(next==Act.Land||next==Act.Hurt)Cue(5);
+  if(next==Act.Roll)Cue(6);
+  if(next==Act.Combo)Cue(3);
+  float phase=Moving?current.t/current.length:0;
+  foreach(var c in clips)c.from=c.weight;
+  act=next;blend=0;fadeTime=duration;
+  current.t=Moving?phase*current.length:0;
+ }
+ // Retain time on outgoing clips so an interrupted crossfade stays continuous.
+ void Sample(float dt,float rate){
+  blend=fadeTime>0?Min(1,blend+dt/fadeTime):1;
+  float k=SmoothStep(0,1,blend);
+  for(int i=0;i<clips.Length;i++){
+   var c=clips[i];bool active=i==(int)act;
+   c.weight=Lerp(c.from,active?1:0,k);
+   mixer.SetInputWeight(i,c.weight);
+   if(c.weight<=0&&!active)continue;
+   c.t+=dt*(active?rate:1);
+   if(c.loop)c.t%=c.length;else c.t=Min(c.t,c.length);
+   c.handle.SetTime(c.t);
+  }
+  rig.Evaluate(0);FollowHair(dt);
+  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||Recovering);
+ }
+ Vector2 Axis(){
+  if(page!=0)return Vector2.zero;
+  var input=Vector2.ClampMagnitude(stick+new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical")),1);
+  return Input.GetKey(KeyCode.LeftControl)?input*.43f:input;
+ }
+ bool Free(float x,float z){
+  if(z< -5){if(z< -56.55f||x< -12.2f||x>12.36f&&(Abs(z+31)>1.85f||x>24.65f))return false;}
+  else if(Abs(x)>11||z>43||(!Bridge(x,z)&&Bank(x,z)<2.45f))return false;
+  foreach(var a in walls)if(Abs(a.x-x)<a.z&&Abs(a.y-z)<a.w)return false;
+  return true;
+ }
+ void TravelBy(V delta){
+  V p=hero.position;
+  if(Free(p.x+delta.x,p.z))p.x+=delta.x;
+  if(Free(p.x,p.z+delta.z))p.z+=delta.z;
+  hero.position=At(p.x,p.z)+V.up*lift;
+ }
+ void Face(V direction,float dt){
+  direction.y=0;
+  if(direction.sqrMagnitude>.0001f)hero.rotation=Quaternion.RotateTowards(hero.rotation,Quaternion.LookRotation(direction),dt*(rollRecovery>0?330:690));
+ }
+ int hp=100,hits,chain,impacts;
+ float rollRequest,jumpRequest,attackRequest,freeze,immune,stance,airTime;
+ bool autoFight=true;
+ V velocity,rollDir; float rollRecovery;
+ void Strike(){
+  if(act==Act.Combo)chain=Min(3,chain+1);
+  else attackRequest=.23f;
+ }
+ void Injure(bool knock){
+  if(Down||Flying||act==Act.Roll)return;
+  hp=Max(0,hp-7);hurt=.4f;immune=.85f;freeze=.045f;inspect=false;
+  velocity=V.zero;
+  Play(hp==0?Act.Fall:knock?Act.Knock:Act.Hurt,.075f);
+ }
+ void Tick(float dt,Vector2 axis,bool attackHeld,bool simulate){
+  rollRecovery=Max(0,rollRecovery-dt);cool-=dt;hurt-=dt;immune-=dt;stance-=dt;
+  if(axis.magnitude>.1f||page!=0||rollRequest>0||jumpRequest>0||attackRequest>0||attackHeld)inspect=false;
+  if(walking!=null&&(axis.magnitude>.1f||jumpRequest>0||attackRequest>0||attackHeld||rollRequest>0||Down))Halt();
+  if(freeze>0){freeze-=dt;return;}
+  var target=simulate?Enemies(dt):null;
+  if(rollRecovery>0||walking!=null)target=null;
+  safeJump-=dt;
+  bool pressing=(attackHeld&&(act!=Act.Combo||current.t>.16f))||autoFight&&target!=null&&safeJump<=0;
+  V direction=View*new V(axis.x,0,axis.y);
+  float t=current.t;
+  if(act==Act.Combo){
+   if(pressing)chain=3;
+   if(chain==1&&t>=13f/30)Play(Act.Recover1,.09f);
+   else if(chain==2&&t>=29f/30)Play(Act.Recover2,.09f);
+   else if(t>=2.33f||(t>=1.94f&&axis.magnitude>.1f))Play(Act.Guard,.16f);
+  }
+  if(Recovering&&(current.t>.68f||current.t>.19f&&axis.magnitude>.1f))Play(Act.Guard,.13f);
+  if(act==Act.Knock&&t>=current.length)Play(Act.Rise,.16f);
+  if(act==Act.Fall&&t>=current.length){
+   hp=100;hero.position=At(0,-53);orbit=0;Play(Act.Rise,.2f);Talk("已回到公寓休整");
+  }
+  if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
+  if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land)){
+   // Commit the movement at takeoff. A small joystick release must not reverse the roll.
+   V requested=direction.magnitude>.32f?direction.normalized:velocity.sqrMagnitude>1?velocity.normalized:hero.forward;
+   rollDir=Quaternion.AngleAxis(Clamp(V.SignedAngle(hero.forward,requested,V.up),-58f,58f),V.up)*hero.forward;
+   rollRecovery=1.04f;
+   Play(Act.Roll,.14f);cool=1.05f;rollRequest=0;velocity=V.zero;
+  }else if((Ready||Recovering||act==Act.Combo)&&jumpRequest>0){
+   Play(Act.Jump,.105f);safeJump=.58f;airTime=0;jumpRequest=0;
+  }else if((Ready||Recovering&&current.t>.25f)&&(attackRequest>0||pressing)){
+   Play(Act.Combo,.083f);chain=autoFight&&target!=null?3:1;attackRequest=0;stance=4;impacts=0;velocity=V.zero;
+  }
+  attackRequest-=dt;jumpRequest-=dt;rollRequest-=dt;
+  if(Flying){
+   airTime+=dt;
+   if(airTime>.34f&&act==Act.Jump)Play(Act.Air,.12f);
+   float u=Clamp01((airTime-.13f)/.73f);lift=4.6f*u*(1-u);
+   if(u>=1){Play(Act.Land,.105f);lift=0;}
+  }
+  V step=V.zero;
+  if(walking!=null&&Ready&&page==0){
+   step=AutoDelta(4.1f*dt);
+   direction=step.normalized;
+   axis=new Vector2(direction.x,direction.z);
+  }
+  float speed=axis.magnitude<=.1f?0:axis.magnitude<.6f?1.13f:4.85f;
+  if(step!=V.zero)speed=4.1f;
+  float rate=1;
+  if(Ready){
+   var next=speed==0?(stance>0?Act.Guard:Act.Idle):speed<2?Act.Walk:Act.Run;
+   if(act!=next)Play(next,.15f);
+   if(Moving)rate=speed*current.length/Max(.1f,current.travel.Evaluate(current.length));
+  }
+  if(inspect)Face(V.back,dt);
+  else if(act==Act.Roll){hero.rotation=Quaternion.RotateTowards(hero.rotation,Quaternion.LookRotation(rollDir),dt*380);rate=1.53f;}
+  else if(act==Act.Combo){
+   float frame=30*current.t;
+   rate=Min(Abs(frame-7.5f),Min(Abs(frame-21.5f),Abs(frame-48)))<1.3f?.82f:1.14f;
+   if(target!=null&&current.t<1.64f)Face(target.obj.position-hero.position,dt);
+  }else if(Ready||Flying)Face(direction,dt);
+  if(Ready||Flying||act==Act.Land){
+   var aim=direction.normalized*speed;
+   if(act==Act.Land)aim*=.36f;
+   velocity=V.MoveTowards(velocity,aim,(Flying?11:32)*dt);
+   if(walking!=null){velocity=V.zero;AutoStep(step);}else TravelBy(velocity*dt);
+  }
+  float before=current.t;
+  Sample(dt,rate);
+  if(act==Act.Roll||act==Act.Combo||act==Act.Knock||act==Act.Fall||Recovering){
+   float dz=current.travel.Evaluate(current.t)-current.travel.Evaluate(before);
+   if(act==Act.Combo&&target!=null&&dz>0)dz=Min(dz,Max(0,V.Distance(target.obj.position,hero.position)-1.05f));
+   TravelBy(hero.forward*(act==Act.Roll?Max(0,dz):dz));
+  }
+  Wake(dt);
+  if(act==Act.Combo){
+   if(impacts<3&&current.t>=(impacts==0?7:impacts==1?21:47)/30f){impacts++;swingId++;}
+   if(simulate&&impacts>0&&current.t<=(impacts==1?11:impacts==2?25:52)/30f)Sweep();
+  }
+ }
+}
+

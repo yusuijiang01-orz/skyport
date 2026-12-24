@@ -1,0 +1,14 @@
+Library/
+Temp/
+Logs/
+Obj/
+UserSettings/
+*.sqlite*
+*.db*
+.env*
+*.log
+*.pfx
+*.pem
+*.key
+Build/
+MioWeb/

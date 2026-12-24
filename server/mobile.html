@@ -1,0 +1,692 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><link rel="icon" href="data:,"><link rel="preload" href="/harbor.png" as="image" fetchpriority="high"><title>浮空港 · Mio</title>
+<style>*{margin:0;touch-action:none}body{background:#102731;color:#fff;font:16px system-ui;overflow:hidden}canvas,main,aside{position:fixed;inset:0;width:100%;height:100%;outline:none}main,aside{display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at top,#356771,#0f202f)}h1{letter-spacing:.3em;margin-bottom:1em}progress{width:55vw;accent-color:#8eefda;margin:16px auto}aside{display:none}@media(orientation:portrait){aside{display:grid}}[hidden]{display:none}</style>
+<canvas tabindex="-1" id="game"></canvas><main><h1>浮空港</h1><div id="label">正在连接海滨镇…</div><progress max="1"></progress><small>左侧移动 · 右侧空白处滑动转向 · 到码头找领班接单</small></main><aside>请将手机横过来，并关闭竖屏锁定</aside>
+<style>
+#gate[hidden],#gate [hidden],#prefs[hidden]{display:none!important}#gate,#prefs{box-sizing:border-box;font-family:system-ui,"Microsoft Yahei",sans-serif;color:#18394b}
+#gate{position:fixed;inset:0;z-index:5;background:linear-gradient(90deg,#042c4b40,#06294210 42%,#001f33bc),linear-gradient(0deg,#07223bcc,transparent 55%),url(/harbor.png) center 43%/cover;display:flex;align-items:center;justify-content:flex-end;padding:3vw 7vw}
+#gate *{box-sizing:border-box;touch-action:manipulation}
+#gate header{position:absolute;left:7vw;bottom:12vh;color:#fff7de;text-shadow:0 3px 12px #102d45}
+#gate header h1{font:800 clamp(46px,8vw,114px)/1.2 serif;letter-spacing:.11em;margin:6px 0 14px}
+#gate header b{letter-spacing:.4em;font-size:clamp(11px,1.4vw,19px)}
+#gate header p{font-size:clamp(13px,1.6vw,21px);letter-spacing:.18em}
+#gate form,#prefs{background:linear-gradient(150deg,#fffdf4,#e6f4ef);border-radius:24px;box-shadow:0 20px 55px #001b3755,inset 0 0 0 4px #fff9;border:1px solid #eaddb6;padding:clamp(18px,3vw,38px);width:min(405px,43vw);max-height:95dvh;overflow:auto;touch-action:pan-y}
+#gate h2{font-size:clamp(19px,2.3vw,30px);display:flex;gap:12px;align-items:center}
+#gate h2 svg{width:40px;fill:#147978}
+#gate button,#prefs button{border:0;background:none;cursor:pointer;font-size:inherit;color:#245665;font-weight:600;padding:8px}
+#gate input{width:100%;border:1px solid #c1d4d6;border-radius:10px;padding:0 13px;height:clamp(39px,6vh,52px);color:#10344a;background:#fff9;font-size:16px;margin-top:11px;outline-color:#159289}
+#gate nav,#gate footer{display:flex;justify-content:space-between;gap:6px;margin-top:12px;font-size:14px}
+#gate nav button{flex:1;border-bottom:2px solid #d5e0df}
+#gate nav .active{border-color:#147978;color:#08706b}
+#gate #go,#prefs #leave{background:linear-gradient(120deg,#128b80,#11667a);width:100%;border-radius:12px;padding:12px;color:white;font-weight:700;letter-spacing:.13em}
+#gate #notice,#prefs p{white-space:pre-line;margin:12px 0;font-size:13px;color:#526875;line-height:1.55}
+#gate #notice.err{color:#b13923}
+#gate code{display:block;user-select:all;overflow-wrap:anywhere;padding:15px;background:white;color:#0e5b6c;margin:12px 0}
+#gate button:disabled{opacity:.55}
+#prefs{position:fixed;z-index:9;right:3vw;top:4vh;box-sizing:border-box;touch-action:pan-y}
+#prefs input{width:100%;accent-color:teal;margin:12px 0;touch-action:none}
+
+
+@media(max-height:540px){#gate form{padding:14px 21px;font-size:14px}#gate nav,#gate footer,#gate input{margin-top:5px}#gate #notice{margin:7px 0;font-size:12px}#gate h2 svg{width:30px}#gate button{padding:5px}#gate #go{padding:10px}}
+@media(orientation:portrait){aside{z-index:4}#gate header{display:none}#gate form{width:100%}}
+</style>
+<section id="gate">
+<header><b>✦　S K Y P O R T　✦</b><h1>浮空港</h1><p>0.6 生活经营 · 独立测试存档</p></header>
+<form id="auth">
+<h2><svg viewBox="0 0 48 48"><path d="M23 2v32H4Q19 23 23 2M26 9v25h16zM2 36h44l-8 7H11z"/><circle cx="37" cy="10" r="5" fill="#e39941"/></svg><span id="caption">港湾通行证</span></h2>
+<nav><button type="button" data-mode="login">登录</button><button type="button" data-mode="register">注册</button></nav>
+<input id="handle" autocomplete="username" placeholder="用户名" aria-label="用户名" maxlength="18">
+<input id="recovery" autocomplete="off" placeholder="注册时保存的恢复码" aria-label="恢复码" hidden>
+<input id="secret" type="password" autocomplete="current-password" placeholder="密码" aria-label="密码" maxlength="128">
+<code id="backup" hidden></code><p id="notice" role="status"></p>
+<button id="go">进入海滨镇</button>
+<footer><button type="button" data-mode="find">找回账号</button><button type="button" data-mode="reset">忘记密码</button><button type="button" id="guest">游客试玩 · 0.6</button></footer>
+</form></section>
+
+<section id="prefs" hidden><button style="float:right" id="closePrefs">关闭</button><h3>港湾设置</h3><p id="identity"></p>
+<label>音乐<input type="range" id="music" max="100" value="40"></label>
+<label>海风与环境<input type="range" id="sea" max="100" value="42"></label>
+<label>动作与界面<input type="range" id="effects" max="100" value="60"></label>
+<p id="syncNote"></p><button id="leave">退出登录</button></section>
+
+
+<script>
+const label=document.querySelector('#label'),canvas=document.querySelector('canvas'),bar=document.querySelector('progress')
+let cap=1080
+function resizeGame(){
+ const ratio=Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight))
+ const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio)
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+}
+window.setMioWidth=width=>{cap=width;requestAnimationFrame(resizeGame)}
+window.addEventListener('resize',resizeGame)
+resizeGame()
+const fail=e=>{label.textContent='加载失败，请刷新重试';console.error(e)}
+const asset=ext=>'/Build/MioWeb.'+ext+'?v=__REV__'
+let s=document.createElement('script');s.src=asset('loader.js');s.onerror=fail
+const patch=fetch('/town.json',{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(3500):undefined})
+ .then(r=>r.ok?r.json():null).catch(()=>null)
+s.onload=async()=>{window.townPatch=await patch;return createUnityInstance(canvas,{dataUrl:asset('data'),frameworkUrl:asset('framework.js'),codeUrl:asset('wasm'),companyName:'Skyport',productName:'Skyport Valley',productVersion:'0.6',matchWebGLToCanvasSize:false,autoSyncPersistentDataPath:true},v=>{bar.value=v;label.textContent=v>.89?'正在进入海滨镇…':'正在加载  '+Math.floor(v*100)+'%'}).then(x=>{window.instance=x;resizeGame();document.querySelector('main').hidden=true;canvas.focus()}).catch(fail)}
+let sound,buses,noise,beat=0,nextNote=0,zone=0
+const channels=['music','sea','effects']
+function volume(name){
+ if(buses)buses[name].gain.setTargetAtTime((+el(name).value/100)**1.4,sound.currentTime,.04)
+ localStorage.setItem('vol_'+name,el(name).value)
+}
+for(const name of channels){
+ el(name).value=localStorage.getItem('vol_'+name)??el(name).value
+ el(name).oninput=()=>volume(name)
+}
+function note(f,d,v,type='sine',delay=0,end=f,bus='effects'){
+ if(!sound)return
+ const t=sound.currentTime+delay,g=sound.createGain(),osc=type==='noise'?sound.createBufferSource():sound.createOscillator()
+ let target=osc
+ if(type==='noise'){
+  osc.buffer=noise;const filter=sound.createBiquadFilter();filter.type='bandpass';filter.frequency.value=f;osc.connect(filter);target=filter
+ }else{osc.type=type;osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(end,t+d)}
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(bus==='music'?.035:.006));g.gain.exponentialRampToValueAtTime(.0001,t+d)
+ target.connect(g).connect(buses[bus]);osc.start(t);osc.stop(t+d+.01)
+}
+function musicLoop(){
+ if(!sound||sound.state!=='running')return
+ if(nextNote<sound.currentTime)nextNote=sound.currentTime+.05
+ while(nextNote<sound.currentTime+.25){
+  const dt=nextNote-sound.currentTime
+  const chord=[[50,57,62,66],[45,52,59,64],[47,54,62,66],[43,50,57,62],[42,49,57,64],[43,50,59,62],[40,47,55,62],[45,52,59,64]][(beat>>3)%8]
+  const hz=n=>440*2**((n-69)/12)
+  const n=chord[[0,2,1,3,2,1,3,2][beat%8]]
+  note(hz(n+12),1.9,.096,'triangle',dt,hz(n+12),'music')
+  if(beat%8===0)note(hz(chord[0]),3,.16,'sine',dt,hz(chord[0]),'music')
+  if(beat%4===2||beat%16===9){
+   const f=hz(chord[2+((beat>>2)%2)]+24)
+   note(f,2.4,.056,'sine',dt,f,'music');note(f*2,1,.009,'sine',dt,f*2,'music')
+  }
+  if(beat%16===0)for(let i=0;i<3;i++)note(1730+i*110,.14,.027,'sine',dt+.18*i,2480,'sea')
+  beat++;nextNote+=.36
+ }
+}
+function unlock(){
+ if(!sound){
+  sound=new (window.AudioContext||window.webkitAudioContext)()
+  buses={};for(const n of channels){buses[n]=sound.createGain();buses[n].connect(sound.destination);volume(n)}
+  noise=sound.createBuffer(1,sound.sampleRate*4,sound.sampleRate)
+  const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
+  const air=sound.createBufferSource(),filter=sound.createBiquadFilter(),wind=sound.createGain()
+  air.buffer=noise;air.loop=true;filter.frequency.value=930;wind.gain.value=.086
+  air.connect(filter).connect(wind).connect(buses.sea);air.start()
+  const swell=sound.createOscillator(),amp=sound.createGain();swell.frequency.value=.17;amp.gain.value=.054;swell.connect(amp).connect(wind.gain);swell.start()
+  setInterval(musicLoop,100)
+ }
+ if(sound.state==='suspended')sound.resume().catch(()=>{})
+}
+addEventListener('pointerdown',unlock);addEventListener('keydown',unlock)
+document.addEventListener('visibilitychange',()=>{if(sound){if(document.hidden)sound.suspend();else sound.resume().catch(()=>{})}})
+window.portCue=n=>{
+ if(n===1){note(875,.095,.068);note(1312,.08,.035,'sine',.025)}
+ if(n===2){note(210,.086,.14,'triangle',0,83);note(770,.081,.13,'noise')}
+ if(n===3)note(1310,.35,.25,'noise')
+ if(n===4)note(344,.24,.11,'sine',0,680)
+ if(n===5){note(280,.16,.17,'triangle',0,65);note(620,.16,.16,'noise')}
+ if(n===6)note(815,.38,.3,'noise')
+ if(n===7)[659,831,988].forEach((f,i)=>note(f,.48,.083,'sine',i*.074))
+ if(n===8)note(1020,1.3,.19,'noise')
+}
+window.mioHit=stage=>{note(stage===3?1320:2610,.16,.51,'noise');note(340,.23,.43,'sine',0,59);note(1030+stage*135,.28,.095)}
+document.addEventListener('click',e=>{if(e.target.closest('button'))window.portCue(1)})
+
+function el(id){return document.getElementById(id)}
+let account=null,mode,saveVersion=0,queuedSave=[],saving=false,conflict=false,trading=false,lastRequest=0
+const port=window.port={save:'',snapshot:'',message:'',online:false}
+async function api(path,body={}){
+ const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,uid:account?.id}),signal:AbortSignal.timeout(13000)})
+ const result=await r.json()
+ if(!r.ok){if((r.status===409&&path==='save')||r.status===401)conflict=true;throw Object.assign(Error(result.error||'连接失败'),{status:r.status})}
+ return result
+}
+const notes={login:'登录可同步旅程，参与全服交易。',register:'城镇赚金币，在银行兑换钻石后参与交易。请妥善保存下一步的恢复码。',find:'输入恢复码查看绑定的用户名。',reset:'重设密码后，原设备会退出登录，并生成新恢复码。',backup:'请复制保存恢复码。丢失密码时，只能凭此码找回账号。',resume:'欢迎回来'}
+function show(m,msg){
+ mode=m
+ const locked=m==='backup'||m==='resume'
+ el('handle').hidden=!['login','register'].includes(m)
+ el('recovery').hidden=!['reset','find'].includes(m)
+ el('secret').hidden=locked||m==='find'
+ el('secret').autocomplete=m==='login'?'current-password':'new-password'
+ el('secret').placeholder=m==='login'?'密码':'新密码，至少 10 位'
+ el('secret').value=''
+ el('caption').textContent=({find:'找回账号',reset:'重设密码',backup:'保存恢复码',resume:account?.name})[m]||'港湾通行证'
+ el('notice').className='';el('notice').textContent=msg||notes[m]
+ el('go').textContent=({login:'进入海滨镇',register:'创建账号',find:'找回用户名',reset:'更新密码',backup:'已保存，进入游戏',resume:'继续旅程'})[m]
+ el('backup').hidden=m!=='backup'
+ document.querySelector('#auth nav').hidden=locked
+ document.querySelector('#auth footer').hidden=m==='backup'
+ for(const btn of document.querySelectorAll('[data-mode]'))btn.classList.toggle('active',btn.dataset.mode===m)
+ el('guest').textContent=m==='resume'?'切换账号':'游客试玩 · 0.6'
+}
+function busy(on){for(const b of document.querySelectorAll('#auth button'))b.disabled=on}
+for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>show(btn.dataset.mode)
+el('auth').onsubmit=async e=>{
+ e.preventDefault();busy(true)
+ try{
+  if(mode==='backup'||mode==='resume')return await enter(true)
+  const r=await api(mode,{name:el('handle').value,password:el('secret').value,code:el('recovery').value})
+  if(mode==='find'){el('handle').value=r.name;show('login','你的用户名为 '+r.name);return}
+  account={id:r.id,name:r.name}
+  el('secret').value='';el('recovery').value=''
+  if(r.code){el('backup').textContent=r.code;show('backup')}
+  else await enter(true)
+ }catch(e){el('notice').className='err';el('notice').textContent=e.message}
+ finally{busy(false)}
+}
+el('guest').onclick=async()=>{
+ if(mode==='resume'){show('login');return}
+ await enter(false)
+}
+port.saveGame=async raw=>{
+ if(!port.online||conflict)return
+ queuedSave.push(raw)
+ if(saving)return
+ saving=true
+ try{
+  while(queuedSave.length&&!conflict){
+   const save=queuedSave[0]
+   const r=await api('save',{version:saveVersion,save,schema:2});queuedSave.shift()
+   saveVersion=r.version;el('syncNote').textContent='城镇进度已同步'
+  }
+ }catch(e){port.message='存档同步失败，请检查设置';el('syncNote').textContent=e.message}
+ finally{saving=false}
+}
+async function refresh(order){
+ if(trading||conflict)return
+ const request=++lastRequest
+ if(order)trading=true
+ try{
+  const state=await api(order?'trade':'market',order?{...order,nonce:crypto.randomUUID()}:{})
+  if(request!==lastRequest)return
+  port.latest=state;port.snapshot=JSON.stringify(state)
+  if(order)port.message=order.op==='cancel'?'已撤单':order.op==='close'?'已结算':'委托已处理'
+ }catch(e){port.message=order?'交易未确认，请核对持仓':'连接中断，请刷新';el('syncNote').textContent=e.message}
+ finally{if(order)trading=false}
+}
+port.order=raw=>{if(trading){port.message='上一笔处理中';return}refresh(JSON.parse(raw))}
+async function enter(online){
+ if(online){
+  const result=await api('load')
+  saveVersion=result.version;port.save=result.save||''
+  await refresh()
+  if(!port.snapshot)throw Error('交易服务暂时无法连接')
+  port.online=true;setInterval(()=>{if(!document.hidden)refresh()},2300)
+ }
+ el('identity').textContent=online?account.name+'　·　全服交易\n城镇使用金币，交易所使用钻石，可双向兑换。':'游客模式　·　本机存档与单机行情'
+ el('leave').textContent=online?'保存并退出登录':'返回登录'
+ el('gate').hidden=true;el('backup').textContent=''
+ document.head.append(s)
+}
+
+el('closePrefs').onclick=()=>{el('prefs').hidden=true;canvas.focus()}
+el('leave').onclick=async()=>{
+ try{
+  if(port.online){
+   el('leave').disabled=true
+   if(window.instance)window.instance.SendMessage('Skyport • Mountain Pass','CloudFlush')
+   await new Promise(r=>setTimeout(r,300))
+   while(saving)await new Promise(r=>setTimeout(r,100))
+   await api('logout')
+  }
+  location.reload()
+ }catch(e){el('syncNote').textContent=e.message;el('leave').disabled=false}
+}
+show('login');busy(true)
+api('me').then(r=>{if(r.id){account=r;show('resume')}}).catch(()=>show('login','暂时无法连接，可先游客试玩 · 0.6')).finally(()=>busy(false))
+
+
+</script>
+<style>
+main,#gate{background:linear-gradient(90deg,#071e33aa,transparent 56%,#071e33a8),linear-gradient(0deg,#0e273baf,transparent 58%),url(/harbor.png) center 44%/cover}
+main{background:linear-gradient(#0920397a,#0c223cef),url(/harbor.png) center/cover;color:#fff5da}
+main h1,#gate header h1{font-family:"STKaiti","KaiTi",serif;font-size:clamp(48px,8vw,108px);letter-spacing:.17em;text-shadow:0 4px 20px #071d34;margin:.12em 0 .25em}
+#gate{background-color:#12344b}main:before{content:"✦　 S K Y P O R T 　✦";letter-spacing:.3em;color:#ffda93}
+main progress{appearance:none;height:6px;border:none;background:#fbe5b533;border-radius:8px;overflow:hidden}
+progress::-webkit-progress-bar{background:#ffffff1a}progress::-webkit-progress-value{background:linear-gradient(90deg,#73dec8,#fff3bb)}
+#gate form,#prefs{background:linear-gradient(155deg,#fff9eb,#f5f1e6 75%,#e3ede7);border:2px solid #f8e5b6;border-radius:10px;box-shadow:0 14px 60px #04183088,inset 0 0 0 5px #fff8,inset 0 0 0 6px #beac814a}
+#gate header b{color:#ffe5a3}
+#gate header p{border-left:3px solid #efcd87;padding-left:14px}
+#gate h2{font-family:serif;letter-spacing:.08em}
+#gate input{border-radius:5px;border-color:#d3ccb9}
+#gate #go,#prefs #leave{background:linear-gradient(110deg,#1c475d,#14756e);border-radius:6px;box-shadow:inset 0 0 0 2px #1d4955,inset 0 0 0 3px #d6caa782}
+#gate footer button{font-size:clamp(12px,1.5vw,15px);white-space:nowrap;padding-inline:2px}
+#prefs{top:50%;transform:translateY(-50%);max-height:95dvh}
+#veil{position:fixed;inset:0;background:#07162388;z-index:8}
+#deskView{position:fixed;inset:3vh max(3vw,env(safe-area-inset-left),env(safe-area-inset-right));background:linear-gradient(130deg,#18384d,#0c2033);color:#f9f2da;z-index:10;border:1px solid #918671;border-top:3px solid #f4d598;display:flex;flex-direction:column;border-radius:13px;padding:2vh 2vw;gap:1.5vh;font-size:clamp(12px,2.4vh,18px);font-variant-numeric:tabular-nums}
+#deskView [hidden],#deskView[hidden],#veil[hidden]{display:none!important}
+#deskView nav,#deskView header,#detail{display:flex;gap:1vw;align-items:center}
+#deskView button{font:inherit;background:#28495e;color:#fff6e2;border:1px solid #ffffff35;border-radius:7px;padding:0 1.45vw;height:clamp(33px,7.6vh,54px);cursor:pointer;white-space:nowrap;touch-action:manipulation}
+#deskView button.active{color:#132e3e;background:#f3dca9;font-weight:bold}
+#deskView strong{color:#ffe0a0;font-size:1.22em}
+#deskView .end{margin-left:auto}
+#graph{position:relative;inset:auto;width:100%;height:0;flex:1;min-height:0;background:#091d2c;border-radius:8px;cursor:grab}
+#records{overflow:auto;flex:1;overscroll-behavior:contain}
+#records,#records *{touch-action:pan-y}
+#records article{display:grid;grid-template-columns:1.4fr 1.17fr 1fr 1fr;gap:6px 2vw;background:#ffffff09;margin:6px 0;padding:1.8vh 1.5vw;border-radius:8px;border-left:3px solid #729da9}
+#records .loss{border-color:#ff8e83;background:#d35e5414}
+#deskView small,#records span{color:#b8cfd9;font-size:.93em}
+#records b{display:block;margin-bottom:.4em}
+#readout{min-height:1.4em;color:#c7e7ed;white-space:pre-wrap}
+@media(max-height:450px){#prefs{padding:12px 20px}#prefs input{margin:6px 0}#prefs p{margin:6px 0}#gate header{left:5vw}#gate{padding:2vw 4vw}#gate form{width:46vw}#gate header p{font-size:12px}#gate header h1{font-size:9vw}}
+@media(orientation:portrait){aside{z-index:15}}
+</style>
+<style>
+ #gate{padding-left:max(4vw,var(--safe-l));padding-right:max(5vw,var(--safe-r))}
+ #gate header{left:max(6vw,calc(var(--safe-l) + 6px))}
+ #gate form,#prefs{max-height:calc(96dvh - var(--safe-t) - var(--safe-b));margin-bottom:var(--safe-b)}
+ #prefs{right:auto;left:max(3vw,var(--safe-l));top:calc((100dvh - var(--safe-b))/2)}
+ #deskView{inset:max(var(--safe-t),2vh) max(2vw,var(--safe-r)) max(2vh,var(--safe-b)) max(2vw,var(--safe-l));background:#101c29;border-color:#345269;border-top-width:1px}
+ #deskView button{background:#1c3043;border-radius:6px;padding:0 1.1vw}
+ #deskView button.active{background:#294859;color:#84f2cb}
+ #deskView nav{overflow-x:auto;touch-action:pan-x;flex-shrink:0;gap:.55vw;scrollbar-width:none}
+ #deskView nav button{padding-inline:1vw;touch-action:pan-x}
+ #graph{background:#0b1723}
+ #readout{font-variant-numeric:tabular-nums}
+ @media(max-height:460px){#deskView{padding:1.4vh 1.4vw;gap:1.1vh}#deskView nav button{font-size:12px}#gate form{width:44vw}#gate header p{max-width:33vw}#hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+ </style>
+ <div hidden id="veil"></div>
+<section id="deskView" hidden>
+<header><button id="chartTab">历史行情</button><button id="logTab">历史仓位</button><strong id="subtitle"></strong><button class="end" id="backDesk">返回交易所　×</button></header>
+<nav id="intervals"></nav>
+<div id="readout"></div>
+<canvas id="graph"></canvas>
+<div id="records" hidden></div>
+<small id="hint"></small>
+</section>
+<script>
+// WebKit reports the two landscape orientations separately. Keep the 3D canvas edge to edge.
+const insetProbe=document.createElement('div')
+insetProbe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;inset:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'
+document.body.append(insetProbe)
+function skyMeasure(){
+ const s=getComputedStyle(insetProbe)
+ const landscape=innerWidth>innerHeight
+ const island=landscape&&navigator.maxTouchPoints>0&&innerWidth/innerHeight>1.96&&innerHeight<=520
+ const margin=island?Math.min(62,Math.ceil(innerWidth*.074)):0
+ const l=Math.max(margin,parseFloat(s.paddingLeft)),r=Math.max(margin,parseFloat(s.paddingRight))
+ const t=parseFloat(s.paddingTop),b=Math.max(island?19:0,parseFloat(s.paddingBottom))
+ window.skyInsets=[l/innerWidth,r/innerWidth,t/innerHeight,b/innerHeight]
+ for(const [name,n] of Object.entries({l,r,t,b}))document.documentElement.style.setProperty('--safe-'+name,n+'px')
+}
+skyMeasure()
+for(const evt of ['resize','orientationchange','pageshow'])window.addEventListener(evt,()=>{skyMeasure();setTimeout(skyMeasure,380)})
+window.visualViewport?.addEventListener('resize',skyMeasure)
+const tape=document.createElement('canvas')
+tape.style.cssText='position:fixed;pointer-events:none;z-index:2;inset:auto;border-radius:5px;background:#0a1724'
+tape.hidden=true;document.body.append(tape)
+let tapeId=-1,tapeRows=[],tapeTimer,tapeSeq=0
+function canvasSpace(element){
+ const w=element.clientWidth,h=element.clientHeight,r=Math.min(3,devicePixelRatio)
+ element.width=Math.round(w*r);element.height=Math.round(h*r)
+ const g=element.getContext('2d');g.scale(r,r)
+ return {w,h,g}
+}
+function paintChart(element,all,end,size,asset,period,pick,mini){
+ const {w,h,g}=canvasSpace(element)
+ if(w<90||h<42)return ''
+ const visible=all.slice(Math.max(0,end-size),end),N=visible.length
+ const font=mini?Math.max(9,Math.min(14,h*.108)):Math.max(11,Math.min(16,h*.055))
+ g.font=font+'px system-ui';g.textBaseline='middle'
+ g.fillStyle='#abbfd1'
+ if(!N){g.fillText('等待行情…',12,h/2);return ''}
+ const rising='#37cf96',falling='#ff657e',gold='#ffca69',blue='#80bfff'
+ const line=period<0,series=visible.map(b=>b.c)
+ const width=w-font*5.15,top=font*1.95,bottom=h-font*1.75
+ const step=width/Math.max(12,N),X=i=>width-step*(N-i-.5)
+ const avg=(len,i)=>{const k=end-N+i+1;return k<len?null:all.slice(k-len,k).reduce((s,b)=>s+b.c,0)/len}
+ const means=[7,25].map(n=>visible.map((_,i)=>avg(n,i)))
+ const low=Math.min(...visible.map(b=>b.l),...means.flat().filter(v=>v!=null)),high=Math.max(...visible.map(b=>b.h),...means.flat().filter(v=>v!=null))
+ const pad=Math.max(.01,(high-low)*.09),lo=low-pad,hi=high+pad
+ const Y=v=>top+(hi-v)/(hi-lo)*(bottom-top)
+ function stroke(x,y,u,v,c,thick=1){g.strokeStyle=c;g.lineWidth=thick;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
+ function label(str,x,y,c,align='left'){g.textAlign=align;g.fillStyle=c;g.fillText(str,x,y)}
+ const price=v=>v.toFixed(2)
+ const tm=b=>line?Math.round((all.length-1-b.at)*Math.abs(period)/(period===-10?60:3600))+(period===-10?'分前':'时前'):new Date(b.at).toLocaleString('sv-SE').slice(period>=3600?5:11,period>=86400?10:period>=60?16:19)
+ const bands=mini?2:4
+ for(let j=0;j<=bands;j++){
+  const p=hi-j*(hi-lo)/bands,y=Y(p)
+  stroke(0,y,width,y,'#263646')
+  label(price(p),w-3,y,'#96a9b9','right')
+ }
+ const marks=Math.min(N,mini?3:5)
+ for(let i=0;i<marks;i++){
+  const j=Math.round((N-1)*i/Math.max(1,marks-1)),x=X(j)
+  stroke(x,top,x,bottom,'#223242')
+  if(N>=12||i===marks-1)label(tm(visible[j]),x,h-font*.7,'#98aabc',i===0&&N>=12?'left':i===marks-1?'right':'center')
+ }
+ visible.forEach((b,i)=>{
+  const x=X(i),y=Y(b.c)
+  if(line){if(i)stroke(X(i-1),Y(series[i-1]),x,y,rising,1.6);return}
+  const c=b.c>=b.o?rising:falling,bw=Math.min(17,Math.max(1,step*.7))
+  stroke(x,Y(b.h),x,Y(b.l),c,1.1);g.fillStyle=c;g.fillRect(x-bw/2,Math.min(y,Y(b.o)),bw,Math.max(1,Math.abs(y-Y(b.o))))
+ })
+ const cursor=visible.findIndex(b=>b.at===pick),i=cursor>=0?cursor:N-1
+ if(!line)means.forEach((m,a)=>{
+  const c=a?blue:gold
+  m.forEach((v,j)=>{if(j&&m[j-1]!=null&&v!=null)stroke(X(j-1),Y(m[j-1]),X(j),Y(v),c,1.25)})
+  if(m[i]!=null)label((a?'MA25 ':'MA7 ')+price(m[i]),6+a*font*7.6,font*.85,c)
+ })
+ const open=(port.latest?.positions||[]).filter(t=>t.asset===asset)
+ const selected=visible[i],last=visible[N-1]
+ if(open.length){
+  const cost=open[0].entry
+  label('最近开仓 '+price(cost),w-5,font*.85,'#9cead1','right')
+  if(cost>=lo&&cost<=hi){
+   g.setLineDash([5,3]);stroke(0,Y(cost),width,Y(cost),'#9cead1');g.setLineDash([])
+  }
+ }else label(line?'采样走势':period===10?'10s':period===60?'1m':period===900?'15m':period===3600?'1H':period===14400?'4H':'1D',w-5,font*.85,'#98aabc','right')
+ const c=last.c>=(last.o??visible[0].c)?rising:falling
+ g.setLineDash([3,3]);stroke(0,Y(last.c),width,Y(last.c),c)
+ if(cursor>=0){stroke(X(i),top,X(i),bottom,'#dbedff');stroke(0,Y(selected.c),width,Y(selected.c),'#dbedff')}
+ g.setLineDash([])
+ g.fillStyle=c;g.fillRect(width,Y(last.c)-font*.7,w-width,font*1.4)
+ label(price(last.c),w-3,Y(last.c),'#071721','right')
+ return (line?tm(selected)+'　采样价 ':new Date(selected.at).toLocaleString('sv-SE').slice(5)+'　开 '+price(selected.o)+'　高 '+price(selected.h)+'　低 '+price(selected.l)+'　收 ')+price(selected.c)
+}
+function paintTape(){if(tapeId>=0)paintChart(tape,tapeRows,tapeRows.length,Math.max(26,Math.floor(tape.clientWidth/6)),tapeId,10,null,true)}
+window.skyDesk=(i,x,y,w,h)=>{
+ Object.assign(tape.style,{left:x*100+'vw',top:y*100+'vh',width:w*100+'vw',height:h*100+'vh'})
+ if(tapeId===i){paintTape();return}
+ tapeId=i;tape.hidden=i<0;clearTimeout(tapeTimer);tapeRows=[]
+ const key=++tapeSeq
+ if(i<0)return
+ paintTape()
+ async function poll(){
+  if(key!==tapeSeq)return
+  try{
+   if(!document.hidden&&document.getElementById('deskView').hidden){
+    const result=await api('bars',{asset:i,period:10,compact:true})
+    if(key!==tapeSeq)return
+    tapeRows=result.rows;paintTape()
+   }
+  }catch{if(key===tapeSeq){const {g,h}=canvasSpace(tape);g.fillStyle='#ffc090';g.fillText('行情重连中',8,h/2)}}
+  if(key===tapeSeq)tapeTimer=setTimeout(poll,2300)
+ }
+ poll()
+}
+new ResizeObserver(paintTape).observe(tape)
+
+
+;(()=>{
+ const $=id=>document.getElementById(id),panel=$('deskView'),graph=$('graph'),records=$('records'),nav=$('intervals'),info=$('readout'),hint=$('hint')
+ let onlyLoss=false,report,period,rows,more,busy,offset,count,selected,seq=0,timer,start
+ const num=v=>Number(v).toFixed(2),stamp=v=>new Date(v).toLocaleString('sv-SE').slice(5),color=v=>v>=0?'#71ebc3':'#ff9684'
+ function button(text,click,on=false){
+  const b=document.createElement('button');b.textContent=text;b.onclick=click;b.classList.toggle('active',on);nav.append(b);return b
+ }
+ function close(){
+  clearInterval(timer);seq++;panel.hidden=$('prefs').hidden=$('veil').hidden=true;canvas.focus()
+ }
+ $('backDesk').onclick=$('closePrefs').onclick=$('veil').onclick=close
+ window.portPanel=(n,raw)=>{
+  if(n===4){window.openWallet();return}
+  $('veil').hidden=false
+  if(n===3){$('prefs').hidden=false;return}
+  report=JSON.parse(raw);panel.hidden=false
+  openTab(report.tab)
+ }
+ function openTab(t){
+  seq++;clearInterval(timer);nav.replaceChildren();records.replaceChildren();records.scrollTop=0
+  graph.hidden=t===2;records.hidden=t===1;info.textContent=hint.textContent=''
+  $('logTab').classList.toggle('active',t===2);$('chartTab').classList.toggle('active',t===1)
+  if(t===2){
+   $('subtitle').textContent='已结算';rows=[];busy=false;more=true
+   nav.hidden=false
+   button('全部结算',()=>{onlyLoss=false;openTab(2)},!onlyLoss)
+   button('只看强平',()=>{onlyLoss=true;openTab(2)},onlyLoss)
+   historyPage()
+  }else{
+   nav.hidden=false;$('subtitle').textContent=report.names[report.asset];switchPeriod(port.online?10:-10)
+  }
+ }
+ $('logTab').onclick=()=>openTab(2);$('chartTab').onclick=()=>openTab(1)
+ async function historyPage(){
+  if(busy||!more)return
+  busy=true;const key=seq
+  try{
+   const result=port.online?await api('history',{before:rows.at(-1)?.id,onlyLoss}):{rows:report.exits||[],more:false}
+   if(key!==seq)return
+   if(!port.online){
+    result.losses=result.rows.filter(t=>t.reason==='liquidation').length
+    if(onlyLoss)result.rows=result.rows.filter(t=>t.reason==='liquidation')
+   }
+   more=result.more;rows.push(...result.rows)
+   const losses=result.losses??rows.filter(t=>t.reason==='liquidation').length
+   info.textContent='强平 '+losses+' 次　·　已显示 '+rows.length+' 笔'+(rows.length?'':(onlyLoss?'　暂无强平记录':'　暂无平仓记录'))
+   hint.textContent=(port.online?'仅含新版上线后的结算':'本机最近 100 笔')+'　·　盈亏按实际返还金额计算　'+(more?'上滑加载更多':'已到最早记录')
+   for(const t of result.rows){
+    const card=document.createElement('article'),lost=t.reason==='liquidation'
+    if(lost)card.className='loss'
+    const fields=[[report.names[t.asset]+' · '+(t.spot?'现货':(t.side>0?'多 ':'空 ')+t.lev+'×'),stamp(t.at)],
+     [lost?'强制平仓':t.reason==='partial'?'部分平仓':t.spot?'已卖出':'全部平仓',t.units.toFixed(5)+' 份'],
+     ['开 '+num(t.entry),'平 '+num(t.price)],[(t.pnl>0?'+':'')+t.pnl.toFixed(port.online?4:2)+(port.online?' 钻石':' 金'),'本金 '+t.stake.toFixed(port.online?4:2)]]
+    fields.forEach(([a,b],i)=>{
+     const cell=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('span')
+     title.textContent=a;sub.textContent=b
+     if(i===3||lost&&i===1)title.style.color=color(t.pnl)
+     cell.append(title,sub);card.append(cell)
+    });records.append(card)
+   }
+   const loss=rows.find(t=>t.reason==='liquidation')
+   if(loss)window.instance.SendMessage('Skyport • Mountain Pass','LossSeen',String(loss.id||0))
+   busy=false
+  }catch(e){if(key===seq){busy=false;hint.textContent='读取失败，请重新点击历史仓位'}}
+ }
+ records.onscroll=()=>{if(records.scrollHeight-records.scrollTop-records.clientHeight<160)historyPage()}
+
+ function switchPeriod(p){
+  clearInterval(timer);seq++;nav.replaceChildren();period=p;rows=[];selected=null;offset=0;count=Math.max(38,Math.min(95,Math.floor(innerWidth/14)));busy=false;more=false;start=null
+  if(port.online)for(const [s,n] of [[10,'10秒'],[60,'1分'],[900,'15分'],[3600,'1时'],[14400,'4时'],[86400,'1日']])button(n,()=>switchPeriod(s),s===p)
+  for(const [s,n] of [[-10,'30 分走势'],[-3600,'24 时走势']])button(n,()=>switchPeriod(s),s===p)
+  button('−',()=>zoom(1.4)).className='end';button('＋',()=>zoom(.7));button('最新',()=>{offset=0;selected=null;draw();if(p>0)fetchBars(false)})
+  if(p<0){
+   const n=p===-10?180:24,a=report.asset
+   count=n;rows=(p===-10?report.hist:report.hour).slice(n*a,n*(a+1)).map((c,i)=>({c,h:c,l:c,at:i}))
+   draw()
+  }else{draw();fetchBars(false);timer=setInterval(()=>{if(!offset&&!document.hidden)fetchBars(false)},5000)}
+ }
+ async function fetchBars(older){
+  if(busy||older&&!more)return
+  busy=true;const key=seq
+  try{
+   const data=await api('bars',{asset:report.asset,period,before:older?rows[0]?.at:undefined})
+   if(key!==seq)return
+   const tail=rows.at(-1)?.at
+   if(older||!rows.length)more=data.more
+   if(!older&&tail&&data.rows[0]?.at>tail){rows=[];more=data.more;offset=0}
+   const map=new Map(rows.map(b=>[b.at,b]))
+   for(const b of data.rows)map.set(b.at,b)
+   rows=Array.from(map.values()).sort((a,b)=>a.at-b.at)
+   if(offset&&tail)offset+=data.rows.filter(b=>b.at>tail).length
+   draw()
+  }catch(e){if(key===seq)hint.textContent='行情加载失败，点最新重试'}
+  finally{if(key===seq)busy=false}
+ }
+ function zoom(k){count=Math.max(12,Math.min(180,Math.round(count*k)));draw()}
+ function draw(){
+  if(panel.hidden||graph.hidden)return
+  offset=Math.min(Math.max(0,Math.round(offset)),Math.max(0,rows.length-count))
+  info.textContent=paintChart(graph,rows,rows.length-offset,count,report.asset,period,selected,false)||'等待行情…'
+  hint.textContent=(period<0?'历史采样 · 时间为近似值':'模拟行情 · 末根可能未收盘')+'　｜　滑动回看 · 双指缩放 · 点选价格'+(!more&&offset+count>=rows.length?'　·　已到最早':'')
+ }
+ const fingers=new Map()
+ let pinch
+ graph.onpointerdown=e=>{graph.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e.clientX)
+  if(fingers.size===2){const [a,b]=fingers.values();pinch={span:Math.max(10,Math.abs(a-b)),count};start=null;return}
+  start={x:e.clientX,offset,id:e.pointerId}}
+ graph.onpointermove=e=>{
+  if(!fingers.has(e.pointerId))return
+  fingers.set(e.pointerId,e.clientX)
+  if(pinch&&fingers.size===2){
+   const [a,b]=fingers.values()
+   count=Math.min(180,Math.max(12,Math.round(pinch.count*pinch.span/Math.max(10,Math.abs(a-b)))))
+   draw();return
+  }
+  if(!start||e.pointerId!==start.id)return
+  const delta=e.clientX-start.x
+  if(Math.abs(delta)>4){
+   offset=start.offset+delta*Math.min(count,rows.length)/(graph.clientWidth-5.15*Math.max(11,Math.min(16,graph.clientHeight*.055)));selected=null;draw()
+   if(offset+count>=rows.length-10)fetchBars(true)
+  }
+ }
+ graph.onpointerup=e=>{
+  fingers.delete(e.pointerId);pinch=null
+  if(!start||e.pointerId!==start.id)return
+  const n=Math.min(rows.length,count)
+  if(Math.abs(e.clientX-start.x)<=4){
+   selected=rows[rows.length-offset-n+Math.max(0,Math.min(n-1,n+Math.floor((e.offsetX/(graph.clientWidth-5.15*Math.max(11,Math.min(16,graph.clientHeight*.055)))-1)*Math.max(n,12))))]?.at;draw()
+  }
+  start=null
+ }
+ graph.onpointercancel=()=>{start=null;fingers.clear();pinch=null}
+ graph.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.25:.8)}
+ new ResizeObserver(draw).observe(graph)
+ document.addEventListener('keydown',e=>{if(!$('veil').hidden){e.stopImmediatePropagation();if(e.key==='Escape')close()}},true)
+})()
+</script>
+
+<style>
+#fx[hidden]{display:none!important}
+#fx{position:fixed;z-index:18;inset:0;display:grid;place-items:center;background:linear-gradient(125deg,#071624f9,#173f4ef6);font:clamp(12px,2.4vh,18px) system-ui;color:#eaf4f6;font-variant-numeric:tabular-nums}
+#fx *{box-sizing:border-box;touch-action:pan-y}
+#fx article{position:relative;display:block;inset:auto;width:min(1040px,calc(96vw - var(--safe-l) - var(--safe-r)));height:auto;max-height:calc(96dvh - var(--safe-t) - var(--safe-b));margin-bottom:var(--safe-b);overflow:auto;background:#102639;border-radius:15px;text-align:left;padding:2vh 2vw;border:1px solid #ddc89177}
+#fx article:before{display:none}
+#fx header,#fx nav,#fx .pair{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#fx h2{font-size:1.36em;color:#ffdda1;letter-spacing:.08em}
+#fx button{cursor:pointer;border:1px solid #476379;border-radius:7px;background:#1a384f;color:#faf1d3;height:clamp(32px,7.35vh,54px);font:inherit;padding:0 1em;touch-action:manipulation}
+#fx button:disabled{opacity:.5;cursor:default}
+#fx nav button{flex:1}
+#fx button.on,#fx #swapGo{background:#137a70;border-color:#60c8b4;color:#fff}
+#fxGrid{display:grid;grid-template-columns:1.06fr 1fr;gap:2vw;margin-top:2vh}
+#fx .balance{border-radius:9px;background:#0b1d2d;padding:1.6vh 1vw;margin:1.5vh 0;line-height:1.8}
+#fx .amt{display:flex;gap:8px;margin:1vh 0}
+#fx input{width:0;min-width:0;flex:1;border-radius:7px;background:#e9f3ef;border:none;padding:0 10px;font-size:16px;color:#142d42;touch-action:manipulation}
+#fx input:focus{outline:2px solid #80d4c7}
+#fx small,#fx label{font-size:.94em;color:#bcd1da}
+#fx #swapGo{width:100%;font-weight:600}
+#fx p{line-height:1.5}
+#fx #fxMsg{min-height:1.6em;margin-top:1vh;color:#ffd599}
+#fx b{color:#80e5c7}
+#fx #goldBalance{color:#ffdb88}
+#fx #fxList{overflow:auto;max-height:21vh;margin-top:1vh;overscroll-behavior:contain}
+#fxList div{border-top:1px solid #ffffff20;padding:.9vh 0}
+@media(max-height:420px){#fx article{padding:1.6vh 1.5vw}#fxGrid{margin-top:1.5vh}#fx .balance{margin:1.1vh 0;padding:1vh 1vw}#fx #fxList{max-height:20vh}}
+</style>
+<section id="fx" hidden>
+<article>
+<header><h2>港湾银行　/　货币兑换</h2><div><button id="fxReload">刷新汇率</button> <button id="fxBack">返回　×</button></div></header>
+<div id="fxGrid">
+<div>
+<nav><button id="toGem" class="on">金币 → 钻石</button><button id="toGold">钻石 → 金币</button></nav>
+<div class="balance pair"><span>金币 <b id="goldBalance">—</b></span><span>可用钻石 <b id="gemBalance">—</b></span></div>
+<label id="amountLabel" for="fxN">支付金币（整数）</label>
+<div class="amt"><input id="fxN" type="text" maxlength="7" inputmode="numeric" placeholder="输入金币数量"><button id="fxMax">最大</button></div>
+<div class="balance"><div class="pair"><span id="feeLabel">手续费</span><span id="feeValue">—</span></div><div class="pair"><span id="netLabel">预计到账</span><b id="netValue">—</b></div></div>
+<button id="swapGo" disabled>确认兑换</button><p id="fxMsg" role="status"></p>
+</div>
+<div>
+<div class="pair"><strong>全服汇率</strong><b id="fxRate">同步中…</b></div>
+<div class="balance">
+<div class="pair"><span>流通金币</span><span id="fxSupply">—</span></div>
+<div class="pair"><span>钻石总量</span><span id="fxCap">—</span></div>
+<div class="pair"><span>可兑换储备</span><span id="fxPool">—</span></div>
+</div>
+<small>金币越多，每枚换到的钻石越少。消费后汇率回升，最高 1:1。挂单冻结和持仓保证金不能兑换。</small>
+<p style="margin-top:1.5vh;color:#ffe4a4">最近兑换</p><div id="fxList"></div>
+</div></div>
+</article></section>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id),num=x=>(x/10000).toFixed(4),amount=$('fxN'),msg=$('fxMsg')
+ let w,reverse=false,locked=false,uncertain=false
+ function quote(n){
+  const raw=n*w.rate
+  const val=reverse?Math.ceil(raw/(10000-w.fee)):Number(BigInt(raw)*BigInt(10000-w.fee)/100000000n)
+  return {val,cost:reverse?val-Math.ceil(raw/10000):Math.floor(raw/10000)-val}
+ }
+ function paint(){
+  $('toGem').classList.toggle('on',!reverse);$('toGold').classList.toggle('on',reverse)
+  $('amountLabel').textContent=reverse?'想到账的金币（整数）':'支付金币（整数）'
+  $('netLabel').textContent=reverse?'共需支付（含费）':'实际到账（已扣费）'
+  $('swapGo').disabled=true
+  $('feeValue').textContent=$('netValue').textContent='—'
+  for(const k of ['toGold','toGem','fxMax','fxBack','fxReload','fxN'])$(k).disabled=locked
+  if(!w)return
+  $('goldBalance').textContent=w.coins;$('gemBalance').textContent=num(w.diamonds)
+  $('fxRate').textContent='1 金币 = '+(w.rate/1e8).toFixed(6)+' 钻石'
+  $('fxSupply').textContent=w.gold.toLocaleString()
+  $('fxPool').textContent=num(Math.max(0,w.free));$('fxCap').textContent=(w.issued/10000).toLocaleString()
+  $('feeLabel').textContent='手续费（'+w.fee/100+'%）'
+  $('fxList').replaceChildren()
+  if(!w.history.length)$('fxList').textContent='暂无兑换记录'
+  for(const row of w.history){
+   const line=document.createElement('div');line.className='pair'
+   for(const text of [new Date(row.at).toLocaleString('sv-SE').slice(5,16),(row.amount>0?'−':'+')+Math.abs(row.amount)+' 金',(row.diamonds>0?'+':'−')+num(Math.abs(row.diamonds))+' 钻']){
+    const span=document.createElement('span');span.textContent=text;line.append(span)
+   }
+   $('fxList').append(line)
+  }
+  if(!amount.value)return
+  if(!/^[1-9]\d{0,6}$/.test(amount.value)){msg.textContent='请输入正整数金币';return}
+  const n=Number(amount.value),q=quote(n)
+  $('feeValue').textContent=num(q.cost)+' 钻石';$('netValue').textContent=num(q.val)+' 钻石'
+  const error=!q.val?'数量太小':reverse?(q.val>w.diamonds?'可用钻石不足':n+w.coins>9999999?'超出金币容量':''):n>w.coins?'金币不足':q.val>w.free?'可兑换储备不足':''
+  if(error)msg.textContent=error
+  $('swapGo').disabled=locked||!!error
+ }
+ function change(){msg.textContent='';paint()}
+ for(const [key,v] of [['toGem',false],['toGold',true]])$(key).onclick=()=>{reverse=v;amount.value='';change()}
+ amount.oninput=change
+ for(const event of ['keydown','keypress','keyup'])amount.addEventListener(event,e=>e.stopPropagation())
+ $('fxMax').onclick=()=>{
+  if(!w)return
+  let lo=0,hi=reverse?9999999-w.coins:w.coins
+  while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(quote(mid).val<=(reverse?w.diamonds:w.free))lo=mid;else hi=mid-1}
+  amount.value=String(lo||'');change()
+  if(!lo)msg.textContent='当前余额不足以兑换'
+ }
+ async function load(){
+  w=null;locked=true;msg.textContent='同步账户…';paint()
+  try{
+   while(saving||trading)await new Promise(r=>setTimeout(r,60))
+   if(conflict||queuedSave.length)throw Error('存档未同步，请刷新游戏')
+   const result=await api('wallet')
+   if(result.version!==saveVersion)throw Error('其他设备已更新，请刷新游戏')
+   w=result;msg.textContent=''
+  }catch(e){msg.textContent=e.message}
+  finally{locked=false;paint()}
+ }
+ window.openWallet=()=>{if(!$('fx').hidden)return;$('fx').hidden=false;reverse=false;amount.value='';load()}
+ $('fxReload').onclick=load
+ $('fxBack').onclick=()=>{
+  if(locked)return
+  if(uncertain){location.reload();return}
+  $('fx').hidden=true
+  window.instance.SendMessage('Skyport • Mountain Pass','WalletDone',w?String(w.coins):String(confirmedCoins??''))
+  canvas.focus()
+ }
+ let confirmedCoins=null
+ $('swapGo').onclick=async()=>{
+  if(locked||!w||$('swapGo').disabled)return
+  const payload={nonce:crypto.randomUUID(),version:w.version,rate:w.rate,fee:w.fee,amount:Number(amount.value)*(reverse?-1:1)}
+  locked=true;paint();msg.textContent='正在结算…'
+  try{
+   let result
+   try{result=await api('swap',payload)}catch(e){if(e.status)throw e;result=await api('swap',payload)}
+   w=result;saveVersion=w.version;confirmedCoins=w.coins
+   amount.value='';msg.textContent='已兑换，余额已更新';window.portCue(7)
+   await refresh()
+  }catch(e){
+   if(!e.status||e.status>=500){uncertain=true;conflict=true;w=null;msg.textContent='结果待核对，请点返回重新登录查看记录'}
+   else{await load();msg.textContent=e.message}
+  }finally{locked=false;paint()}
+ }
+})()
+</script>
+
+</html>
+
+<script src="/listings.js?v=__REV__"></script>

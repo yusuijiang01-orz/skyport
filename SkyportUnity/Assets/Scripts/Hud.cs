@@ -1,0 +1,277 @@
+using UnityEngine;
+using System;
+using static Form;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+public partial class Pass{
+ Texture2D portrait;Font font;
+ Color night=new Color(.035f,.112f,.164f,.79f),cream=Hex(0xffefd0),mint=Hex(0x76efc2),hot=Hex(0xff936c);
+ GUIStyle letters;
+ float scale=>Min((Screen.width-padL-padR)/1180f,(Screen.height-padT-padB)/720f);
+ float W=>(Screen.width-padL-padR)/scale;
+ float Ht=>(Screen.height-padT-padB)/scale;
+ bool hidden;
+
+ void SetupUI(){
+  portrait=Resources.Load<Texture2D>("MioPortrait");
+#if UNITY_WEBGL && !UNITY_EDITOR
+  font=Resources.Load<Font>("NotoSansCJKsc");
+#else
+  font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","PingFang SC","Noto Sans CJK SC","Arial"},20);
+#endif
+ }
+ readonly Rect autoRect=new Rect(28,295,158,64);
+ bool touchHeld;
+ int attackFinger=-1;
+ int moveFinger=-1;float touchUntil;
+ readonly Vector2 attackPos=new Vector2(137,124),jumpPos=new Vector2(113,319),rollPos=new Vector2(335,104);
+ void Controls(){
+  SafeControls();
+  HotbarInput();
+  if(page!=1)keypad=0;
+  touchHeld=false;
+  if(page!=4&&Input.GetKeyDown(KeyCode.Tab))page=page==1?0:1;
+  if(Input.GetKeyDown(KeyCode.Escape))page=0;
+  if(Input.GetKeyDown(KeyCode.F2))hidden=!hidden;
+  if(Input.GetKeyDown(KeyCode.Q)&&page==0)inspect=!inspect;
+  if(page==0){
+   if(Input.GetKeyDown(KeyCode.Space))jumpRequest=.16f;
+   if(Input.GetKeyDown(KeyCode.LeftShift)||Input.GetKeyDown(KeyCode.K))rollRequest=.18f;
+   if(Input.GetKeyDown(KeyCode.J))Strike();
+   if(Input.GetKeyDown(KeyCode.F6))Injure(false);
+   if(Input.GetKeyDown(KeyCode.F7))Injure(true);
+   if(Input.GetKeyDown(KeyCode.F4)){autoFight=!autoFight;Talk(autoFight?"自动攻击已开启":"手动攻击");}
+  }
+  if(Input.touchCount>0){
+   touchUntil=Time.unscaledTime+.32f;drag=false;
+   bool owner=false;
+   for(int i=0;i<Input.touchCount;i++)if(Input.GetTouch(i).fingerId==moveFinger)owner=true;
+   if(!owner||page!=0||inspect)moveFinger=-1;
+   stick=Vector2.zero;
+   for(int i=0;i<Input.touchCount&&page==0&&!inspect;i++){
+    var t=Input.GetTouch(i);
+    SlotPointer(t.fingerId,t.position,t.phase==TouchPhase.Began,t.phase==TouchPhase.Ended,t.phase==TouchPhase.Canceled);
+    if(t.fingerId==hotbarFinger)continue;
+    if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;if(t.fingerId==attackFinger)attackFinger=-1;if(t.fingerId==hotbarFinger)hotbarFinger=-1;continue;}
+    var pos=t.position;
+    if(t.phase==TouchPhase.Began){
+     if(AtFishingSpot&&(FishButton.Contains(MapTouch(pos))||FishExit.Contains(MapTouch(pos))))continue;
+     int slot=HotbarHit(pos);
+     if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
+     var local=MapTouch(pos);
+     if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<285&&local.x<310)continue;
+     if(!Safe&&autoRect.Contains(MapTouch(pos))){autoFight=!autoFight;continue;}
+     if(moveFinger<0&&pos.x<Screen.width*.46f&&pos.y<Screen.height*.6f){moveFinger=t.fingerId;anchor=pos;}
+     else{
+      var d=new Vector2(Screen.width-padR-pos.x,pos.y-padB)/scale;
+      if(Vector2.Distance(d,attackPos)<=83){attackFinger=t.fingerId;Strike();}
+      else if(Vector2.Distance(d,jumpPos)<=72)jumpRequest=.28f;
+      else if(Vector2.Distance(d,rollPos)<=72)rollRequest=.25f;
+     }
+    }
+    if(t.fingerId==hotbarFinger)continue;
+    if(t.fingerId==attackFinger)touchHeld=true;
+    if(t.fingerId==moveFinger){drag=true;stick=Vector2.ClampMagnitude((pos-anchor)/(scale*74),1);}
+   }
+   return;
+  }
+  moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
+  if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
+  if(Input.GetMouseButtonDown(0)&&Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&page==0&&!HotbarRect.Contains(MapTouch(Input.mousePosition))){
+   anchor=Input.mousePosition;drag=true;
+  }
+  if(!Input.GetMouseButton(0)||page!=0)drag=false;
+  stick=drag?Vector2.ClampMagnitude(((Vector2)Input.mousePosition-anchor)/(scale*62),1):Vector2.zero;
+ }
+ void Box(Rect rect,Color c,float radius=12,float border=0){
+  GUI.DrawTexture(rect,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,border,radius);
+ }
+ void Text(string s,float x,float y,int size,Color col,bool center=false,float w=340){
+  letters.fontSize=size;letters.alignment=center?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
+  var r=new Rect(x,y-size*.8f,w,size*1.6f);
+  letters.normal.textColor=new Color(0,0,0,.46f);GUI.Label(new Rect(r.x+1,r.y+1,r.width,r.height),s,letters);
+  letters.normal.textColor=col;GUI.Label(r,s,letters);
+ }
+ bool Btn(float x,float y,float w,float h,string title,bool on=false){
+  Rect r=new Rect(x,y,w,h);
+  bool header=title=="资产"||title=="排行"||title=="导览 · 行囊";
+  float round=header?16:Min(9,h*.2f);
+  Box(new Rect(x,y+3,w,h),new Color(.02f,.04f,.08f,.24f),round);
+  Box(r,on?Hex(0x147974):header?night:Hex(0x253f55),round);
+  if(on)Box(new Rect(x+w*.3f,y+h-3,w*.4f,3),cream,2);
+  if(header)Symbol(x+24,y+h*.5f,16,title);
+  Box(r,on?mint:new Color(.71f,.91f,.93f,.27f),round,1.1f);
+  Text(title,x+(header?15:0),y+h*.5f,18,on||header?Color.white:cream,true,w);
+  bool click=GUI.Button(r,"",GUIStyle.none);if(click)Cue(1);return click;
+ }
+ bool Circle(float x,float y,float r,string title,bool action=false){
+  Rect rect=new Rect(x-r,y-r,r*2,r*2);
+  bool strike=title=="攻击",cooling=title.Length>0&&char.IsDigit(title[0]);
+  Box(rect,strike?new Color(.015f,.235f,.30f,.75f):new Color(.025f,.105f,.17f,.54f),r);
+  Box(rect,strike?mint:new Color(.88f,.96f,1,.77f),r,2);
+  Box(new Rect(x-r+6,y-r+6,2*r-12,2*r-12),new Color(1,1,1,.23f),r-6,1);
+  if(!cooling)Glyph(title=="攻击"?6:title=="跳跃"?7:8,x,y,r*1.45f);
+  if(cooling)Text(title,x-r,y,26,Color.white,true,r*2);
+  bool clicked=GUI.Button(rect,"",GUIStyle.none)&&(!action||Time.unscaledTime>=touchUntil);
+  if(clicked)Cue(1);
+  return clicked;
+ }
+ void OnGUI(){
+  if(hidden||cam==null||portrait==null||walletOpen)return;
+  GUI.matrix=Matrix4x4.TRS(Origin,Quaternion.identity,new V(scale,scale,1));
+  letters??=new GUIStyle(GUI.skin.label){font=font,padding=new RectOffset(0,0,0,0),wordWrap=false};
+  if(hurt>0)Box(new Rect(0,0,W,Ht),new Color(1,.18f,.06f,hurt*.32f),0);
+  if(page==0)PlayHUD();else{
+   Panel();
+ 
+  }
+  if(page==0)OfflineBanner();
+  if(fade>0&&(page==0||!checking)){
+   float y=page==0?Ht-262:14;
+   Box(new Rect(W/2-210,y,420,42),night,21);Text(message,W/2-210,y+21,18,cream,true,420);
+  }
+ }
+ void PlayHUD(){
+  float w=W,h=Ht;
+  CompassHUD();if(inspect||page!=0)return;
+  Text(District(),w/2-140,h-37,18,Color.white,true,280);
+  Box(new Rect(w/2-146,h-21,292,11),night,6);
+  Box(new Rect(w/2-144,h-19,hp*2.88f,7),mint,4);
+  string title=state.delivery?"药箱委托":state.boat?"晨曦号已升空":state.count==0?"山径初遇":state.count<2?"紫雾蔓延":"商会风声";
+  string note=state.delivery?"过桥，交给左侧的药店":state.boat?"沿村道前往天空港":state.count==0?(autoFight?"靠近史莱姆，自动挥剑":"按 J 或点攻击，连按三段"):state.count<2?"再完成一次委托，解锁杠杆":toxic?"毒史莱姆出现，留意药价":"查看交易所，购置飞空艇";
+  if(Safe){
+   title=pin!=null?"前往 "+pin.name:Inside?"潮声公寓 · 早安":state.delivery?"药箱委托":state.parcel?"送货 · "+data.deliveryPay+" 金币":"白帆码头正在招工";
+   note=walking!=null?"自动行走 · 移动摇杆中止":pin!=null?"跟随金色标记，点击正朝北":Inside?"向前走出门，右侧滑动转向":state.delivery?"出北门，过桥去左侧药店":state.parcel?"去广场南边的麦穗面包房":"喷泉右转，找猫咪领班";
+  }
+  Box(new Rect(22,207,276,70),new Color(.02f,.079f,.12f,.78f),12);
+  Box(new Rect(24,219,4,46),mint,2);
+  Text(title,41,229,20,cream);Text(note,41,256,16,Color.white);
+  Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,W-70),Clamp(h-(anchor.y-padB)/scale,70,h-70)):new Vector2(128,h-117);
+  Box(new Rect(center.x-66,center.y-66,132,132),new Color(.04f,.1f,.17f,.25f),66);
+  Box(new Rect(center.x-66,center.y-66,132,132),new Color(.98f,.96f,.89f,.65f),66,2);
+  for(int i=0;i<4;i++){
+   Box(new Rect(center.x-3+54*Cos(i*PI/2),center.y-3+54*Sin(i*PI/2),6,6),cream,3);
+  }
+  Box(new Rect(center.x-25+stick.x*44,center.y-25-stick.y*44,50,50),new Color(1,.99f,.85f,.68f),25);
+  if(Circle(w-rollPos.x,h-rollPos.y,66,cool>0?cool.ToString("0.0"):"翻滚",true))rollRequest=.25f;
+  if(Circle(w-jumpPos.x,h-jumpPos.y,66,"跳跃",true))jumpRequest=.28f;
+
+  if(Circle(w-attackPos.x,h-attackPos.y,82,"攻击",true))Strike();
+
+  if(!Safe&&Btn(autoRect.x,autoRect.y,autoRect.width,autoRect.height,autoFight?"自动攻击":"手动攻击",!autoFight)&&Time.unscaledTime>=touchUntil)autoFight=!autoFight;
+
+  DamageLabels();
+
+  V p=hero.position;
+  TownHUD(w,h);
+  foreach(var m in mobs){
+   if(m.hp<=0||m.down>0||V.Distance(m.obj.position,p)>4.8f)continue;
+   V a=cam.WorldToScreenPoint(m.obj.position+V.up*.95f);
+   if(a.z<1)continue;
+   float x=MapTouch(a).x-42,y=MapTouch(a).y;
+   Text(toxic?"毒史莱姆":"史莱姆",x,y-17,15,Color.white,true,84);
+   Box(new Rect(x+5,y,74,6),night,3);Box(new Rect(x+6,y+1,24*m.hp,4),hot,2);
+  }
+  DrawHotbar();
+ }
+ void Panel(){
+  if(page==8){ShopRoom();return;}
+  if(page==6){Drawer();return;}
+  if(page==7){NativeHistory();return;}
+  if(page==1){Desk();return;}
+  if(page==4){Almanac();return;}
+  if(page==5){Commerce();return;}
+  float x=W-524,y=(Ht-600)/2;
+  Box(new Rect(0,0,W,Ht),new Color(.02f,.04f,.09f,.25f),0);
+  Box(new Rect(x,y,498,600),new Color(.032f,.086f,.135f,.965f),22);Box(new Rect(x,y,498,600),cream,22,1.3f);
+  Frame(x,y,498);Text(page==2?"港城资产":shared?"全服交易榜":"本地财富榜",x+26,y+42,26,cream);
+  Text(Coins(state.cash)+" 金",x+293,y+43,18,gold);
+  if(Btn(x+434,y+19,43,43,"×")){page=0;return;}
+  if(page==2){
+   for(int i=0;i<2;i++){
+    bool owned=i==0?state.manor:state.boat;int cost=i==0?64:120;
+    float t=y+126+i*108;
+    Text(i==0?"海景宅邸":"晨曦号飞空艇",x+26,t,22,Color.white);
+    Text(cost+" 金币",x+26,t+34,16,gold);
+    if(Btn(x+322,t-9,144,55,owned?"已拥有":"购买",!owned)&&!owned){
+     Purchase(i);
+    }
+   }
+   if(shared){if(Btn(x+28,y+326,437,56,"金币兑换钻石  ·  双向兑换",true))Wallet();}
+   else Text("逐仓资金独立，新增仓位不抵押房产",x+28,y+365,17,cream);
+   Text("交易所内可查看所有持仓和挂单",x+28,y+411,17,cream);
+   Text("最高净值  "+state.peak.ToString("0.00"),x+28,y+470,21,Color.white);
+   Text("完成委托  "+state.count+(shared?"   ·   强平记录见交易所":"      强平  "+state.ruins),x+28,y+520,18,cream);
+  }else{
+   if(shared){GlobalRanks(x,y);return;}
+   var list=new System.Collections.Generic.List<(string n,float v)>{("Mio  ·  你",total),("银鸥船长",110),("夜莺",82),("老铁匠",54)};
+   list.Sort((a,b)=>b.v.CompareTo(a.v));
+   for(int i=0;i<4;i++){
+    Text("0"+(i+1)+"     "+list[i].n,x+28,y+125+i*91,21,Color.white);
+    Text(list[i].v.ToString("0.##")+" 金",x+329,y+125+i*91,19,cream);
+   }
+   Text("离线演练   /   其余旅人为模拟居民",x+28,y+531,16,cream);
+  }
+ }
+
+ // 30 分钟真实成交走势，不再是函数画出来的假曲线
+ void Chart(float x,float y,float w,float h,int a){
+  Box(new Rect(x,y,w,h),Hex(0x081521),6);
+  float min=1e9f,max=-1e9f;
+  for(int j=0;j<HistCount;j++){
+   float v=hist[a*HistCount+j];min=Min(min,v);max=Max(max,v);
+  }
+  min=Min(min,prices[a]);max=Max(max,prices[a]);
+  float pad=Max((max-min)*.16f,.6f);min-=pad;max+=pad;
+  float Y(float v)=>y+h-9-(h-18)*(v-min)/Max(.01f,max-min);
+  for(int g=1;g<4;g++)Box(new Rect(x,y+h*g/4,w,1),new Color(.12f,.26f,.34f,.5f),0);
+  float step=w/(HistCount-1);
+  Color c=prices[a]>=hist[a*HistCount]?mint:hot;
+  for(int j=0;j<HistCount-1;j++){
+   float y0=Y(hist[a*HistCount+j]),y1=Y(hist[a*HistCount+j+1]);
+   Box(new Rect(x+j*step,Min(y0,y1),step+.8f,Max(1,Abs(y1-y0))),new Color(c.r,c.g,c.b,.72f),0);
+  }
+  float last=Y(prices[a]);
+  Box(new Rect(x+2,last,w-4,1),new Color(cream.r,cream.g,cream.b,.5f),0);
+  Text(max.ToString("0.0"),x+w-49,y+11,11,cream,true,40);
+  Text(min.ToString("0.0"),x+w-49,y+h-14,11,cream,true,40);
+  Text("30分前",x+6,y+h-4,10,new Color(1,1,1,.5f));
+  Text("现在",x+w-38,y+h-4,10,new Color(1,1,1,.5f));
+ }
+
+ string NewsLine(){
+  var b=state.board;
+  if(b==null)return "";
+  if(b.eventAsset>=0){
+   int left=(int)Max(0,(b.eventUntil-b.clock)/TimeSpan.TicksPerMinute);
+   return guilds[b.eventAsset]+(b.eventRate>0?" 利多":b.eventRate<0?" 利空":" 异动")+"   ·   剩余 "+left+" 分";
+  }
+  int next=(int)Max(0,(b.nextEvent-b.clock)/TimeSpan.TicksPerMinute);
+  return "下一条商会风声   约 "+next/60+" 小时 "+(next%60)+" 分";
+ }
+
+ // 常驻行情条：不打开交易所也能看到价格在动
+ void Ticker(){
+  float x=W-358f,y=76f;
+  Box(new Rect(x,y,218,74),new Color(.024f,.068f,.104f,.55f),8);
+  Box(new Rect(x,y,3,74),gold,1);
+  for(int i=0;i<3;i++){
+   float p=prices[i],r=hourBuf[i*HourCount];
+   float d=(p/Max(r,.01f)-1f)*100f;
+   Text(guilds[i],x+9,y+15+i*22,13,Color.white);
+   Text(p.ToString("0.0"),x+94,y+15+i*22,13,cream);
+   Text((d>=0?"+":"")+d.ToString("0.0")+"%",x+140,y+15+i*22,12,d>=0?mint:hot);
+  }
+ }
+
+ // 离线结算报告
+ void OfflineBanner(){
+  if(offlineFade<=0f)return;
+  var parts=offlineNote.Split('\n');
+  float w=600,by=14,h=18+parts.Length*25;
+  float bx=Max(122,Min(W/2-w/2,W-358-w-12));
+  Box(new Rect(bx,by,w,h),new Color(.024f,.068f,.104f,.94f),12);
+  Box(new Rect(bx,by,w,h),cream,12,1.2f);
+  for(int i=0;i<parts.Length;i++)Text(parts[i],bx+18,by+17+i*25,14,i==0?cream:Color.white,false,w-36);
+ }
+}

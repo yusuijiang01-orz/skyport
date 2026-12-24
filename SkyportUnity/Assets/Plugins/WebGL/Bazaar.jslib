@@ -1,0 +1,1 @@
+mergeInto(LibraryManager.library,{OpenListings:function(){window.openListings()}});

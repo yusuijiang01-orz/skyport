@@ -1,0 +1,29 @@
+{
+  "schema":1,"revision":1,
+  "deliveryPay":12,"breakfast":2,"rent":4,"yacht":180,"shop":35,
+  "startCash":5,"growth":[45,100,60],"cost":[2,5,1],"sale":[4,12,3],
+  "daySeconds":480,"stockInterval":28,
+  "venues":[
+    {"id":"home","name":"潮声公寓","x":0,"z":-53},
+    {"id":"rent","name":"海风小屋","x":-5.7,"z":-52},
+    {"id":"villa","name":"海景别墅","x":4,"z":-53},
+    {"id":"bread","name":"麦穗面包房","x":-4,"z":-42},
+    {"id":"meal","name":"海盐餐厅","x":4,"z":-42},
+    {"id":"bar","name":"灯塔酒馆","x":8.8,"z":-37,"stall":1},
+    {"id":"shop","name":"港口杂货店","x":-8,"z":-36.8,"stall":2},
+    {"id":"bank","name":"港湾银行","x":-5.9,"z":-31},
+    {"id":"dock","name":"码头领班","x":9,"z":-32},
+    {"id":"yacht","name":"游艇泊位","x":18,"z":-31},
+    {"id":"auction","name":"海运拍卖行","x":8.6,"z":-26,"stall":3},
+    {"id":"smith","name":"红炉铁匠铺","x":-8,"z":-26,"stall":4},
+    {"id":"gear","name":"猎人装备店","x":-9.4,"z":-16.9,"stall":5},
+    {"id":"guild","name":"冒险者公会","x":-4,"z":-21},
+    {"id":"desk","name":"证券交易所","x":4,"z":-21},
+    {"id":"field","name":"南瓜农场","x":-4.1,"z":-12},
+    {"id":"pig","name":"小猪牧场","x":4.1,"z":-12},
+    {"id":"fruit","name":"柑橘果园","x":-11.9,"z":-11},
+    {"id":"gate","name":"北门 · 野外","x":0,"z":-6},
+    {"id":"mine","name":"青岩矿洞","x":-6,"z":4},
+    {"id":"ruin","name":"潮汐遗迹","x":6,"z":6}
+  ]
+}
