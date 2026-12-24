@@ -45,6 +45,7 @@ with tempfile.TemporaryDirectory(prefix="skyport-webgl-qa-") as tmp:
    scenario("guild","01b-adventurer-guild.png")
    scenario("capital","01c-capital-central-portal.png")
    scenario("capital-mine","01d-capital-mine-entry.png")
+   scenario("capital-rune","01e-capital-rune-tower.png")
    scenario("dwarf","02-dwarf-elite.png")
    scenario("beast","03-quartz-beast.png")
    scenario("beast-impact","03b-armored-contact-fx.png")
@@ -60,7 +61,7 @@ with tempfile.TemporaryDirectory(prefix="skyport-webgl-qa-") as tmp:
    scenario("tide-trained","05c-trained-tide-actual-cast.png")
    scenario("duel-test","06-logic-test-result.png")
    assert not errors,errors
-   assert not any("Town landmark " in s and "fallback" in s or "Missing MineBosses/" in s or "Natural mine unavailable" in s or "CAPITAL_NEAR_FAILED" in s or "CAPITAL_PORTAL_FX_UNAVAILABLE" in s for s in logs),logs[-40:]
+   assert not any("Town landmark " in s and "fallback" in s or "Missing MineBosses/" in s or "Natural mine unavailable" in s or "CAPITAL_NEAR_FAILED" in s or "CAPITAL_LANDMARK_FX_UNAVAILABLE" in s for s in logs),logs[-40:]
    (output/"QA-RESULT.json").write_text(json.dumps({"build":info,"tested":"actual WebGL canvas; isolated guest; automated visual stage selection and real GUI upgrade; not a human playthrough","logs":logs,"passed":True},ensure_ascii=False,indent=2))
    browser.close()
  finally:

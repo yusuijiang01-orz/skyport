@@ -54,11 +54,30 @@
       "file": "MineNear.bytes",
       "compressed_bytes": 807835,
       "sha256": "a1f90132af1f05b76717f2a90b775a77e836b645d8e8800548c5177c5cd91b6c"
+    },
+    "floating_rune_tower": {
+      "geometry_parts": 6,
+      "geometry_triangles": 77676,
+      "native_source_sha256": {
+        "rune-tower-mobile-00.bytes": "eea1332019dd7a75c570e02d6324d71a850e55d9b4a07ff578525eea35902d25",
+        "rune-tower-mobile-01.bytes": "84dd22b2d7e3fdbee752c7d14736f6baf4f71fdc5c18bbf5848b6ed7b198bef5",
+        "rune-tower-mobile-02.bytes": "efaa589d34d82a9a7348a61238f46b01e1784fde8320b1d5b0389295ea72c3da",
+        "rune-tower-mobile-03.bytes": "ae0166301e81a60a83dbbe0943883d16bf7b483d0a86ae027d8b408799c1aee1",
+        "rune-tower-mobile-04.bytes": "f30e543175d73683a6ce6d8aa06e223e3520def67da90be8f3eaf6b47957c77a",
+        "rune-tower-mobile-05.bytes": "bd82c7f706330763b570af55b689c6c4fac2133afa22fa8087c959101ba3ee42"
+      },
+      "fx_triangles": 11416,
+      "packed_parts": 7,
+      "file": "RuneNear.bytes",
+      "compressed_bytes": 1382336,
+      "sha256": "04d57de1222a8ca604358884f47f434fb69c6f748f8fe3179c57c8a85b245ffc"
     }
   },
-  "combined_near_author_geometry_triangles": 237194,
+  "combined_near_author_geometry_triangles": 314870,
   "actual_floor_support_rays": 6216,
   "actual_body_clearance_rays": 18369,
   "actual_stair_tread_rays": 88,
-  "one_near_group_max_visible_triangles": 172312
+  "rune_entry_near_floor_rays": 423,
+  "rune_entry_near_body_rays": 1260,
+  "one_near_group_max_visible_triangles": 213208
 }

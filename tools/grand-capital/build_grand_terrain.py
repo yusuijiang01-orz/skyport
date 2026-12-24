@@ -242,7 +242,8 @@ r.finish("Future landmark reservation outlines, no gameplay",reserved)
 specs=[
  ("city_gate",base/"Gate/City_Gate.blend","GAME · City gate architecture",None),
  ("central_portal",base/"Portal/Central_Portal.blend","GAME · Portal architecture","FX · Separate emissive geometry"),
- ("mine_hall",base/"MineHall/Mine_Hall.blend","GAME · Mine hall architecture",None)]
+ ("mine_hall",base/"MineHall/Mine_Hall.blend","GAME · Mine hall architecture",None),
+ ("floating_rune_tower",base/"RuneTower/Rune_Tower.blend","GAME · Rune tower architecture","FX · Rune ribbon and light traces")]
 linked_files={}
 for id,p,name,fx in specs:
  site=next(b for b in plan["landmarks"] if b["id"]==id)

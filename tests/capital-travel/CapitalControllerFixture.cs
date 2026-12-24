@@ -108,7 +108,7 @@ public partial class Pass {
  public static int VerifyCapitalController(string root){
   Resources.Root=root;Resources.Fail=true;var p=new Pass();V old=p.hero.position;
   Verify(!p.EnterCapital()&&!p.capitalActive&&V.Distance(old,p.hero.position)<.001f,"missing resource does not move player");
-  Resources.Fail=false;Verify(p.EnterCapital()&&p.CapitalExploring&&p.capitalMeshes.Count==32&&p.capitalRoot.gameObject.activeSelf,"load all 32 native mesh objects");
+  Resources.Fail=false;Verify(p.EnterCapital()&&p.CapitalExploring&&p.capitalMeshes.Count==38&&p.capitalRoot.gameObject.activeSelf,"load all 38 native mesh objects");
   Verify(!p.autoFight&&p.cam.farClipPlane==320&&p.state.cash==55,"entry state/unchanged purse");
   Verify(p.capitalNearIndex==0&&p.capitalNearMeshes.Count==8&&!p.capitalFarObjects[9].activeSelf,"actual near gate replaces far batch");
   Verify(!p.CapitalEnterMine(),"reject dungeon away from entrance");
@@ -122,7 +122,9 @@ public partial class Pass {
   Verify(!p.capitalActive&&p.capitalRoot==null&&p.capitalGrid==null&&p.destroyed>=40&&p.capitalNearMeshes.Count==0&&p.capitalFarObjects.Count==0&&V.Distance(old,p.hero.position)<.001f,"return via arrival and release all native meshes");
   Verify(p.autoFight&&p.cam.farClipPlane==160&&Math.Abs(RenderSettings.fogDensity-.022f)<.0001f,"original camera settings restored");
   Verify(p.EnterCapital(),"re-entry loads fresh meshes");
-  p.Walk(0,-67);p.Walk(0,-62);p.Walk(0,-42);p.Walk(0,0);p.Walk(57.5f,0);
+  p.Walk(0,-67);p.Walk(0,-62);p.Walk(0,-42);p.Walk(0,-34);p.Walk(-57,-42);p.Walk(-63,-22);p.Walk(-105,-16);p.Walk(-105,-2);
+  Verify(p.capitalNearIndex==3&&p.capitalNearMeshes.Count==7&&p.capitalGlowMaterial!=null&&!p.capitalFarObjects[32].activeSelf,"rune near geometry and separate FX");
+  p.Walk(-105,-16);p.Walk(-63,-22);p.Walk(-57,-42);p.Walk(0,-34);p.Walk(0,0);p.Walk(57.5f,0);
   Verify(p.CapitalNear(CapitalPortalFront,2),"portal reached from actual grid movement");
   Verify(p.capitalNearIndex==1&&p.capitalNearMeshes.Count==8&&p.capitalGlowMaterial!=null&&!p.capitalFarObjects[17].activeSelf,"actual near portal and original effect loaded");
   p.Click="返回白帆码头";p.CapitalHUD();Verify(!p.capitalActive&&p.destroyed>=80&&p.capitalNearMeshes.Count==0,"portal returns to original dock");

@@ -20,7 +20,7 @@ public partial class Pass {
  GrandCapitalGrid capitalGrid;
  readonly List<Mesh> capitalMeshes=new(),capitalNearMeshes=new();
  readonly List<GameObject> capitalFarObjects=new();
- readonly bool[] capitalNearFailed=new bool[3];
+ readonly bool[] capitalNearFailed=new bool[GrandCapitalDetail.Files.Length];
  Transform capitalNearRoot;
  int capitalNearIndex=-1;
  readonly Mob[] capitalEnemies=System.Array.Empty<Mob>();
@@ -65,7 +65,7 @@ public partial class Pass {
   return obj.gameObject;
  }
  void SetCapitalFarVisible(int group,bool enabled){
-  if(group<0||group>=3)return;
+  if(group<0||group>=GrandCapitalDetail.Files.Length)return;
   for(int i=0;i<GrandCapitalDetail.FarCount[group];i++){
    int index=GrandCapitalDetail.FarStart[group]+i;
    if(index<capitalFarObjects.Count&&capitalFarObjects[index]!=null)capitalFarObjects[index].SetActive(enabled);
@@ -79,19 +79,19 @@ public partial class Pass {
   if(capitalGlowMaterial!=null)Destroy(capitalGlowMaterial);capitalGlowMaterial=null;
  }
  bool LoadCapitalNear(int detail){
-  if(detail<0||detail>=3||capitalNearFailed[detail]||capitalRoot==null)return false;
+  if(detail<0||detail>=GrandCapitalDetail.Files.Length||capitalNearFailed[detail]||capitalRoot==null)return false;
   Transform root=null;
   try{
    var bytes=Resources.Load<TextAsset>("GrandCapital/"+GrandCapitalDetail.Files[detail]);
    if(bytes==null)throw new InvalidOperationException("near resource missing");
    var parts=GrandCapitalData.ParseNear(bytes.bytes,detail);
    root=Node("Capital close detail "+detail,capitalRoot,V.zero);root.gameObject.SetActive(false);
-   if(detail==1){
+   if(detail==1||detail==3){
     var shader=Resources.Load<Shader>("ImpactSpark");
     if(shader!=null&&shader.isSupported)capitalGlowMaterial=new Material(shader);
-    else Debug.LogWarning("CAPITAL_PORTAL_FX_UNAVAILABLE");
+    else Debug.LogWarning("CAPITAL_LANDMARK_FX_UNAVAILABLE");
    }
-   for(int i=0;i<parts.Length;i++)BuildCapitalPart(parts[i],root,detail==1&&i==7&&capitalGlowMaterial!=null?capitalGlowMaterial:capitalMaterial,capitalNearMeshes);
+   for(int i=0;i<parts.Length;i++)BuildCapitalPart(parts[i],root,((detail==1&&i==7)||(detail==3&&i==6))&&capitalGlowMaterial!=null?capitalGlowMaterial:capitalMaterial,capitalNearMeshes);
    capitalNearIndex=detail;capitalNearRoot=root;SetCapitalFarVisible(detail,false);root.gameObject.SetActive(true);
    Debug.Log("CAPITAL_NEAR_READY "+detail+" "+capitalNearMeshes.Count);return true;
   }catch(Exception e){

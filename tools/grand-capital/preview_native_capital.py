@@ -8,7 +8,7 @@ def parts(path):
   length,=struct.unpack_from("<I",raw,pos);pos+=4;arr.append(raw[pos:pos+length]);pos+=length
  return arr
 far=parts(root/"Capital.bytes");gate=parts(root/"GateNear.bytes");portal=parts(root/"PortalNear.bytes")
-assert len(far)==32 and len(gate)==8 and len(portal)==8
+rune=parts(root/"RuneNear.bytes");assert len(far)==38 and len(gate)==8 and len(portal)==8 and len(rune)==7
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.name="Exact packed close mesh preview (not Unity)"
 mat=bpy.data.materials.new("Native SKF1 vertex color");mat.use_nodes=True
 nodes=mat.node_tree.nodes;links=mat.node_tree.links
@@ -30,23 +30,34 @@ def build(data,label,effect=False):
  attr=me.color_attributes.new(name="NativeColors",type="FLOAT_COLOR",domain="POINT")
  for j,c in enumerate(colors):attr.data[j].color=c
  ob=bpy.data.objects.new(label,me);sc.collection.objects.link(ob);return ob
-# All 32 exact far native meshes; selectively display only the same single
+# All 38 exact far native meshes; selectively display only the same single
 # near building group which the actual Unity source chooses.
 farobs=[build(p,"Far "+str(i)) for i,p in enumerate(far)]
 gateobs=[build(p,"Close gate "+str(i)) for i,p in enumerate(gate)]
 portalobs=[build(p,"Close portal "+str(i),i==7) for i,p in enumerate(portal)]
+runeobs=[build(p,"Close rune tower "+str(i),i==6) for i,p in enumerate(rune)]
 world=bpy.data.worlds.new("Native preview sky");world.use_nodes=True;world.node_tree.nodes["Background"].inputs[0].default_value=(.30,.45,.65,1);world.node_tree.nodes["Background"].inputs[1].default_value=.72;sc.world=world
 d=bpy.data.lights.new("Preview sun","SUN");d.energy=2.1;d.angle=.12;ob=bpy.data.objects.new("Preview sun",d);sc.collection.objects.link(ob);ob.rotation_euler=(.50,-.48,-.30)
 def camera(name,eye,target,lens):
  d=bpy.data.cameras.new(name);o=bpy.data.objects.new(name,d);sc.collection.objects.link(o);o.location=eye;o.rotation_euler=(Vector(target)-o.location).to_track_quat("-Z","Y").to_euler();d.lens=lens;d.clip_end=450;return o
 sc.render.engine="CYCLES";sc.cycles.samples=24;sc.cycles.use_denoising=False;sc.render.resolution_x=1600;sc.render.resolution_y=940;sc.render.resolution_percentage=100;sc.view_settings.view_transform="AgX";sc.render.image_settings.file_format="PNG"
+for o in runeobs:o.hide_render=True
 for o in farobs[9:17]:o.hide_render=True
 for o in portalobs:o.hide_render=True
 sc.camera=camera("Near gate native",(0,-112,3.3),(0,-78,9),28)
-sc.render.filepath=str(out/"Native_Gate_Near.png");bpy.ops.render.render(write_still=True)
+sc.render.filepath=str(out/"Native_Gate_Near.png")
+if "rune-only" not in sys.argv:bpy.ops.render.render(write_still=True)
 for o in gateobs:o.hide_render=True
 for o in farobs[9:17]:o.hide_render=False
 for o in farobs[17:24]:o.hide_render=True
 for o in portalobs:o.hide_render=False
 sc.camera=camera("Near portal native",(25,-6,12),(68,0,21),26)
-sc.render.filepath=str(out/"Native_Portal_Near.png");bpy.ops.render.render(write_still=True)
+sc.render.filepath=str(out/"Native_Portal_Near.png")
+if "rune-only" not in sys.argv:bpy.ops.render.render(write_still=True)
+
+for o in portalobs:o.hide_render=True
+for o in farobs[17:24]:o.hide_render=False
+for o in farobs[32:38]:o.hide_render=True
+for o in runeobs:o.hide_render=False
+sc.camera=camera("Near rune native",( -80,-32,14),(-105,0,30),29)
+sc.render.filepath=str(out/"Native_Rune_Near.png");bpy.ops.render.render(write_still=True)

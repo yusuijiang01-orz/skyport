@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "bundle_sha256": "f2df7df50e393ce819a4d99ad6fe9cea7a2b24f84a1732e601a9ede8fc529bb1",
-  "raw_sha256": "bfcea95f832e33330d3ec2b6f92d3e1c7724dbdedaf6f85e01062c3fb01a973e",
-  "compressed_bytes": 2837534,
-  "raw_bytes": 11417938,
-  "mesh_parts": 32,
-  "triangles": 124116,
+  "bundle_sha256": "607f5841df8bc7c49d4b18e3123fa5b6894816a23a0ee240dddbc2ce36e2282b",
+  "raw_sha256": "21334d2d16b0acc8780a83396e036a4fd73ce475cba4a413813a759e9a8fb123",
+  "compressed_bytes": 3655236,
+  "raw_bytes": 14296266,
+  "mesh_parts": 38,
+  "triangles": 159452,
   "grid": {
     "nx": 561,
     "nz": 521,
     "step": 0.5,
-    "open_cells": 209974,
-    "blocked_cells": 82307,
+    "open_cells": 208563,
+    "blocked_cells": 83718,
     "route_samples": {
       "gate_north": 303,
       "mine_front": 591,
@@ -23,6 +23,7 @@
       "academy": 2142,
       "cathedral": 2153,
       "sanctuary": 2697,
+      "rune_entry": 187,
       "direct_stairs": 991
     },
     "route_waypoints_x_z_h": {
@@ -421,6 +422,48 @@
           22
         ]
       ],
+      "rune_entry": [
+        [
+          -105,
+          -16,
+          8
+        ],
+        [
+          -105,
+          -14.5,
+          8
+        ],
+        [
+          -105,
+          -11,
+          9.425
+        ],
+        [
+          -105,
+          -6,
+          9.425
+        ],
+        [
+          -105,
+          -2,
+          9.425
+        ],
+        [
+          -105,
+          -6,
+          9.425
+        ],
+        [
+          -105,
+          -11,
+          9.425
+        ],
+        [
+          -105,
+          -14.5,
+          8
+        ]
+      ],
       "direct_stairs": [
         [
           0,
@@ -465,5 +508,5 @@
       ]
     }
   },
-  "combined_proof_sha256": "0a951bb5d45e8dc140aace1f7c5a8a7364c54bdb9de9b80e2f9204c18e84ebcd"
+  "combined_proof_sha256": "c0913bfb100ce14cd3b2c426f1df90cc56a5c9d9ba9e0ede82dfce09fb335085"
 }

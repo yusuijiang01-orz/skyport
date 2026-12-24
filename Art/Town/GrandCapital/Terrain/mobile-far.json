@@ -5,7 +5,7 @@
   "actual_floor_support_rays": 6216,
   "actual_body_clearance_rays": 18369,
   "actual_stair_tread_rays": 88,
-  "linked_author_tris": 682168,
+  "linked_author_tris": 862984,
   "modules": {
     "terrain-00-00.bytes": {
       "object": "Exact walkable surfaces: 3 terraces plus 4 ramps",

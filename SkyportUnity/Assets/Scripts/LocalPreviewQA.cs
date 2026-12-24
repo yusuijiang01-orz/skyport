@@ -38,11 +38,11 @@ public partial class Pass {
     PreviewAssert(guildLandmark,"guild art fallback detected");
     hero.SetPositionAndRotation(At(0,-23f),Quaternion.Euler(0,-60,0));
     orbit=-60;time=3;TownTime();Follow();
-   }else if(scenario=="capital"||scenario=="capital-mine"){
+   }else if(scenario=="capital"||scenario=="capital-mine"||scenario=="capital-rune"){
     location=Place("dock");PreviewAssert(location!=null,"dock missing");
     V old=location.point;hero.SetPositionAndRotation(old,Quaternion.identity);
     float oldCash=state.cash;
-    PreviewAssert(EnterCapital()&&capitalMeshes.Count==32&&capitalRoot.gameObject.activeSelf,"capital resource entry failed");
+    PreviewAssert(EnterCapital()&&capitalMeshes.Count==38&&capitalRoot.gameObject.activeSelf,"capital resource entry failed");
     PreviewAssert(capitalNearIndex==0&&capitalNearMeshes.Count==8&&!capitalFarObjects[9].activeSelf,"gate close LOD did not load");
     if(scenario=="capital"){
      // Use the actual travel controller, not a direct teleport.
@@ -50,6 +50,10 @@ public partial class Pass {
      PreviewAssert(CapitalNear(CapitalPortalFront,2)&&state.cash==oldCash,"capital route collected unexpected goods");
      orbit=90;hero.rotation=Quaternion.Euler(0,90,0);Follow();
      PreviewAssert(capitalNearIndex==1&&capitalNearMeshes.Count==8&&capitalGlowMaterial!=null&&!capitalFarObjects[17].activeSelf,"portal near geometry or original FX failed");
+    }else if(scenario=="capital-rune"){
+     PreviewWalkCapital(new V(0,0,-90),new V(0,0,-67),new V(-13,0,-62),new V(-57,8,-42),new V(-63,8,-22),new V(-105,8,-16),new V(-105,9.425f,-11),new V(-105,9.425f,-2));
+     PreviewAssert(capitalNearIndex==3&&capitalNearMeshes.Count==7&&capitalGlowMaterial!=null&&!capitalFarObjects[32].activeSelf&&state.cash==oldCash,"rune tower near details, original FX or entry path failed");
+     PreviewWalkCapital(new V(-105,9.425f,-11),new V(-105,8,-16));orbit=0;hero.rotation=Quaternion.identity;Follow();
     }else{
      PreviewWalkCapital(new V(0,0,-118),new V(-80,0,-118),new V(-80,0,-116));
      Follow();PreviewAssert(capitalNearIndex==2&&capitalNearMeshes.Count==8&&!capitalFarObjects[24].activeSelf,"mine close LOD did not load");

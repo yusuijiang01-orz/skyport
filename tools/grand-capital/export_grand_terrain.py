@@ -12,7 +12,7 @@ out=pathlib.Path(sys.argv[sys.argv.index("--")+1]).resolve();out.mkdir(parents=T
 mode=sys.argv[sys.argv.index("--")+2];assert mode in ("near","far")
 game=bpy.data.collections["GAME · Grand terrain"];landmarks=bpy.data.collections["LINKED · Three existing original landmarks"]
 source=pathlib.Path(bpy.data.filepath).resolve().parent.parent
-assert len(bpy.data.libraries)==3
+assert len(bpy.data.libraries)==4
 for lib in bpy.data.libraries:
  assert lib.filepath.startswith("//"),lib.filepath
  p=pathlib.Path(bpy.path.abspath(lib.filepath)).resolve()

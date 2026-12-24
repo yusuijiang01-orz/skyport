@@ -8,10 +8,10 @@ art=root/"Art/Town/GrandCapital/Terrain"
 proof=json.loads((art/"combined-far.json").read_text())
 manifest=json.loads((art/"runtime-bundle.json").read_text())
 packed=(root/"SkyportUnity/Assets/Resources/GrandCapital/Capital.bytes").read_bytes()
-assert hashlib.sha256(packed).hexdigest()==manifest["bundle_sha256"] and len(packed)==manifest["compressed_bytes"]<4000000
+assert hashlib.sha256(packed).hexdigest()==manifest["bundle_sha256"] and len(packed)==manifest["compressed_bytes"]<5500000
 assert hashlib.sha256((art/"combined-far.json").read_bytes()).hexdigest()==manifest["combined_proof_sha256"]
-raw=gzip.decompress(packed);assert 0<len(raw)==manifest["raw_bytes"]<18000000 and hashlib.sha256(raw).hexdigest()==manifest["raw_sha256"]
-sig,version,parts=struct.unpack_from("<4sII",raw);assert sig==b"SKCP" and version==1 and parts==manifest["mesh_parts"]==32
+raw=gzip.decompress(packed);assert 0<len(raw)==manifest["raw_bytes"]<23000000 and hashlib.sha256(raw).hexdigest()==manifest["raw_sha256"]
+sig,version,parts=struct.unpack_from("<4sII",raw);assert sig==b"SKCP" and version==1 and parts==manifest["mesh_parts"]==38
 pos=12;tris=0
 for k in range(parts):
  length,=struct.unpack_from("<I",raw,pos);pos+=4
@@ -23,7 +23,7 @@ for k in range(parts):
   assert all(math.isfinite(v) for v in (x,y,z,a,b,c)) and abs(x)<=142 and abs(z)<=136 and -35<=y<=95 and .89<=a*a+b*b+c*c<=1.11
  inds=struct.unpack_from("<"+"I"*ni,part,12+28*nv);assert max(inds)<nv
  tris+=ni//3
-assert tris==proof["triangles_total"]==manifest["triangles"]==124116
+assert tris==proof["triangles_total"]==manifest["triangles"]==159452
 length,=struct.unpack_from("<I",raw,pos);pos+=4
 nav=memoryview(raw)[pos:pos+length];assert pos+length==len(raw)
 sig,nx,nz,x,z,step=struct.unpack_from("<4sII3f",nav)
@@ -34,22 +34,23 @@ count=sum(v!=-32768 for v in grid)
 assert count==manifest["grid"]["open_cells"]>=150000 and len(grid)-count==manifest["grid"]["blocked_cells"]
 def walkable(a,b):return grid[round((b-z)/step)*nx+round((a-x)/step)]!=-32768
 assert walkable(0,-112) and walkable(-80,-116) and walkable(0,-55) and not walkable(8,-78) and not walkable(-74,-101) and not walkable(68,0)
-assert set(manifest["grid"]["route_samples"])=={"gate_north","mine_front","mine_through","plaza","portal","rune_tower","guild","academy","cathedral","sanctuary","direct_stairs"}
+assert set(manifest["grid"]["route_samples"])=={"gate_north","mine_front","mine_through","plaza","portal","rune_tower","guild","academy","cathedral","sanctuary","direct_stairs","rune_entry"}
 assert set(manifest["grid"]["route_waypoints_x_z_h"])==set(manifest["grid"]["route_samples"])
-print(f"Grand Capital runtime bundle: 32 exact parts, {tris} triangles, {count} actual mesh-grid cells; source provenance verified.")
+print(f"Grand Capital runtime bundle: 38 exact parts, {tris} triangles, {count} actual mesh-grid cells; source provenance verified.")
 near=json.loads((art/"runtime-near-bundle.json").read_text())
-assert near["combined_near_author_geometry_triangles"]==237194
-assert near["one_near_group_max_visible_triangles"]==172312
+assert near["combined_near_author_geometry_triangles"]==314870
+assert near["rune_entry_near_floor_rays"]==423 and near["rune_entry_near_body_rays"]==1260
+assert near["one_near_group_max_visible_triangles"]==213208
 assert [near[k] for k in ("actual_floor_support_rays","actual_body_clearance_rays","actual_stair_tread_rays")]==[proof[k] for k in ("actual_floor_support_rays","actual_body_clearance_rays","actual_stair_tread_rays")]
-assert set(near["near_groups"])=={"city_gate","central_portal","mine_hall"}
-for key,keydir in (("city_gate","Gate"),("central_portal","Portal"),("mine_hall","MineHall")):
+assert set(near["near_groups"])=={"city_gate","central_portal","mine_hall","floating_rune_tower"}
+for key,keydir in (("city_gate","Gate"),("central_portal","Portal"),("mine_hall","MineHall"),("floating_rune_tower","RuneTower")):
  g=near["near_groups"][key]
  d=json.loads((art.parent/keydir/"mobile-near.json").read_text())
  assert g["geometry_triangles"]==d["triangle_count"] and g["geometry_parts"]==d["module_count"]
  data=(root/"SkyportUnity/Assets/Resources/GrandCapital"/g["file"]).read_bytes()
- assert len(data)==g["compressed_bytes"]<1300000 and hashlib.sha256(data).hexdigest()==g["sha256"]
+ assert len(data)==g["compressed_bytes"]<1600000 and hashlib.sha256(data).hexdigest()==g["sha256"]
  raw=gzip.decompress(data);assert len(raw)<7000000
- sig,version,count=struct.unpack_from("<4sII",raw);assert sig==b"SKCL" and version==1 and count==8==g["packed_parts"]
+ sig,version,count=struct.unpack_from("<4sII",raw);assert sig==b"SKCL" and version==1 and count==(7 if key=="floating_rune_tower" else 8)==g["packed_parts"]
  pos=12;triangles=0
  for k in range(count):
   length,=struct.unpack_from("<I",raw,pos);pos+=4;part=memoryview(raw)[pos:pos+length];pos+=length
@@ -60,6 +61,8 @@ for key,keydir in (("city_gate","Gate"),("central_portal","Portal"),("mine_hall"
   inds=struct.unpack_from("<"+"I"*ni,part,12+28*nv);assert max(inds)<nv
   if key=="central_portal" and k==7:
    assert ni//3==g["fx_triangles"] and all(part[12+i*28+27]==145 for i in range(nv))
+  if key=="floating_rune_tower" and k==6:
+   assert ni//3==g["fx_triangles"]==d["FX"]["triangles"] and set(part[12+i*28+27] for i in range(nv))=={54,156}
   triangles+=ni//3
  assert pos==len(raw) and triangles==g["geometry_triangles"]+g.get("fx_triangles",0)
-print("Grand Capital close LOD: original gate, mine and portal (8492 FX triangles), exact native packed proofs; single close group maximum 172312 visible triangles.")
+print("Grand Capital close LOD: original gate, mine, portal and rune tower (two separate FX batches), exact native packed proofs; single close group maximum 213208 visible triangles.")

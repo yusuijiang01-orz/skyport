@@ -11,15 +11,16 @@ from capital_routes import terrain_height,STAIRS,routes,NODES
 root=pathlib.Path(__file__).resolve().parents[2]/"Art/Town/GrandCapital"
 plan=json.loads((root/"plan.json").read_text());proof=json.loads((root/"Terrain/combined-far.json").read_text())
 dirs=[pathlib.Path(p).resolve() for p in sys.argv[sys.argv.index("--")+1:-1]]
-assert len(dirs)==4
+assert len(dirs)==5
 out=pathlib.Path(sys.argv[-1]).resolve();out.parent.mkdir(parents=True,exist_ok=True)
 vs=[];fs=[];parts=[]
-for key,p in zip(("terrain","city_gate","central_portal","mine_hall"),dirs):
+for key,p in zip(("terrain","city_gate","central_portal","mine_hall","floating_rune_tower"),dirs):
  if key=="terrain":x=y=z=ang=0
  else:
   o=next(s for s in plan["landmarks"] if s["id"]==key);x,y=o["center"];z=o["base_y"]+.055;ang=math.radians(o.get("yaw",0))
  hashes={};count=0;c,s=math.cos(ang),math.sin(ang)
  for f in sorted(p.glob("*.bytes")):
+  if f.name=="rune-tower-effects.bytes":continue
   data=f.read_bytes();hashes[f.name]=hashlib.sha256(data).hexdigest()
   sig,n,m=struct.unpack_from("<4sII",data)
   assert sig==b"SKF1" and len(data)==12+28*n+4*m and n<65535 and m%3==0
@@ -36,10 +37,16 @@ for key,p in zip(("terrain","city_gate","central_portal","mine_hall"),dirs):
   assert max(idx)<n;fs.extend((n0+idx[i],n0+idx[i+1],n0+idx[i+2]) for i in range(0,m,3))
   count+=m//3;parts.append(bytes(dest))
  g=proof["groups"][key];assert hashes==g["mesh_sha256"] and count==g["triangles"],key
-assert len(parts)==32 and len(fs)==124116,len(parts)
+assert len(parts)==38 and len(fs)==159452,len(parts)
 bvh=BVHTree.FromPolygons(vs,fs,all_triangles=True)
 step=.5;x0=-140.;z0=-130.;nx=561;nz=521;blocked=-32768
 def expected(x,z):
+ # Exact tower podium and south stair heights, baked from the same LOD.
+ dx=x+105;r=math.hypot(dx,z)
+ if abs(dx)<=1.70 and -13.82<=z<-11.09:
+  return 8.055+(min(6,math.floor((z+13.82)/.39))+1)*1.37/7
+ if r<=12.65 and not (z<-11.1 and abs(math.atan2(dx,-z))<.205):
+  return 9.425
  for _,a,b,h0,h1,n,w in STAIRS:
   if a<=z<b and abs(x)<=w/2-.05:
    i=math.floor((z-a)*n/(b-a));return h0+(i+1)*(h1-h0)/n
@@ -51,6 +58,10 @@ def forbidden(x,z):
  if abs(z+78)<9.0 and abs(x)<38.0 and abs(x)>4.75:return True
  if abs(z+101)<14 and abs(x+80)<20 and abs(x+80)>3.05:return True
  if abs(x-68)<9 and abs(z)<22:return True
+ dx=x+105;r=math.hypot(dx,z)
+ # Reserve the cliff-like edge except the actual southern stair opening.
+ if 12.5<r<13.6 and not (abs(dx)<=1.70 and z<0):return True
+ if r<5.6 and not (abs(dx)<=1.18 and z<=1.5):return True
  return False
 offsets=((0,0),(.66,0),(-.66,0),(0,.66),(0,-.66),(.46,.46),(.46,-.46),(-.46,.46),(-.46,-.46))
 def support(x,z,near=False):
@@ -98,6 +109,7 @@ route_waypoints={k:list(r[k]["waypoints_x_z_h"]) for k in r}
 # Keep the conservative runtime capsule inside the terrace on the way
 # from the east ramp to the guild plot instead of skimming the cliff edge.
 gp=route_waypoints["guild"];i=gp.index((57,-42,8));gp.insert(i+1,(57,-40,8))
+route_waypoints["rune_entry"]=[(-105,-16,8),(-105,-14.5,8),(-105,-11,9.425),(-105,-6,9.425),(-105,-2,9.425),(-105,-6,9.425),(-105,-11,9.425),(-105,-14.5,8)]
 route_waypoints["direct_stairs"]=[(0,-67,0),(0,-62,0),(0,-42,8),(0,-34,8),(0,0,8),(0,40,8),(0,72,22),(0,80,22)]
 for k,points in route_waypoints.items():route_checks[k]=check_path(points)
 assert sample(0,-112) is not None and sample(-80,-116) is not None and sample(0,-55) is not None

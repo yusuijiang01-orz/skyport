@@ -6,7 +6,7 @@ using System.Collections.Generic;
 // Native capital resources and swept grid movement, independent of Unity.
 // The binary grid was generated from exactly the bundled far-LOD geometry.
 public sealed class GrandCapitalData {
- public const int PartCount=32,TriangleCount=124116;
+ public const int PartCount=38,TriangleCount=159452;
  public sealed class Part {
   public float[] Positions,Normals;
   public byte[] Colors;
@@ -47,21 +47,21 @@ public sealed class GrandCapitalData {
   }catch{raw.Dispose();throw;}
  }
  public static Part[] ParseNear(byte[] compressed,int group){
-  Check(group>=0&&group<3,"capital detail group");
-  using var raw=Expand(compressed,1300000,7000000);
+  Check(group>=0&&group<4,"capital detail group");
+  using var raw=Expand(compressed,1600000,8000000);
   using var reader=new BinaryReader(raw);
-  Check(reader.ReadUInt32()==0x4c434b53&&reader.ReadInt32()==1&&reader.ReadInt32()==8,"capital near header");
-  var parts=new Part[8];int total=0;
+  Check(reader.ReadUInt32()==0x4c434b53&&reader.ReadInt32()==1&&reader.ReadInt32()==(group==3?7:8),"capital near header");
+  var parts=new Part[group==3?7:8];int total=0;
   for(int i=0;i<parts.Length;i++){
    int n=reader.ReadInt32();Check(n>=12&&n<=2200000,"capital near part size");
    parts[i]=ReadPart(Exact(reader,n));total+=parts[i].Indices.Length/3;
   }
-  int expected=group==0?69196:group==1?78140:66458;
+  int expected=group==0?69196:group==1?78140:group==2?66458:89092;
   Check(total==expected&&raw.Position==raw.Length,"capital near mesh manifest");
   return parts;
  }
  public static GrandCapitalData Parse(byte[] compressed){
-  using var raw=Expand(compressed,4000000,18000000);
+  using var raw=Expand(compressed,5500000,23000000);
   using var reader=new BinaryReader(raw);
   Check(reader.ReadUInt32()==0x50434b53&&reader.ReadInt32()==1&&reader.ReadInt32()==PartCount,"capital bundle header");
   var parts=new Part[PartCount];int total=0;
@@ -99,6 +99,7 @@ public sealed class GrandCapitalGrid {
   if(result.OpenCount<150000||!result.TryHeight(0,-112,out _))throw new InvalidDataException("capital grid incomplete");
   return result;
  }
+ static float SafeStep(float x,float z)=>Math.Abs(x+105)<=1.25f&&z>=-14.3f&&z<=-10.7f?.43f:.34f;
  bool Cell(int x,int z,out float h){
   h=0;if(x<0||z<0||x>=Width||z>=Depth)return false;
   short v=cells[z*Width+x];if(v==Missing)return false;h=v*.01f;return true;
@@ -125,10 +126,10 @@ public sealed class GrandCapitalGrid {
   bool moved=false;
   for(int i=0;i<n;i++){
    bool corner=sx==0||sz==0||
-    TryHeight(x+sx,z,out float xh)&&Math.Abs(xh-height)<=.34f&&TryHeight(x,z+sz,out float zh)&&Math.Abs(zh-height)<=.34f;
-   if(corner&&TryHeight(x+sx,z+sz,out float h)&&Math.Abs(h-height)<=.34f){x+=sx;z+=sz;height=h;moved=true;continue;}
-   if(sx!=0&&TryHeight(x+sx,z,out h)&&Math.Abs(h-height)<=.34f){x+=sx;height=h;moved=true;}
-   if(sz!=0&&TryHeight(x,z+sz,out h)&&Math.Abs(h-height)<=.34f){z+=sz;height=h;moved=true;}
+    TryHeight(x+sx,z,out float xh)&&Math.Abs(xh-height)<=SafeStep(x+sx,z)&&TryHeight(x,z+sz,out float zh)&&Math.Abs(zh-height)<=SafeStep(x,z+sz);
+   if(corner&&TryHeight(x+sx,z+sz,out float h)&&Math.Abs(h-height)<=SafeStep(x+sx,z+sz)){x+=sx;z+=sz;height=h;moved=true;continue;}
+   if(sx!=0&&TryHeight(x+sx,z,out h)&&Math.Abs(h-height)<=SafeStep(x+sx,z)){x+=sx;height=h;moved=true;}
+   if(sz!=0&&TryHeight(x,z+sz,out h)&&Math.Abs(h-height)<=SafeStep(x,z+sz)){z+=sz;height=h;moved=true;}
   }
   return moved;
  }
@@ -137,16 +138,16 @@ public sealed class GrandCapitalGrid {
 // A single close landmark replaces its far batch. Hysteresis keeps the
 // avatar from repeatedly reloading when standing on a threshold.
 public static class GrandCapitalDetail {
- public static readonly string[] Files={"GateNear","PortalNear","MineNear"};
- public static readonly int[] FarStart={9,17,24};
- public static readonly int[] FarCount={8,7,8};
- static readonly float[] X={0,68,-80},Z={-78,0,-101},Radius={70,55,55};
+ public static readonly string[] Files={"GateNear","PortalNear","MineNear","RuneNear"};
+ public static readonly int[] FarStart={9,17,24,32};
+ public static readonly int[] FarCount={8,7,8,6};
+ static readonly float[] X={0,68,-80,-105},Z={-78,0,-101,0},Radius={70,55,55,55};
  static float Distance(int i,float x,float z)=>(float)Math.Sqrt((x-X[i])*(x-X[i])+(z-Z[i])*(z-Z[i]));
  public static int Select(float x,float z,int current){
   if(float.IsNaN(x)||float.IsNaN(z)||float.IsInfinity(x)||float.IsInfinity(z))return -1;
   int best=-1;float distance=float.MaxValue;
-  for(int i=0;i<3;i++){float d=Distance(i,x,z);if(d<Radius[i]&&d<distance){distance=d;best=i;}}
-  if(current>=0&&current<3){
+  for(int i=0;i<Files.Length;i++){float d=Distance(i,x,z);if(d<Radius[i]&&d<distance){distance=d;best=i;}}
+  if(current>=0&&current<Files.Length){
    float d=Distance(current,x,z);
    if(d<=Radius[current]+12&&(best<0||d<=distance+8))return current;
   }

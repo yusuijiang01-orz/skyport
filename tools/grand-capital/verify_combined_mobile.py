@@ -9,14 +9,15 @@ sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from capital_routes import segments,terrain_height,STAIRS
 root=pathlib.Path(__file__).resolve().parents[2]/"Art/Town/GrandCapital"
 plan=json.loads((root/"plan.json").read_text());dirs=[pathlib.Path(p).resolve() for p in sys.argv[sys.argv.index("--")+1:-1]]
-assert len(dirs)==4
+assert len(dirs)==5
 out=pathlib.Path(sys.argv[-1]).resolve();vs=[];fs=[];groups={}
-for key,p in zip(("terrain","city_gate","central_portal","mine_hall"),dirs):
+for key,p in zip(("terrain","city_gate","central_portal","mine_hall","floating_rune_tower"),dirs):
  if key=="terrain":x=y=z=ang=0
  else:
   o=next(s for s in plan["landmarks"] if s["id"]==key);x,y=o["center"];z=o["base_y"]+.055;ang=math.radians(o.get("yaw",0))
  counts=0;sha={}
  for f in sorted(p.glob("*.bytes")):
+  if f.name=="rune-tower-effects.bytes":continue
   data=f.read_bytes();sig,n,m=struct.unpack_from("<4sII",data);assert sig==b"SKF1" and len(data)==12+28*n+4*m and n<65535 and m%3==0
   verts=[struct.unpack_from("<3f",data,12+i*28) for i in range(n)]
   n0=len(vs)
@@ -49,6 +50,6 @@ for name,y0,y1,z0,z1,n,w in STAIRS:
   y=y0+(i+.5)*(y1-y0)/n;h=z0+(i+1)*(z1-z0)/n
   q=bvh.ray_cast(Vector((0,y,h+.10)),Vector((0,0,-1)),.25)[0]
   assert q is not None and abs(q.z-h)<.015,(name,i,q);step+=1
-total=sum(g["triangles"] for g in groups.values());assert total<150000
+total=sum(g["triangles"] for g in groups.values());assert total<180000
 report={"mode":"combined-far","triangles_total":total,"groups":groups,"actual_floor_support_rays":floor,"actual_body_clearance_rays":body,"actual_stair_tread_rays":step,"runtime_connected":False}
 print("COMBINED_FAR_VERIFIED",json.dumps({k:v for k,v in report.items() if k!="groups"}),flush=True);out.write_text(json.dumps(report,indent=2)+"\n")

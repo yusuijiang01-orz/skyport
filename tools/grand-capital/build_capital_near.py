@@ -43,12 +43,13 @@ assert len(vert)<65535 and 0<len(ind)//3<15000
 fxraw=bytearray(struct.pack("<4sII",b"SKF1",len(vert),len(ind)))
 for v in vert:fxraw+=struct.pack("<6f4B",*v)
 fxraw+=struct.pack("<"+"I"*len(ind),*ind)
-for key,p,folder in zip(("terrain","city_gate","central_portal","mine_hall"),dirs,(None,"Gate","Portal","MineHall")):
+for key,p,folder in zip(("terrain","city_gate","central_portal","mine_hall","floating_rune_tower"),dirs,(None,"Gate","Portal","MineHall","RuneTower")):
  if key=="terrain":x=y=z=ang=0
  else:
   o=next(s for s in plan["landmarks"] if s["id"]==key);x,y=o["center"];z=o["base_y"]+.055;ang=math.radians(o.get("yaw",0))
  count=0;parts=[];hashes={}
  for f in sorted(p.glob("*.bytes")):
+  if f.name=="rune-tower-effects.bytes":continue
   data=f.read_bytes();hashes[f.name]=hashlib.sha256(data).hexdigest()
   part,tri,n=transform(data,x,y,z,ang);parts.append(part);count+=tri
  if key=="terrain":
@@ -57,11 +58,14 @@ for key,p,folder in zip(("terrain","city_gate","central_portal","mine_hall"),dir
   proof=json.loads((root/folder/"mobile-near.json").read_text())
   assert count==proof["triangle_count"] and len(parts)==proof["module_count"]
   groups[key]={"geometry_parts":len(parts),"geometry_triangles":count,"native_source_sha256":hashes}
+  if key=="floating_rune_tower":
+   dat=(p/"rune-tower-effects.bytes").read_bytes();assert hashlib.sha256(dat).hexdigest()==proof["FX"]["sha256"]
+   pfx,fxtris,_=transform(dat,x,y,z,ang,False);parts.append(pfx);groups[key]["fx_triangles"]=fxtris
   if key=="central_portal":
    pfx,fxtris,_=transform(bytes(fxraw),x,y,z,ang,False);parts.append(pfx);groups[key]["fx_triangles"]=fxtris
   buf=bytearray(struct.pack("<4sII",b"SKCL",1,len(parts)))
   for part in parts:buf+=struct.pack("<I",len(part))+part
-  packed=gzip.compress(buf,compresslevel=6,mtime=0);name={"city_gate":"GateNear","central_portal":"PortalNear","mine_hall":"MineNear"}[key]
+  packed=gzip.compress(buf,compresslevel=6,mtime=0);name={"city_gate":"GateNear","central_portal":"PortalNear","mine_hall":"MineNear","floating_rune_tower":"RuneNear"}[key]
   (out/(name+".bytes")).write_bytes(packed)
   groups[key].update({"packed_parts":len(parts),"file":name+".bytes","compressed_bytes":len(packed),"sha256":hashlib.sha256(packed).hexdigest()})
 # Actual combined near geometry, excluding noncolliding effect.
@@ -85,7 +89,28 @@ for name,y0,y1,z0,z1,n,w in STAIRS:
  for i in range(n):
   y=y0+(i+.5)*(y1-y0)/n;h=z0+(i+1)*(z1-z0)/n
   q=bvh.ray_cast(Vector((0,y,h+.10)),Vector((0,0,-1)),.25)[0];assert q is not None and abs(q.z-h)<.015;steps+=1
-total=len(fs);assert total<260000
-report={"schema":1,"near_groups":groups,"combined_near_author_geometry_triangles":total,"actual_floor_support_rays":floor,"actual_body_clearance_rays":body,"actual_stair_tread_rays":steps,"one_near_group_max_visible_triangles":far["triangles_total"]+max(g["geometry_triangles"]+g.get("fx_triangles",0)-far["groups"][key]["triangles"] for key,g in groups.items())}
+# Exact packed near terrain and tower mesh support across the actual entry;
+# sample the same corridor at multiple offsets. Do not substitute the grid.
+rune_floor=rune_body=0
+for side in (-.42,0,.42):
+ old=None
+ for i in range(141):
+  z=-16+i*.10
+  if z<-13.82:h=8
+  elif z<-11.09:h=8.055+(min(6,math.floor((z+13.82)/.39))+1)*1.37/7
+  else:h=9.425
+  x=-105+side
+  hit=bvh.ray_cast(Vector((x,z,h+.21)),Vector((0,0,-1)),.39)[0]
+  assert hit is not None and abs(hit.z-h)<=.14,("rune entry near support",x,z,h,hit)
+  q=Vector((x,z,hit.z));rune_floor+=1
+  if old is not None:
+   v=q-old
+   for head in (.40,1.15,1.9):
+    wall=bvh.ray_cast(old+Vector((0,0,head)),v.normalized(),v.length)[0]
+    assert wall is None,("rune entry near body",x,z,head,wall)
+    rune_body+=1
+  old=q
+total=len(fs);assert total<330000
+report={"schema":1,"near_groups":groups,"combined_near_author_geometry_triangles":total,"actual_floor_support_rays":floor,"actual_body_clearance_rays":body,"actual_stair_tread_rays":steps,"rune_entry_near_floor_rays":rune_floor,"rune_entry_near_body_rays":rune_body,"one_near_group_max_visible_triangles":far["triangles_total"]+max(g["geometry_triangles"]+g.get("fx_triangles",0)-far["groups"][key]["triangles"] for key,g in groups.items())}
 (root/"Terrain/runtime-near-bundle.json").write_text(json.dumps(report,indent=2)+"\n")
 print("CAPITAL_NEAR",json.dumps(report),flush=True)
