@@ -2,7 +2,7 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 public partial class Pass {
- // Original touch language. Rows 0–2 hold attack/jump/roll states and
+ // Original touch language. Rows 0-2 hold attack/jump/roll states and
  // movement pad/thumb; row 3 holds the tide blade ready/pressed/cooling.
  const int TouchAttack=0,TouchJump=1,TouchRoll=2,TouchTideSkill=3;
  float touchAttackFlash,touchJumpFlash,touchRollFlash,touchSkillFlash;
