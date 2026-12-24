@@ -343,19 +343,5 @@ public partial class Pass {
   rockWarn=QuarryDisk("落石范围",rockTarget,Rules.RockRadius,Hex(0xffc56c),Hex(0x9c5340));
   Talk("头顶落石 · 离开标记，不要贪刀");
  }
- void GuardianHUD(){
-  var boss=quarryEnemies[0];
-  float w=W;
-  string phase=step==0?"护甲 · "+guardianCracks+"/3 裂纹":guardianEnraged?"晶核过载":boss.exposed?"晶核暴露 · 输出窗口":"护甲已破";
-  Text("矿晶巨兽 · "+phase,w/2-230,94,19,cream,true,460);
-  Box(new Rect(w/2-164,112,328,11),night,5);
-  Box(new Rect(w/2-162,114,324f*boss.hp/boss.maxHp,7),boss.exposed?mint:hot,3);
-  string hint=guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.Charge?"冲锋 · 横向离开红区":guardianMove==Rules.Move.SlamWarning?"震地 · 离开红圈":guardianMove==Rules.Move.SweepWarning?"横扫 · 侧滚":guardianMove==Rules.Move.Recovery?(step==0?"落空硬直 · 三段重击破甲":boss.exposed?"反击时机 · 第三击伤害更高":"硬直 · 抓紧输出"):"观察动作，不要贪刀";
-  Text(hint,w/2-200,139,17,gold,true,400);
-  if(guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.SlamWarning||guardianMove==Rules.Move.SweepWarning||guardianMove==Rules.Move.Recovery){
-   float t=Clamp01(guardianTimer/Max(.01f,guardianDuration));
-   Box(new Rect(w/2-94,157,188,6),night,3);
-   Box(new Rect(w/2-92,158,184*t,4),guardianMove==Rules.Move.Recovery?mint:hot,2);
-  }
- }
+
 }

@@ -26,10 +26,13 @@ public partial class Pass{
  bool touchHeld;
  int attackFinger=-1;
  int moveFinger=-1;float touchUntil;
+ bool MineFocused=>InQuarry&&trial==0;
+ MineHudLayout MineLayout=>new MineHudLayout(W,Ht);
+ bool MineInteractVisible=>MineCacheNear||QuarryClear&&quarryStage==3;
  readonly Vector2 attackPos=new Vector2(137,124),jumpPos=new Vector2(113,319),rollPos=new Vector2(335,104);
  void Controls(){
   SafeControls();
-  HotbarInput();
+  if(MineFocused)hotbarFinger=-1;else HotbarInput();
   if(page!=1)keypad=0;
   touchHeld=false;
   if(page!=4&&Input.GetKeyDown(KeyCode.Tab))page=page==1?0:1;
@@ -52,11 +55,20 @@ public partial class Pass{
    stick=Vector2.zero;
    for(int i=0;i<Input.touchCount&&page==0&&!inspect;i++){
     var t=Input.GetTouch(i);
-    SlotPointer(t.fingerId,t.position,t.phase==TouchPhase.Began,t.phase==TouchPhase.Ended,t.phase==TouchPhase.Canceled);
+    if(!MineFocused)SlotPointer(t.fingerId,t.position,t.phase==TouchPhase.Began,t.phase==TouchPhase.Ended,t.phase==TouchPhase.Canceled);
     if(t.fingerId==hotbarFinger)continue;
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;if(t.fingerId==attackFinger)attackFinger=-1;if(t.fingerId==hotbarFinger)hotbarFinger=-1;continue;}
     var pos=t.position;
     if(t.phase==TouchPhase.Began){
+     if(MineFocused){
+      var q=MapTouch(pos);var layout=MineLayout;
+      if(layout.Auto.Contains(q.x,q.y)){autoFight=!autoFight;continue;}
+      var hit=layout.Hit(q.x,q.y);
+      if(hit==MineHudLayout.Action.Attack){attackFinger=t.fingerId;Strike();}
+      else if(hit==MineHudLayout.Action.Roll)rollRequest=.25f;
+      else if(hit==MineHudLayout.Action.Jump)jumpRequest=.28f;
+      else if(moveFinger<0&&layout.CanMove(q.x,q.y,MineInteractVisible)){moveFinger=t.fingerId;anchor=pos;}
+     }else{
      if(AtFishingSpot&&(FishButton.Contains(MapTouch(pos))||FishExit.Contains(MapTouch(pos))))continue;
      int slot=HotbarHit(pos);
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
@@ -70,6 +82,7 @@ public partial class Pass{
       else if(Vector2.Distance(d,jumpPos)<=72)jumpRequest=.28f;
       else if(Vector2.Distance(d,rollPos)<=72)rollRequest=.25f;
      }
+     }
     }
     if(t.fingerId==hotbarFinger)continue;
     if(t.fingerId==attackFinger)touchHeld=true;
@@ -79,7 +92,8 @@ public partial class Pass{
   }
   moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
   if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
-  if(Input.GetMouseButtonDown(0)&&Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&page==0&&!HotbarRect.Contains(MapTouch(Input.mousePosition))&&(!JourneyChoices||!journeyRect.Contains(MapTouch(Input.mousePosition)))){
+  var mouseLocal=MapTouch(Input.mousePosition);
+  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!HotbarRect.Contains(mouseLocal)&&(!JourneyChoices||!journeyRect.Contains(mouseLocal)))){
    anchor=Input.mousePosition;drag=true;
   }
   if(!Input.GetMouseButton(0)||page!=0)drag=false;
@@ -129,12 +143,13 @@ public partial class Pass{
   }
   if(page==0)OfflineBanner();
   if(fade>0&&(page==0||!checking)){
-   float y=page==0?Ht-262:14;
+   float y=page==0?(MineFocused?Ht-235:Ht-262):14;
    Box(new Rect(W/2-210,y,420,42),night,21);Text(message,W/2-210,y+21,18,cream,true,420);
   }
  }
  void PlayHUD(){
   float w=W,h=Ht;
+  if(MineFocused){DrawMineHUD();return;}
   if(!InQuarry)CompassHUD();if(inspect||page!=0)return;
   Text(District(),w/2-140,h-37,18,Color.white,true,280);
   Box(new Rect(w/2-146,h-21,292,11),night,6);

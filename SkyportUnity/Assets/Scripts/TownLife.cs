@@ -15,7 +15,8 @@ public partial class Pass {
  bool lookActive;
  void BeginLook(int finger,Vector2 q){
   if(lookFinger!=-1||q.x<W*.56f||q.x>=W-195||q.y<=210||q.y>=Ht-115)return;
-  if(Vector2.Distance(new Vector2(W-q.x,q.y),rollPos)<82)return;
+  if(MineFocused){if(MineLayout.BlocksWorld(q.x,Ht-q.y,MineInteractVisible))return;}
+  else if(Vector2.Distance(new Vector2(W-q.x,q.y),rollPos)<82)return;
   lookFinger=finger;lookStart=q;lookActive=false;
  }
  void MoveLook(Vector2 q){

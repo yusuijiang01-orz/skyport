@@ -12,3 +12,7 @@ UserSettings/
 *.key
 Build/
 MioWeb/
+
+/tests/mine-hud/bin/
+/tests/mine-hud/obj/
+/tools/ui-font/__pycache__/

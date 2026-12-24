@@ -51,8 +51,12 @@ jobs:
         run: python3 tools/market-stalls/verify_market.py
       - name: Verify both original Boss meshes and binding data
         run: python3 tools/boss-rig/verify_rig.py
+      - name: Verify native Simplified Chinese UI glyph coverage
+        run: python3 tools/ui-font/verify_font.py
       - name: Test mine encounter controller (headless Unity stubs)
         run: dotnet run --project tests/quarry-duel/QuarryDuel.Tests.csproj
+      - name: Validate the native mine HUD draw contract
+        run: dotnet run --project tests/mine-hud/MineHud.Tests.csproj
       - name: Test economy and isolated preview account flow
         run: node --test server/tests/*.test.mjs
 

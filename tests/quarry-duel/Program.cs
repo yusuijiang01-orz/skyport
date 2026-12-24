@@ -274,7 +274,31 @@ public partial class Pass {
   Assert(p.hp==100&&V.Distance(locked,p.rockTarget)==0&&p.rockWarn==null,"rock target locked and moving away avoids damage");
   p.QuarryRockTick(4.9f);p.QuarryRockTick(1.2f);Assert(p.hp==88,"standing in marker is punished");
  }
+ static void MineHudTests(){
+  foreach(var a in new (float w,float h,float left,float right,float top,float bottom)[]{(844,390,44,44,0,21),(667,375,0,0,0,0),(1280,720,0,0,0,0),(1024,768,0,0,0,0),(2400,1080,110,105,24,20)}){
+   float scale=Math.Min((a.w-a.left-a.right)/1180,(a.h-a.top-a.bottom)/720);
+   var l=new MineHudLayout((a.w-a.left-a.right)/scale,(a.h-a.top-a.bottom)/scale);
+   var controls=new[]{l.Attack,l.Roll,l.Jump,l.Stick};
+   for(int i=0;i<controls.Length;i++){
+    var a1=controls[i];Assert(a1.x-a1.r>=0&&a1.x+a1.r<=l.width&&a1.y-a1.r>=0&&a1.y+a1.r<=l.height,"control circle lies inside safe area");
+    Assert(a1.r*2*scale>=44,"mobile control diameter >=44 logical screen px");
+    for(int j=i+1;j<controls.Length;j++){var b=controls[j];float dx=a1.x-b.x,dy=a1.y-b.y;Assert(dx*dx+dy*dy>(a1.r+b.r)*(a1.r+b.r),"touch circles do not overlap");}
+   }
+   foreach(var btn in new[]{l.Auto,l.Leave,l.Interact})Assert(btn.h*scale>=44&&btn.w*scale>=44,"touch button >=44 logical screen px");
+   Assert(l.Hit(l.Attack.x,l.Attack.y)==MineHudLayout.Action.Attack,"attack circle dispatch");
+   Assert(l.Hit(l.Roll.x,l.Roll.y)==MineHudLayout.Action.Roll,"roll circle dispatch");
+   Assert(l.Hit(l.Jump.x,l.Jump.y)==MineHudLayout.Action.Jump,"jump circle dispatch");
+   Assert(l.Hit(l.Attack.x-l.Attack.r,l.Attack.y)==MineHudLayout.Action.Attack&&l.Hit(l.Attack.x-l.Attack.r-1,l.Attack.y)==MineHudLayout.Action.None,"exact circle boundary");
+   Assert(l.CanMove(l.Stick.x,l.Stick.y,false),"joystick receives movement");
+   Assert(!l.CanMove(l.Auto.x+10,l.Auto.y+10,false),"auto toggle cannot become joystick");
+   Assert(!l.CanMove(l.Interact.x+10,l.Interact.y+10,true),"active interaction cannot become joystick");
+   Assert(l.BlocksWorld(l.Attack.x,l.Attack.y,false)&&l.BlocksWorld(l.Roll.x,l.Roll.y,false)&&l.BlocksWorld(l.Jump.x,l.Jump.y,false),"action controls cannot become camera drag");
+   Assert(l.BlocksWorld(l.Leave.x+10,l.Leave.y+10,false),"withdraw control blocked from camera");
+   Assert(l.Status.x+l.Status.w<l.Heading.x&&l.Heading.x+l.Heading.w<l.Leave.x,"header, player HP and withdrawal do not overlap");
+  }
+ }
  public static void Main(){
+  MineHudTests();Console.WriteLine("PASS mine touch geometry across five safe-area layouts");
   RouteTests();Console.WriteLine("PASS connected floor, gates, bend, optional cache, steam and walk-in stage progression");
   NaturalTests();Console.WriteLine("PASS actual mine binary asset import, bridge and right path, terrain heights, gates, hazard and guardian");
   BeastCombo();BossAssetsAndDwarf();Console.WriteLine("PASS original rig resource decode, contact curve, shield combo, dodge and rune slam");

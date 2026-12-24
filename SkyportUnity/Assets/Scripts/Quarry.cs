@@ -20,7 +20,7 @@ public partial class Pass {
 
  void EnterQuarry(){
   if(InQuarry||trial!=10&&!CanEnterQuarry||hp<=0)return;
-  quarryReturn=hero.position;quarryFacing=hero.rotation;quarryYaw=orbit;
+  mineLeaveUntil=0;quarryReturn=hero.position;quarryFacing=hero.rotation;quarryYaw=orbit;
   CancelGarden();CancelFishing();Halt();
   if(trial==0){quarryManualSaved=true;quarryOldAuto=autoFight;autoFight=false;BuildMineRoute();}
   LoadQuarryRoom(1);
