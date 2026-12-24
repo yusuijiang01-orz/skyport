@@ -29,8 +29,12 @@
 @media(max-height:540px){#gate form{padding:14px 21px;font-size:14px}#gate nav,#gate footer,#gate input{margin-top:5px}#gate #notice{margin:7px 0;font-size:12px}#gate h2 svg{width:30px}#gate button{padding:5px}#gate #go{padding:10px}}
 @media(orientation:portrait){aside{z-index:4}#gate header{display:none}#gate form{width:100%}}
 </style>
-<section id="gate">
-<header><b>✦　S K Y P O R T　✦</b><h1>浮空港</h1><p>0.6 生活经营 · 独立测试存档</p></header>
+<style>
+#gate .release-id{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(9px,env(safe-area-inset-bottom));font:12px/1.5 monospace;letter-spacing:.035em;background:#092639dc;color:#fff0c5;border:1px solid #efcd8766;border-radius:6px;padding:3px 9px;pointer-events:none;z-index:5}
+@media(orientation:portrait){#gate .release-id{left:50%;transform:translateX(-50%);white-space:nowrap}}
+</style>
+<section id="gate"><span class="release-id">版本 0.6 · __REV__</span>
+<header><b>✦　S K Y P O R T　✦</b><h1>浮空港</h1><p>0.6 生活经营</p></header>
 <form id="auth">
 <h2><svg viewBox="0 0 48 48"><path d="M23 2v32H4Q19 23 23 2M26 9v25h16zM2 36h44l-8 7H11z"/><circle cx="37" cy="10" r="5" fill="#e39941"/></svg><span id="caption">港湾通行证</span></h2>
 <nav><button type="button" data-mode="login">登录</button><button type="button" data-mode="register">注册</button></nav>
