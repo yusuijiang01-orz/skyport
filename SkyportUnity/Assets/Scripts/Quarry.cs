@@ -148,7 +148,7 @@ public partial class Pass {
  }
 }
 
-#if UNITY_STANDALONE
+#if UNITY_STANDALONE || (UNITY_WEBGL && !UNITY_EDITOR && SKYPORT_LOCAL_QA)
 public partial class Pass {
  void QuarryQA(){
   var original=state;

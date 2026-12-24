@@ -22,6 +22,7 @@ for(const ext of ['loader.js','framework.js','data','wasm']){
 }
 add('/listings.js','application/javascript',fs.readFileSync('listings.js'))
 add('/harbor.png','image/png',fs.readFileSync('harbor.png'))
+add('/title-backdrop.jpg','image/jpeg',fs.readFileSync('title-backdrop.jpg'))
 add('/Noto-LICENSE.txt','text/plain',fs.readFileSync('Noto-LICENSE.txt'))
 for(const file of ['mobile.html','town.json',...fs.readdirSync('.').filter(f=>f.endsWith('.mjs')).sort()])hash.update(fs.readFileSync(file))
 const rev=hash.digest('hex').slice(0,12)

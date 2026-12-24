@@ -1,0 +1,57 @@
+#if UNITY_WEBGL && !UNITY_EDITOR && SKYPORT_LOCAL_QA
+using UnityEngine;
+using System;
+using System.Runtime.InteropServices;
+using V=UnityEngine.Vector3;
+
+// The script does not exist in normal WebGL or production builds. It works
+// only on exact loopback, explicit QA query, offline guest and checking=true;
+// no writes via Persist. Stages are selected for inspection, not claimed as
+// a human playthrough. The separate combat test calls actual game logic.
+public partial class Pass {
+ [DllImport("__Internal")] static extern int SkyportLocalQAAllowed();
+ static void PreviewAssert(bool ok,string message){if(!ok)throw new InvalidOperationException(message);}
+ [UnityEngine.Scripting.Preserve]
+ public void LocalPreviewQA(string scenario){
+  if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
+  try{
+   if(InQuarry)ExitQuarry("独立预览测试");
+   hp=100;lift=0;velocity=V.zero;orbit=0;page=0;inspect=false;hidden=false;Halt();
+   Play(Act.Idle,0);Sample(0,1);
+   if(scenario=="town"){
+    PreviewAssert(compassLandmark&&marketLandmarks==5,"town asset fallback detected");
+    hero.SetPositionAndRotation(At(.35f,-36.3f),Quaternion.identity);
+    time=3;TownTime();Follow();
+   }else if(scenario=="dwarf"||scenario=="beast"){
+    life.quarryReady=0;trial=0;EnterQuarry();
+    PreviewAssert(naturalMine&&InQuarry,"natural mine fallback detected");
+    int stage=scenario=="dwarf"?2:3;LoadQuarryRoom(stage);
+    if(firstGate!=null)firstGate.gameObject.SetActive(false);
+    if(stage==3&&secondGate!=null)secondGate.gameObject.SetActive(false);
+    var boss=quarryEnemies[stage==2?2:0];
+    PreviewAssert(boss.bossRig!=null&&boss.bossRig.beast==(stage==3),"old Boss fallback detected");
+    var skin=boss.bossRig.surface;
+    PreviewAssert(skin!=null&&skin.sharedMesh!=null&&skin.enabled&&skin.gameObject.activeInHierarchy&&skin.bones.Length==(stage==3?22:16),"Boss skin or bone bindings invalid");
+    V target=NaturalEncounterPoint(boss.center+V.back*(stage==2?2.1f:2.8f));
+    hero.SetPositionAndRotation(target,Quaternion.identity);
+    Play(Act.Guard,0);Sample(0,1);
+    if(stage==2){DwarfBegin(boss,1,0);DwarfThreat(boss,.25f);}
+    else{GuardianTick(boss,.9f);GuardianTick(boss,.34f);}
+    Follow();
+   }else if(scenario=="gear"){
+    state.cash=100;life.weaponRank=0;RefreshWeaponVisual();
+    location=Place("gear");PreviewAssert(location!=null,"equipment store missing");
+    hero.position=At(location.x+1.8f,location.z);page=5;Follow();
+   }else if(scenario=="gear-check"){
+    PreviewAssert(life.weaponRank==1&&Math.Abs(state.cash-80)<.001f,"actual UI upgrade did not charge price or equip weapon");
+    PreviewAssert(renderedWeaponRank==1,"weapon geometry not applied");
+    // Leave the upgraded screen open for screenshot.
+    location=Place("gear");page=5;
+   }else if(scenario=="duel-test"){
+    QuarryQA();
+   }else throw new InvalidOperationException("unknown scenario");
+   Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);
+  }catch(Exception e){Debug.LogError("SKYPORT_LOCAL_QA_FAIL "+scenario+" "+e.Message);}
+ }
+}
+#endif

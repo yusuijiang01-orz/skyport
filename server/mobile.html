@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><link rel="icon" href="data:,"><link rel="preload" href="/harbor.png" as="image" fetchpriority="high"><title>浮空港 · Mio</title>
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><link rel="icon" href="data:,"><link rel="preload" href="/title-backdrop.jpg" as="image" fetchpriority="high"><title>浮空港 · Mio</title>
 <style>*{margin:0;touch-action:none}body{background:#102731;color:#fff;font:16px system-ui;overflow:hidden}canvas,main,aside{position:fixed;inset:0;width:100%;height:100%;outline:none}main,aside{display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at top,#356771,#0f202f)}h1{letter-spacing:.3em;margin-bottom:1em}progress{width:55vw;accent-color:#8eefda;margin:16px auto}aside{display:none}@media(orientation:portrait){aside{display:grid}}[hidden]{display:none}</style>
 <canvas tabindex="-1" id="game"></canvas><main><h1>浮空港</h1><div id="label">正在连接海滨镇…</div><progress max="1"></progress><small>左侧移动 · 右侧滑动视角 · 进港后选择赚钱或冒险</small><button id="retryLoad" hidden type="button" onclick="location.reload()">重新加载</button></main><aside><div class="rotate-symbol" aria-hidden="true">↻</div><h2>横屏开启旅程</h2><p>请将手机横过来，并关闭竖屏锁定</p></aside>
 <style>
@@ -33,14 +33,12 @@
 #gate .release-id{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(9px,env(safe-area-inset-bottom));font:12px/1.5 monospace;letter-spacing:.035em;background:#092639dc;color:#fff0c5;border:1px solid #efcd8766;border-radius:6px;padding:3px 9px;pointer-events:none;z-index:5}
 @media(orientation:portrait){#gate .release-id{left:50%;transform:translateX(-50%);white-space:nowrap}}
 </style>
-<section id="gate"><span class="release-id">版本 0.6 · __REV__</span>
-<header><div class="title-emblem" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="32" cy="32" r="23" fill="none" stroke="currentColor" stroke-width=".65" stroke-dasharray="1.2 4"/><path d="M32 4 37 27 60 32 37 37 32 60 27 37 4 32 27 27Z" fill="currentColor"/><path d="m32 13 2.6 16.4L51 32 34.6 34.6 32 51 29.4 34.6 13 32l16.4-2.6Z" fill="#203b48"/><circle cx="32" cy="32" r="3.5" fill="currentColor"/></svg><span>SKYPORT<small>浮空港 · 海滨镇</small></span></div>
-<div class="title-kicker">冒险 &nbsp; / &nbsp; 生活经营</div><h1>浮空港</h1><p>挥剑闯过矿洞，<br>用每一份收获经营自己的港湾。</p><div class="title-loop"><span>冒险采矿</span><i>›</i><span>经营积累</span><i>›</i><span>武器强化</span></div></header>
+<section id="gate"><span class="release-id">v0.6　·　__REV__</span>
+<header><span class="title-wordmark">SKYPORT</span><h1>浮空港</h1></header>
 <form id="auth" data-mode="welcome">
 <button type="button" id="toWelcome" hidden aria-label="返回启程页面">‹ 返回启程</button>
-<div class="pass-kicker">✦　港湾通行证</div>
-<h2><svg viewBox="0 0 48 48"><path d="M23 2v32H4Q19 23 23 2M26 9v25h16zM2 36h44l-8 7H11z"/><circle cx="37" cy="10" r="5" fill="#e39941"/></svg><span id="caption">准备启程</span></h2>
-<div id="welcomeActions"><p class="welcome-subtitle">你的下一段旅程，由你选择。</p><button id="quickGuest" type="button" class="primary-action"><span>开始旅程 <b>→</b></span><small>无需注册 · 本机存档</small></button><button id="accountEntry" type="button" class="secondary-action">已有账号 / 创建账号</button><div class="welcome-local"><span class="status-dot"></span> 游客可探索城镇、挑战副本和体验单机经营。</div></div>
+<h2><svg viewBox="0 0 48 48"><path d="M23 2v32H4Q19 23 23 2M26 9v25h16zM2 36h44l-8 7H11z"/><circle cx="37" cy="10" r="5" fill="#e39941"/></svg><span id="caption">账号登录</span></h2>
+<div id="welcomeActions" aria-label="游戏主菜单"><button id="quickGuest" type="button" class="primary-action">开始游戏</button><button id="accountEntry" type="button" class="secondary-action">账号登录</button><p class="welcome-local">游客进度保存在本机</p></div>
 <nav><button type="button" data-mode="login">登录</button><button type="button" data-mode="register">注册</button></nav>
 <input id="handle" autocomplete="username" placeholder="用户名" aria-label="用户名" maxlength="18">
 <input id="recovery" autocomplete="off" placeholder="注册时保存的恢复码" aria-label="恢复码" hidden>
@@ -154,8 +152,8 @@ const notes={welcome:'',login:'登录可同步旅程，参与全服交易。',re
 function show(m,msg){
  mode=m
  const welcome=m==='welcome'
- el('auth').dataset.mode=m
- el('welcomeActions').hidden=!welcome
+ el('auth').dataset.mode=m;el('gate').dataset.mode=m
+ el('welcomeActions').hidden=!welcome;el('caption').parentElement.hidden=welcome
  el('toWelcome').hidden=welcome||m==='backup'||m==='resume'
  el('go').hidden=welcome
  const locked=m==='backup'||m==='resume'
@@ -165,7 +163,7 @@ function show(m,msg){
  el('secret').autocomplete=m==='login'?'current-password':'new-password'
  el('secret').placeholder=m==='login'?'密码':'新密码，至少 10 位'
  el('secret').value=''
- el('caption').textContent=({welcome:'准备启程',find:'找回账号',reset:'重设密码',backup:'保存恢复码',resume:account?.name})[m]||'港湾通行证'
+ el('caption').textContent=({welcome:'',find:'找回账号',reset:'重设密码',backup:'保存恢复码',resume:account?.name})[m]||(welcome?'':'账号登录')
  el('notice').className='';el('notice').textContent=msg||notes[m]
  el('go').textContent=({welcome:'开始旅程',login:'进入海滨镇',register:'创建账号',find:'找回用户名',reset:'更新密码',backup:'已保存，进入游戏',resume:'继续旅程'})[m]
  el('backup').hidden=m!=='backup'
@@ -712,85 +710,73 @@ new ResizeObserver(paintTape).observe(tape)
 </script>
 
 <style>
-#gate{--brass:#efd49e;--ink:#cde5e5;isolation:isolate;overflow:hidden;background:linear-gradient(90deg,rgba(8,23,34,.96) 0%,rgba(8,23,34,.73) 30%,rgba(8,23,34,.11) 64%,rgba(8,23,34,.60) 100%),linear-gradient(0deg,rgba(8,23,34,.92),transparent 49%),url(/harbor.png) 51% 40%/cover;padding:clamp(16px,3vw,48px) max(6vw,env(safe-area-inset-right));justify-content:flex-end}
-#gate::before{content:"";pointer-events:none;position:absolute;inset:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));border:1px solid #f8d99140;border-radius:4px;z-index:-1}
-#gate header{left:max(6.5vw,calc(env(safe-area-inset-left) + 16px));top:clamp(27px,8vh,96px);bottom:auto;width:49%;max-width:670px;color:#fff1d5;text-align:left;text-shadow:0 3px 12px #0a182b99}
-#gate .title-emblem{display:flex;align-items:center;gap:12px;color:var(--brass);margin-bottom:clamp(22px,7vh,78px)}
-#gate .title-emblem svg{width:clamp(30px,4.2vw,54px);height:auto}
-#gate .title-emblem span{font-size:clamp(11px,1.45vw,19px);letter-spacing:.30em;font-weight:750}
-#gate .title-emblem small{display:block;color:#cdd9d5;letter-spacing:.08em;font-size:clamp(9px,1.1vw,12px);font-weight:400;margin-top:3px}
-#gate .title-kicker{color:#ebd39b;font-size:clamp(11px,1.18vw,15px);letter-spacing:.28em;line-height:1.4}
-#gate header h1{font-family:"Noto Serif CJK SC","Songti SC","STSong","SimSun",serif;font-weight:900;font-size:clamp(55px,8.2vw,116px);letter-spacing:.105em;line-height:1.08;margin:4px 0 13px;text-shadow:0 5px 24px #091d2d}
-#gate header p{font-size:clamp(13px,1.65vw,24px);line-height:1.65;border-left:2px solid var(--brass);letter-spacing:.04em;padding-left:13px;max-width:none;color:#f1ead7}
-#gate .title-loop{display:flex;align-items:center;gap:9px;color:#e5d4ae;margin-top:clamp(17px,4vh,34px);font-size:clamp(10px,1.1vw,15px);letter-spacing:.08em;white-space:nowrap}
-#gate .title-loop span{border:1px solid #d5bc7b65;background:#0923319e;padding:5px 9px;border-radius:5px}
-#gate .title-loop i{font-style:normal;color:#9ababa}
-#gate form{position:relative;width:min(410px,39.5vw);max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:0;overflow:auto;background:linear-gradient(156deg,#1a3a47f7,#0d2333fa 77%);border:1px solid #cfa96d95;border-radius:16px;box-shadow:0 15px 40px #030e1c87,inset 0 0 0 5px #182e39,inset 0 0 0 6px #d3b77a24;color:#e3e9e4;padding:clamp(18px,3vw,32px);scrollbar-width:thin;touch-action:pan-y}
-#gate .pass-kicker{color:#e6c88e;font-size:11px;font-weight:600;letter-spacing:.18em;margin-bottom:12px}
-#gate form h2{font-family:system-ui,"Noto Sans CJK SC",sans-serif;font-size:clamp(22px,2.55vw,32px);letter-spacing:.06em;color:#fff0d4;line-height:1.35}
+#gate{--title-accent:#e2c18c;isolation:isolate;display:block;overflow:hidden;padding:0;background:linear-gradient(90deg,#091620 0%,#091620 18%,rgba(4,13,22,.44) 35%,rgba(4,13,22,0) 66%) center/100% 100% no-repeat,url(/title-backdrop.jpg) right center/auto 100% no-repeat,#091620;color:#eee8d9;text-align:left}
+#gate header{display:block;position:absolute;left:max(9.2vw,calc(env(safe-area-inset-left) + 18px));top:25%;bottom:auto;width:44%;text-align:left;text-shadow:0 3px 20px #071018aa}
+#gate header .title-wordmark{display:block;margin:0 0 2px 5px;color:#e6d4b0;font:600 clamp(10px,1.35vw,17px)/1.2 system-ui,sans-serif;letter-spacing:.58em}
+#gate header h1{font-family:"Noto Serif CJK SC","Songti SC","STSong","SimSun",serif;font-weight:800;color:#fff1d8;font-size:clamp(57px,9.2vw,132px);letter-spacing:.14em;line-height:1.06;margin:0;text-shadow:0 3px 24px #06131b}
+#gate #auth{position:absolute;left:max(9.2vw,calc(env(safe-area-inset-left) + 18px));top:53%;width:min(390px,42vw);margin:0;padding:0;border:none;border-radius:0;background:none;box-shadow:none;max-height:42dvh;overflow:auto;color:#eee8d9;touch-action:pan-y}
+#gate #auth[data-mode=welcome]{overflow:visible;width:min(300px,38vw);max-height:44dvh}
+#gate #auth[data-mode=welcome] #notice:empty{display:none}
+#gate .primary-action,#gate .secondary-action{display:flex;align-items:center;gap:14px;position:relative;width:100%;min-height:48px;text-align:left;color:#ccc7b8;border:0;border-radius:0;padding:6px 0;background:none;box-shadow:none;letter-spacing:.1em;font-weight:500;font-size:clamp(19px,2.1vw,30px);line-height:1.3}
+#gate .primary-action{font-weight:650;color:#fff0d0}
+#gate .primary-action::before,#gate .secondary-action::before{content:"";width:22px;height:1px;background:#dac0916b;display:block;flex:none}
+#gate .primary-action::before{height:2px;background:var(--title-accent)}
+#gate .primary-action:hover,#gate .secondary-action:hover,#gate .primary-action:focus-visible,#gate .secondary-action:focus-visible{color:#fff2d9}
+#gate .secondary-action{font-size:clamp(16px,1.65vw,23px);min-height:44px}
+#gate .welcome-local{margin:11px 0 0 36px;color:#b5c0c1;font-size:11px;letter-spacing:.045em;font-weight:400}
+#gate .release-id{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));left:max(9.2vw,env(safe-area-inset-left));border:none;background:none;padding:0;color:#b5bab6;font:10px/1.2 monospace;letter-spacing:.06em;z-index:5}
+#gate #auth:not([data-mode=welcome]){top:50%;transform:translateY(-50%);max-height:90dvh;width:min(350px,38vw);padding:4px 0;overflow:auto;scrollbar-width:thin}
+#gate:not([data-mode=welcome]) header{display:none}
+#gate #toWelcome{display:block;color:#c8b78f;font-weight:400;text-align:left;font-size:13px;min-height:28px;padding:0;margin-bottom:8px}
+#gate form h2{color:#fff0d8;font:600 clamp(22px,2.5vw,30px)/1.4 system-ui,sans-serif;letter-spacing:.055em;margin:0 0 7px}
 #gate h2 svg{display:none}
-#gate #toWelcome{color:#d0d6ca;font-size:12px;text-align:left;margin-bottom:9px;padding:0;min-height:20px}
-#gate form[data-mode=welcome] #notice:empty{display:none}
-#gate .welcome-subtitle{color:#bdcccb;font-size:clamp(12px,1.35vw,15px);margin:9px 0 23px;line-height:1.5}
-#gate .primary-action,#gate #go{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:linear-gradient(115deg,#ddba72,#f2d9a4);width:100%;color:#102c37;border:1px solid #ffedbc;border-radius:9px;padding:13px 17px;box-shadow:0 6px 18px #06192766,inset 0 0 0 2px #8a704a35;font-weight:750}
-#gate .primary-action span{display:flex;justify-content:space-between;font-size:clamp(16px,1.8vw,21px);letter-spacing:.045em}
-#gate .primary-action small{display:block;font-size:11px;color:#38545a;margin-top:5px;font-weight:500}
-#gate .secondary-action{width:100%;border:1px solid #8caab675;background:#244654a1;color:#e5e2d4;border-radius:9px;padding:12px 8px;margin-top:10px;font-size:clamp(13px,1.4vw,16px);font-weight:650}
-#gate .welcome-local{color:#96b1b4;font-size:11px;line-height:1.6;margin-top:17px}
-#gate .status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#83cab6;margin-right:3px;vertical-align:1px}
-#gate input{background:#0c202d;border-color:#70959f64;color:#f4f0e4;border-radius:8px;height:clamp(36px,5.7vh,50px);font-family:inherit}
-#gate input::placeholder{color:#9aafb1}
-#gate input:focus,#gate button:focus-visible{outline:2px solid #f5d58f;outline-offset:2px}
-#gate nav button,#gate footer button{color:#b8caca;border-color:#57727a6b}
-#gate nav .active{color:#f4d599;border-color:#f4d599}
-#gate #go{text-align:center;align-items:center;letter-spacing:.06em;font-size:16px}
-#gate #notice{color:#a8c4c4;line-height:1.55}
-#gate #notice.err{color:#ffb3a1}
-#gate footer button{min-height:36px;white-space:normal;line-height:1.32}
-#gate .release-id{background:#071d2a99;color:#c1d5d5;border:0;left:max(6.5vw,env(safe-area-inset-left));font-size:10px;letter-spacing:.08em;bottom:max(18px,env(safe-area-inset-bottom))}
+#gate input{border:0;border-bottom:1px solid #b1bca56d;border-radius:0;background:#0b192b42;color:#fff3dc;font:16px/1.2 system-ui,sans-serif;height:42px;padding:4px 7px;outline-offset:2px}
+#gate input::placeholder{color:#bcc4c4}
+#gate nav button,#gate footer button{color:#bcc9ca;border-color:#9ba9ae65;font-size:13px;font-weight:400}
+#gate nav .active{color:#efd39f;border-color:#e1ba7c}
+#gate #notice{color:#bdc8c7;font-size:12px;line-height:1.4}
+#gate #notice.err{color:#ffae9f}
+#gate #go{font-weight:600;color:#fff0d4;background:none;border:1px solid #dbc28b90;border-radius:0;padding:10px 8px;box-shadow:none;min-height:42px;letter-spacing:.12em}
+#gate input:focus,#gate button:focus-visible{outline:2px solid #e1c58d;outline-offset:3px}
+#gate footer button{min-height:33px;white-space:normal}
+#gate code{color:#f1dfb7;background:#102231;padding:10px;font-size:11px}
+main{background:linear-gradient(#0920397a,#0c223cef),url(/title-backdrop.jpg) center/cover;color:#fff5da}
+main:before{content:"SKYPORT";letter-spacing:.38em;color:#e5cc9e}
+main #retryLoad{margin:18px auto 0;background:#e7c98f;color:#122b39;padding:10px 30px;border:0;cursor:pointer;font-weight:600}
 body:not(.skyport-entered) aside{display:none!important}
-aside{background:linear-gradient(#0b243ba8,#0b243bf5),url(/harbor.png) center/cover;color:#fff0d4;gap:12px;padding:24px;box-sizing:border-box}
+aside{background:linear-gradient(#0b243ba8,#0b243bf5),url(/title-backdrop.jpg) 70% center/cover;color:#fff0d4;gap:12px;padding:24px;box-sizing:border-box}
 aside .rotate-symbol{margin:auto;color:#e9cc91;font-size:62px;line-height:1}
 aside h2{font-size:26px;letter-spacing:.12em}
 aside p{font-size:14px;color:#c4d7d4}
-main #retryLoad{margin:18px auto 0;background:#e7c98f;color:#122b39;padding:10px 30px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
 @media(max-height:500px) and (orientation:landscape){
- #gate form{padding:18px 19px;max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));width:min(370px,40vw)}
- #gate header{top:max(19px,env(safe-area-inset-top));max-width:49%}
- #gate .title-emblem{margin-bottom:clamp(13px,5vh,25px)}
- #gate header h1{font-size:clamp(42px,7.5vw,67px);margin:2px 0 11px}
- #gate header p{font-size:clamp(12px,1.8vw,17px);line-height:1.5}
- #gate .title-loop{margin-top:14px;gap:5px}
- #gate .title-loop span{padding:4px 6px}
- #gate .pass-kicker{margin-bottom:6px;font-size:10px}
- #gate form h2{font-size:24px}
- #gate .welcome-subtitle{margin:6px 0 13px}
- #gate .primary-action{padding:11px 13px}
- #gate .secondary-action{padding:9px 6px;margin-top:8px}
- #gate .welcome-local{margin-top:12px;font-size:10.5px}
- #gate nav,#gate footer,#gate input{margin-top:5px}
- #gate footer button{min-height:28px;font-size:11px}
+ #gate header{top:23%}
+ #gate header h1{font-size:clamp(53px,8.5vw,84px)}
+ #gate #auth{top:52%}
+ #gate #auth[data-mode=welcome]{width:36vw}
+ #gate .primary-action,#gate .secondary-action{min-height:39px;font-size:19px;gap:9px}
+ #gate .secondary-action{font-size:15px}
+ #gate .primary-action::before,#gate .secondary-action::before{width:18px}
+ #gate .welcome-local{margin-left:27px;font-size:10px;margin-top:7px}
+ #gate #auth:not([data-mode=welcome]){max-height:89dvh;width:40vw;padding:4px}
+ #gate #toWelcome{margin-bottom:2px;min-height:22px}
+ #gate form h2{font-size:21px;margin-bottom:3px}
+ #gate input{height:35px;margin-top:4px}
+ #gate nav,#gate footer{margin-top:5px}
  #gate #notice{margin:6px 0}
- #gate #toWelcome{margin-bottom:3px}
+ #gate #go{min-height:37px;padding:8px}
+ #gate footer button{min-height:28px;font-size:11px}
 }
 @media(orientation:portrait){
- #gate{padding:16px max(16px,env(safe-area-inset-right));align-items:flex-end;justify-content:center;background:linear-gradient(0deg,#071d2bf8 0%,#102a3aa8 58%,#10253539 100%),url(/harbor.png) center 25%/cover}
- #gate header{display:block;top:max(26px,env(safe-area-inset-top));left:7%;width:86%;max-width:none}
- #gate .title-emblem{margin-bottom:13px}
- #gate .title-kicker{font-size:10px}
- #gate header h1{font-size:clamp(48px,13vw,68px);margin:4px 0 9px}
- #gate header p{font-size:14px}
- #gate .title-loop{display:none}
- #gate .welcome-local::after{content:" 进入后请横屏游玩。";color:#ebd39b}
- #gate form{width:min(420px,100%);max-height:69dvh;margin-bottom:max(24px,env(safe-area-inset-bottom));padding:21px}
- #gate .release-id{left:50%;bottom:max(9px,env(safe-area-inset-bottom));transform:translateX(-50%)}
-}
-@media(orientation:portrait) and (max-height:600px){
- #gate header{top:15px}
- #gate .title-emblem{display:none}
- #gate header h1{font-size:42px}
- #gate header p{display:none}
- #gate form{padding:16px}
+ #gate{background:linear-gradient(0deg,#07121ff5 0%,#07121f75 52%,#07121f30 100%),url(/title-backdrop.jpg) 72% 46%/auto 100%,#07121f}
+ #gate header{top:12%;left:7%;width:86%;text-align:left}
+ #gate header h1{font-size:clamp(60px,16vw,86px);letter-spacing:.10em}
+ #gate header .title-wordmark{font-size:12px}
+ #gate #auth[data-mode=welcome]{left:8%;top:auto;bottom:13%;width:74vw;max-height:none}
+ #gate .primary-action{font-size:24px}
+ #gate .secondary-action{font-size:19px}
+ #gate .welcome-local::after{content:" · 游玩时请横屏";color:#c7c3a6}
+ #gate #auth:not([data-mode=welcome]){left:8%;width:84%;top:auto;bottom:9%;transform:none;max-height:78dvh}
+ #gate .release-id{left:8%;transform:none;bottom:max(12px,env(safe-area-inset-bottom))}
 }
 </style>
 </html>

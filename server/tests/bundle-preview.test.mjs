@@ -16,7 +16,7 @@ test('bundle preview creates a local account and never accepts the live origin',
   const src=fileURLToPath(new URL('../',import.meta.url))
   mkdirSync(join(server,'MioWeb','Build'),{recursive:true})
   for(const f of readdirSync(src,{withFileTypes:true})){
-   if(f.isFile()&&/\.(mjs|html|json|js|png|txt)$/.test(f.name))copyFileSync(join(src,f.name),join(server,f.name))
+   if(f.isFile()&&/\.(mjs|html|json|js|png|jpg|txt)$/.test(f.name))copyFileSync(join(src,f.name),join(server,f.name))
   }
   for(const ext of ['loader.js','framework.js','data','wasm'])writeFileSync(join(server,'MioWeb','Build','MioWeb.'+ext),'test-fixture')
   child=spawn(process.execPath,['mobile.mjs','--bundle-preview'],{cwd:server,stdio:['ignore','pipe','pipe']})

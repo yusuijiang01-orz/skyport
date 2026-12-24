@@ -16,3 +16,7 @@ Unity 6000.7.1f1 + WebGL；GameCI 官方 Linux 镜像 ubuntu-6000.7.1f1-webgl-4.
 - 生成包含 Unity WebGL 资源与原有 Node.js server 的独立预览 artifact；先启动本地服务验证首页、X-Skyport 响应头、WASM 资源及本地账号 API；记录实际 Git 提交与内容版本并清除测试数据库。
 - 若产物成功，下载 Actions 的 skyport-webgl-preview artifact，解压后在 server 目录运行 Node.js 24: node mobile.mjs --bundle-preview，打开 http://127.0.0.1:18780（必须使用该精确地址，不用 localhost）。预览仅使用同包目录中的 preview-harbor.sqlite；新建本地测试账号，不使用线上凭据。此为独立本地预览，不含生产数据库。
 - 服务冒烟测试通过不代表游戏已实际试玩。需要玩家实机验证动作、碰撞、界面、移动端和渲染之后才合并发布。
+
+## 实际画面验收（仅独立试玩）
+CI 构建使用 SKYPORT_LOCAL_QA 编译符号，正式 Build() 不包含此入口。QA 只能在 127.0.0.1:18780 的独立游客预览、显式 QA 查询参数、且关闭在线存档时执行；QA 期间不会写存档。
+有真实 artifact 之后运行 tools/playtest/verify_webgl.py，输入解压目录和验收输出目录。它用 Chromium 启动真实 WebGL，核验内容版本，实际加载城镇新喷泉/摊位和矿洞的两只原始骨骼 Boss，捕捉实际 Unity 画面；测试装备店按钮扣款与武器模型更新，运行已有战斗闭环 QA。自动选择场景用于截图，不等于真实玩家通关。无 Unity 构建时不要用占位文件运行本脚本。

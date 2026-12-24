@@ -30,5 +30,8 @@ mergeInto(LibraryManager.library,{
  PortSound:function(n){if(window.portCue)window.portCue(n);},
  HarbourPatch:function(){var s=window.townPatch?JSON.stringify(window.townPatch):"";var size=lengthBytesUTF8(s)+1;var ptr=_malloc(size);stringToUTF8(s,ptr,size);return ptr;},
  MioResolution:function(width){if(window.setMioWidth)window.setMioWidth(width);},
- MioHit:function(stage){if(window.mioHit)window.mioHit(stage);}
+ MioHit:function(stage){if(window.mioHit)window.mioHit(stage);},
+ SkyportLocalQAAllowed:function(){
+  return window.location.origin==="http://127.0.0.1:18780"&&new URLSearchParams(window.location.search).get("skyportQA")==="1"&&window.port&&!window.port.online?1:0;
+ }
 });

@@ -40,6 +40,9 @@ public partial class Pass:MonoBehaviour{
   LoadPatch();
   bool tour=Array.IndexOf(Environment.GetCommandLineArgs(),"-townQA")>=0;
   checking|=tour;
+#if UNITY_WEBGL && !UNITY_EDITOR && SKYPORT_LOCAL_QA
+  checking|=SkyportLocalQAAllowed()!=0;
+#endif
   if(!checking&&!PlayerPrefs.HasKey("valley1"))state.cash=data.startCash;
   LoadProfile();
   state.life??=new Life();
@@ -65,6 +68,9 @@ public partial class Pass:MonoBehaviour{
   if(tour){StartCoroutine(TownQA());return;}
 #endif
   if(Array.IndexOf(Environment.GetCommandLineArgs(),"-panel")>=0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-preview")<0)page=1;
+#if UNITY_WEBGL && !UNITY_EDITOR && SKYPORT_LOCAL_QA
+  if(SkyportLocalQAAllowed()!=0&&!shared){Debug.Log("SKYPORT_LOCAL_QA_READY");return;}
+#endif
   if(checking)StartCoroutine(Shots());
   else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-preview")>=0)StartCoroutine(Preview());
  }
@@ -147,7 +153,7 @@ public partial class Pass:MonoBehaviour{
   time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();AudioTick(dt);
   if(offlineFade>0f)offlineFade-=dt;
   if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15f;Persist();}
-  Tick(dt,Axis(),page==0&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();QuarryTick(dt);Follow();HousingTick(dt);
+  bool combatWasFrozen=freeze>0;Tick(dt,Axis(),page==0&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();HousingTick(dt);
  }
  IEnumerator Preview(){
   yield return new WaitForSecondsRealtime(3f);

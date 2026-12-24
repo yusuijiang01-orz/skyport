@@ -11,15 +11,18 @@ public static class WebForge {
    var root=System.IO.Directory.GetParent(project).FullName;
    var path=System.IO.Path.Combine(root,"build","WebGL","MioWeb");
    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
-   BuildAt(path);
+   BuildAt(path,true);
    EditorApplication.Exit(0);
   }catch(System.Exception ex){Debug.LogException(ex);EditorApplication.Exit(1);}
  }
- static void BuildAt(string path){
+ static void BuildAt(string path,bool localQa=false){
   PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Disabled;
   PlayerSettings.WebGL.memorySize=512;
   PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
-  var result=BuildPipeline.BuildPlayer(new[]{"Assets/Valley.unity"},path,BuildTarget.WebGL,BuildOptions.None);
+  var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
+   scenes=new[]{"Assets/Valley.unity"},locationPathName=path,target=BuildTarget.WebGL,options=BuildOptions.None,
+   extraScriptingDefines=localQa?new[]{"SKYPORT_LOCAL_QA"}:System.Array.Empty<string>()
+  });
   if(result.summary.result!=BuildResult.Succeeded) throw new System.Exception("WebGL build failed: "+result.summary.result);
  }
 }
