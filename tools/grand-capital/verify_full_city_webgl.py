@@ -1,13 +1,20 @@
 import pathlib, os, shutil, subprocess, time, json, urllib.request, re
+from PIL import Image
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[2]
 tag=os.environ.get("SKYPORT_QA_TAG","")
 assert not tag or re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",tag),"Invalid local QA tag"
 suffix="-"+tag if tag else ""
-out=root/"LocalPreviewQA"/("MobileBrowser"+suffix);out.mkdir(parents=True,exist_ok=True)
+run=os.environ.get("SKYPORT_QA_RUN","")
+assert not run or re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",run),"Invalid QA run tag"
+run_suffix=suffix+("-"+run if run else "")
+view=os.environ.get("SKYPORT_QA_VIEWPORT","844x390")
+assert view in ("844x390","1536x864"),"Unsupported QA viewport"
+width,height=map(int,view.split("x"))
+out=root/"LocalPreviewQA"/("MobileBrowser"+run_suffix);out.mkdir(parents=True,exist_ok=True)
 build=root/("MobilePreviewQA"+suffix)/"MioWeb"
 assert (build/"Build"/"MioWeb.data").stat().st_size>500000
-server=root/"LocalPreviewQA"/("MobileServer"+suffix)
+server=root/"LocalPreviewQA"/("MobileServer"+run_suffix)
 assert not server.exists(), "Use new isolated QA directory to preserve old test evidence"
 server.mkdir(parents=True)
 for f in (root/"server").iterdir():
@@ -36,7 +43,7 @@ try:
  print("QA server revision",revision,flush=True)
  with sync_playwright() as pw:
   browser=pw.chromium.launch(executable_path=r"C:\Program Files\Google\Chrome\Application\chrome.exe",headless=True,args=["--use-angle=d3d11","--enable-webgl","--disable-web-security=false","--disable-background-timer-throttling"])
-  ctx=browser.new_context(viewport={"width":844,"height":390},device_scale_factor=1,has_touch=True,is_mobile=True)
+  ctx=browser.new_context(viewport={"width":width,"height":height},device_scale_factor=1,has_touch=True,is_mobile=True)
   page=ctx.new_page();errors=[]
   page.on("console",lambda m:logs.append(m.text))
   page.on("pageerror",lambda e:errors.append(str(e)))
@@ -60,6 +67,23 @@ try:
    raise AssertionError("Missing marker "+marker+" messages "+str(logs[-20:]))
   wait_marker("SKYPORT_LOCAL_QA_READY",180)
   print("Actual WebGL guest loaded",flush=True)
+  page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-guide-spawn')")
+  wait_marker("SKYPORT_LOCAL_QA_OK capital-guide-spawn",120)
+  page.wait_for_timeout(1500)
+  page.screenshot(path=str(out/"capital-guide-spawn.png"))
+  # IMGUI logical design rect at (22,337,276,48), viewport scale=min(w/1180,h/720).
+  scale=min(width/1180,height/720)
+  page.mouse.click(round(160*scale),round(361*scale))
+  wait_marker("CAPITAL_GUIDE_REQUEST",90)
+  page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-guide-walk')")
+  wait_marker("SKYPORT_LOCAL_QA_OK capital-guide-walk",120)
+  page.screenshot(path=str(out/"capital-guide-dock.png"))
+  # Original dock button, not a programmatic call to EnterCapital.
+  page.mouse.click(width//2,round((height/scale-375)*scale))
+  wait_marker("CAPITAL_FULL_AUTHOR_READY",120)
+  page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-guide-arrived')")
+  wait_marker("CAPITAL_GUIDE_ACTUAL_ENTRY_PASS",120)
+  page.screenshot(path=str(out/"capital-guide-arrived.png"))
   page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','full-capital')")
   wait_marker("SKYPORT_LOCAL_QA_OK full-capital",180)
   assert any("FULL_MOBILE_QA_PASS" in s for s in logs)
@@ -69,12 +93,23 @@ try:
   page.wait_for_timeout(1500)
   page.screenshot(path=str(out/"mobile-capital-hud.png"),animations="disabled")
   # Observe original boss mesh in same isolated browser, not only offline desktop.
-  for scenario in ("dwarf","beast","tide-skill"):
+  for scenario in ("merchant-shadow-off","merchant-shadow-on","dwarf","beast","tide-skill"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
    page.wait_for_timeout(700);page.screenshot(path=str(out/(scenario+".png")))
+  assert sum("CAPITAL_MERCHANT_SOURCE_PALETTE_PASS" in x for x in logs)==2,"exact authored material mapping failed"
   assert not errors,errors
-  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":"844x390 touch desktop Chrome (not iPhone)","logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
+  # Same fixed source-author camera and same light direction. A pixel change
+  # proves the runtime shader actually receives occlusion, not only that a
+  # renderer checkbox was set. Exclude outer HUD-heavy regions.
+  off=Image.open(out/"merchant-shadow-off.png").convert("L");on=Image.open(out/"merchant-shadow-on.png").convert("L")
+  assert off.size==on.size,(off.size,on.size)
+  w,h=off.size;box=(int(w*.18),int(h*.15),int(w*.78),int(h*.96))
+  delta=[a-b for a,b in zip(off.crop(box).tobytes(),on.crop(box).tobytes())]
+  shadow_metrics={"mean_luma_darkening":sum(delta)/len(delta),"strong_darkened_fraction":sum(d>=12 for d in delta)/len(delta),"region":box}
+  assert shadow_metrics["mean_luma_darkening"]>.5 and shadow_metrics["strong_darkened_fraction"]>.01,shadow_metrics
+  print("Actual merchant shadow pixels",shadow_metrics,flush=True)
+  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
   browser.close()
   print("FULL MOBILE WEBGL QA PASSED",flush=True)
 except Exception as e:

@@ -1,32 +1,75 @@
 Shader "Port/CapitalAuthor" {
- Properties { _Mode("Author material role",Float)=0 }
+ Properties { _Mode("Author material role",Float)=0 _AuthoredMerchant("Original merchant material palette",Float)=0 }
  SubShader {
  Tags { "RenderType"="Opaque" "Queue"="Geometry" }
  Cull Off
  Pass {
+ Tags { "LightMode"="ForwardBase" }
  CGPROGRAM
  #pragma vertex vert
  #pragma fragment frag
  #pragma multi_compile_fog
+ #pragma multi_compile_fwdbase
  #pragma target 3.0
  #include "UnityCG.cginc"
- struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; };
- struct v2f { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float3 world:TEXCOORD1; fixed4 color:COLOR; UNITY_FOG_COORDS(2) };
- float _Mode;
- v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.normal=UnityObjectToWorldNormal(v.normal); o.color=v.color; UNITY_TRANSFER_FOG(o,o.pos); return o; }
+ #include "Lighting.cginc"
+ #include "AutoLight.cginc"
+ struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; float2 material:TEXCOORD0; float2 detail:TEXCOORD1; };
+ struct v2f { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float3 world:TEXCOORD1; fixed4 color:COLOR; UNITY_FOG_COORDS(2) SHADOW_COORDS(3) float4 appearance:TEXCOORD4; };
+ float _Mode,_AuthoredMerchant;
+ v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.normal=UnityObjectToWorldNormal(v.normal); o.color=v.color; o.appearance=float4(v.material,v.detail); UNITY_TRANSFER_FOG(o,o.pos); TRANSFER_SHADOW(o); return o; }
  float hash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
  float noise(float2 p){float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);}
  fixed4 frag(v2f i):SV_Target {
  float3 n=normalize(i.normal); float up=saturate(n.y*.5+.5);
- float3 sun=normalize(float3(-.40,.82,-.42)); float l=saturate(dot(n,sun));
- float3 ambient=lerp(float3(.36,.40,.47),float3(.49,.55,.64),up);
- float3 lit=ambient+float3(.48,.44,.36)*l;
- float detail=.89+.13*noise((i.world.xz+i.world.y*float2(.17,.47))*3.1);
- if(_Mode==1)detail=1;
+ float3 sun=normalize(_WorldSpaceLightPos0.xyz); float l=saturate(dot(n,sun));
+ float3 ambient=lerp(float3(.39,.41,.45),float3(.59,.62,.66),up);
+ half visibility=SHADOW_ATTENUATION(i);
+ float3 lit=ambient+float3(.83,.76,.66)*l*lerp(.20,1,visibility);
+ // Preserve vertex palette, add subtle scale-appropriate stone/wood grain.
+ // No claim that authored PBR textures or metallic maps are yet exported.
+ float2 surface=i.world.xz+i.world.y*float2(.17,.47);
+ float detail=.91+.12*noise(surface*3.1)+.035*noise(surface*13.0);
+ float3 finish=0;
+ if(_AuthoredMerchant>.5){
+  // Source-authored material properties exported by palette (not heuristic colors).
+  // Blender procedural noise is approximated in world space; tone-map direct
+  // sunlight below instead of clipping the white limestone to pure white.
+  float rough=clamp(i.appearance.x,.12,1),metal=saturate(i.appearance.y);
+  // Triplanar grain avoids diagonal smearing on vertical walls. Original
+  // Blender variation amplitude is LINEAR; its gamma-display contrast is lower.
+  float3 weight=pow(abs(n),4);weight/=max(.0001,weight.x+weight.y+weight.z);
+  float grain=dot(weight,float3(noise(i.world.yz*4.5),noise(i.world.xz*4.5),noise(i.world.xy*4.5)));
+  detail=1+(grain-.5)*.90*clamp(i.appearance.z,0,.6);
+  float3 eye=normalize(_WorldSpaceCameraPos-i.world),h=normalize(sun+eye);
+  float gloss=pow(saturate(dot(n,h)),lerp(92,7,rough));
+  float3 f0=lerp(float3(.045,.045,.045),i.color.rgb,metal);
+  finish=f0*gloss*l*visibility*(1.4-.65*rough)+i.color.rgb*metal*lerp(.14,.32,up);
+  finish+=i.color.rgb*clamp(i.appearance.w,0,8)*.16;
+  lit*=1-.20*metal;
+ }
+ // Gentle highlight rolloff, avoiding an overexposed square on mobile.
+ lit/=1+.95*max(0,max(lit.r,max(lit.g,lit.b))-1);
+ if(_Mode==1){detail=1;lit=lerp(float3(.58,.65,.73),float3(.90,.94,1),up); }
  if(_Mode==2){detail=.89+.16*sin(i.world.x*12+i.world.z*9+_Time.y*2);lit=float3(.78,.93,1.05);}
- fixed4 c=fixed4(i.color.rgb*lit*detail,1);
+ fixed4 c=fixed4(i.color.rgb*lit*detail+finish,1);
  UNITY_APPLY_FOG(i.fogCoord,c); return c;
  }
+ ENDCG
+ }
+ Pass {
+ Name "ShadowCaster"
+ Tags { "LightMode"="ShadowCaster" }
+ ZWrite On ZTest LEqual Cull Off
+ CGPROGRAM
+ #pragma vertex shadowVert
+ #pragma fragment shadowFrag
+ #pragma multi_compile_shadowcaster
+ #pragma target 3.0
+ #include "UnityCG.cginc"
+ struct shadowOut { V2F_SHADOW_CASTER; };
+ shadowOut shadowVert(appdata_base v) { shadowOut o; TRANSFER_SHADOW_CASTER_NORMALOFFSET(o); return o; }
+ float4 shadowFrag(shadowOut i):SV_Target { SHADOW_CASTER_FRAGMENT(i) }
  ENDCG
  }
  }

@@ -17,7 +17,9 @@ public partial class Pass {
  bool CapitalExploring=>capitalActive&&!InQuarry;
  Transform capitalRoot;
  Material capitalMaterial,capitalGlowMaterial;
- Material capitalFullBackdrop,capitalFullWater,capitalFullMagic;
+ Material capitalFullBackdrop,capitalFullWater,capitalFullMagic,capitalMerchantMaterial;
+ Dictionary<int,MerchantAppearance> capitalMerchantPalette;
+ int capitalMerchantMatched,capitalMerchantTotal;
  bool capitalFullActive,capitalMobileFull;
  GrandCapitalFullData.Manifest capitalFullManifest;
  List<GameObject>[] capitalFullFarGroups;
@@ -33,6 +35,28 @@ public partial class Pass {
  const float CapitalWideFov=58f;
  float capitalReturnYaw,capitalOldFar,capitalOldFog,capitalOldFov;
  bool capitalOldAuto;
+ [Serializable] sealed class MerchantAppearance {
+  public int[] rgb;public float roughness,metallic,noise,emission;
+ }
+ [Serializable] sealed class MerchantPaletteFile {
+  public int schema;public string sourceSHA;public MerchantAppearance[] entries;
+ }
+ void LoadMerchantPalette(Shader shader){
+  var data=Resources.Load<TextAsset>("GrandCapitalFull/MerchantPalette");
+  if(data==null)return;
+  try{
+   var source=JsonUtility.FromJson<MerchantPaletteFile>(data.text);
+   if(source==null||source.schema!=1||source.sourceSHA==null||source.sourceSHA.Length!=64||source.entries==null||source.entries.Length<1||source.entries.Length>4096)throw new InvalidOperationException("merchant palette metadata");
+   var map=new Dictionary<int,MerchantAppearance>();
+   foreach(var p in source.entries){
+    if(p==null||p.rgb==null||p.rgb.Length!=3||Array.Exists(p.rgb,x=>x<0||x>255)||!(p.roughness>=0&&p.roughness<=1&&p.metallic>=0&&p.metallic<=1&&p.noise>=0&&p.noise<=.6f&&p.emission>=0&&p.emission<=8))throw new InvalidOperationException("merchant palette value");
+    map.Add((p.rgb[0]<<16)|(p.rgb[1]<<8)|p.rgb[2],p);
+   }
+   capitalMerchantPalette=map;capitalMerchantMaterial=new Material(shader);capitalMerchantMaterial.SetFloat("_AuthoredMerchant",1);
+   capitalMerchantMatched=capitalMerchantTotal=0;
+  }catch(Exception e){capitalMerchantPalette=null;Debug.LogWarning("CAPITAL_MERCHANT_PALETTE_FALLBACK "+e.Message);}
+  finally{Resources.UnloadAsset(data);}
+ }
  bool LoadCapitalFull(){
   var manifest=GrandCapitalFullData.LoadManifest();
   if(manifest==null)return false;
@@ -40,7 +64,7 @@ public partial class Pass {
   try{
    var shader=Resources.Load<Shader>("CapitalAuthor");
    if(shader==null||!shader.isSupported)throw new InvalidOperationException("full capital visual shader missing");
-   capitalMaterial=new Material(shader);capitalMaterial.SetFloat("_Mode",0);
+   capitalMaterial=new Material(shader);capitalMaterial.SetFloat("_Mode",0);LoadMerchantPalette(shader);
    capitalFullBackdrop=new Material(shader);capitalFullBackdrop.SetFloat("_Mode",1);
    capitalFullWater=new Material(shader);capitalFullWater.SetFloat("_Mode",2);
    var magicShader=Resources.Load<Shader>("ImpactSpark");
@@ -68,7 +92,7 @@ public partial class Pass {
    Array.Clear(capitalNearFailed,0,capitalNearFailed.Length);
    foreach(var part in manifest.parts){
     var data=GrandCapitalFullData.LoadPart(part);
-    var mat=part.role=="magic"?capitalFullMagic:part.role=="water"?capitalFullWater:part.role=="backdrop"?capitalFullBackdrop:capitalMaterial;
+    var mat=part.role=="magic"?capitalFullMagic:part.role=="water"?capitalFullWater:part.role=="backdrop"?capitalFullBackdrop:part.group=="merchant"&&capitalMerchantMaterial!=null?capitalMerchantMaterial:capitalMaterial;
     var obj=BuildCapitalPart(data,root,mat,capitalMeshes);capitalFarObjects.Add(obj);
     if(capitalMobileFull){int g=part.group=="merchant"?6:part.group=="cathedral"?7:part.group=="guild"?8:-1;if(g>=0)capitalFullFarGroups[g].Add(obj);}
    }
@@ -87,6 +111,8 @@ public partial class Pass {
   if(capitalFullBackdrop!=null)Destroy(capitalFullBackdrop);
   if(capitalFullWater!=null)Destroy(capitalFullWater);
   if(capitalFullMagic!=null)Destroy(capitalFullMagic);
+  if(capitalMerchantMaterial!=null)Destroy(capitalMerchantMaterial);
+  capitalMerchantMaterial=null;capitalMerchantPalette=null;capitalMerchantMatched=capitalMerchantTotal=0;
   capitalFullBackdrop=capitalFullWater=capitalFullMagic=null;capitalFullActive=capitalMobileFull=false;capitalFullManifest=null;capitalFullFarGroups=null;
  }
 
@@ -119,11 +145,28 @@ public partial class Pass {
    n[i]=new V(part.Normals[j],part.Normals[j+1],part.Normals[j+2]);c[i]=new Color32(part.Colors[k],part.Colors[k+1],part.Colors[k+2],part.Colors[k+3]);
   }
   var mesh=new Mesh{name="Capital native "+owned.Count};owned.Add(mesh);
-  mesh.vertices=v;mesh.normals=n;mesh.colors32=c;mesh.uv=new Vector2[count];mesh.triangles=part.Indices;mesh.RecalculateBounds();
+  mesh.vertices=v;mesh.normals=n;mesh.colors32=c;
+  if(capitalMerchantMaterial!=null&&material==capitalMerchantMaterial&&capitalMerchantPalette!=null){
+   // Existing SKF1 RGB palette has an exact 1:1 authored material lookup.
+   // Use additional vertex UVs for roughness, metallic, noise and emission;
+   // all mesh positions, normals, colors, triangles remain unchanged.
+   var properties=new Vector2[count];var detail=new Vector2[count];int matched=0;
+   for(int i=0;i<count;i++){
+    int k=i*4,key=(part.Colors[k]<<16)|(part.Colors[k+1]<<8)|part.Colors[k+2];
+    if(capitalMerchantPalette.TryGetValue(key,out var appearance)){
+     properties[i]=new Vector2(appearance.roughness,appearance.metallic);detail[i]=new Vector2(appearance.noise,appearance.emission);matched++;
+    }else properties[i]=new Vector2(.65f,0);
+   }
+   mesh.uv=properties;mesh.uv2=detail;capitalMerchantMatched+=matched;capitalMerchantTotal+=count;
+  }else mesh.uv=new Vector2[count];
+  mesh.triangles=part.Indices;mesh.RecalculateBounds();
   var obj=Node(mesh.name,parent,V.zero);
   obj.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
   var mr=obj.gameObject.AddComponent<MeshRenderer>();mr.sharedMaterial=material;
-  mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;mr.receiveShadows=false;
+  // Only the solid full-city geometry casts/receives real sunlight shadows.
+  // Transparent magic, water and far mountain backdrop stay out of the pass.
+  bool solidFull=capitalFullManifest!=null&&(material==capitalMaterial||material==capitalMerchantMaterial);
+  mr.shadowCastingMode=solidFull?UnityEngine.Rendering.ShadowCastingMode.On:UnityEngine.Rendering.ShadowCastingMode.Off;mr.receiveShadows=solidFull;
   mesh.UploadMeshData(true);
   return obj.gameObject;
  }
@@ -167,7 +210,7 @@ public partial class Pass {
     // Preserve the architecture if transparency is unavailable; never show
     // opaque magic ribbons as stone or collide with the absent visual FX.
     if(effect&&(capitalMobileFull||capitalGlowMaterial==null))continue;
-    BuildCapitalPart(parts[i],root,effect?capitalGlowMaterial:capitalMaterial,capitalNearMeshes);
+    BuildCapitalPart(parts[i],root,effect?capitalGlowMaterial:detail==6&&capitalMerchantMaterial!=null?capitalMerchantMaterial:capitalMaterial,capitalNearMeshes);
    }
    capitalNearIndex=detail;capitalNearRoot=root;SetCapitalFarVisible(detail,false);root.gameObject.SetActive(true);
    Debug.Log("CAPITAL_NEAR_READY "+detail+" "+capitalNearMeshes.Count);return true;
@@ -212,7 +255,7 @@ public partial class Pass {
   ClearCapitalMotion();capitalActive=true;capitalRoot.gameObject.SetActive(true);
   hero.SetPositionAndRotation(CapitalOrigin+new V(CapitalArrival.x,y,CapitalArrival.z),Quaternion.identity);
   orbit=0;cam.farClipPlane=capitalFullActive?1100:320;cam.fieldOfView=capitalFullActive?CapitalWideFov:capitalOldFov;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
-  Follow();Talk("已抵达主城");return true;
+  ApplyCapitalLighting(capitalFullActive);Follow();Talk("已抵达主城");return true;
  }
  void ClearCapitalMotion(){
   lift=0;velocity=V.zero;rollRequest=jumpRequest=attackRequest=0;chain=impacts=0;stance=0;rollRecovery=0;freeze=0;drag=false;stick=Vector2.zero;
@@ -228,7 +271,7 @@ public partial class Pass {
   if(capitalRoot!=null){capitalRoot.gameObject.SetActive(false);Destroy(capitalRoot.gameObject);}
   foreach(var m in capitalMeshes)if(m!=null)Destroy(m);
   capitalMeshes.Clear();capitalFarObjects.Clear();ReleaseCapitalFullMaterials();if(capitalMaterial!=null)Destroy(capitalMaterial);capitalMaterial=null;capitalRoot=null;capitalGrid=null;page=0;
-  Follow();Talk("已返回白帆码头");return true;
+  ApplyCapitalLighting(false);Follow();Talk("已返回白帆码头");return true;
  }
  void CapitalMineVisibility(bool insideMine){
   if(!capitalActive||capitalRoot==null)return;
@@ -236,6 +279,7 @@ public partial class Pass {
   cam.farClipPlane=insideMine?capitalOldFar:(capitalFullActive?1100:320);
   cam.fieldOfView=insideMine||!capitalFullActive?capitalOldFov:CapitalWideFov;
   RenderSettings.fogDensity=insideMine?capitalOldFog:(capitalFullActive?.0019f:.009f);
+  ApplyCapitalLighting(!insideMine&&capitalFullActive);
  }
  bool CapitalNear(V point,float radius){
   V local=hero.position-CapitalOrigin-point;local.y=0;

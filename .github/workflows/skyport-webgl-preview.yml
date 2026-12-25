@@ -77,6 +77,8 @@ jobs:
         run: python3 tools/grand-capital/verify_grand_terrain.py
       - name: Verify capital runtime bundle
         run: python3 tools/grand-capital/verify_runtime_bundle.py
+      - name: Verify source-authored merchant material palette and exact vertex coverage
+        run: python3 tools/grand-capital/verify_merchant_material_palette.py
       - name: Test actual capital native grid and entry controller
         run: dotnet run --project tests/capital-travel/CapitalTravel.Tests.csproj
       - name: Verify both original Boss meshes and binding data

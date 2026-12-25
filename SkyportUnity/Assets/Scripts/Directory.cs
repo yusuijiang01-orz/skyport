@@ -73,7 +73,7 @@ public partial class Pass {
  static readonly Dictionary<string,string> labels=new(){
   {"home","休息 出生 家 chaoshenggongyu csgy"},{"rent","租房 haifengxiaowu hfxw"},{"villa","购房 haijingbieshu hjbs"},
   {"bread","面粉 交货 maisuimianbaofang msmbf"},{"meal","食物 haiyancanting hyct"},{"bar","工作 打工 dengta jiuguan dtjg"},
-  {"shop","开店 卖货 gangkouzahuodian gkzhd"},{"bank","资产 gangwanyinhang gwyh"},{"dock","接单 送货 工作 打工 matoulingban mtlb"},
+  {"shop","开店 卖货 gangkouzahuodian gkzhd"},{"bank","资产 gangwanyinhang gwyh"},{"dock","接单 送货 工作 打工 主城 航线 matoulingban mtlb zhucheng"},
   {"yacht","买船 youtingbowei ytbw"},{"auction","寄拍 haiyunpaimaihang hypmh"},{"smith","锻造 honglutiejiangpu hltjp"},
   {"gear","装备 lierenzhuangbeidian lrzbd"},{"guild","委托 maoxianzhegonghui mxzgh"},{"desk","股票 合约 zhengquanjiaoyisuo zqjys"},
   {"field","种植 nangua nongchang ngnc"},{"pig","养猪 xiaozhumuchang xzmc"},{"fruit","采摘 ganjuguoyuan gjgy"},
@@ -142,7 +142,7 @@ public partial class Pass {
    var v=matches[i];bool on=walking==v;
    Box(new Rect(0,top,area.width,69),on?Hex(0x185551):Hex(0x1b354a),10);
    Text((i+1).ToString("00"),18,top+34,17,gold);
-   Text(v.name,72,top+34,22,Color.white);
+   Text(v.id=="dock"?v.name+" · 主城航线":v.name,72,top+34,22,Color.white);
    Text(RoundToInt(V.Distance(hero.position,v.point))+" m",344,top+34,18,cream);
    Text(on?"行走中":"前往  >",505,top+34,18,mint);
   }

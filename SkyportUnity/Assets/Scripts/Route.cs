@@ -11,6 +11,16 @@ public partial class Pass {
  readonly List<V> way=new();
  Venue walking;
  int waypoint;
+ bool capitalGuideRequested;
+ bool CapitalGuideVisible=>hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&walking==null&&roomLayout==null&&!DockEntranceNear(Place("dock"));
+ bool DockEntranceNear(Venue dock)=>dock!=null&&(dock.point-hero.position).sqrMagnitude<2.72f*2.72f;
+ void GuideCapital(){
+  if(!CapitalGuideVisible)return;
+  var dock=Place("dock");if(dock==null){Talk("主城航线暂不可用");return;}
+  if(DockEntranceNear(dock)){EnterCapital();return;}
+  Navigate(dock);
+  if(walking==dock){capitalGuideRequested=true;Talk("前往白帆码头 · 到达后点前往主城");if(checking)Debug.Log("CAPITAL_GUIDE_REQUEST");}
+ }
  V Grid(int i)=>new V(i%cols*cell-13,0,i/cols*cell-57);
  static V Flat(V p)=>new V(p.x,0,p.z);
  bool ClearPath(V a,V b){
@@ -93,13 +103,13 @@ public partial class Pass {
  }
  void Navigate(Venue v){
   if(InQuarry){Talk("请先离开采石场");return;}
-  page=0;aboard=inspect=false;velocity=V.zero;walking=pin=null;
+  page=0;aboard=inspect=false;velocity=V.zero;walking=pin=null;capitalGuideRequested=false;
   if(!Plan(hero.position,v)){Talk("暂时无法到达，请移到路面再试");return;}
   walking=pin=v;Talk("自动前往 "+v.name+" · 移动摇杆可中止");
  }
  void Halt(bool arrived=false){
-  if(arrived&&walking!=null)Talk("已到达 "+walking.name);
-  walking=pin=null;velocity=V.zero;
+  if(arrived&&walking!=null)Talk(capitalGuideRequested?"已抵达码头 · 点击前往主城":"已到达 "+walking.name);
+  capitalGuideRequested=false;walking=pin=null;velocity=V.zero;
  }
  V AutoDelta(float maxStep){
   V p=Flat(hero.position);

@@ -38,7 +38,7 @@ namespace UnityEngine {
   public static int RoundToInt(float a)=>(int)Math.Round(a);
  }
  public class Mesh{
-  public string name;public V[] vertices,normals;public Color32[] colors32;public Vector2[] uv;public int[] triangles;public bool destroyed;public void RecalculateBounds(){}public void UploadMeshData(bool b){}
+  public string name;public V[] vertices,normals;public Color32[] colors32;public Vector2[] uv,uv2;public int[] triangles;public bool destroyed;public void RecalculateBounds(){}public void UploadMeshData(bool b){}
  }
  public class MeshFilter{public Mesh sharedMesh;}
  public class Renderer{public bool enabled=true;}
@@ -50,7 +50,7 @@ namespace UnityEngine {
   public void LookAt(V p){}
  }
  public class Camera{public Transform transform=new();public float farClipPlane=160,fieldOfView=48;}
- namespace Rendering{public enum ShadowCastingMode{Off}}
+ namespace Rendering{public enum ShadowCastingMode{Off,On}}
 }
 public static class Form{
  public static Transform Node(string name,Transform parent,V pos)=>new(){position=parent.position+pos};
@@ -79,6 +79,7 @@ public partial class Pass {
  enum Act{Idle}
  string message,Click;V mineReturn;
  int destroyed;
+ void ApplyCapitalLighting(bool enabled,bool disableShadows=false){}
  void Talk(string s){message=s;}
  void CancelGarden(){}void CancelFishing(){}void Halt(){}void ResetTideSkill(bool b){}
  void Play(Act a,float t){}void Sample(float dt,float rate){}

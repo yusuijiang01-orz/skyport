@@ -17,7 +17,7 @@ public partial class Pass {
   var data=JsonUtility.FromJson<FullWebPaths>(asset.text);
   location=Place("dock");PreviewAssert(location!=null,"dock missing");
   V old=location.point;hero.SetPositionAndRotation(old,Quaternion.identity);float cash=state.cash;float originalFov=cam.fieldOfView;
-  PreviewAssert(EnterCapital()&&capitalFullActive&&capitalMobileFull&&capitalFullManifest.allLandmarks==8&&Math.Abs(cam.fieldOfView-CapitalWideFov)<.01f,"complete mobile city did not load");
+  PreviewAssert(EnterCapital()&&capitalFullActive&&capitalMobileFull&&capitalFullManifest.allLandmarks==8&&Math.Abs(cam.fieldOfView-CapitalWideFov)<.01f&&sun.shadows!=LightShadows.None,"complete mobile city did not load");
   // Actual movement via existing controller on baked, connected routes.
   foreach(string name in new[]{"merchant aisle","guild reception","cathedral interior","mine"}){
    var route=Array.Find(data.routes,r=>r.name==name);PreviewAssert(route!=null,"actual route missing "+name);
@@ -27,13 +27,13 @@ public partial class Pass {
    Debug.Log("FULL_MOBILE_REACHED "+name+" near="+capitalNearIndex);
    if(name=="mine"){
     life.quarryReady=0;V before=hero.position;
-    PreviewAssert(CapitalEnterMine()&&InQuarry&&naturalMine&&Math.Abs(cam.fieldOfView-originalFov)<.01f,"continuous mine entrance or camera restore failed");
+    PreviewAssert(CapitalEnterMine()&&InQuarry&&naturalMine&&Math.Abs(cam.fieldOfView-originalFov)<.01f&&sun.shadows==LightShadows.None,"continuous mine entrance or camera restore failed");
     ExitQuarry("独立预览测试");
-    PreviewAssert(CapitalExploring&&V.Distance(hero.position,before)<.10f&&Math.Abs(cam.fieldOfView-CapitalWideFov)<.01f,"mine return or skyline camera restore failed");
+    PreviewAssert(CapitalExploring&&V.Distance(hero.position,before)<.10f&&Math.Abs(cam.fieldOfView-CapitalWideFov)<.01f&&sun.shadows!=LightShadows.None,"mine return or skyline camera restore failed");
    }
    var back=(V[])route.points.Clone();Array.Reverse(back);PreviewWalkCapital(back);
   }
-  PreviewAssert(state.cash==cash&&LeaveCapital()&&!capitalActive&&V.Distance(hero.position,old)<.10f&&Math.Abs(cam.fieldOfView-originalFov)<.01f,"old dock/coins/camera invariant failed");
+  PreviewAssert(state.cash==cash&&LeaveCapital()&&!capitalActive&&V.Distance(hero.position,old)<.10f&&Math.Abs(cam.fieldOfView-originalFov)<.01f&&sun.shadows==LightShadows.None,"old dock/coins/camera invariant failed");
   PreviewAssert(EnterCapital()&&capitalMobileFull,"full city second entry failed");
   var plaza=Array.Find(data.routes,r=>r.name=="central plaza");PreviewWalkCapital(plaza.points);
   hero.rotation=Quaternion.identity;orbit=0;Follow();fade=0; // arrival toast has expired on this completed route
@@ -58,11 +58,45 @@ public partial class Pass {
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
+   // This QA route starts with an actual GUI click and uses the original
+   // collision-checked automatic walk, then another actual dock GUI click.
+   if(scenario=="capital-guide-walk"){
+    var dock=Place("dock");PreviewAssert(walking==dock&&capitalGuideRequested,"spawn main-city UI did not begin the dock route");
+    for(int i=0;i<2000&&walking!=null;i++){var d=AutoDelta(.13f);if(walking!=null)AutoStep(d);}
+    PreviewAssert(walking==null&&!capitalGuideRequested&&DockEntranceNear(dock)&&Destination(hero.position,dock),"auto guide did not reach actual dock");
+    orbit=0;Follow();fade=0;Debug.Log("CAPITAL_GUIDE_DOCK_REACHED "+hero.position);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="capital-guide-arrived"){
+    PreviewAssert(CapitalExploring&&capitalFullActive&&capitalMobileFull,"dock GUI click did not enter original capital");
+    Debug.Log("CAPITAL_GUIDE_ACTUAL_ENTRY_PASS");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(InQuarry)ExitQuarry("独立预览测试");
    if(CapitalExploring)LeaveCapital();
    hp=100;lift=0;velocity=V.zero;orbit=0;page=0;inspect=false;hidden=false;freeze=0;Halt();ResetImpactVfx();
    Play(Act.Idle,0);Sample(0,1);
-   if(scenario=="full-capital"){PreviewFullCityMobile();
+   if(scenario=="capital-guide-spawn"){
+    hero.SetPositionAndRotation(At(0,-53),Quaternion.identity);orbit=0;Follow();fade=0;
+    PreviewAssert(CapitalGuideVisible&&Inside&&Place("dock")!=null,"spawn guide not available");
+   }else if(scenario=="full-capital"){PreviewFullCityMobile();
+   }else if(scenario=="merchant-shadow-off"||scenario=="merchant-shadow-on"){
+    var qa=Resources.Load<TextAsset>("GrandCapitalFull/QAPaths");PreviewAssert(qa!=null,"no city QA paths");
+    var routes=JsonUtility.FromJson<FullWebPaths>(qa.text).routes;
+    var route=Array.Find(routes,r=>r.name=="merchant aisle");PreviewAssert(route!=null,"no merchant route");
+    location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);
+    PreviewAssert(EnterCapital()&&capitalFullActive&&capitalMobileFull,"city entry failed");
+    PreviewWalkCapital(route.points);Follow();fade=0;
+    PreviewAssert(capitalNearIndex==6&&capitalNearRoot!=null&&capitalMerchantMaterial!=null&&capitalMerchantTotal>100000&&capitalMerchantMatched==capitalMerchantTotal,"merchant near geometry or source material mapping missing");
+    Debug.Log("CAPITAL_MERCHANT_SOURCE_PALETTE_PASS "+capitalMerchantMatched+" exact RGB matches, "+capitalMerchantPalette.Count+" palette entries");
+    var renderers=capitalNearRoot.GetComponentsInChildren<MeshRenderer>();
+    PreviewAssert(renderers.Length>0&&Array.TrueForAll(renderers,r=>r.receiveShadows&&r.shadowCastingMode==UnityEngine.Rendering.ShadowCastingMode.On),"merchant shadow caster/receiver not configured");
+    bool enabled=scenario=="merchant-shadow-on";ApplyCapitalLighting(true,!enabled);
+    PreviewAssert(enabled?(sun.shadows!=LightShadows.None&&QualitySettings.shadows!=ShadowQuality.Disable):(sun.shadows==LightShadows.None&&QualitySettings.shadows==ShadowQuality.Disable),"shadow quality switch mismatch");
+    // Actual comparison camera from the original authored walkable arcade detail
+    // (6,-15.2,3.0) -> (-1.2,-2.0,4.8), Blender axes mapped to Unity.
+    var merchant=CapitalOrigin+new V(-59,8.02f,14);
+    cam.transform.position=merchant+new V(6,3,-15.2f);cam.transform.LookAt(merchant+new V(-1.2f,4.8f,-2));
+    cam.fieldOfView=2*Mathf.Atan((36f/52)/cam.aspect)*Mathf.Rad2Deg;
+    Debug.Log("CAPITAL_MERCHANT_SHADOW_CONTROL "+enabled+" renderers="+renderers.Length+" distance="+QualitySettings.shadowDistance);
    }else if(scenario=="town"){
     PreviewAssert(compassLandmark&&marketLandmarks==5&&guildLandmark,"town asset fallback detected");
     hero.SetPositionAndRotation(At(.35f,-36.3f),Quaternion.identity);

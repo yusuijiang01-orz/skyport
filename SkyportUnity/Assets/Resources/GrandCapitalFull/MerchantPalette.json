@@ -1,0 +1,1351 @@
+{
+  "schema": 1,
+  "sourceSHA": "e05439aaaaca2608600e363d24d495941e47911e17d96e9c3478ba633f485e1b",
+  "entries": [
+    {
+      "rgb": [
+        23,
+        62,
+        102
+      ],
+      "roughness": 0.32,
+      "metallic": 0.22,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Recessed cobalt glazing"
+      ]
+    },
+    {
+      "rgb": [
+        32,
+        69,
+        99
+      ],
+      "roughness": 0.29,
+      "metallic": 0.17,
+      "noise": 0.08,
+      "emission": 0.0,
+      "names": [
+        "Lead-glass cobalt inset"
+      ]
+    },
+    {
+      "rgb": [
+        40,
+        109,
+        120
+      ],
+      "roughness": 0.73,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Dye 猎人装备店"
+      ]
+    },
+    {
+      "rgb": [
+        46,
+        109,
+        112
+      ],
+      "roughness": 0.87,
+      "metallic": 0.0,
+      "noise": 0.11,
+      "emission": 0.0,
+      "names": [
+        "Woven dyed market fabric 2"
+      ]
+    },
+    {
+      "rgb": [
+        48,
+        78,
+        110
+      ],
+      "roughness": 0.55,
+      "metallic": 0.0,
+      "noise": 0.17,
+      "emission": 0.0,
+      "names": [
+        "Glazed navy slate 0"
+      ]
+    },
+    {
+      "rgb": [
+        49,
+        75,
+        101
+      ],
+      "roughness": 0.49,
+      "metallic": 0.0,
+      "noise": 0.26,
+      "emission": 0.0,
+      "names": [
+        "Weathered individually laid blue slate 3"
+      ]
+    },
+    {
+      "rgb": [
+        52,
+        109,
+        112
+      ],
+      "roughness": 0.31,
+      "metallic": 0.36,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "08 Deep marine enamel"
+      ]
+    },
+    {
+      "rgb": [
+        52,
+        125,
+        102
+      ],
+      "roughness": 0.73,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Dye 港口杂货店"
+      ]
+    },
+    {
+      "rgb": [
+        53,
+        88,
+        121
+      ],
+      "roughness": 0.55,
+      "metallic": 0.0,
+      "noise": 0.17,
+      "emission": 0.0,
+      "names": [
+        "Glazed navy slate 3"
+      ]
+    },
+    {
+      "rgb": [
+        53,
+        94,
+        130
+      ],
+      "roughness": 0.87,
+      "metallic": 0.0,
+      "noise": 0.11,
+      "emission": 0.0,
+      "names": [
+        "Woven dyed market fabric 3"
+      ]
+    },
+    {
+      "rgb": [
+        55,
+        86,
+        114
+      ],
+      "roughness": 0.49,
+      "metallic": 0.0,
+      "noise": 0.26,
+      "emission": 0.0,
+      "names": [
+        "Weathered individually laid blue slate 0"
+      ]
+    },
+    {
+      "rgb": [
+        60,
+        95,
+        130
+      ],
+      "roughness": 0.55,
+      "metallic": 0.0,
+      "noise": 0.17,
+      "emission": 0.0,
+      "names": [
+        "Glazed navy slate 1"
+      ]
+    },
+    {
+      "rgb": [
+        65,
+        105,
+        135
+      ],
+      "roughness": 0.49,
+      "metallic": 0.0,
+      "noise": 0.26,
+      "emission": 0.0,
+      "names": [
+        "Weathered individually laid blue slate 1"
+      ]
+    },
+    {
+      "rgb": [
+        68,
+        127,
+        169
+      ],
+      "roughness": 0.36,
+      "metallic": 0.18,
+      "noise": 0.1,
+      "emission": 0.0,
+      "names": [
+        "Blue enamel inset"
+      ]
+    },
+    {
+      "rgb": [
+        69,
+        101,
+        129
+      ],
+      "roughness": 0.49,
+      "metallic": 0.0,
+      "noise": 0.26,
+      "emission": 0.0,
+      "names": [
+        "Weathered individually laid blue slate 4"
+      ]
+    },
+    {
+      "rgb": [
+        70,
+        81,
+        91
+      ],
+      "roughness": 0.53,
+      "metallic": 0.55,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Dark forged metal"
+      ]
+    },
+    {
+      "rgb": [
+        71,
+        101,
+        69
+      ],
+      "roughness": 0.82,
+      "metallic": 0.0,
+      "noise": 0.23,
+      "emission": 0.0,
+      "names": [
+        "Planter botanical crown 3"
+      ]
+    },
+    {
+      "rgb": [
+        72,
+        55,
+        39
+      ],
+      "roughness": 0.67,
+      "metallic": 0.0,
+      "noise": 0.2,
+      "emission": 0.0,
+      "names": [
+        "Dark carved timber"
+      ]
+    },
+    {
+      "rgb": [
+        73,
+        107,
+        139
+      ],
+      "roughness": 0.55,
+      "metallic": 0.0,
+      "noise": 0.17,
+      "emission": 0.0,
+      "names": [
+        "Glazed navy slate 2"
+      ]
+    },
+    {
+      "rgb": [
+        75,
+        117,
+        144
+      ],
+      "roughness": 0.49,
+      "metallic": 0.0,
+      "noise": 0.26,
+      "emission": 0.0,
+      "names": [
+        "Weathered individually laid blue slate 2"
+      ]
+    },
+    {
+      "rgb": [
+        76,
+        85,
+        86
+      ],
+      "roughness": 0.44,
+      "metallic": 0.54,
+      "noise": 0.14,
+      "emission": 0.0,
+      "names": [
+        "Blackened wrought iron"
+      ]
+    },
+    {
+      "rgb": [
+        78,
+        116,
+        146
+      ],
+      "roughness": 0.55,
+      "metallic": 0.0,
+      "noise": 0.17,
+      "emission": 0.0,
+      "names": [
+        "Glazed navy slate 4"
+      ]
+    },
+    {
+      "rgb": [
+        78,
+        185,
+        220
+      ],
+      "roughness": 0.28,
+      "metallic": 0.24,
+      "noise": 0.0,
+      "emission": 0.85,
+      "names": [
+        "Azure crystal facets"
+      ]
+    },
+    {
+      "rgb": [
+        81,
+        68,
+        56
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Deep walnut"
+      ]
+    },
+    {
+      "rgb": [
+        83,
+        110,
+        145
+      ],
+      "roughness": 0.73,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Dye 海运拍卖行"
+      ]
+    },
+    {
+      "rgb": [
+        83,
+        119,
+        73
+      ],
+      "roughness": 0.82,
+      "metallic": 0.0,
+      "noise": 0.23,
+      "emission": 0.0,
+      "names": [
+        "Planter botanical crown 0"
+      ]
+    },
+    {
+      "rgb": [
+        83,
+        216,
+        255
+      ],
+      "roughness": 0.25,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 4.0,
+      "names": [
+        "Arcane cyan core"
+      ]
+    },
+    {
+      "rgb": [
+        86,
+        168,
+        155
+      ],
+      "roughness": 0.34,
+      "metallic": 0.22,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Jade crystal"
+      ]
+    },
+    {
+      "rgb": [
+        87,
+        125,
+        152
+      ],
+      "roughness": 0.49,
+      "metallic": 0.0,
+      "noise": 0.26,
+      "emission": 0.0,
+      "names": [
+        "Weathered individually laid blue slate 5"
+      ]
+    },
+    {
+      "rgb": [
+        95,
+        139,
+        79
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Leaf green"
+      ]
+    },
+    {
+      "rgb": [
+        96,
+        168,
+        202
+      ],
+      "roughness": 0.3,
+      "metallic": 0.2,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Sky gemstone"
+      ]
+    },
+    {
+      "rgb": [
+        104,
+        71,
+        45
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Carved timber recess"
+      ]
+    },
+    {
+      "rgb": [
+        108,
+        157,
+        156
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Weathered teal"
+      ]
+    },
+    {
+      "rgb": [
+        115,
+        85,
+        57
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Carved oak"
+      ]
+    },
+    {
+      "rgb": [
+        119,
+        105,
+        174
+      ],
+      "roughness": 0.59,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Flower pot petal 3"
+      ]
+    },
+    {
+      "rgb": [
+        120,
+        148,
+        83
+      ],
+      "roughness": 0.82,
+      "metallic": 0.0,
+      "noise": 0.23,
+      "emission": 0.0,
+      "names": [
+        "Planter botanical crown 1"
+      ]
+    },
+    {
+      "rgb": [
+        122,
+        54,
+        52
+      ],
+      "roughness": 0.87,
+      "metallic": 0.0,
+      "noise": 0.11,
+      "emission": 0.0,
+      "names": [
+        "Woven dyed market fabric 0"
+      ]
+    },
+    {
+      "rgb": [
+        128,
+        103,
+        80
+      ],
+      "roughness": 0.87,
+      "metallic": 0.0,
+      "noise": 0.11,
+      "emission": 0.0,
+      "names": [
+        "Woven dyed market fabric 4"
+      ]
+    },
+    {
+      "rgb": [
+        131,
+        195,
+        184
+      ],
+      "roughness": 0.33,
+      "metallic": 0.28,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "09 Seafoam mineral inlay"
+      ]
+    },
+    {
+      "rgb": [
+        132,
+        96,
+        57
+      ],
+      "roughness": 0.4,
+      "metallic": 0.66,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "05 Patinated bronze"
+      ]
+    },
+    {
+      "rgb": [
+        140,
+        154,
+        167
+      ],
+      "roughness": 0.56,
+      "metallic": 0.0,
+      "noise": 0.16,
+      "emission": 0.0,
+      "names": [
+        "Deep cool stone joint"
+      ]
+    },
+    {
+      "rgb": [
+        140,
+        158,
+        170
+      ],
+      "roughness": 0.46,
+      "metallic": 0.5,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Brushed steel"
+      ]
+    },
+    {
+      "rgb": [
+        141,
+        165,
+        91
+      ],
+      "roughness": 0.82,
+      "metallic": 0.0,
+      "noise": 0.23,
+      "emission": 0.0,
+      "names": [
+        "Planter botanical crown 2"
+      ]
+    },
+    {
+      "rgb": [
+        145,
+        146,
+        142
+      ],
+      "roughness": 0.85,
+      "metallic": 0.0,
+      "noise": 0.22,
+      "emission": 0.0,
+      "names": [
+        "Weathered mortar grooves"
+      ]
+    },
+    {
+      "rgb": [
+        146,
+        95,
+        62
+      ],
+      "roughness": 0.66,
+      "metallic": 0.0,
+      "noise": 0.24,
+      "emission": 0.0,
+      "names": [
+        "Aged honey oak"
+      ]
+    },
+    {
+      "rgb": [
+        150,
+        121,
+        188
+      ],
+      "roughness": 0.36,
+      "metallic": 0.18,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Amethyst"
+      ]
+    },
+    {
+      "rgb": [
+        156,
+        113,
+        70
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Weathered golden oak"
+      ]
+    },
+    {
+      "rgb": [
+        157,
+        121,
+        80
+      ],
+      "roughness": 0.42,
+      "metallic": 0.58,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Aged bronze fittings"
+      ]
+    },
+    {
+      "rgb": [
+        158,
+        121,
+        81
+      ],
+      "roughness": 0.4,
+      "metallic": 0.52,
+      "noise": 0.13,
+      "emission": 0.0,
+      "names": [
+        "Patinated bronze detail"
+      ]
+    },
+    {
+      "rgb": [
+        166,
+        111,
+        65
+      ],
+      "roughness": 0.73,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Dye 红炉铁匠铺"
+      ]
+    },
+    {
+      "rgb": [
+        168,
+        135,
+        87
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Pressed cork"
+      ]
+    },
+    {
+      "rgb": [
+        169,
+        152,
+        132
+      ],
+      "roughness": 0.67,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "03 Recessed carved stone"
+      ]
+    },
+    {
+      "rgb": [
+        177,
+        183,
+        181
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "noise": 0.24,
+      "emission": 0.0,
+      "names": [
+        "Hand laid street paving 4"
+      ]
+    },
+    {
+      "rgb": [
+        179,
+        76,
+        62
+      ],
+      "roughness": 0.73,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Dye 灯塔酒馆"
+      ]
+    },
+    {
+      "rgb": [
+        183,
+        239,
+        255
+      ],
+      "roughness": 0.25,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 6.0,
+      "names": [
+        "White-blue rune"
+      ]
+    },
+    {
+      "rgb": [
+        184,
+        135,
+        88
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "noise": 0.16,
+      "emission": 0.0,
+      "names": [
+        "Polished carved oak"
+      ]
+    },
+    {
+      "rgb": [
+        184,
+        183,
+        170
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "noise": 0.24,
+      "emission": 0.0,
+      "names": [
+        "Hand laid street paving 2"
+      ]
+    },
+    {
+      "rgb": [
+        186,
+        149,
+        90
+      ],
+      "roughness": 0.44,
+      "metallic": 0.45,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Patinated brass"
+      ]
+    },
+    {
+      "rgb": [
+        188,
+        80,
+        99
+      ],
+      "roughness": 0.59,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Flower pot petal 1"
+      ]
+    },
+    {
+      "rgb": [
+        191,
+        147,
+        99
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Polished oak edge"
+      ]
+    },
+    {
+      "rgb": [
+        195,
+        77,
+        58
+      ],
+      "roughness": 0.55,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Apple"
+      ]
+    },
+    {
+      "rgb": [
+        196,
+        161,
+        91
+      ],
+      "roughness": 0.34,
+      "metallic": 0.62,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Warm brushed gilding"
+      ]
+    },
+    {
+      "rgb": [
+        196,
+        192,
+        174
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "noise": 0.2,
+      "emission": 0.0,
+      "names": [
+        "Warm cut limestone 3"
+      ]
+    },
+    {
+      "rgb": [
+        197,
+        141,
+        80
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Baked bread"
+      ]
+    },
+    {
+      "rgb": [
+        198,
+        173,
+        134
+      ],
+      "roughness": 0.62,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "04 Warm sandstone"
+      ]
+    },
+    {
+      "rgb": [
+        198,
+        186,
+        163
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "noise": 0.24,
+      "emission": 0.0,
+      "names": [
+        "Hand laid street paving 0"
+      ]
+    },
+    {
+      "rgb": [
+        201,
+        196,
+        181
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "noise": 0.24,
+      "emission": 0.0,
+      "names": [
+        "Hand laid street paving 3"
+      ]
+    },
+    {
+      "rgb": [
+        203,
+        210,
+        213
+      ],
+      "roughness": 0.56,
+      "metallic": 0.0,
+      "noise": 0.12,
+      "emission": 0.0,
+      "names": [
+        "Porcelain limestone / 1"
+      ]
+    },
+    {
+      "rgb": [
+        208,
+        185,
+        137
+      ],
+      "roughness": 0.87,
+      "metallic": 0.0,
+      "noise": 0.11,
+      "emission": 0.0,
+      "names": [
+        "Woven dyed market fabric 1"
+      ]
+    },
+    {
+      "rgb": [
+        212,
+        174,
+        110
+      ],
+      "roughness": 0.38,
+      "metallic": 0.58,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Gilded signwork"
+      ]
+    },
+    {
+      "rgb": [
+        212,
+        217,
+        219
+      ],
+      "roughness": 0.56,
+      "metallic": 0.0,
+      "noise": 0.12,
+      "emission": 0.0,
+      "names": [
+        "Porcelain limestone / 3"
+      ]
+    },
+    {
+      "rgb": [
+        214,
+        150,
+        102
+      ],
+      "roughness": 0.59,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Flower pot petal 0"
+      ]
+    },
+    {
+      "rgb": [
+        215,
+        203,
+        184
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "noise": 0.24,
+      "emission": 0.0,
+      "names": [
+        "Hand laid street paving 1"
+      ]
+    },
+    {
+      "rgb": [
+        215,
+        207,
+        186
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "noise": 0.2,
+      "emission": 0.0,
+      "names": [
+        "Warm cut limestone 2"
+      ]
+    },
+    {
+      "rgb": [
+        216,
+        206,
+        193
+      ],
+      "roughness": 0.78,
+      "metallic": 0.0,
+      "noise": 0.2,
+      "emission": 0.0,
+      "names": [
+        "Ivory mineral plaster"
+      ]
+    },
+    {
+      "rgb": [
+        216,
+        217,
+        209
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "noise": 0.2,
+      "emission": 0.0,
+      "names": [
+        "Warm cut limestone 5"
+      ]
+    },
+    {
+      "rgb": [
+        217,
+        199,
+        166
+      ],
+      "roughness": 0.65,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "01 Ivory limestone"
+      ]
+    },
+    {
+      "rgb": [
+        218,
+        210,
+        187
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "noise": 0.2,
+      "emission": 0.0,
+      "names": [
+        "Warm cut limestone 1"
+      ]
+    },
+    {
+      "rgb": [
+        218,
+        221,
+        219
+      ],
+      "roughness": 0.56,
+      "metallic": 0.0,
+      "noise": 0.12,
+      "emission": 0.0,
+      "names": [
+        "Porcelain limestone / 0"
+      ]
+    },
+    {
+      "rgb": [
+        220,
+        208,
+        184
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "noise": 0.24,
+      "emission": 0.0,
+      "names": [
+        "Hand laid street paving 5"
+      ]
+    },
+    {
+      "rgb": [
+        220,
+        225,
+        226
+      ],
+      "roughness": 0.56,
+      "metallic": 0.0,
+      "noise": 0.12,
+      "emission": 0.0,
+      "names": [
+        "Porcelain limestone / 4"
+      ]
+    },
+    {
+      "rgb": [
+        223,
+        212,
+        174
+      ],
+      "roughness": 0.59,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Flower pot petal 2"
+      ]
+    },
+    {
+      "rgb": [
+        223,
+        217,
+        199
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "noise": 0.2,
+      "emission": 0.0,
+      "names": [
+        "Warm cut limestone 0"
+      ]
+    },
+    {
+      "rgb": [
+        227,
+        187,
+        113
+      ],
+      "roughness": 0.28,
+      "metallic": 0.62,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "06 Warm gilded edges"
+      ]
+    },
+    {
+      "rgb": [
+        229,
+        200,
+        137
+      ],
+      "roughness": 0.28,
+      "metallic": 0.63,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Polished gilt edge"
+      ]
+    },
+    {
+      "rgb": [
+        229,
+        229,
+        220
+      ],
+      "roughness": 0.56,
+      "metallic": 0.0,
+      "noise": 0.12,
+      "emission": 0.0,
+      "names": [
+        "Porcelain limestone / 2"
+      ]
+    },
+    {
+      "rgb": [
+        231,
+        183,
+        115
+      ],
+      "roughness": 0.34,
+      "metallic": 0.02,
+      "noise": 0.0,
+      "emission": 0.38,
+      "names": [
+        "Warm interior lamp glass"
+      ]
+    },
+    {
+      "rgb": [
+        232,
+        170,
+        78
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Harvest orange"
+      ]
+    },
+    {
+      "rgb": [
+        234,
+        215,
+        173
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Parchment"
+      ]
+    },
+    {
+      "rgb": [
+        236,
+        230,
+        216
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "noise": 0.199,
+      "emission": 0.0,
+      "names": [
+        "Warm cut limestone 4"
+      ]
+    },
+    {
+      "rgb": [
+        237,
+        229,
+        203
+      ],
+      "roughness": 0.36,
+      "metallic": 0.1,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "10 Pearl porcelain"
+      ]
+    },
+    {
+      "rgb": [
+        240,
+        237,
+        226
+      ],
+      "roughness": 0.47,
+      "metallic": 0.0,
+      "noise": 0.09,
+      "emission": 0.0,
+      "names": [
+        "Carved ivory"
+      ]
+    },
+    {
+      "rgb": [
+        241,
+        220,
+        186
+      ],
+      "roughness": 0.42,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "02 Polished limestone"
+      ]
+    },
+    {
+      "rgb": [
+        241,
+        224,
+        186
+      ],
+      "roughness": 0.86,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Canvas natural ivory"
+      ]
+    },
+    {
+      "rgb": [
+        246,
+        215,
+        154
+      ],
+      "roughness": 0.28,
+      "metallic": 0.1,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Amber lantern glass"
+      ]
+    },
+    {
+      "rgb": [
+        255,
+        227,
+        160
+      ],
+      "roughness": 0.38,
+      "metallic": 0.0,
+      "noise": 0.0,
+      "emission": 0.0,
+      "names": [
+        "Lantern ivory glass"
+      ]
+    }
+  ],
+  "ambiguous": []
+}

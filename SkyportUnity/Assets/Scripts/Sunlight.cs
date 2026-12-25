@@ -12,14 +12,28 @@ public partial class Pass{
  #endif
  void SetTier(int value){
   tier=Clamp(value,0,2);
-  sun.shadows=LightShadows.None;
-  QualitySettings.shadows=ShadowQuality.Disable;
+  ApplyCapitalLighting(CapitalExploring&&capitalFullActive);
   pixelBudget=tier==0?840:tier==1?1080:1440;
   slow=fast=0;
   #if UNITY_WEBGL && !UNITY_EDITOR
   MioResolution(pixelBudget);
   #endif
   if(!checking)PlayerPrefs.SetInt("mioVisual",tier);
+ }
+ // Balance/high enable bounded local real shadows in the capital; the original
+ // harbor and mine retain their existing inexpensive shadow-field renderer.
+ // The low tier retains the geometry and directional lighting without shadow maps.
+ void ApplyCapitalLighting(bool fullCity,bool disableShadows=false){
+  // Match the author merchant studio sun Euler (0.51,-0.50,-0.41),
+  // converted from Blender's -Z forward to Unity X,Z,Y coordinates.
+  sun.transform.rotation=fullCity?Quaternion.LookRotation(new V(.578f,-.766f,.280f)):Quaternion.Euler(41,119,0);
+  bool shadows=fullCity&&tier>0&&!disableShadows;
+  QualitySettings.shadows=shadows?(tier==2?ShadowQuality.All:ShadowQuality.HardOnly):ShadowQuality.Disable;
+  QualitySettings.shadowResolution=shadows&&tier==2?ShadowResolution.High:ShadowResolution.Medium;
+  QualitySettings.shadowDistance=shadows?(tier==2?52:36):22;
+  QualitySettings.shadowCascades=shadows&&tier==2?2:0;
+  sun.shadows=shadows?(tier==2?LightShadows.Soft:LightShadows.Hard):LightShadows.None;
+  sun.shadowStrength=fullCity?.80f:.73f;
  }
  void InitLight(){
   CreateSunMaps();
