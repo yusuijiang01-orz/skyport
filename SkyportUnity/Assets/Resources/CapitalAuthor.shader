@@ -35,18 +35,32 @@ Shader "Port/CapitalAuthor" {
  }
  float3 n=normalize(i.normal); float up=saturate(n.y*.5+.5);
  float3 sun=normalize(_WorldSpaceLightPos0.xyz); float l=saturate(dot(n,sun));
- float3 ambient=lerp(float3(.39,.41,.45),float3(.59,.62,.66),up);
+ float3 ambient=lerp(float3(.25,.31,.39),float3(.43,.51,.59),up);
  if(_AuthoredMerchant>.5){
   // Baked short-range actual geometry ambient occlusion, stored in an
   // otherwise unused alpha channel. Legacy far alpha=1 remains valid.
   ambient=lerp(float3(.48,.44,.38),float3(.71,.69,.65),up)*lerp(.55,1,saturate(i.color.a));
  }
  half visibility=SHADOW_ATTENUATION(i);
- float3 lit=ambient+float3(.83,.76,.66)*l*lerp(.20,1,visibility);
+ float3 key=_AuthoredMerchant>.5?float3(.83,.76,.66):float3(.99,.83,.63);
+ float3 lit=ambient+key*l*lerp(.13,1,visibility);
  // Preserve vertex palette, add subtle scale-appropriate stone/wood grain.
  // No claim that authored PBR textures or metallic maps are yet exported.
  float2 surface=i.world.xz+i.world.y*float2(.17,.47);
- float detail=.91+.12*noise(surface*3.1)+.035*noise(surface*13.0);
+ float detail=.89+.14*noise(surface*3.1)+.045*noise(surface*13.0);
+ // Distance-filtered, world-aligned fine stone/soil breakup. Keep the
+ // actual authored paving blocks, inlays and palette instead of new decals.
+ if(_Mode==0&&_AuthoredMerchant<.5){
+  float3 b=i.color.rgb;
+  float neutrality=1-smoothstep(.09,.28,max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b)));
+  float stoneWeight=neutrality*smoothstep(.28,.55,dot(b,float3(.299,.587,.114)));
+  float grassWeight=smoothstep(.02,.11,b.g-b.r)*smoothstep(.06,.23,b.g-b.b);
+  float nearDetail=1-smoothstep(17,50,distance(_WorldSpaceCameraPos,i.world));
+  float2 grainP=abs(n.y)>.65?i.world.xz:(abs(n.x)>abs(n.z)?i.world.zy:i.world.xy);
+  float fine=noise(grainP*8.0),mottled=noise(grainP*1.3);
+  detail*=1+nearDetail*stoneWeight*((fine-.5)*.15+(mottled-.5)*.12);
+  detail*=1+grassWeight*((noise(grainP*10.5)-.5)*.28+(mottled-.5)*.15);
+ }
  float3 finish=0;
  if(_AuthoredMerchant>.5){
   // Source-authored material properties exported by palette (not heuristic colors).

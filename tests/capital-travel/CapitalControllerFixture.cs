@@ -86,6 +86,10 @@ public partial class Pass {
  GrandCapitalData.Part FilterCapitalTrees(GrandCapitalFullData.MeshPart q,GrandCapitalData.Part p)=>p;
  void FinishCapitalTrees(){}
  void ReleaseCapitalTrees(){}
+ // Rendering and source garden masks are validated independently in real Unity QA.
+ void LoadCapitalGardens(GrandCapitalFullData.Manifest m,Transform t){}
+ void FinishCapitalGardens(){}
+ void ReleaseCapitalGardens(){}
  void Talk(string s){message=s;}
  void CancelGarden(){}void CancelFishing(){}void Halt(){}void ResetTideSkill(bool b){}void ResetGaleSkill(bool b){}
  void Play(Act a,float t){}void Sample(float dt,float rate){}

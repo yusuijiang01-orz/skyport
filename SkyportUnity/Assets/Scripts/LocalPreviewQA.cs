@@ -26,7 +26,7 @@ public partial class Pass {
   if(InQuarry)ExitQuarry("Tree QA");
   if(!CapitalExploring){location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);PreviewAssert(EnterCapital()&&capitalFullActive,"tree comparison city entry");}
   PreviewAssert(capitalTreeInfo!=null&&capitalTreeInfo.treeCount==143&&capitalTreeRemoved==118748&&capitalTreeChunkCount>10&&capitalTreeRoot!=null,"source tree replacement missing");
-  ClearQATreeLegacy();capitalTreeRoot.gameObject.SetActive(!legacy);
+  ClearQATreeLegacy();capitalTreeRoot.gameObject.SetActive(!legacy);if(capitalGardenRoot!=null)capitalGardenRoot.gameObject.SetActive(true);
   if(legacy){
    // Re-render only the exact original authored tree faces, no synthetic
    // comparison or alternate camera. No production code can invoke this.
@@ -44,6 +44,22 @@ public partial class Pass {
   cam.transform.position=CapitalOrigin+new V(5,3.2f,-113);cam.transform.LookAt(CapitalOrigin+new V(15,3.2f,-105));
   cam.fieldOfView=48;
   Debug.Log("CAPITAL_TREE_FRAME "+(legacy?"original":"replacement")+" anchors="+capitalTreeInfo.treeCount+" chunks="+capitalTreeChunkCount);
+ }
+ void PreviewGardenCompare(bool legacy){
+  PreviewTreeCompare(false);
+  PreviewAssert(capitalGardenInfo!=null&&capitalGardenInfo.flowerCount==520&&capitalGardenRemoved==21320&&capitalGardenRoot!=null,"exact source flower replacement missing");
+  capitalGardenRoot.gameObject.SetActive(!legacy);
+  if(legacy){
+   qaTreeLegacyRoot=Form.Node("QA original gemstone borders",capitalRoot,V.zero);
+   foreach(var mask in capitalGardenInfo.parts){
+    var q=Array.Find(capitalFullManifest.parts,x=>x.file==mask.baseFile);
+    var part=GrandCapitalFullData.LoadPart(q);int[] old=part.Indices;part.Indices=new int[mask.removed.Length*3];int k=0;
+    foreach(int f in mask.removed){int i=f*3;part.Indices[k++]=old[i];part.Indices[k++]=old[i+1];part.Indices[k++]=old[i+2];}
+    BuildCapitalPart(part,qaTreeLegacyRoot,capitalMaterial,qaTreeLegacyMeshes);
+   }
+  }
+  cam.transform.position=CapitalOrigin+new V(11.2f,1.85f,-108.6f);cam.transform.LookAt(CapitalOrigin+new V(15,.85f,-105));cam.fieldOfView=48;
+  Debug.Log("CAPITAL_GARDEN_FRAME "+(legacy?"original":"replacement")+" anchors="+capitalGardenInfo.flowerCount+" removed="+capitalGardenRemoved);
  }
  void PreviewFullCityMobile(){
   var asset=Resources.Load<TextAsset>("GrandCapitalFull/QAPaths");PreviewAssert(asset!=null,"full city QA paths missing");
@@ -237,8 +253,9 @@ public partial class Pass {
    if(scenario=="capital-tree-original"||scenario=="capital-tree-refined"){
     PreviewTreeCompare(scenario=="capital-tree-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
+   if(scenario=="capital-garden-original"||scenario=="capital-garden-refined"){PreviewGardenCompare(scenario=="capital-garden-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(qaTreeLegacyRoot!=null)ClearQATreeLegacy();
-   if(capitalTreeRoot!=null)capitalTreeRoot.gameObject.SetActive(true);
+   if(capitalTreeRoot!=null)capitalTreeRoot.gameObject.SetActive(true);if(capitalGardenRoot!=null)capitalGardenRoot.gameObject.SetActive(true);
    if(scenario.StartsWith("capital-lamps-",StringComparison.Ordinal)){
     if(InQuarry)ExitQuarry("Lamp QA");
     if(!CapitalExploring){location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);PreviewAssert(EnterCapital()&&capitalFullActive,"capital lamp entry failed");}

@@ -21,7 +21,8 @@ Shader "Port/CapitalLeaves" {
  fixed4 frag(v2f i):SV_Target {
   fixed4 leaf=tex2D(_MainTex,i.uv);clip(leaf.a-.46);
   float3 l=normalize(lerp(_CapitalSkySun.xyz,_CapitalSkyMoon.xyz,step(.65,_CapitalSkyNight)));
-  half light=.74+.26*abs(dot(normalize(i.n),l));
+  half facing=abs(dot(normalize(i.n),l));
+  float3 light=lerp(float3(.60,.72,.72),float3(1.12,1.02,.76),smoothstep(.13,.91,facing));
   float3 tint=lerp(float3(1,1,1),float3(.43,.50,.74),_CapitalSkyNight)*lerp(float3(1,1,1),float3(1,.86,.72),_CapitalSkyTwilight*.42);
   fixed4 c=fixed4(leaf.rgb*i.color.rgb*(light*tint+CapitalLocalFill(i.world,normalize(i.n))),1);UNITY_APPLY_FOG(i.fogCoord,c);return c;
  }
