@@ -53,16 +53,17 @@ public partial class Pass {
   for(int n=1;n<=110;n++){float next=Rule.AnimationTime(n*.01f);Assert(next>=prev,"retimed animation monotonic");prev=next;}
   Assert(Math.Abs(Rule.AnimationTime(Rule.Contact)-(Rule.AnimationOffset+Rule.Contact))<.00001f&&Rule.AnimationTime(.2f)<Rule.AnimationOffset+.2f,"gather then same contact pose");
   Assert(!Rule.ComboCanChain(7f/30,1)&&Rule.ComboCanChain(12f/30,1)&&!Rule.ComboCanChain(21f/30,2)&&Rule.ComboCanChain(26f/30,2)&&Rule.ComboCanChain(54f/30,3),"only committed melee recovery can chain");
+  Assert(!Rule.HasEcho(0)&&Rule.HasEcho(1)&&Rule.HasEcho(2)&&Rule.EchoTrail(2)>Rule.EchoTrail(1),"training visual echo is distinct");
   Assert(Rule.Damage(4,true,true)==0&&Rule.Damage(0,false,false)==2&&Rule.Damage(4,true,false)>Rule.Damage(0,true,false),"armor lock and actual weapon progression");
  }
  public static void Main(){
   Pure();
-  var p=new Pass();Resources.NaturalEnabled=true;p.SetupTideWave();Assert(p.tideMesh!=null&&p.tideMesh.triangles.Length==576,"pooled wave mesh created");var a=p.Create(0,.7f);var b=p.Create(.5f,3.5f);var sid=p.Create(1.4f,.7f);var behind=p.Create(0,-1);var high=p.Create(0,.7f,height:2);
+  var p=new Pass();Resources.NaturalEnabled=true;p.SetupTideWave();Assert(p.tideMesh!=null&&p.tideMesh.triangles.Length==864,"pooled wave mesh created");var a=p.Create(0,.7f);var b=p.Create(.5f,3.5f);var sid=p.Create(1.4f,.7f);var behind=p.Create(0,-1);var high=p.Create(0,.7f,height:2);
   var guardian=p.Create(0,1.0f,true,12);
   p.ActiveEnemies=new[]{a,b,sid,behind,high,guardian};
   p.Cast();p.Step(0,.30f,.30f);Assert(a.hp==8&&p.seenHit==0&&p.tideRenderer.enabled,"blade charge visible but no damage in windup");
   p.Step(.30f,.52f,.22f);Assert(a.hp==6&&guardian.hp==12&&p.seenArmor==1,"actual target hit and armored Boss blocked");
-  Assert(p.tideRenderer.enabled&&p.tideMesh.vertices.Length==125,"actual wave mesh populated at contact");
+  Assert(p.tideRenderer.enabled&&p.tideMesh.vertices.Length==200,"actual wave mesh populated at contact");
   Assert(sid.hp==8&&behind.hp==8&&high.hp==8&&b.hp==8,"out of lane and distant target not yet hit");
   p.Step(.52f,.90f,.38f);Assert(a.hp==6&&b.hp==6&&guardian.hp==12&&p.seenHit==2,"no double hit and wave advances to second target");
   p.RequestTideSkill();p.act=Act.Idle;Assert(!p.BeginTide(V.forward),"cannot spam skill on cooldown");

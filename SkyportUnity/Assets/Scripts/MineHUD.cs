@@ -71,6 +71,11 @@ public partial class Pass {
   if(MineControl(l.Jump,TouchJump))RequestJump(.28f);
   if(MineControl(l.Attack,TouchAttack,touchHeld))Strike();
   if(MineControl(l.TideSkill,TouchTideSkill,false,tideCooldown))RequestTideSkill();
+  int tideRank=TideSkillRules.Rank(life.tideRank);
+  for(int i=0;i<tideRank;i++){
+   float px=l.TideSkill.x+(i-(tideRank-1)*.5f)*12;
+   Box(new Rect(px-4,l.TideSkill.y+l.TideSkill.r*.70f-4,8,8),mineHealth,4);
+  }
   if(l.galeUnlocked&&MineControl(l.GaleSkill,TouchGaleSkill,false,galeCooldown))RequestGaleSkill();
 
   DamageLabels();

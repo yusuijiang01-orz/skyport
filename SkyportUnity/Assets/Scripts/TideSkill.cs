@@ -89,7 +89,7 @@ public partial class Pass {
  }
  // One pooled cyan swept crescent and blade-bound gathering ribbon using the preexisting particle shader.
  // It follows the exact travelled distance, not a static decorative icon.
- const int TideSegments=24,TideBands=5;
+ const int TideSegments=24,TidePrimary=5,TideEcho=3,TideBands=TidePrimary+TideEcho;
  readonly V[] tideVertices=new V[(TideSegments+1)*TideBands];
  readonly Color32[] tideColors=new Color32[(TideSegments+1)*TideBands];
  Transform tideRoot;Mesh tideMesh;Material tideMaterial;MeshRenderer tideRenderer;
@@ -97,8 +97,9 @@ public partial class Pass {
   var shader=Resources.Load<Shader>("ImpactSpark");if(shader==null||!shader.isSupported)return;
   tideRoot=Node("Tide blade wave",transform,V.zero);tideRoot.position=V.zero;tideRoot.rotation=Quaternion.identity;
   tideMesh=new Mesh{name="Pooled tide wave"};tideMesh.MarkDynamic();
-  var indices=new int[TideSegments*(TideBands-1)*6];int n=0;
+  var indices=new int[TideSegments*(TideBands-2)*6];int n=0;
   for(int i=0;i<TideSegments;i++)for(int j=0;j<TideBands-1;j++){
+   if(j==TidePrimary-1)continue; // disconnected strips, still one pooled draw
    int a=i*TideBands+j,b=a+TideBands;indices[n++]=a;indices[n++]=b;indices[n++]=b+1;indices[n++]=a;indices[n++]=b+1;indices[n++]=a+1;
   }
   tideMesh.vertices=tideVertices;tideMesh.colors32=tideColors;tideMesh.triangles=indices;
@@ -119,13 +120,20 @@ public partial class Pass {
    float u=(float)i/TideSegments;
    float angle=u*PI*3.6f-q*PI*2;
    float taper=Sin(u*PI);
-   for(int j=0;j<TideBands;j++){
+   for(int j=0;j<TidePrimary;j++){
     float v=(j-2)*.5f;
     float radius=(.08f+.16f*(1-q)+.035f*v)*taper+.035f;
     V local=new V(Cos(angle)*radius,Sin(angle)*radius,.18f+.82f*u);
     tideVertices[i*TideBands+j]=tideRoot.InverseTransformPoint(blade.position+blade.rotation*local);
     float alpha=(j==0||j==4?0:j==2?.90f:.40f)*taper*strength;
     tideColors[i*TideBands+j]=j==2?new Color(.83f,1,1,alpha):new Color(.10f,.78f,1,alpha);
+   }
+   for(int j=0;j<TideEcho;j++){
+    float angle2=angle+PI*.88f,rad=(.12f+.11f*(1-q)+.024f*(j-1))*taper+.035f;
+    V local=new V(Cos(angle2)*rad,Sin(angle2)*rad,.18f+.82f*u);
+    tideVertices[i*TideBands+TidePrimary+j]=tideRoot.InverseTransformPoint(blade.position+blade.rotation*local);
+    float a=Rule.HasEcho(tideSkill.CastRank)&&j==1?.64f*taper*strength:0;
+    tideColors[i*TideBands+TidePrimary+j]=new Color(.66f,1,.95f,a);
    }
   }
   CommitTideSurface();
@@ -137,7 +145,7 @@ public partial class Pass {
    float u=2f*i/TideSegments-1,edge=1-u*u;
    // Raised central blade, tapering wings and broad luminous body.
    // Every point is bounded by actual collision-limited forward range.
-   for(int j=0;j<TideBands;j++){
+   for(int j=0;j<TidePrimary;j++){
     float offset=j==0?-.83f:j==1?-.36f:j==2?-.09f:j==3?0:.035f;
     float along=Min(tideSkill.Limit,Max(0,distance+(offset-.33f*u*u)*(.6f+.4f*edge)));
     var world=tideOrigin+tideDirection*along+right*(u*Rule.RankHalfWidth(tideSkill.CastRank));
@@ -147,7 +155,22 @@ public partial class Pass {
     tideVertices[i*TideBands+j]=tideRoot.InverseTransformPoint(world);
     float fade=(.25f+.75f*edge)*Clamp01(distance*9);
     Color color=j==0||j==4?new Color(.1f,.7f,1,0):j==2?new Color(.84f,1,1,.97f*fade):j==1?new Color(.06f,.65f,1,.42f*fade):new Color(.17f,.86f,1,.66f*fade);
+    if(Rule.HasEcho(tideSkill.CastRank)&&j==2)color=new Color(.56f,1,.98f,.86f*fade);
     tideColors[i*TideBands+j]=color;
+   }
+   // Trained blade carries a second low crest within the very same collision
+   // range. It is a travelling visual ridge only; TideHit still resolves once.
+   bool echo=Rule.HasEcho(tideSkill.CastRank);
+   float width=Rule.RankHalfWidth(tideSkill.CastRank),trail=Rule.EchoTrail(tideSkill.CastRank);
+   for(int j=0;j<TideEcho;j++){
+    float off=trail+(2-j)*.12f+.27f*u*u;
+    float along=Min(tideSkill.Limit,Max(0,distance-off));
+    V world=tideOrigin+tideDirection*along+right*(u*width*.93f);
+    world.y=ContinuousMine&&naturalMine?MineGroundWorld(world):tideOrigin.y;
+    world+=V.up*(.12f+edge*(j==0?.40f:j==1?.69f:.81f));
+    tideVertices[i*TideBands+TidePrimary+j]=tideRoot.InverseTransformPoint(world);
+    float alpha=echo&&j==1?(.70f+.08f*(tideSkill.CastRank-1))*Clamp01((distance-trail)*8)*(.25f+.75f*edge):0;
+    tideColors[i*TideBands+TidePrimary+j]=new Color(.49f,1,.92f,alpha);
    }
   }
   CommitTideSurface();

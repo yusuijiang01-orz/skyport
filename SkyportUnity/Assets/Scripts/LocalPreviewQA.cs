@@ -147,6 +147,47 @@ public partial class Pass {
     PreviewAssert(walking==null&&Destination(hero.position,venue),"commission route not reachable "+id);
     Follow();fade=0;Debug.Log("MINE_COMMERCIAL_ROUTE_PASS "+id);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
+   if(scenario=="tide-range-base"||scenario=="tide-range-earned"||scenario=="tide-echo-preview"){
+    bool earned=scenario=="tide-range-earned",trained=scenario!="tide-range-base";
+    if(earned)PreviewAssert(life.tideRank==1&&life.weaponRank==1&&life.quarryOrders==1&&life.ore==4&&Mathf.Abs(state.cash-4)<.001f,"must use the same actually earned skill rank");
+    else{life.tideRank=trained?1:0;life.weaponRank=1;}
+    if(InQuarry)ExitQuarry("Close previous isolated encounter");
+    // QA only: immediately open a controlled real mine encounter without
+    // waiting the normal 30-second repeat cooldown. No economy change.
+    life.quarryReady=0;trial=0;time=0;hp=100;freeze=0;lift=0;velocity=V.zero;RefreshWeaponVisual();EnterQuarry();
+    PreviewAssert(naturalMine&&InQuarry&&quarryEnemies.Length==2,"trained range real mine missing");
+    foreach(var m in quarryEnemies){m.stun=8;m.cool=99;m.shove=V.zero;m.air=0;m.vy=0;}
+    Enemies(.001f);Mob far=null;V start=V.zero,dir=V.zero;
+    var curve=clips[(int)Act.TideSkill].travel;
+    float advance=curve.Evaluate(TideSkillRules.AnimationTime(TideSkillRules.Contact))-curve.Evaluate(TideSkillRules.AnimationOffset);
+    foreach(var victim in quarryEnemies){
+     for(int i=0;i<48&&far==null;i++){
+      float a=i*Mathf.PI/24;var v=new V(Mathf.Cos(a),0,Mathf.Sin(a));
+      var p=NaturalEncounterPoint(victim.obj.position+v*(4.96f+advance));var delta=Flat(victim.obj.position-p);float d=delta.magnitude;
+      if(d<4.7f+advance||d>5.08f+advance)continue;
+      var direction=delta.normalized;var origin=p+direction*advance;float d2=Flat(victim.obj.position-origin).magnitude;
+      if(d2>4.72f&&d2<5.10f&&TideWallLimit(p,direction,d)>=d-.05f&&TideWallLimit(origin,direction,5.2f)>=d2){far=victim;start=p;dir=direction;}
+     }
+     if(far!=null)break;
+    }
+    PreviewAssert(far!=null,"could not find original cave open lane at trained-only reach, advance="+advance);
+    hero.SetPositionAndRotation(start,Quaternion.LookRotation(dir));Play(Act.Idle,0);Sample(0,1);int initial=far.hp;RequestTideSkill();
+    Tick(1/60f,Vector2.zero,false,true);PreviewAssert(act==Act.TideSkill&&tideSkill.CastRank==(trained?1:0)&&Mathf.Abs(tideCooldown-(trained?4.7f:5.5f))<.05f,"actual selected rank cooldown mismatch");
+    for(int n=0;n<85&&!tideSkill.Released;n++)Tick(1/60f,Vector2.zero,false,true);
+    PreviewAssert(tideSkill.Released,"actual range test wave did not release");
+    float along=V.Dot(Flat(far.obj.position-tideOrigin),tideDirection);
+    PreviewAssert(along>4.6f&&along<5.2f,"actual live measured target not beyond baseline range: "+along);
+    for(int n=0;n<70&&tideSkill.WaveActive&&far.hp==initial;n++)Tick(1/60f,Vector2.zero,false,true);
+    int echoIndex=(TideSegments/2)*TideBands+TidePrimary+1;
+    PreviewAssert(tideRenderer.enabled&&tideMesh.vertexCount==(TideSegments+1)*TideBands,"rank visual strips must render on pooled mesh");
+    if(trained){PreviewAssert(initial==3&&far.hp==0&&far.lastDamage==3&&far.lastSkill==tideCast&&tideColors[echoIndex].a>0,"trained-only hit and echo crest missing");Debug.Log("TIDE_EARNED_RANGE_PASS "+scenario+" distance="+along+" damage=3 cooldown=4.7");}
+    else{PreviewAssert(far.hp==initial&&tideColors[echoIndex].a==0,"baseline must miss at extended range, no echo");Debug.Log("TIDE_BASE_RANGE_MISS_PASS distance="+along);}
+    Follow();TickImpactVfx(.04f);freeze=.9f;Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="tide-earned-exit"){
+    PreviewAssert(InQuarry&&life.tideRank==1&&life.ore==4&&Mathf.Abs(state.cash-4)<.001f,"controlled cast changed earned economy");
+    ExitQuarry("Controlled range fixture complete");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario=="mine-commission-growth-verified"){
     // Pure assertion after actual WebGL guide, navigation, commerce taps and training.
     PreviewAssert(!InQuarry&&life.quarryClears==1&&life.quarryOrders==1&&life.ore==4&&life.weaponRank==1&&life.tideRank==1&&Mathf.Abs(state.cash-4)<.001f,"commission/training cannot invent or duplicate rewards");

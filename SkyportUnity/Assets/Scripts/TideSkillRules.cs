@@ -10,6 +10,9 @@ public static class TideSkillRules {
  public static float RankCooldown(int rank)=>Rank(rank)==2?4f:Rank(rank)==1?4.7f:Cooldown;
  public static float RankRange(int rank)=>WaveRange+.6f*Rank(rank);
  public static float RankHalfWidth(int rank)=>HalfWidth+.12f*Rank(rank);
+ // Visual-only crest: these offsets are never damage or separate projectiles.
+ public static bool HasEcho(int rank)=>Rank(rank)>0;
+ public static float EchoTrail(int rank)=>Rank(rank)==2?.98f:.80f;
  public static int TrainingCost(int rank)=>rank==0?35:rank==1?90:0;
  public static bool TryTrain(ref int rank,ref float coins){
   int cost=TrainingCost(rank);

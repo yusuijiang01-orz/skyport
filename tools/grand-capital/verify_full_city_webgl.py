@@ -144,7 +144,7 @@ try:
    assert lamp_metrics[group]["mean_luma_gain"]>.5 and lamp_metrics[group]["pixels_brighter_by_12"]>.01,lamp_metrics[group]
   print("ACTUAL CAPITAL NIGHT LIGHT POOLS",lamp_metrics,flush=True)
   # Observe original boss mesh in same isolated browser, not only offline desktop.
-  for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-charge","tide-skill","tide-interrupted","crawler-legacy","crawler-idle","crawler-detail","crawler-gait","crawler-windup","crawler-strike","crawler-dodge","crawler-hit-react","crawler-collapse","crawler-fade"):
+  for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-charge","tide-skill","tide-interrupted","tide-range-base","crawler-legacy","crawler-idle","crawler-detail","crawler-gait","crawler-windup","crawler-strike","crawler-dodge","crawler-hit-react","crawler-collapse","crawler-fade"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
    page.wait_for_timeout(700);page.screenshot(path=str(out/(scenario+".png")))
@@ -206,6 +206,10 @@ try:
   ctap(W/2,H/2-1);cstep("skill-trained",4,1);cshot("mine-commission-trained")
   page.evaluate("window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA','mine-commission-growth-verified')")
   wait_marker("MINE_COMMERCIAL_LOOP_PASS",90)
+  for scenario in ("tide-range-earned","tide-earned-exit"):
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario);wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120);cshot(scenario)
+  assert any("TIDE_BASE_RANGE_MISS_PASS" in x for x in logs)
+  assert any("TIDE_EARNED_RANGE_PASS tide-range-earned" in x for x in logs)
   page.evaluate("window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA','mine-prop-break')")
   wait_marker("SKYPORT_LOCAL_QA_OK mine-prop-break",120);cshot("mine-prop-break")
   for token in ("MINE_CONTINUOUS_STAGE 1->2","MINE_CONTINUOUS_STAGE 2->3","MINE_CONTINUOUS_ARMOR","MINE_CONTINUOUS_PAYOUT","MINE_NATIVE_SUPPLY_PASS","MINE_CRYSTAL_OPTICAL_PASS groups=4","MINE_COMMERCIAL_LOOP_PASS","MINE_NATIVE_SUPPORT_PASS","MINE_SUPPORT_LAMP_BREAK_PASS controlled actual charge"):
