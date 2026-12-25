@@ -32,51 +32,70 @@ public partial class Pass {
    if(Serve(b,now,false)>0)Talk((i+1)+" 店 "+receipt);
   }
  }
+ bool ShopButton(float x,float y,float w,float h,string title,bool active=false){
+  var r=new Rect(x,y,w,h);
+  Box(r,active?Hex(0x254c46):Hex(0x1a303b),5);
+  Box(r,active?Hex(0xc9ae79):new Color(.75f,.70f,.57f,.34f),5,1.2f);
+  if(active)Box(new Rect(x+1,y+7,3,h-14),gold,1);
+  Text(title,x,y+h*.5f,19,active?cream:Hex(0xd9e2de),true,w);
+  bool click=GUI.Button(r,"",GUIStyle.none);if(click)Cue(1);return click;
+ }
  void ShopRoom(){
   float x=(W-880)/2,y=(Ht-570)/2;
-  Box(new Rect(0,0,W,Ht),night,0);Box(new Rect(x,y,880,570),Hex(0x112538),22);
-  Text("海风商店  /  "+(store+1)+" 店",x+24,y+38,26,cream);
-  Text(Coins(state.cash)+" 金",x+345,y+38,20,gold);
-  for(int i=0;i<life.shops;i++)if(Btn(x+505+i*92,y+14,84,48,(i+1)+" 店",store==i))store=i;
-  if(Btn(x+801,y+14,55,48,"×")){page=0;return;}
+  var frame=new Rect(x,y,880,570);
+  Color line=new Color(.73f,.67f,.52f,.33f), muted=Hex(0x9bafaf), panel=Hex(0x142731);
+  Box(new Rect(0,0,W,Ht),new Color(.015f,.03f,.04f,.45f),0);
+  Box(new Rect(x+3,y+5,880,570),new Color(0,0,0,.36f),8);
+  Box(frame,new Color(.048f,.10f,.135f,.97f),8);
+  Box(frame,Hex(0x9f8b64),8,1.4f);
+  Box(new Rect(x+24,y+9,832,2),Hex(0xc0a570),1);
+  Text("海风商店  /  "+(store+1)+" 店",x+24,y+37,28,cream);
+  Text("现金 "+Coins(state.cash)+" 金",x+325,y+37,20,gold,false,177);
+  for(int i=0;i<life.shops;i++)if(ShopButton(x+505+i*92,y+14,84,48,(i+1)+" 店",store==i))store=i;
+  if(ShopButton(x+801,y+14,55,48,"×")){page=0;return;}
+  Box(new Rect(x+24,y+73,832,1),line,0);
   var b=CurrentStore;long now=FarmNow();
   float t=b.next==0?0:Clamp01(1-(b.next-now)/12000f);
-  Box(new Rect(x+24,y+82,490,306),Hex(0xe7bf91),12);
-  for(int j=0;j<8;j++)Box(new Rect(x+25,y+175+j*29,488,2),Hex(0xc38d61),0);
-  Box(new Rect(x+42,y+98,452,83),Hex(0x935c42),8);
-  for(int j=0;j<Min(12,b.stock);j++){
-   float u=x+53+j*36;
-   Box(new Rect(u,y+120,29,35),gold,13);Box(new Rect(u+12,y+114,6,10),pine,2);
+  int opening=data.shop*(store+1),operating=b.gross-b.cost-b.wages,withOpening=operating-opening;
+  bool sell=b.open&&b.stock>0&&b.price<=9;
+  string hint=!b.open?"今日歇业":b.stock==0?"等待补货":b.price>9?"售价过高 · 顾客离开":t<.55f?"顾客进店":t<1?"顾客走向收银台":b.staff?"店员结账":"等待收银";
+  // A real ledger, not a decorative cartoon storefront. All balances are
+  // calculated from the already persisted shop counters and existing prices.
+  Box(new Rect(x+24,y+86,490,372),panel,4);
+  Box(new Rect(x+24,y+86,490,372),line,4,1);
+  Text("营业账本",x+42,y+109,22,cream);
+  Text(b.open?"营业中":"已关店",x+344,y+109,19,b.open?mint:muted,true,148);
+  Box(new Rect(x+42,y+127,454,1),line,0);
+  Text("货架库存",x+42,y+148,17,muted);
+  Text(b.stock+" 份",x+42,y+177,30,gold);
+  Text("成交 "+b.units+" 单",x+290,y+177,20,cream,true,190);
+  Box(new Rect(x+42,y+197,454,1),line,0);
+  void Row(float at,string title,int value,bool signed=false){
+   Text(title,x+42,y+at,19,muted);
+   string amount=(signed&&value>0?"+":"")+value+" 金";
+   Text(amount,x+265,y+at,21,signed?(value<0?hot:mint):cream,true,225);
+   Box(new Rect(x+42,y+at+18,454,1),line,0);
   }
-  if(b.stock==0)Text("空货架",x+46,y+137,24,cream,true,444);
-  void Cat(float cx,float cy,string label,Color color){
-   Box(new Rect(cx-22,cy,44,48),color,13);
-   foreach(int side in new[]{-1,1})Box(new Rect(cx+side*19-7,cy-43,14,28),cream,7);
-   Box(new Rect(cx-29,cy-34,58,47),cream,23);
-   foreach(int side in new[]{-1,1})Box(new Rect(cx+side*11-3,cy-16,6,8),night,3);
-   Text(label,cx-66,cy+63,18,night,true,132);
-  }
-  if(b.staff)Cat(x+448,y+238,"店员",pine);
-  Box(new Rect(x+383,y+270,118,55),Hex(0x895d44),8);
-  if(b.open&&b.stock>0){
-   float u=b.price>9?PingPong((float)((now%12000)/6000d),1)*.52f:t;
-   Cat(x+86+265*u,y+302-Sin(u*PI)*69,locals[b.units%6],redRoof);
-  }
-  string hint=!b.open?"今日歇业":b.stock==0?"等待补货":b.price>9?"太贵了，顾客离开了":t<.55f?"进店选购":t<1?"走向收银台":b.staff?"店员结账":"等待收银";
-  Text(hint,x+24,y+418,20,mint,true,490);
-  if(Btn(x+538,y+84,312,52,b.open?"关店":"开始营业",b.open)){b.open=!b.open;ResetOrder(b);Persist();MerchantEvidence("open-toggle");}
-  if(Btn(x+538,y+148,312,52,b.staff?"结束代班":"雇店员 · 每单 1 金",b.staff)){b.staff=!b.staff;ResetOrder(b);Persist();MerchantEvidence("staff-toggle");}
-  if(Btn(x+538,y+212,312,52,"进货 3 份 · 9 金")&&b.stock<=9996&&Spend(9)){b.stock+=3;b.cost+=9;if(b.next==0)ResetOrder(b);Persist();MerchantEvidence("restock");}
-  if(Btn(x+538,y+276,312,52,"上架自制面包 × 1")){
+  Row(223,"营业收入",b.gross);Row(260,"进货支出",-b.cost);
+  Row(297,"店员工资",-b.wages);Row(334,"经营现金差额",operating,true);
+  Row(371,"开店后差额",withOpening,true);
+  Text(hint,x+42,y+413,18,b.price>9?hot:sell?mint:muted,false,454);
+  Box(new Rect(x+42,y+432,454,7),Hex(0x263e46),1);
+  if(sell)Box(new Rect(x+42,y+432,454*t,7),gold,1);
+  if(ShopButton(x+538,y+84,312,52,b.open?"暂停营业":"开始营业",b.open)){b.open=!b.open;ResetOrder(b);Persist();MerchantEvidence("open-toggle");}
+  if(ShopButton(x+538,y+148,312,52,b.staff?"结束代班":"雇店员 · 每单 1 金",b.staff)){b.staff=!b.staff;ResetOrder(b);Persist();MerchantEvidence("staff-toggle");}
+  if(ShopButton(x+538,y+212,312,52,"进货 3 份 · 9 金",b.stock==0)&&b.stock<=9996&&Spend(9)){b.stock+=3;b.cost+=9;if(b.next==0)ResetOrder(b);Persist();MerchantEvidence("restock");}
+  if(ShopButton(x+538,y+276,312,52,"上架自制面包 × 1")){
    if(life.bread<=0)Talk("去麦穗面包房加工面包");
    else if(b.stock<9999){life.bread--;b.stock++;if(b.next==0)ResetOrder(b);Persist();}
   }
-  if(Btn(x+538,y+341,70,50,"−")&&b.price>3){b.price--;ResetOrder(b);Persist();}
-  Text("售价 "+b.price,x+610,y+366,20,cream,true,166);
-  if(Btn(x+780,y+341,70,50,"+")&&b.price<12){b.price++;ResetOrder(b);Persist();}
-  if(Btn(x+538,y+405,312,54,"亲自收银",!b.staff&&t>=1)&&Serve(b,now,true)==0)Talk(hint);
-  Text("货架 "+b.stock+"  ·  进货 "+b.cost+"  ·  营收 "+b.gross+"  ·  工资 "+b.wages+"  ·  净收入 "+(b.gross-b.cost-b.wages),x+26,y+487,19,cream,false,825);
-  Text(receipt,x+26,y+533,18,gold,false,825);
+  if(ShopButton(x+538,y+341,70,50,"−")&&b.price>3){b.price--;ResetOrder(b);Persist();}
+  Text("售价 "+b.price,x+610,y+366,21,b.price>9?hot:cream,true,166);
+  if(ShopButton(x+780,y+341,70,50,"+")&&b.price<12){b.price++;ResetOrder(b);Persist();}
+  if(ShopButton(x+538,y+405,312,54,"亲自收银",!b.staff&&t>=1)&&Serve(b,now,true)==0)Talk(hint);
+  Box(new Rect(x+24,y+474,832,1),line,0);
+  Text("开店投入 "+opening+" 金 · 标准进货 3 金/份 · 自制商品成本未计",x+27,y+499,19,muted,false,826);
+  Text(receipt,x+27,y+536,20,gold,false,826);
  }
 }
 #if UNITY_STANDALONE
