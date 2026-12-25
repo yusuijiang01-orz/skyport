@@ -1,5 +1,6 @@
 using UnityEngine;
 using static UnityEngine.Mathf;
+using static Form;
 using V=UnityEngine.Vector3;
 public partial class Pass{
  Light sun;
@@ -23,7 +24,18 @@ public partial class Pass{
  // Balance/high enable bounded local real shadows in the capital; the original
  // harbor and mine retain their existing inexpensive shadow-field renderer.
  // The low tier retains the geometry and directional lighting without shadow maps.
+ // The full city is currently authored under fixed, daytime lighting
+ // (including the original Cycles combined atlas). Do not let the legacy
+ // harbour shader's dusk multiplier affect only the hero, sky and fog.
+ // The underlying clock, economy, NPC routine and harbour/mine cycle continue.
+ // Reapply at transitions as well as each normal frame to avoid a blue flash.
+ void ApplyWorldDayTint(bool fixedDaylight){
+  float dusk=fixedDaylight?0:SmoothStep(0,1,(-Cos(cycle*PI*2)-.1f)*1.6f);
+  Shader.SetGlobalFloat("_HarbourDusk",dusk);
+  RenderSettings.fogColor=Color.Lerp(Hex(0x94bfd6),Hex(0x494e82),dusk);
+ }
  void ApplyCapitalLighting(bool fullCity,bool disableShadows=false){
+  ApplyWorldDayTint(fullCity);
   // Match the author merchant studio sun Euler (0.51,-0.50,-0.41),
   // converted from Blender's -Z forward to Unity X,Z,Y coordinates.
   sun.transform.rotation=fullCity?Quaternion.LookRotation(new V(.578f,-.766f,.280f)):Quaternion.Euler(41,119,0);

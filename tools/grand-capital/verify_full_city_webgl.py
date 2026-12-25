@@ -92,6 +92,22 @@ try:
    assert any(token in s for s in logs),token
   page.wait_for_timeout(1500)
   page.screenshot(path=str(out/"mobile-capital-hud.png"),animations="disabled")
+  assert any("CAPITAL_DAYLIGHT_TRANSITIONS_PASS" in x for x in logs),"legacy day/night transition regression"
+  for scenario in ("capital-dusk-legacy","capital-dusk-fixed"):
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+   page.wait_for_timeout(700);page.screenshot(path=str(out/(scenario+".png")))
+  assert any("CAPITAL_DUSK_FRAME capital-dusk-legacy dusk=1 clock=0.5" in x for x in logs)
+  assert any("CAPITAL_DUSK_FRAME capital-dusk-fixed dusk=0 clock=0.5" in x for x in logs)
+  before=Image.open(out/"capital-dusk-legacy.png").convert("RGB");after=Image.open(out/"capital-dusk-fixed.png").convert("RGB")
+  # Actual visual check at identical in-game clock and camera. The old
+  # shader dampens red/green on the sky. The fix must restore both.
+  sky=(int(width*.34),int(height*.12),int(width*.66),int(height*.28))
+  old_sky=before.crop(sky).getdata();new_sky=after.crop(sky).getdata()
+  sky_rg=sum((b[0]+b[1])-(a[0]+a[1]) for a,b in zip(old_sky,new_sky))/(2*len(old_sky))
+  dusk_metrics={"sky_red_green_gain":sky_rg,"sky_region":sky,"identical_clock":.5,"legacy_dusk":1,"fixed_dusk":0}
+  assert sky_rg>12,dusk_metrics
+  print("ACTUAL CAPITAL DAYLIGHT PIXELS",dusk_metrics,flush=True)
   # Observe original boss mesh in same isolated browser, not only offline desktop.
   for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-skill"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
@@ -118,7 +134,7 @@ try:
   bake_metrics={"mean_absolute_channel_difference":sum(diffs)/len(diffs),"channels_changed_at_least_12":sum(d>=12 for d in diffs)/len(diffs),"region":box}
   assert bake_metrics["mean_absolute_channel_difference"]>2 and bake_metrics["channels_changed_at_least_12"]>.05,bake_metrics
   print("Actual Cycles atlas pixel difference",bake_metrics,flush=True)
-  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
+  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
   browser.close()
   print("FULL MOBILE WEBGL QA PASSED",flush=True)
 except Exception as e:

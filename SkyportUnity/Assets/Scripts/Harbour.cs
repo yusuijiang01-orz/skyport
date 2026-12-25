@@ -447,9 +447,7 @@ public partial class Pass {
    if(d.sqrMagnitude<.01f)d=V.left;
    p.body.rotation=Quaternion.Slerp(p.body.rotation,Quaternion.LookRotation(d)*Quaternion.Euler(0,0,step*5),.16f);
   }
-  float dusk=SmoothStep(0,1,(-Cos(cycle*PI*2)-.1f)*1.6f);
-  Shader.SetGlobalFloat("_HarbourDusk",dusk);
-  RenderSettings.fogColor=Color.Lerp(Hex(0x94bfd6),Hex(0x494e82),dusk);
+  ApplyWorldDayTint(CapitalExploring&&capitalFullActive);
   sail.position=new V(32,2.54f+.13f*Sin(time),-5-PingPong(time,42));
   spout.Rotate(0,Time.deltaTime*14,0);
 
