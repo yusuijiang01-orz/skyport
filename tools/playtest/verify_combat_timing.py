@@ -57,6 +57,6 @@ if __name__=='__main__':
     subprocess.run([sys.executable,str(root/'tools/grand-capital/verify_full_city_webgl.py')],check=True)
     out=root/'LocalPreviewQA'/('MobileBrowser-'+tag+('-'+run if run else ''))
     result=json.loads((out/'result.json').read_text(encoding='utf8')); assert result['passed']
-    metrics=summarize(result['logs']); assert metrics['combo_real_damage_s']['1']['n']>0 and metrics['dodge_exit_s']['n']>0
+    metrics=summarize(result['logs']); assert all(metrics['combo_real_damage_s'][str(i)]['n']>0 for i in (1,2,3)) and metrics['dodge_exit_s']['n']>0
     metrics['build_revision']=result['revision'];(out/'combat-timing.json').write_text(json.dumps(metrics,indent=2),encoding='utf8')
     print('COMBAT TIMING PASS',json.dumps({k:v for k,v in metrics.items() if not k.startswith('raw_')}),flush=True)

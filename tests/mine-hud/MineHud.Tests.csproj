@@ -6,5 +6,7 @@
   <Compile Include="../../SkyportUnity/Assets/Scripts/TouchAtlas.cs" Link="TouchAtlas.cs" />
   <Compile Include="../../SkyportUnity/Assets/Scripts/MineHUD.cs" Link="MineHUD.cs" />
   <Compile Include="../../SkyportUnity/Assets/Scripts/QuarryDuelRules.cs" Link="QuarryDuelRules.cs" />
+  <Compile Include="../../SkyportUnity/Assets/Scripts/TideSkillRules.cs" Link="TideSkillRules.cs" />
+  <Compile Include="../../SkyportUnity/Assets/Scripts/WeaponProgression.cs" Link="WeaponProgression.cs" />
  </ItemGroup>
 </Project>

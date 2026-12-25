@@ -25,7 +25,7 @@ public partial class Pass {
  readonly System.Collections.Generic.List<Cmd> commands=new();
  float W,Ht;float scale=1,padL=0,padB=0,touchUntil=0,rollRequest=0,jumpRequest=0,cool=0,tideCooldown=0,galeCooldown=0;bool galeAvailable=false,drag=false,touchHeld=false,autoFight=false;
  Vector2 anchor=new(),stick=new();
- class Life {public int weaponRank=1;} Life life=new();
+ class Life {public int weaponRank=1,tideRank=0;} Life life=new();
  class Mob {public int hp=17,maxHp=22;public float down=0;public bool exposed=false;public object bossRig=new();public Transform obj=new();}
  Mob[] quarryEnemies;Mob[] ActiveEnemies=>quarryEnemies;
  Transform hero=new();Camera cam=new();int hp=83,quarryStage,guardianCracks=1,step=0;bool QuarryDuel=>quarryStage==3;
@@ -79,6 +79,15 @@ public partial class Pass {
   if(p.commands.Count(c=>c.type=="glyph")!=4)throw new Exception("missing-resource fallback cannot render actions");
   Resources.available=true;Time.unscaledTime=1;
  }
+ static void VerifyTideRankPips(){
+  var p=new Pass(1558,720,1);var skill=p.MineLayout.TideSkill;float y=skill.y+skill.r*.70f-4;
+  foreach(int rank in new[]{0,1,2,3,-1}){
+   p.life.tideRank=rank;p.Capture();int expected=TideSkillRules.Rank(rank);
+   var pips=p.commands.Where(c=>c.type=="box"&&c.w==8&&c.h==8&&Math.Abs(c.y-y)<.01f&&Math.Abs(c.x+4-skill.x)<=12).ToArray();
+   if(pips.Length!=expected)throw new Exception("wrong Tide rank pips "+rank);
+   for(int i=0;i<expected;i++)if(Math.Abs(pips[i].x-(skill.x+(i-(expected-1)*.5f)*12-4))>.01f)throw new Exception("rank pip position");
+  }
+ }
  static void VerifyGale(){
   var p=new Pass(1558,720,1);Time.unscaledTime=1;p.Capture();
   if(p.commands.Any(c=>c.type=="touch-atlas"&&c.glyph>=16))throw new Exception("locked skill visible");
@@ -91,6 +100,6 @@ public partial class Pass {
  }
  public static void Main(string[] args){
   if(args.Length==4){var p=new Pass(float.Parse(args[0],System.Globalization.CultureInfo.InvariantCulture),float.Parse(args[1],System.Globalization.CultureInfo.InvariantCulture),int.Parse(args[2]));Verify(p);System.IO.File.WriteAllText(args[3],JsonSerializer.Serialize(p.commands));}
-  else{VerifyTouchStates();VerifyGale();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
+  else{VerifyTouchStates();VerifyGale();VerifyTideRankPips();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
  }
 }

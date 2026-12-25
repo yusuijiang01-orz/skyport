@@ -277,6 +277,13 @@ public partial class Pass{
   else if(act==Act.Combo){
    float frame=30*current.t;
    rate=Min(Abs(frame-7.5f),Min(Abs(frame-21.5f),Abs(frame-48)))<1.3f?.82f:1.14f;
+   // Shorten only the committed three-hit bridge, after impact two's active
+   // window and before the finisher's contact. Root curve and hit frames stay
+   // authored; easing protects the visible anticipation and heavy hit-stop.
+   if(chain==3&&frame>26&&frame<44){
+    float bridge=SmoothStep(0,1,Clamp01((frame-26)/3f))*SmoothStep(0,1,Clamp01((44-frame)/4f));
+    rate+=.94f*bridge;
+   }
    if(target!=null&&current.t<1.64f)Face(target.obj.position-hero.position,dt);
   }else if(Ready||Flying)Face(direction,dt);
   if(Ready||Flying||act==Act.Land){
