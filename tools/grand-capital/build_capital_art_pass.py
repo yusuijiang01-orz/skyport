@@ -5,7 +5,7 @@ complete new assembly. Separate candidate: not a Unity build or published map.
 blender -b Art/Town/GrandCapital/Terrain/Grand_Terrain.blend -t 6 --python-exit-code 1 --python tools/grand-capital/build_capital_art_pass.py -- <candidate.blend> <render>
 """
 import bpy,sys,pathlib,json,math,random,hashlib
-from mathutils import Vector
+from mathutils import Vector,Matrix
 from mathutils.bvhtree import BVHTree
 from math import sin,cos,pi,sqrt
 from collections import defaultdict
@@ -13,7 +13,7 @@ sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from architecture_mesh import *
 from capital_routes import PLATFORMS,RAMPS,STAIRS,segments,terrain_height
 sc=bpy.context.scene
-out,preview=map(lambda p:pathlib.Path(p).resolve(),sys.argv[sys.argv.index('--')+1:])
+args=sys.argv[sys.argv.index("--")+1:];out,preview=map(lambda p:pathlib.Path(p).resolve(),args[:2]);draft="draft" in args[2:]
 out.parent.mkdir(parents=True,exist_ok=True);preview.parent.mkdir(parents=True,exist_ok=True)
 source=pathlib.Path(bpy.data.filepath);source_hash=hashlib.sha256(source.read_bytes()).hexdigest()
 root=source.parent.parent;plan=json.loads((root/'plan.json').read_text())
@@ -23,7 +23,7 @@ back=bpy.data.collections.new("PREVIEW · Distant alpine ridges (not navigation)
 rng=random.Random(120825)
 pavers=[material("Royal marble paving "+str(i),v,.58,noise=.12) for i,v in enumerate(["dad7ca","d4d4d0","e0ded6","cacdd1","e5e0d4","c9cecf"])]
 joint=material("Paving shadow joints","a5a9a5",.75,noise=.1)
-warm=material("Pale gold inlaid stone","d0ae62",.48,.3)
+warm=material("Brushed amber gold inlaid stone","b68c42",.44,.18)
 mortar=material("White/gray masonry structure","a4adb7",.78,noise=.12)
 grass2=[material("Garden ground "+str(i),v,.84,noise=.24) for i,v in enumerate(["7c985f","819a66","547944","6a8d49"])]
 leaf=[material("Deciduous crown "+str(i),v,.85,noise=.15) for i,v in enumerate(["47704a","62894a","8ba65e","a3b46b","527849"])]
@@ -56,11 +56,11 @@ brickcourt("Southern royal approach",-48,48,-129,-63,0,2.5)
 brickcourt("Mine entrance paved apron",-110,-51,-122,-85,0,2.4)
 m=Mesh()
 for h,lo,hi in ((0,-129,-87),(0,-66,-62.7),(8,-41.5,39.4),(22,72.3,81.4)):
- for x in (-8.1,-7.65,7.65,8.1):quad(m,x-.10,x+.10,lo,hi,h+.082,warm)
- for y in range(math.ceil(lo)+2,math.floor(hi)-1,7):diamond(m,0,y,h+.086,5.9,3.1,.20,warm)
+ for x in (-8.1,-7.65,7.65,8.1):quad(m,x-.17,x+.17,lo,hi,h+.082,warm)
+ for y in range(math.ceil(lo)+2,math.floor(hi)-1,7):diamond(m,0,y,h+.086,5.9,3.1,.34,warm)
  # Tall royal axes with inset side panels, not generic roads.
 for x,y,r in [(-105,0,16),(68,0,23),(0,0,23)]:
- for r0,r1 in ((r-.70,r-.50),(r-.19,r)):
+ for r0,r1 in ((r-.85,r-.48),(r-.35,r)):
   ringflat(m,x,y,8.075,r0,r1,warm,96)
 finish(m,"Gold processional axes and concentric court edging",paving)
 # Reusable true masonry walls with pilasters, top cornice and tower silhouettes.
@@ -97,35 +97,83 @@ def wall(name,a,b,y,base,top,d=2.3,roof=False):
 # Southern perimeter extends actual authored gate to a full fortification.
 wall("West city wall", -132,-37.0,-78,0,8.6,2.8,True)
 wall("East city wall", 37.0,132,-78,0,8.6,2.8,True)
-# Actual broad retaining walls flank all three existing openings in each
-# level. The original stairs/accessible ramps are not displaced.
-for y,b,h,spans in [(-44.8,0,8,[(-132,-68),(-40,-8),(8,40),(68,132)]),(69.3,8,22,[(-133,-95),(-61,-9),(9,61),(95,133)])]:
- for i,(a,c) in enumerate(spans):wall(f"Terrace structural face {y} section {i}",a,c,y,b,h+1.15,2.0,False)
+m=Mesh()
+for x in (-112,-82,-56,56,82,112):
+ turret(m,x,-78,0,3.65,10.6,True)
+ for q in (-1,1):m.box(x+q*2.2,-81.20,4.7,.35,.46,7.3,marble)
+finish(m,"Six intermediate rounded blue-roof watchtowers",fort)
+# Actual exposed stepped retaining facades (not facades inside the old rock).
+from capital_landscape_art import build_retaining,build_landscape,sky
+tier_manifest=build_retaining(game,group)
 # Palace silhouette frames, but does not replace, the original Angel Sanctuary.
 # Occupies rear of the existing upper platform. Monumental rear arch spans
 # two decorated towers and opens so the sacred building remains readable.
 palace=group("Royal rear skyline and ceremonial arcade")
+# Keep the original six libraries and existing sanctuary geometry; for the
+# composition candidate enlarge only its actual sculpted statue modules
+# around the original roof anchor, not the entry or player-size floors.
+sanctuary=next(o for o in linked.objects if o.name.startswith("angel_sanctuary") and o.instance_collection)
+original_collection=sanctuary.instance_collection
+variant=bpy.data.collections.new("CANDIDATE · Sanctum with monumental original sculpture")
+variant.use_fake_user=True
+sculpture_names={"Angel statue, carved face, robes and hands","West sculpted angel feather wing","East sculpted angel feather wing"}
+statue_count=0;anchor=31.08;factor=1.42
+for ob0 in original_collection.all_objects:
+ copy=ob0.copy();mat=ob0.matrix_world.copy();copy.parent=None
+ if any(c.name in sculpture_names for c in ob0.users_collection):
+  mat=Matrix.Translation((0,0,anchor))@Matrix.Scale(factor,4)@Matrix.Translation((0,0,-anchor))@mat;statue_count+=1
+ copy.matrix_world=mat;variant.objects.link(copy)
+assert statue_count>=12,statue_count
+sanctuary.instance_collection=variant
 m=Mesh()
 for s in (-1,1):
- x=s*49
- m.box(x,121.8,44,9,8,44,stone[1]);m.box(x,121.8,22.6,11.4,9.8,1.2,marble)
- for z in (29,41,54,64):m.box(x,121.8,z,10.1,8.9,.45,marble)
+ x=s*55
+ m.box(x,121.8,47,10.5,8.6,50,stone[1]);m.box(x,121.8,22.6,11.4,9.8,1.2,marble)
+ for z in (29,41,54,64,71):m.box(x,121.8,z,10.1,8.9,.45,marble)
  for q in (-2.4,2.4):
   m.box(x+q,117.7,45,.50,.55,40,marble)
- m.box(x,117.6,48,3.25,.26,17.0,deep)
- turret(m,x,121.8,64,5.8,2.4,True)
-# Actual voussoir blocks forming a huge open vaulted central span. Top height 79.
+ m.box(x,117.2,52,3.55,.26,20.0,deep)
+ turret(m,x,121.8,72,6.1,3.4,True)
+# Actual voussoir blocks forming a huge open vaulted central span. Top height approximately 87 metres.
 for i in range(38):
  a=i*pi/38;b=(i+1)*pi/38
- pts=[(r*cos(t),43+r*sin(t)*.70) for r,t in ((42,a),(46,a),(46,b),(42,b))]
+ pts=[(r*cos(t),55+r*sin(t)*.98) for r,t in ((47,a),(51,a),(51,b),(47,b))]
  m.extrude(pts,119.1,125.7,stone[i%5])
 # Distant central keep behind arch, no misleading usable interior.
-m.box(0,128.0,55,27,3.8,66,stone[1])
+m.box(0,128.0,62,27,3.8,80,stone[1])
+m.extrude([(-14,101),(-14,103),(-8,108),(8,108),(14,103),(14,101)],125.6,129.8,slate[0])
+for xx in (-12,12):m.box(xx,125.4,79,.65,.65,36,marble)
 for x in (-15,15):
- turret(m,x,127,63,3.1,10.5,True)
-m.box(0,125.7,82.0,26.5,.55,2.3,marble)
-for x in (-8.3,-4.1,0,4.1,8.3):m.box(x,125.45,73.4,2.6,.12,6.6,deep)
+ turret(m,x,127,82,3.1,15.5,True)
+m.box(0,125.7,97.0,26.5,.55,2.3,marble)
+for x in (-8.3,-4.1,0,4.1,8.3):m.box(x,125.45,88.4,2.6,.12,6.6,deep)
 finish(m,"Imperial arch, towers and rear keep",palace)
+m=Mesh()
+for sgn in (-1,1):
+ x=sgn*46;y=100;z=22.1;w=18.0;d=18.0;h=14.5
+ m.box(x,y,z+h/2,w,d,h,stone[1]);m.box(x,y,z+.38,w+.7,d+.7,.75,marble)
+ for band in (z+4,z+9.5,z+14.1):m.box(x,y,band,w+.45,d+.48,.30,marble)
+ for side in (-1,1):
+  xx=x+side*(w/2-.55)
+  m.box(xx,y-d/2-.15,z+h/2,.82,.54,h,marble)
+  turret(m,xx,y+d*.40,z+h-.1,1.7,2.4,True)
+ for j in range(4):
+  xx=x+(j-1.5)*3.85
+  m.box(xx,y-d/2-.05,z+8.50,2.15,.12,5.25,deep)
+  for k in range(18):
+   a0=pi*k/18;b0=pi*(k+1)/18;zh=z+11.08
+   pts=[(xx+r*cos(t),zh+r*sin(t)) for r,t in ((1.09,a0),(1.28,a0),(1.28,b0),(1.09,b0))]
+   m.extrude(pts,y-d/2-.34,y-d/2-.11,marble)
+  m.box(xx,y-d/2-.17,z+6.0,2.65,.34,.22,bright)
+  m.box(xx,y-d/2-.18,z+8.9,.12,.27,5.4,gold)
+  m.lathe(xx,y-d/2-.92,[(z,.43),(z+.29,.52),(z+.53,.34),(z+3.8,.34),(z+4.05,.51)],marble,12)
+ m.box(x,y-d/2-.9,z+4.35,w+.12,2.0,.45,stone[0])
+ # Steep blue hipped roof, decorative vertical gold roof bands.
+ p=[(x-w/2-.5,z+h),(x+w/2+.5,z+h),(x+w/2+.5,z+h+.4),(x,z+h+8.2),(x-w/2-.5,z+h+.4)]
+ m.extrude(p,y-d/2-.65,y+d/2+.65,slate[0])
+ m.rod((x,y-d/2-.67,z+h+8.2),(x,y+d/2+.67,z+h+8.2),.15,gold)
+ for q in (-1,1):m.rod((x+q*(w/2+.5),y-d/2-.69,z+h+.4),(x,y-d/2-.69,z+h+8.2),.16,gold)
+finish(m,"Connected royal sanctuary arcaded side wings",palace)
 # Landscaped courts and building-scale street structures with no route
 # intersection. Actual route clearance is independently checked below.
 land=group("Living gardens, lamp posts and arcaded court villas")
@@ -135,6 +183,7 @@ for b in plan['landmarks']:
  if abs(b.get('yaw',0))==90:w,d=d,w
  sites.append((x,y,w/2,d/2,b['base_y']))
 def free(x,y,z,r):
+ if abs(z-22)<.1 and abs(abs(x)-46)<9.4+r and abs(y-100)<9.5+r:return False
  for sx,sy,w,d,h in sites:
   if abs(h-z)<.1 and abs(x-sx)<w+r+1.0 and abs(y-sy)<d+r+1.0:return False
  for _,a,b in segments():
@@ -150,17 +199,32 @@ def tree(m,x,y,z,h):
 def planter(m,x,y,z,rad):
  m.lathe(x,y,[(z,rad),(z+.22,rad),(z+.31,rad*.96)],stone[0],20)
  m.lathe(x,y,[(z+.305,rad*.88),(z+.35,rad*.88)],grass2[1],20)
- tree(m,x,y,z+.35,rng.uniform(4.3,6.5))
+ tree(m,x,y,z+.35,rng.uniform(5.1,7.7))
  for i in range(10):
   a=2*pi*i/10;xx=x+cos(a)*rad*.69;yy=y+sin(a)*rad*.69
   m.lathe(xx,yy,[(z+.35,.16),(z+.58,.25),(z+.75,.12)],flowers[i%4],7)
-villas0=[(-75,25,8),(102,25,8),(-45,-20,8),(32,-20,8),(-110,-31,8),(65,-117,0),(105,-112,0),(-120,84,22),(120,84,22)]
+villas0=[(-75,25,8),(102,25,8),(-45,-20,8),(45,-20,8),(-110,-31,8),(65,-117,0),(105,-112,0),(-120,84,22),(120,84,22)]
 villas0=[(x,y,z) for x,y,z in villas0 if free(x,y,z,8.8)]
+# The reference has larger natural garden islands by the main plaza; these
+# are sizeable actual planted beds with mature, varied crowns.
+garden_islands=[(-25,-15,8),(25,-15,8),(-28,16,8),(28,16,8),(-27,-111,0),(27,-111,0)]
+garden_islands=[(x,y,h) for x,y,h in garden_islands if free(x,y,h,6.3) and all(math.hypot(x-a,y-b)>15 for a,b,z in villas0 if z==h)]
+m=Mesh()
+for x,y,h in garden_islands:
+ m.lathe(x,y,[(h,6.2),(h+.28,6.2),(h+.36,5.94)],marble,32)
+ m.lathe(x,y,[(h+.355,5.76),(h+.43,5.76)],grass2[1],32)
+ for q in range(5):
+  a=q*2*pi/5;xx=x+cos(a)*2.72;yy=y+sin(a)*2.72
+  tree(m,xx,yy,h+.43,rng.uniform(6.4,9.0))
+ for q in range(26):
+  a=q*2*pi/26;xx=x+cos(a)*4.95;yy=y+sin(a)*4.95
+  m.lathe(xx,yy,[(h+.42,.20),(h+.81,.39),(h+1.05,.16)],flowers[q%4],9,a)
+if m.v:finish(m,"Large planted royal parterres around the compass plaza",land)
 m=Mesh();spots=[]
 for h,ys,xs in [(8,[-28,-16,14,27],[-120,-88,-54,-34,-18,18,34,54,88,120]),(22,[83,109],[-126,-49,49,126]),(0,[-120,-105,-90,-68],[-120,-42,-15,15,42,77,113])]:
  for y in ys:
   for x in xs:
-   if free(x,y,h,3.2) and all(math.hypot(x-a,y-b)>10.8 for a,b,z in villas0 if z==h):
+   if free(x,y,h,3.2) and all(math.hypot(x-a,y-b)>12.6 for a,b,z in villas0 if z==h) and all(math.hypot(x-a,y-b)>9.7 for a,b,z in garden_islands if z==h):
     planter(m,x,y,h,2.9);spots.append([x,y,h])
 finish(m,"Paved court raised gardens and broad canopy trees",land)
 # Street lights along central spine; locate beside, not on, its path.
@@ -196,42 +260,19 @@ def villa(m,x,y,z,w=12,d=9):
 m=Mesh();villas=[]
 for x,y,z in villas0:
  if free(x,y,z,8.8):
-  villa(m,x,y,z);villas.append([x,y,z])
+  large=free(x,y,z,11.1)
+  villa(m,x,y,z,17.5 if large else 12,13 if large else 9);villas.append([x,y,z])
 if m.v:finish(m,"Carved limestone and blue roof urban pavilions",land)
-# Enlarge mountain landscape with real multi-scale ridges, replacing only
-# the original coarse preview background. This is not imported art.
-for o in bpy.data.objects:
- if o.name.startswith("Distant mountain silhouettes") or o.name.startswith("Alpine pines and raised planter gardens"):o.hide_render=True
-rocks=[material("Alpine face "+str(i),v,.9,noise=.25) for i,v in enumerate(["667e90","6b7c8a","526b80","8e9ca5","3e5d75","8597ab"])]
-snow=[material("Snow capped ridge "+str(i),v,.83,noise=.13) for i,v in enumerate(["dce5eb","b7cbd9","f0f1ec","d2dfe8"])]
-m=Mesh()
-for ridge,cy in enumerate([179,244,315]):
- for j in range(12):
-  cx=-340+j*64+rng.uniform(-16,16);y=cy+rng.uniform(-27,27);rad=rng.uniform(42,71);h=rng.uniform(75,143)*(1+.12*ridge);n=27
-  rows=14;verts=[]
-  for k in range(rows+1):
-   t=k/rows;r=rad*(1-t)**.65+.8
-   for i in range(n):
-    a=2*pi*i/n;var=1+.17*sin(i*2.72+j)+.13*sin(i*.9+k*.55)+.09*sin(i*4.5+k)
-    sx=cx+r*cos(a)*var+sin(k*.28+j)*rad*.11*t
-    sy=y+r*sin(a)*var+cos(k*.35+j)*rad*.12*t
-    z=-30+h*t+((sin(i*3.1+k*.9)+cos(i*1.8-k*.5))*2.9*(1-t))
-    verts.append((sx,sy,z))
-  for k in range(rows):
-   for i in range(n):
-    a=k*n+i;b=k*n+(i+1)%n;c=a+n;d=b+n
-    mat=snow[(i+k)%4] if (k>8+2*sin(i*.78+j) or (k>5 and (i+j)%9==0)) else rocks[(i*7+k*3+j)%6]
-    m.add([verts[a],verts[b],verts[c],verts[d]],[(0,1,2),(1,3,2)],mat)
-finish(m,"Detailed layered snow mountain skyline",back)
-# Composition and lighting use the actual scene. No image plates.
-sc.world.node_tree.nodes["Background"].inputs[0].default_value=(.22,.43,.78,1)
-sc.world.node_tree.nodes["Background"].inputs[1].default_value=.85
-sun=bpy.data.objects.get("Golden morning");sun.rotation_euler=(.48,-.55,-.45);sun.data.energy=3.0;sun.data.angle=.09;sun.data.color=(1,.94,.81)
+# Natural continuous mountain ranges and atmospheric terrain beyond city bounds.
+for ob in bpy.data.objects:
+ if ob.name.startswith("Distant mountain silhouettes") or ob.name.startswith("Alpine pines and raised planter gardens"):ob.hide_render=True
+build_landscape(back);sky(sc.world)
+sun=bpy.data.objects.get("Golden morning");sun.rotation_euler=(.49,-.52,-.43);sun.data.energy=3.4;sun.data.angle=.11;sun.data.color=(1,.94,.85)
 c=bpy.data.cameras.new("Royal capital front panorama");o=bpy.data.objects.new(c.name,c);sc.collection.objects.link(o)
-o.location=(0,-290,164);o.rotation_euler=(Vector((0,12,26))-o.location).to_track_quat("-Z","Y").to_euler()
-c.lens=37;c.clip_end=1100;sc.camera=o
-sc.render.engine="CYCLES";sc.cycles.samples=24;sc.cycles.use_denoising=False;sc.render.resolution_x=1600;sc.render.resolution_y=900;sc.render.resolution_percentage=100
-sc.view_settings.view_transform="AgX";sc.render.image_settings.file_format="PNG"
+o.location=(-17,-285,100);o.rotation_euler=(Vector((0,10,44))-o.location).to_track_quat("-Z","Y").to_euler()
+c.lens=30;c.clip_end=1500;sc.camera=o
+sc.render.engine="CYCLES";sc.cycles.samples=32;sc.cycles.use_denoising=False;sc.render.resolution_x=1600;sc.render.resolution_y=900;sc.render.resolution_percentage=100
+sc.view_settings.view_transform="AgX";sc.view_settings.look="AgX - Medium High Contrast";sc.render.image_settings.file_format="PNG"
 # Geometry proofs against actual evaluated source and all new gameplay geometry.
 bpy.context.view_layer.update();deps=bpy.context.evaluated_depsgraph_get()
 landmark_names={q.name for q in linked.objects};game_names={game.name}|{q.name for q in game.children_recursive}
@@ -267,8 +308,9 @@ for name,a,b in segments():
       if len(fail)<25:fail.append(["body",name,x,y,h,list(hit)])
      else:body+=1
    old=q
-report={"source_sha256":source_hash,"new_geometry_triangles":counts["new"],"existing_terrain_triangles":counts["terrain"],"existing_linked_triangles":counts["landmarks"],"garden_count":len(spots),"decorative_villas":villas,"route_support_pass":floor,"route_body_pass":body,"first_failures":fail,"runtime_connected":False}
+report={"source_sha256":source_hash,"new_geometry_triangles":counts["new"],"existing_terrain_triangles":counts["terrain"],"existing_linked_triangles":counts["landmarks"],"garden_count":len(spots),"large_parterres":[list(q) for q in garden_islands],"decorative_villas":villas,"exposed_retaining_tiers":tier_manifest,"original_sculpture_candidate_scale":factor,"original_sculpture_modules":statue_count,"royal_twin_stairs":[[-105,40,72,8,22,56],[105,40,72,8,22,56]],"route_support_pass":floor,"route_body_pass":body,"first_failures":fail,"runtime_connected":False}
 print("ART_PASS",json.dumps(report),flush=True)
 bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(out),compress=True)
 report["candidate_sha256"]=hashlib.sha256(out.read_bytes()).hexdigest();out.with_suffix(".json").write_text(json.dumps(report,indent=2)+"\n")
+if draft:sc.render.resolution_percentage=60;sc.cycles.samples=8
 sc.render.filepath=str(preview);bpy.ops.render.render(write_still=True)

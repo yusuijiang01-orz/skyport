@@ -13,6 +13,14 @@ r=json.loads(p.with_suffix('.json').read_text())
 assert hashlib.sha256(p.read_bytes()).hexdigest()==r["candidate_sha256"]
 assert hashlib.sha256(p.with_name("Grand_Terrain.blend").read_bytes()).hexdigest()==r["source_sha256"]
 assert len(bpy.data.libraries)==6 and all(q.filepath.startswith("//") and pathlib.Path(bpy.path.abspath(q.filepath)).is_file() for q in bpy.data.libraries)
+# New composition scales exactly the original sculpture modules while
+# preserving the original temple walkable floors/entrance geometry.
+variant=bpy.data.collections["CANDIDATE · Sanctum with monumental original sculpture"]
+scaled=[o for o in variant.objects if all(abs(v-r["original_sculpture_candidate_scale"])<.0002 for v in o.scale)]
+assert len(scaled)==r["original_sculpture_modules"]==18
+assert all(o.data.library is not None for o in variant.objects if o.type=="MESH")
+assert bpy.data.objects.get("Continuous mountainside below transport inclines") is None
+
 sc=bpy.context.scene;game=bpy.data.collections["GAME · Grand terrain"];art=bpy.data.collections["ART PASS · Royal city structure and life"];linked=bpy.data.collections["LINKED · Six existing original landmarks"]
 groups={game.name}|{q.name for q in game.children_recursive};artgroups={q.name for q in art.children_recursive};names={q.name for q in linked.objects}
 vs=[];fs=[];counts=defaultdict(int)
@@ -44,6 +52,24 @@ for name,a,b in segments():
      hit=bvh.ray_cast(old+Vector((0,0,h)),d.normalized(),d.length)[0];assert hit is None,(name,x,y,h,hit);body+=1
    old=q
 assert (floor,body)==(6216,18369)
+assert r.get("royal_twin_stairs")==[[-105,40,72,8,22,56],[105,40,72,8,22,56]]
+assert len(r["exposed_retaining_tiers"])>=20
+# Verify real width of both new ceremonial stairs, walking support from
+# landing to landing as well as the original old steps. Candidate only.
+twinfloor=twinbody=0
+for x in (-105,105):
+ for side in (-5,0,5):
+  old=None
+  points=[(39.3,8),(39.8,8)]+[(40+(i+.5)*32/56,8+(i+1)*.25) for i in range(56)]+[(72.2,22),(73,22),(74,22)]
+  for y,h in points:
+   q=bvh.ray_cast(Vector((x+side,y,h+.14)),Vector((0,0,-1)),.26)[0]
+   assert q is not None and abs(q.z-h)<=.035,("royal stair",x+side,y,h,q);twinfloor+=1
+   if old is not None:
+    d=q-old
+    for bh in (.35,1.15,1.9):
+     hit=bvh.ray_cast(old+Vector((0,0,bh)),d.normalized(),d.length)[0]
+     assert hit is None,("royal stair body",x+side,y,bh,hit);twinbody+=1
+   old=q
 steps=0
 for name,a,b,h0,h1,n,w in STAIRS:
  for i in range(n):
@@ -73,4 +99,4 @@ for name,x,z0,n,f in [("rune",-105,-16.0,141,rune),("sanctuary",0,80.523,196,ang
      assert hit is None,(name,x+side,z,bh,hit);body+=1
    old=q
  proof[name]=[floor,body]
-print("ART_PASS_REOPENED",json.dumps({"support":6216,"body":18369,"steps":steps,"additional_entry_rays":proof,"native_runtime":False}),flush=True)
+print("ART_PASS_REOPENED",json.dumps({"support":6216,"body":18369,"steps":steps,"additional_entry_rays":proof,"royal_twin_stair_support":twinfloor,"royal_twin_stair_body":twinbody,"native_runtime":False}),flush=True)

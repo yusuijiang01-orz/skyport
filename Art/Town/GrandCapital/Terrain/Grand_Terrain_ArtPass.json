@@ -1,9 +1,36 @@
 {
   "source_sha256": "9999947bf34c8141d0d7f795fdebbc45532b2d480ac40b99bcaa68b39f7dc536",
-  "new_geometry_triangles": 112682,
-  "existing_terrain_triangles": 71649,
+  "new_geometry_triangles": 333590,
+  "existing_terrain_triangles": 64395,
   "existing_linked_triangles": 1163836,
-  "garden_count": 51,
+  "garden_count": 40,
+  "large_parterres": [
+    [
+      -25,
+      -15,
+      8
+    ],
+    [
+      25,
+      -15,
+      8
+    ],
+    [
+      -28,
+      16,
+      8
+    ],
+    [
+      28,
+      16,
+      8
+    ],
+    [
+      27,
+      -111,
+      0
+    ]
+  ],
   "decorative_villas": [
     [
       -75,
@@ -21,7 +48,7 @@
       8
     ],
     [
-      32,
+      45,
       -20,
       8
     ],
@@ -51,11 +78,241 @@
       22
     ]
   ],
+  "exposed_retaining_tiers": [
+    [
+      "lower_stairs",
+      0,
+      0,
+      -137,
+      -22.49,
+      3.8
+    ],
+    [
+      "lower_stairs",
+      0,
+      1,
+      -8.622,
+      -6.5,
+      3.8
+    ],
+    [
+      "lower_stairs",
+      0,
+      2,
+      6.5,
+      8.622,
+      3.8
+    ],
+    [
+      "lower_stairs",
+      0,
+      3,
+      22.49,
+      137,
+      3.8
+    ],
+    [
+      "lower_stairs",
+      1,
+      0,
+      -137,
+      -44.49,
+      7.8
+    ],
+    [
+      "lower_stairs",
+      1,
+      1,
+      -27.49,
+      -6.5,
+      7.8
+    ],
+    [
+      "lower_stairs",
+      1,
+      2,
+      6.5,
+      27.49,
+      7.8
+    ],
+    [
+      "lower_stairs",
+      1,
+      3,
+      44.49,
+      137,
+      7.8
+    ],
+    [
+      "upper_stairs",
+      0,
+      0,
+      -137,
+      -114.75,
+      12.467
+    ],
+    [
+      "upper_stairs",
+      0,
+      1,
+      -95.25,
+      -23.456,
+      12.467
+    ],
+    [
+      "upper_stairs",
+      0,
+      2,
+      -9.852,
+      -7.5,
+      12.467
+    ],
+    [
+      "upper_stairs",
+      0,
+      3,
+      7.5,
+      9.852,
+      12.467
+    ],
+    [
+      "upper_stairs",
+      0,
+      4,
+      23.456,
+      95.25,
+      12.467
+    ],
+    [
+      "upper_stairs",
+      0,
+      5,
+      114.75,
+      137,
+      12.467
+    ],
+    [
+      "upper_stairs",
+      1,
+      0,
+      -137,
+      -114.75,
+      17.133
+    ],
+    [
+      "upper_stairs",
+      1,
+      1,
+      -95.25,
+      -46.123,
+      17.133
+    ],
+    [
+      "upper_stairs",
+      1,
+      2,
+      -27.123,
+      -7.5,
+      17.133
+    ],
+    [
+      "upper_stairs",
+      1,
+      3,
+      7.5,
+      27.123,
+      17.133
+    ],
+    [
+      "upper_stairs",
+      1,
+      4,
+      46.123,
+      95.25,
+      17.133
+    ],
+    [
+      "upper_stairs",
+      1,
+      5,
+      114.75,
+      137,
+      17.133
+    ],
+    [
+      "upper_stairs",
+      2,
+      0,
+      -137,
+      -114.75,
+      21.8
+    ],
+    [
+      "upper_stairs",
+      2,
+      1,
+      -95.25,
+      -68.79,
+      21.8
+    ],
+    [
+      "upper_stairs",
+      2,
+      2,
+      -49.79,
+      -7.5,
+      21.8
+    ],
+    [
+      "upper_stairs",
+      2,
+      3,
+      7.5,
+      49.79,
+      21.8
+    ],
+    [
+      "upper_stairs",
+      2,
+      4,
+      68.79,
+      95.25,
+      21.8
+    ],
+    [
+      "upper_stairs",
+      2,
+      5,
+      114.75,
+      137,
+      21.8
+    ]
+  ],
+  "original_sculpture_candidate_scale": 1.42,
+  "original_sculpture_modules": 18,
+  "royal_twin_stairs": [
+    [
+      -105,
+      40,
+      72,
+      8,
+      22,
+      56
+    ],
+    [
+      105,
+      40,
+      72,
+      8,
+      22,
+      56
+    ]
+  ],
   "route_support_pass": 6216,
   "route_body_pass": 18369,
   "first_failures": [],
   "runtime_connected": false,
-  "candidate_sha256": "bfc553e262f240df22cbc2dedc66383378f495e49f20b602b2604d24e4925622",
+  "candidate_sha256": "221996ba40a159fbc387bb363f0f99951c342715dff22161dbd1a949458f09d8",
   "reopened_proof": {
     "support": 6216,
     "body": 18369,
@@ -74,6 +331,8 @@
         2070
       ]
     },
+    "royal_twin_stair_support": 366,
+    "royal_twin_stair_body": 1080,
     "native_runtime": false
   }
 }
