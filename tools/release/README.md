@@ -1,0 +1,23 @@
+# Static release patches
+
+This is the first stage of Skyport patch publishing: a versioned archive contains only changed files and a strict base/target SHA-256 manifest. Apply reconstructs a **new static staging tree**, never edits the running site or player database. Before an approved switch, re-check the entire tree matches the exact tested release. The existing production supervisor and public asset-version verification/rollback remain required.
+
+From the checked-out repo:
+- python tools/release/webgl_patch.py create OLD_MIOWEB NEW_MIOWEB OLD_REV NEW_REV patch.zip
+- python tools/release/webgl_patch.py apply OLD_MIOWEB patch.zip NEW_STAGING
+- python tools/release/webgl_patch.py merge OLDER_MIOWEB merged.zip patch1.zip patch2.zip
+- python tools/release/test_webgl_patch.py
+
+Once a patch chain has accumulated, merge it against a verified complete base, test applying the merged patch, and keep retained full snapshots for rollback. This is file-level integrity and delta packaging, not a browser byte-diff updater. Unity still produces monolithic data and WASM containers; they must be replaced whole when changed. Per-content-hash client caching and later independently versioned asset bundles are the next stages; do not describe unchanged browser downloads as eliminated until tested with actual client requests.
+
+## Authorized deployment checkpoint
+
+After the existing local non-QA Unity BuildRelease has completed from a verified source candidate, run:
+
+python tools/release/verify_production_release.py --tag <unique-release-tag> --source-commit <exact-compiled-commit>
+
+Then, only for an authorized release and after successful isolated guest smoke and regression:
+
+powershell -NoProfile -File tools/release/publish_verified_patch.ps1 -Tag <same-tag> -ExpectedPrior <verified-current-public-revision>
+
+The deployment script validates the current revision, packages and reconstructs a new tree from the exact existing live static base, compares candidate SHA-256, keeps a full rollback copy and patch, swaps directories, invokes the established supervisor, verifies both local and public page/assets, and rolls back on failure. No database or server-source change is intended. Keep the full snapshots and validated patch manifests; merging two or more patches is tested with synthetic isolated files and can be applied against the original full base before any release.
