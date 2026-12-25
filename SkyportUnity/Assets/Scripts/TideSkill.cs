@@ -51,7 +51,8 @@ public partial class Pass {
   if(tideSkill.Advance(waveDt,out float before,out float after)){
    if(simulated)TideHit(before,after);
    PaintTideWave(after);
-  }else if(!tideSkill.WaveActive)HideTideWave();
+  }else if(tideSkill.Casting&&act==Act.TideSkill)PaintTideCharge(current.t);
+  else if(!tideSkill.WaveActive)HideTideWave();
  }
  void TideHit(float before,float after){
   var right=V.Cross(V.up,tideDirection).normalized;
@@ -86,41 +87,70 @@ public partial class Pass {
    }
   }
  }
- // One pooled cyan swept crescent using the preexisting particle shader.
+ // One pooled cyan swept crescent and blade-bound gathering ribbon using the preexisting particle shader.
  // It follows the exact travelled distance, not a static decorative icon.
- const int TideSegments=16;
- readonly V[] tideVertices=new V[(TideSegments+1)*3];
- readonly Color32[] tideColors=new Color32[(TideSegments+1)*3];
+ const int TideSegments=24,TideBands=5;
+ readonly V[] tideVertices=new V[(TideSegments+1)*TideBands];
+ readonly Color32[] tideColors=new Color32[(TideSegments+1)*TideBands];
  Transform tideRoot;Mesh tideMesh;Material tideMaterial;MeshRenderer tideRenderer;
  void SetupTideWave(){
   var shader=Resources.Load<Shader>("ImpactSpark");if(shader==null||!shader.isSupported)return;
   tideRoot=Node("Tide blade wave",transform,V.zero);tideRoot.position=V.zero;tideRoot.rotation=Quaternion.identity;
   tideMesh=new Mesh{name="Pooled tide wave"};tideMesh.MarkDynamic();
-  var indices=new int[TideSegments*12];int n=0;
-  for(int i=0;i<TideSegments;i++)for(int j=0;j<2;j++){
-   int a=i*3+j,b=a+3;indices[n++]=a;indices[n++]=b;indices[n++]=b+1;indices[n++]=a;indices[n++]=b+1;indices[n++]=a+1;
+  var indices=new int[TideSegments*(TideBands-1)*6];int n=0;
+  for(int i=0;i<TideSegments;i++)for(int j=0;j<TideBands-1;j++){
+   int a=i*TideBands+j,b=a+TideBands;indices[n++]=a;indices[n++]=b;indices[n++]=b+1;indices[n++]=a;indices[n++]=b+1;indices[n++]=a+1;
   }
   tideMesh.vertices=tideVertices;tideMesh.colors32=tideColors;tideMesh.triangles=indices;
   tideRoot.gameObject.AddComponent<MeshFilter>().sharedMesh=tideMesh;tideRenderer=tideRoot.gameObject.AddComponent<MeshRenderer>();
   tideMaterial=new Material(shader);tideRenderer.sharedMaterial=tideMaterial;
   tideRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;tideRenderer.receiveShadows=false;tideRenderer.enabled=false;
  }
+ void CommitTideSurface(){
+  tideMesh.vertices=tideVertices;tideMesh.colors32=tideColors;tideMesh.RecalculateBounds();tideRenderer.enabled=true;
+ }
+ // Energy gathers on the REAL blade and is canceled on interruption.
+ // The same mesh is repurposed for the travelling wave at release.
+ void PaintTideCharge(float t){
+  if(tideMesh==null||blade==null)return;
+  float q=Clamp01(t/Rule.Contact);
+  float strength=q*q*(3-2*q);
+  for(int i=0;i<=TideSegments;i++){
+   float u=(float)i/TideSegments;
+   float angle=u*PI*3.6f-q*PI*2;
+   float taper=Sin(u*PI);
+   for(int j=0;j<TideBands;j++){
+    float v=(j-2)*.5f;
+    float radius=(.08f+.16f*(1-q)+.035f*v)*taper+.035f;
+    V local=new V(Cos(angle)*radius,Sin(angle)*radius,.18f+.82f*u);
+    tideVertices[i*TideBands+j]=tideRoot.InverseTransformPoint(blade.position+blade.rotation*local);
+    float alpha=(j==0||j==4?0:j==2?.90f:.40f)*taper*strength;
+    tideColors[i*TideBands+j]=j==2?new Color(.83f,1,1,alpha):new Color(.10f,.78f,1,alpha);
+   }
+  }
+  CommitTideSurface();
+ }
  void PaintTideWave(float distance){
   if(tideMesh==null||!MineFocused)return;
   V right=V.Cross(V.up,tideDirection).normalized;
   for(int i=0;i<=TideSegments;i++){
    float u=2f*i/TideSegments-1,edge=1-u*u;
-   for(int j=0;j<3;j++){
-    float tail=j==0?-.24f:j==1?0:.085f;
-    var world=tideOrigin+tideDirection*Max(0,distance+tail-.27f*u*u)+right*(u*Rule.RankHalfWidth(tideSkill.CastRank));
+   // Raised central blade, tapering wings and broad luminous body.
+   // Every point is bounded by actual collision-limited forward range.
+   for(int j=0;j<TideBands;j++){
+    float offset=j==0?-.83f:j==1?-.36f:j==2?-.09f:j==3?0:.035f;
+    float along=Min(tideSkill.Limit,Max(0,distance+(offset-.33f*u*u)*(.6f+.4f*edge)));
+    var world=tideOrigin+tideDirection*along+right*(u*Rule.RankHalfWidth(tideSkill.CastRank));
     if(ContinuousMine&&naturalMine)world.y=MineGroundWorld(world);else world.y=tideOrigin.y;
-    world+=V.up*(.42f+.16f*edge);
-    tideVertices[i*3+j]=tideRoot.InverseTransformPoint(world);
-    Color color=j==1?new Color(.76f,1,1,.94f*edge):new Color(.12f,.7f,.9f,0);
-    tideColors[i*3+j]=color;
+    float height=j==0?.20f:j==1?.46f:j==2?.99f:j==3?.75f:.30f;
+    world+=V.up*(.13f+height*edge);
+    tideVertices[i*TideBands+j]=tideRoot.InverseTransformPoint(world);
+    float fade=(.25f+.75f*edge)*Clamp01(distance*9);
+    Color color=j==0||j==4?new Color(.1f,.7f,1,0):j==2?new Color(.84f,1,1,.97f*fade):j==1?new Color(.06f,.65f,1,.42f*fade):new Color(.17f,.86f,1,.66f*fade);
+    tideColors[i*TideBands+j]=color;
    }
   }
-  tideMesh.vertices=tideVertices;tideMesh.colors32=tideColors;tideMesh.RecalculateBounds();tideRenderer.enabled=true;
+  CommitTideSurface();
  }
  void HideTideWave(){if(tideRenderer!=null)tideRenderer.enabled=false;}
  void ResetTideSkill(bool resetCooldown){tideSkill.Cancel(resetCooldown);HideTideWave();}

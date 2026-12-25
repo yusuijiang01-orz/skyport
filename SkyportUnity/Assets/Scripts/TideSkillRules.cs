@@ -21,6 +21,15 @@ public static class TideSkillRules {
   return impacts==1&&frame>=11f&&frame<20f||impacts==2&&frame>=25f&&frame<46f||
          impacts==3&&frame>=52f;
  }
+ // Slow the gathering pose, then accelerate into the same authored contact.
+ // This is a retimed existing clip, not a new mocap animation. Root motion
+ // and sword trail sample this same clock; the damage clock stays unchanged.
+ public static float AnimationTime(float t){
+  if(t<=0)return AnimationOffset;
+  if(t>=Contact)return AnimationOffset+t;
+  float u=t/Contact;
+  return AnimationOffset+Contact*(.55f*u+.45f*u*u*u);
+ }
  public static bool CrossedContact(float before,float after)=>before<Contact&&after>=Contact;
  public static float FirstStep(float after)=>Math.Max(0,after-Contact);
  // A swept forward wave. Evaluate world-space projection and vertical distance

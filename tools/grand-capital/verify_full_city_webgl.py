@@ -144,10 +144,11 @@ try:
    assert lamp_metrics[group]["mean_luma_gain"]>.5 and lamp_metrics[group]["pixels_brighter_by_12"]>.01,lamp_metrics[group]
   print("ACTUAL CAPITAL NIGHT LIGHT POOLS",lamp_metrics,flush=True)
   # Observe original boss mesh in same isolated browser, not only offline desktop.
-  for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-skill"):
+  for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-charge","tide-skill","tide-interrupted"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
    page.wait_for_timeout(700);page.screenshot(path=str(out/(scenario+".png")))
+  assert any("TIDE_CHARGE_INTERRUPTION_PASS" in x for x in logs),"actual interrupted windup released or left FX"
   assert sum("CAPITAL_MERCHANT_SOURCE_PALETTE_PASS" in x for x in logs)==3,"exact authored material mapping failed"
   assert any("CAPITAL_MERCHANT_BAKED_RENDER_PASS" in x for x in logs),"actual baked texture not loaded"
   assert not errors,errors

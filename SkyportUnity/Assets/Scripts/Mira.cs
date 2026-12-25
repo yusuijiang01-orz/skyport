@@ -142,7 +142,7 @@ public partial class Pass{
    if(c.weight<=0&&!active)continue;
    c.t+=dt*(active?rate:1);
    if(c.loop)c.t%=c.length;else c.t=Min(c.t,c.length);
-   c.handle.SetTime(c.offset+c.t);
+   c.handle.SetTime(i==(int)Act.TideSkill?TideSkillRules.AnimationTime(c.t):c.offset+c.t);
   }
   rig.Evaluate(0);FollowHair(dt);
   blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||Recovering);
@@ -188,7 +188,7 @@ public partial class Pass{
   if(Down||Flying||DodgeWindow)return;
   hp=Max(0,hp-damage);hurt=.4f;immune=.85f;freeze=.045f;inspect=false;
   velocity=V.zero;
-  if(act==Act.TideSkill)tideSkill.InterruptWindup();
+  if(act==Act.TideSkill&&tideSkill.Casting){tideSkill.InterruptWindup();HideTideWave();}
   Play(hp==0?Act.Fall:knock?Act.Knock:Act.Hurt,.075f);
  }
  void Tick(float dt,Vector2 axis,bool attackHeld,bool simulate){
@@ -280,7 +280,9 @@ public partial class Pass{
   float before=current.t;
   Sample(dt,rate);
   if(act==Act.Roll||act==Act.Combo||act==Act.TideSkill||act==Act.Knock||act==Act.Fall||Recovering){
-   float dz=current.travel.Evaluate(current.offset+current.t)-current.travel.Evaluate(current.offset+before);
+   float from=act==Act.TideSkill?TideSkillRules.AnimationTime(before):current.offset+before;
+   float to=act==Act.TideSkill?TideSkillRules.AnimationTime(current.t):current.offset+current.t;
+   float dz=current.travel.Evaluate(to)-current.travel.Evaluate(from);
    if(act==Act.Combo&&target!=null&&dz>0)dz=Min(dz,Max(0,V.Distance(target.obj.position,hero.position)-1.05f));
    TravelBy(act==Act.Roll?rollDir*Max(0,dz):act==Act.TideSkill?tideDirection*dz:hero.forward*dz);
   }

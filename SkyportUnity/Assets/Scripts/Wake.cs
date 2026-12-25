@@ -26,7 +26,8 @@ public partial class Pass{
  }
  void Wake(float dt){
   float frame=(current.t+current.offset)*30;
-  bool slash=(act==Act.Combo||act==Act.TideSkill)&&(Abs(frame-7.5f)<3.2f||Abs(frame-21.5f)<3.1f||Abs(frame-48)<4.1f);
+  bool slash=act==Act.Combo&&(Abs(frame-7.5f)<3.2f||Abs(frame-21.5f)<3.1f||Abs(frame-48)<4.1f)
+   ||act==Act.TideSkill&&Abs(TideSkillRules.AnimationTime(current.t)*30-48)<4.1f;
   for(int i=0;i<points;i++)age[i]+=dt;
   while(points>0&&age[points-1]>.115f)points--;
   if(slash){

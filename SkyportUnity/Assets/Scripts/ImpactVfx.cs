@@ -37,11 +37,12 @@ public partial class Pass {
   V forward=Flat(m.obj.position-hero.position).normalized;if(forward.sqrMagnitude<.01f)forward=hero.forward;
   V right=V.Cross(V.up,forward);
   int amount=ImpactProfiles.Count(stage,armor);float lifetime=ImpactProfiles.Lifetime(stage,armor),spread=ImpactProfiles.Spread(stage,armor);
+  bool tide=contactOverride.HasValue&&!armor;
   uint seed=unchecked((uint)(++impactSequence*747796405+swingId*2891336453L));
   for(int i=0;i<amount;i++){
    float u=ImpactRandom(ref seed),v=ImpactRandom(ref seed),w=ImpactRandom(ref seed);
    V direction=(right*((u-.5f)*2)+V.up*(.2f+v*.85f)+forward*(.25f+w*.75f)).normalized;
-   Color color=armor?(i%3==0?Hex(0xe9ffff):Hex(0x75dcec)):stage==3?(i%3==0?Color.white:Hex(0xffc065)):(i%3==0?Color.white:Hex(0xffe5a5));
+   Color color=armor?(i%3==0?Hex(0xe9ffff):Hex(0x75dcec)):tide?(i%3==0?Hex(0xecffff):Hex(0x55e5fa)):stage==3?(i%3==0?Color.white:Hex(0xffc065)):(i%3==0?Color.white:Hex(0xffe5a5));
    impactSparks[impactCursor]=new ImpactSpark{point=contact,velocity=direction*(spread*(.7f+w*.7f)),age=0,life=lifetime*(.7f+v*.5f),size=stage==3?.039f:.027f,color=color};
    impactCursor=(impactCursor+1)%ImpactCapacity;
   }

@@ -10,7 +10,7 @@ public partial class Pass {
  bool MineFocused=true,ContinuousMine=true,naturalMine=true,QuarryClear=false;
  int page,chain,impacts,step;float attackRequest,stance,kick;
  V velocity;
- static readonly V MineOrigin=new(220,0,0);readonly Transform transform=new();Transform hero=new(){position=MineOrigin};
+ static readonly V MineOrigin=new(220,0,0);readonly Transform transform=new();Transform hero=new(){position=MineOrigin};readonly Transform blade=new(){position=MineOrigin+V.up};
  float wall=99;
  class Boss {public bool beast=true;}
  class Mob {public Transform obj;public int hp,maxHp,lastSkill,lastImpact,lastDamage;public bool guardian,exposed;public Boss bossRig;public float down,flash,windup,stun,death;public V shove,anchor;public Transform warning;}
@@ -49,22 +49,29 @@ public partial class Pass {
   Assert(!s.Advance(.1f,out a,out b),"ended wave cannot hit again");
   Assert(Rule.ContactAt(2.6f,.5f,0,0,3.1f,3.1f),"swept hit valid");
   Assert(!Rule.ContactAt(-.05f,0,0,0,3.1f,3.1f)&&!Rule.ContactAt(3.2f,0,0,0,3.1f,3.1f)&&!Rule.ContactAt(1,1.1f,0,0,3.1f,3.1f)&&!Rule.ContactAt(1,0,2,0,3.1f,3.1f),"range, side, behind and height reject");
+  float prev=Rule.AnimationTime(0);
+  for(int n=1;n<=110;n++){float next=Rule.AnimationTime(n*.01f);Assert(next>=prev,"retimed animation monotonic");prev=next;}
+  Assert(Math.Abs(Rule.AnimationTime(Rule.Contact)-(Rule.AnimationOffset+Rule.Contact))<.00001f&&Rule.AnimationTime(.2f)<Rule.AnimationOffset+.2f,"gather then same contact pose");
   Assert(!Rule.ComboCanChain(7f/30,1)&&Rule.ComboCanChain(12f/30,1)&&!Rule.ComboCanChain(21f/30,2)&&Rule.ComboCanChain(26f/30,2)&&Rule.ComboCanChain(54f/30,3),"only committed melee recovery can chain");
   Assert(Rule.Damage(4,true,true)==0&&Rule.Damage(0,false,false)==2&&Rule.Damage(4,true,false)>Rule.Damage(0,true,false),"armor lock and actual weapon progression");
  }
  public static void Main(){
   Pure();
-  var p=new Pass();Resources.NaturalEnabled=true;p.SetupTideWave();Assert(p.tideMesh!=null&&p.tideMesh.triangles.Length==192,"pooled wave mesh created");var a=p.Create(0,.7f);var b=p.Create(.5f,3.5f);var sid=p.Create(1.4f,.7f);var behind=p.Create(0,-1);var high=p.Create(0,.7f,height:2);
+  var p=new Pass();Resources.NaturalEnabled=true;p.SetupTideWave();Assert(p.tideMesh!=null&&p.tideMesh.triangles.Length==576,"pooled wave mesh created");var a=p.Create(0,.7f);var b=p.Create(.5f,3.5f);var sid=p.Create(1.4f,.7f);var behind=p.Create(0,-1);var high=p.Create(0,.7f,height:2);
   var guardian=p.Create(0,1.0f,true,12);
   p.ActiveEnemies=new[]{a,b,sid,behind,high,guardian};
-  p.Cast();p.Step(0,.30f,.30f);Assert(a.hp==8&&p.seenHit==0,"no damage in windup");
+  p.Cast();p.Step(0,.30f,.30f);Assert(a.hp==8&&p.seenHit==0&&p.tideRenderer.enabled,"blade charge visible but no damage in windup");
   p.Step(.30f,.52f,.22f);Assert(a.hp==6&&guardian.hp==12&&p.seenArmor==1,"actual target hit and armored Boss blocked");
-  Assert(p.tideRenderer.enabled&&p.tideMesh.vertices.Length==51,"actual wave mesh populated at contact");
+  Assert(p.tideRenderer.enabled&&p.tideMesh.vertices.Length==125,"actual wave mesh populated at contact");
   Assert(sid.hp==8&&behind.hp==8&&high.hp==8&&b.hp==8,"out of lane and distant target not yet hit");
   p.Step(.52f,.90f,.38f);Assert(a.hp==6&&b.hp==6&&guardian.hp==12&&p.seenHit==2,"no double hit and wave advances to second target");
   p.RequestTideSkill();p.act=Act.Idle;Assert(!p.BeginTide(V.forward),"cannot spam skill on cooldown");
   p.ResetTideSkill(false);Assert(!p.tideRenderer.enabled,"stage transition hides wave");Assert(p.tideCooldown>0,"stage transition preserves cooldown");
   p.ResetTideSkill(true);Assert(p.tideCooldown==0&&!p.tideSkill.WaveActive,"exit resets ephemeral state");
+  var interrupted=new Pass();interrupted.SetupTideWave();var untouched=interrupted.Create(0,.7f);
+  interrupted.ActiveEnemies=new[]{untouched};interrupted.Cast();interrupted.Step(0,.3f,.3f);
+  interrupted.tideSkill.InterruptWindup();interrupted.act=Act.Hurt;interrupted.Step(.3f,.8f,.5f);
+  Assert(untouched.hp==8&&!interrupted.tideRenderer.enabled&&!interrupted.tideSkill.Released,"interrupted gathering never releases wave");
   var q=new Pass{wall=1.4f};var close=q.Create(0,.75f);var blocked=q.Create(0,2f);q.ActiveEnemies=new[]{close,blocked};q.Cast();q.Step(0,.90f,.90f);
   Assert(close.hp==6&&blocked.hp==8,"actual wave stops at gate/wall");
   var z=new Pass{MineFocused=false};z.RequestTideSkill();Assert(!z.BeginTide(V.forward)&&z.flashes==0,"no action or UI state change in town");

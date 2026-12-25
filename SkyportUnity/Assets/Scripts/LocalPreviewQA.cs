@@ -271,7 +271,7 @@ public partial class Pass {
      else{GuardianTick(boss,.9f);GuardianTick(boss,.34f);}
      Follow();
     }
-   }else if(scenario=="tide-skill"||scenario=="tide-trained"){
+   }else if(scenario=="tide-skill"||scenario=="tide-trained"||scenario=="tide-charge"||scenario=="tide-interrupted"){
     // Actual engine test: set up an isolated mine victim, then route a real
     // skill request through the existing hero action/animation graph. This is
     // a controlled acceptance scene, not a claim of an ordinary playthrough.
@@ -293,10 +293,20 @@ public partial class Pass {
     Play(Act.Idle,0);Sample(0,1);int initial=target.hp;RequestTideSkill();
     Tick(1/60f,Vector2.zero,false,true);
     PreviewAssert(act==Act.TideSkill&&Math.Abs(tideCooldown-TideSkillRules.RankCooldown(life.tideRank))<.05f&&target.hp==initial,"skill action or independent cooldown failed");
-    for(int n=0;n<90&&target.hp==initial;n++)Tick(1/60f,Vector2.zero,false,true);
-    PreviewAssert(target.hp==Math.Max(0,initial-TideSkillRules.Damage(life.weaponRank,target.exposed,false))&&tideSkill.Released,"actual skill damage/time failed");
-    PreviewAssert(tideRenderer!=null&&tideRenderer.enabled,"actual blade wave was not rendered");
-    Follow();TickImpactVfx(.04f);freeze=.9f; // Hold the real contact frame for screenshot.
+    for(int n=0;n<40&&current.t<.32f;n++)Tick(1/60f,Vector2.zero,false,true);
+    PreviewAssert(act==Act.TideSkill&&tideSkill.Casting&&!tideSkill.Released&&target.hp==initial&&tideRenderer!=null&&tideRenderer.enabled,"actual blade-bound charge must precede damage");
+    if(scenario=="tide-interrupted"){
+     Injure(false,7);
+     PreviewAssert(!tideRenderer.enabled&&!tideSkill.Casting&&!tideSkill.Released,"interrupted charge cleanup failed");
+     for(int n=0;n<50;n++)Tick(1/60f,Vector2.zero,false,true);
+     PreviewAssert(target.hp==initial&&!tideSkill.WaveActive&&!tideRenderer.enabled&&tideCooldown>0,"interruption must not launch or refund the wave");
+     Debug.Log("TIDE_CHARGE_INTERRUPTION_PASS");
+    }else if(scenario!="tide-charge"){
+     for(int n=0;n<90&&target.hp==initial;n++)Tick(1/60f,Vector2.zero,false,true);
+     PreviewAssert(target.hp==Math.Max(0,initial-TideSkillRules.Damage(life.weaponRank,target.exposed,false))&&tideSkill.Released,"actual skill damage/time failed");
+     PreviewAssert(tideRenderer!=null&&tideRenderer.enabled,"actual blade wave was not rendered");
+    }
+    Follow();TickImpactVfx(.04f);freeze=.9f; // Hold the real requested frame for screenshot.
    }else if(scenario=="gear"){
     state.cash=100;life.weaponRank=0;life.tideRank=0;RefreshWeaponVisual();
     location=Place("gear");PreviewAssert(location!=null,"equipment store missing");
