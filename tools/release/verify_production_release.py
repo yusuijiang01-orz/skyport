@@ -12,14 +12,14 @@ for f in site.iterdir():
  if f.is_file() and f.suffix in ('.mjs','.js','.html','.png','.jpg','.txt','.json'):shutil.copy2(f,srv/f.name)
 shutil.copytree(build,srv/'MioWeb')
 # Calculate exact production revision as mobile.mjs will do, before modifying test port.
-h=hashlib.sha256()
+h=hashlib.sha256();served_hashes={}
 for ext in ('loader.js','framework.js','data','wasm'):
  p=build/'Build'/('MioWeb.'+ext);b=p.read_bytes();assert len(b)>20000
  if ext=='framework.js':
   call='if(getWasmTableEntry(callbackfunc)(eventTypeId,touchEvent,userData))e.preventDefault()'
   replacement='var fn=getWasmTableEntry(callbackfunc);if(WebAssembly.promising){if(e.cancelable)e.preventDefault();WebAssembly.promising(fn)(eventTypeId,touchEvent,userData)}else '+call
   b=b.decode('utf8').replace(call,replacement,1).encode('utf8')
- h.update(b)
+ h.update(b);served_hashes[ext]=hashlib.sha256(b).hexdigest()
 for f in ['listings.js','harbor.png','title-backdrop.jpg','Noto-LICENSE.txt','mobile.html','town.json',*[p.name for p in sorted(site.glob('*.mjs'))]]:h.update((site/f).read_bytes())
 expected=h.hexdigest()[:12]
 f=srv/'mobile.mjs';s=f.read_text(encoding='utf8');orig="(process.argv.includes('--preview')||process.argv.includes('--bundle-preview'))?18780:18779"
@@ -40,6 +40,8 @@ try:
  for ext in ('loader.js','framework.js','data','wasm'):
   req=urllib.request.Request('http://127.0.0.1:18783/Build/MioWeb.'+ext+'?v='+rev,method='HEAD')
   with urllib.request.urlopen(req,timeout=10) as resp:assert resp.status==200 and resp.headers['X-Skyport']==rev
+  req=urllib.request.Request('http://127.0.0.1:18783/Build/MioWeb.'+ext+'?h='+served_hashes[ext],method='HEAD')
+  with urllib.request.urlopen(req,timeout=10) as resp:assert resp.status==200 and resp.headers['X-Skyport-Content']==served_hashes[ext] and 'immutable' in resp.headers['Cache-Control']
  with sync_playwright() as pw:
   browser=pw.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',headless=True,args=['--use-angle=d3d11','--enable-webgl'])
   ctx=browser.new_context(viewport={'width':844,'height':390},device_scale_factor=1,has_touch=True,is_mobile=True)
@@ -59,7 +61,7 @@ try:
   assert not errors,errors
   assert not any('SKYPORT_LOCAL_QA_' in x for x in logs)
   browser.close()
- (out/'result.json').write_text(json.dumps({'passed':True,'sourceCommit':args.source_commit,'isolatedRevision':rev,'expectedProductionRevision':expected,'scenario':'actual no-QA release guest, timed automatic navigation, normal touchscreen only','artifacts':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (build/'Build').iterdir() if p.is_file()},'logs':logs,'errors':errors},ensure_ascii=False,indent=2),encoding='utf8')
+ (out/'result.json').write_text(json.dumps({'passed':True,'sourceCommit':args.source_commit,'isolatedRevision':rev,'expectedProductionRevision':expected,'scenario':'actual no-QA release guest, timed automatic navigation, normal touchscreen only','servedHashes':served_hashes,'artifacts':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (build/'Build').iterdir() if p.is_file()},'logs':logs,'errors':errors},ensure_ascii=False,indent=2),encoding='utf8')
  print('PRODUCTION_RELEASE_REAL_ROUTE_PASS',expected,rev,flush=True)
 except Exception as e:
  (out/'failure.json').write_text(json.dumps({'error':str(e),'logs':logs,'errors':errors},ensure_ascii=False,indent=2),encoding='utf8');raise

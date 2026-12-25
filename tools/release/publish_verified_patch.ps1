@@ -56,6 +56,12 @@ try{
   foreach($f in $files){
    $h=Invoke-WebRequest -Uri ($base+'Build/'+$f+'?v='+$expected) -Method Head -TimeoutSec 30 -UseBasicParsing
    if($h.StatusCode -ne 200 -or $h.Headers['X-Skyport'] -ne $expected){throw "Asset header mismatch: $base $f"}
+   # Content-addressed hashes may be retained by the CDN from an earlier
+   # release; their content hash, not their cached release header, is authoritative.
+   $ext=$f.Substring('MioWeb.'.Length);$digest=$qa.servedHashes.$ext
+   if($digest -notmatch '^[0-9a-f]{64}$'){throw "Tested content hash missing: $f"}
+   $cached=Invoke-WebRequest -Uri ($base+'Build/'+$f+'?h='+$digest) -Method Head -TimeoutSec 30 -UseBasicParsing
+   if($cached.StatusCode -ne 200 -or $cached.Headers['X-Skyport-Content'] -ne $digest -or $cached.Headers['Cache-Control'] -notmatch 'immutable'){throw "Content hash cache mismatch: $base $f"}
   }
  }
  $published=$true
