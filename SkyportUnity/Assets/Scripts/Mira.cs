@@ -124,7 +124,15 @@ public partial class Pass{
   }
  }
  void OnDestroy(){ReleaseImpactVfx();ReleaseTideWave();ReleaseGaleFx();ReleaseFields();if(rig.IsValid())rig.Destroy();}
+ // Read-only QA instrumentation for normal-query offline touch play. This
+ // call is compiled away in formal builds and never changes controller state.
+ [System.Diagnostics.Conditional("SKYPORT_LOCAL_QA")]
+ void ManualTrace(string step,int value=0){
+  if(shared||checking||!MineFocused)return;
+  Debug.Log(System.FormattableString.Invariant($"MANUAL_COMBAT event={step} value={value} real={Time.realtimeSinceStartupAsDouble:F3} frame={Time.frameCount} action={act} clip={current.t:F3} chain={chain} impact={impacts} auto={(autoFight?1:0)} hp={hp}"));
+ }
  void Play(Act next,float duration){
+  ManualTrace("play-"+next);
   if(act==Act.GaleSkill&&next!=Act.GaleSkill)ResetGaleSkill(false);
   if(next==Act.Jump)Cue(4);
   if(next==Act.Land||next==Act.Hurt)Cue(5);
@@ -303,7 +311,7 @@ public partial class Pass{
   }
   UpdateGale(before,current.t,simulate);Wake(dt);UpdateTide(dt,before,simulate);
   if(act==Act.Combo){
-   if(impacts<3&&current.t>=(impacts==0?7:impacts==1?21:47)/30f){impacts++;swingId++;}
+   if(impacts<3&&current.t>=(impacts==0?7:impacts==1?21:47)/30f){impacts++;swingId++;ManualTrace("contact",impacts);}
    if(simulate&&impacts>0&&current.t<=(impacts==1?11:impacts==2?25:52)/30f)Sweep();
   }
  }

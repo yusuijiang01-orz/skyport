@@ -184,7 +184,7 @@ public partial class Pass{
    kick=impacts==3?.067f:.036f;freeze=impacts==3?.082f:.042f;
    int baseDamage=QuarryGuardian(m)?QuarryDuelRules.Damage(m.exposed,impacts):m.exposed?2:1;
    int damage=WeaponProgression.Damage(life.weaponRank,impacts,baseDamage);
-   m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
+   m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);ManualTrace("melee-damage",m.lastDamage);
    if(m.hp==0){
     if(m.warning!=null)m.warning.gameObject.SetActive(false);
     m.death=.68f;m.anchor=m.obj.position;m.shove=d.normalized*.84f;

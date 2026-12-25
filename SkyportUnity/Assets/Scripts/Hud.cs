@@ -76,11 +76,11 @@ public partial class Pass{
       var q=MapTouch(pos);var layout=MineLayout;
       if(layout.Auto.Contains(q.x,q.y)){autoFight=!autoFight;continue;}
       var hit=layout.Hit(q.x,q.y);
-      if(hit==MineHudLayout.Action.Attack){attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
-      else if(hit==MineHudLayout.Action.Roll)RequestRoll(.25f);
-      else if(hit==MineHudLayout.Action.Jump)RequestJump(.28f);
-      else if(hit==MineHudLayout.Action.TideSkill)RequestTideSkill();
-      else if(hit==MineHudLayout.Action.GaleSkill)RequestGaleSkill();
+      if(hit==MineHudLayout.Action.Attack){ManualTrace("touch-attack");attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
+      else if(hit==MineHudLayout.Action.Roll){ManualTrace("touch-roll");RequestRoll(.25f);}
+      else if(hit==MineHudLayout.Action.Jump){ManualTrace("touch-jump");RequestJump(.28f);}
+      else if(hit==MineHudLayout.Action.TideSkill){ManualTrace("touch-tide");RequestTideSkill();}
+      else if(hit==MineHudLayout.Action.GaleSkill){ManualTrace("touch-gale");RequestGaleSkill();}
       else if(moveFinger<0&&layout.CanMove(q.x,q.y,MineInteractVisible)){moveFinger=t.fingerId;anchor=pos;}
      }else{
      if(AtFishingSpot&&(FishButton.Contains(MapTouch(pos))||FishExit.Contains(MapTouch(pos))))continue;

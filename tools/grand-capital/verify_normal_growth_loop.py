@@ -70,6 +70,56 @@ try:
   action();expect('open-mine',start+2*pay-20,2,False,1)
   tap(W/2,H/2-85);page.wait_for_timeout(500)
   tap(W/2-172,H/2-142);expect('mine-entered',start+2*pay-20,2,False,1);shot('08-equipped-mine-entry')
+  if os.environ.get('SKYPORT_QA_MANUAL')=='1':
+   # Ordinary touch input on a real guest, not a scene fixture or debug call.
+   # Trace is a QA build observer only. All combat state advances in Update.
+   def trace(after=0):
+    return [dict(re.findall(r'(\w+)=([^\s]+)',x.split('MANUAL_COMBAT ',1)[1])) for x in logs[after:] if 'MANUAL_COMBAT event=' in x]
+   def wait_trace(event,after=0,check=lambda e:True,seconds=8):
+    deadline=time.monotonic()+seconds
+    while time.monotonic()<deadline:
+     for e in trace(after):
+      if e['event']==event and check(e):return e
+     page.wait_for_timeout(20)
+    raise AssertionError(f'{event} not observed: {trace(after)[-25:]}')
+   def attack():tap(W-104,H-102)
+   def roll():tap(W-260,H-86)
+   def skill():tap(W-260,H-226)
+   # Three separate taps, not a held finger or automatic fighting.
+   # Wait for the first actual melee start then queue the two follow-ups.
+   manual_start=len(logs);attack();first=wait_trace('play-Combo',manual_start)
+   assert first['auto']=='0';page.wait_for_timeout(80);attack();page.wait_for_timeout(80);attack()
+   third=wait_trace('contact',manual_start,lambda e:e['value']=='3')
+   touches=[e for e in trace(manual_start) if e['event']=='touch-attack']; assert len(touches)==3 and all(e['auto']=='0' for e in touches),touches
+   assert third['chain']=='3' and [e['chain'] for e in touches[1:]]==['1','2'],(third,touches)
+   damage=[e for e in trace(manual_start) if e['event']=='melee-damage'];assert damage,trace(manual_start)
+   # Cancel during the real third-hit follow-through, before the other
+   # crawler's attack. No screenshot delay before the defensive input.
+   roll_start=len(logs);roll();first_dodge=wait_trace('play-Roll',roll_start,lambda e:e['action']=='Combo',seconds=2)
+   page.screenshot(path=str(out/'08c-manual-combo-roll.png'))
+   # A live enemy can interrupt a valid buffered skill, so do not treat a
+   # legitimately interrupted cast as a missing input. Retry only after
+   # observed natural recovery, not by changing health/cooldowns/target.
+   page.wait_for_timeout(850)
+   rejected=[];tide=None
+   for attempt in range(3):
+    skill_start=len(logs);attack()
+    try:
+     wait_trace('play-Combo',skill_start,seconds=2)
+     wait_trace('contact',skill_start,lambda e:e['value']=='1',seconds=2)
+     skill() # buffer before the authored cancel frame is reached
+     tide=wait_trace('play-TideSkill',skill_start,lambda e:e['action']=='Combo',seconds=2)
+     break
+    except AssertionError:
+     rejected.append(trace(skill_start));page.wait_for_timeout(750)
+     roll();page.wait_for_timeout(850)
+   assert tide is not None,{'failed_attempts':rejected}
+   assert tide['auto']=='0'
+   page.wait_for_timeout(570);roll();dodge=wait_trace('play-Roll',skill_start,lambda e:e['action']=='TideSkill',seconds=3);assert dodge['auto']=='0'
+   page.screenshot(path=str(out/'08d-tide-to-roll.png'));page.wait_for_timeout(850)
+   evidence={'manual_taps':len(touches),'first':first,'third':third,'real_damage_events':damage,'combo_to_roll':first_dodge,'combo_to_tide':tide,'tide_to_roll':dodge,'interrupted_attempts':rejected,'trace':trace(manual_start)}
+   (out/'manual-combat.json').write_text(json.dumps(evidence,indent=2),encoding='utf8')
+   print('NORMAL MANUAL COMBAT TOUCH PASS',json.dumps({k:v for k,v in evidence.items() if k!='trace'}),flush=True)
   # A true normal-query mobile touch of the second ability after the
   # earned first sword. No scene-selection or gameplay QA commands.
   tap(W-260,H-365);expect('gale-cast',start+2*pay-20,2,False,1);shot('08b-earned-wind-step')
