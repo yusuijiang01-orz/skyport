@@ -56,6 +56,11 @@ public partial class Pass {
   if(scenario=="mine-run-entry"){
    PreviewAssert(!qaMineRunActive,"mine journey already active");if(InQuarry)ExitQuarry("QA reset before entry");if(CapitalExploring)LeaveCapital();
    state=new Save();state.cash=9;life.weaponRank=1;RefreshWeaponVisual();PreviewAssert(sword!=null&&sword==blade.GetComponent<Renderer>(),"weapon shadow caster not refreshed");hp=100;page=0;freeze=0;lift=0;velocity=V.zero;orbit=0;Halt();Play(Act.Idle,0);Sample(0,1);
+   // Before entering the mine, follow the real harbor route to its authored
+   // mine entrance; after settlement the player must stand at that real return point.
+   var startMine=Place("mine");Navigate(startMine);
+   for(int i=0;i<2200&&walking!=null;i++){var d=AutoDelta(.13f);if(walking!=null)AutoStep(d);}
+   PreviewAssert(walking==null&&Destination(hero.position,startMine),"real mine entrance approach failed");
    EnterQuarry();PreviewAssert(InQuarry&&naturalMine&&quarryStage==1&&Array.TrueForAll(quarryEnemies,m=>m.crawlerRig!=null),"real continuous mine or crawler missing");
    qaMineRunActive=true;qaMineArmorVerified=false;PreviewAssert(mineBackdropActive&&!legacyCloudline.enabled,"underground wallpaper visible");qaMineElapsed=qaMineDistance=0;qaMineLowestHp=hp;qaMineStage=1;qaMineAttacks=qaMineRolls=qaMineTides=qaMineGales=0;Follow();fade=0;
    Debug.Log("MINE_CONTINUOUS_ENTRY local="+MinePosition+" rank="+life.weaponRank);return;
@@ -68,6 +73,7 @@ public partial class Pass {
    if(QuarryClear&&quarryStage==3){
     PreviewAssert(goal==4&&step>0&&qaMineArmorVerified,"armored boss not legitimately defeated");int old=life.quarryClears;int ore=life.ore;float cash=state.cash;
     QuarryAdvance();PreviewAssert(!InQuarry&&life.quarryClears==old+1&&life.ore==ore+8&&Mathf.Abs(state.cash-cash-12)<.001f&&life.weaponRank==1&&!CanEnterQuarry&&!mineBackdropActive&&legacyCloudline.enabled,"wrong payout or cooldown");
+    PreviewAssert(CommissionJourney&&Destination(hero.position,Place("mine")),"actual returned player must see mine commission guide");Debug.Log("MINE_COMMISSION_GUIDE_READY");
     qaMineRunActive=false;qaMineStage=4;Follow();fade=0;Debug.Log("MINE_CONTINUOUS_PAYOUT hp="+hp+" lowest="+qaMineLowestHp+" elapsed="+qaMineElapsed+" distance="+qaMineDistance+" cash="+state.cash+" ore="+life.ore+" attacks="+qaMineAttacks+" rolls="+qaMineRolls+" tide="+qaMineTides+" gale="+qaMineGales);return;
    }
    Mob enemy=null;float nearest=999;

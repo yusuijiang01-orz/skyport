@@ -38,3 +38,14 @@ public static class QuarryRouteRules {
  public static bool SteamHit(float x,float z)=>Math.Abs(x-5)<=1.35f&&Math.Abs(z-15.65f)<=.95f;
  public static bool AtCache(float x,float z)=>QuarryDuelRules.Disk(x,z,CacheX,CacheZ,1.55f);
 }
+
+// Shared eligibility for the real existing mine commission and its guide.
+// No new currency or save fields: one original order per original clear.
+public static class QuarryCommissionRules {
+ public const int OreCost=4,CoinReward=18;
+ public static bool Available(int clears,int orders,int ore)=>clears>0&&orders>=0&&orders<clears&&ore>=OreCost;
+ public static bool Claim(int clears,ref int orders,ref int ore,ref float cash){
+  if(!Available(clears,orders,ore)||float.IsNaN(cash)||float.IsInfinity(cash)||cash<0)return false;
+  ore-=OreCost;orders++;cash+=CoinReward;return true;
+ }
+}

@@ -20,12 +20,14 @@ public partial class Pass{
   font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","PingFang SC","Noto Sans CJK SC","Arial"},20);
 #endif
  }
- readonly Rect autoRect=new Rect(28,295,158,64);
+ Rect autoRect=>new Rect(28,CommissionJourney&&!Safe?342:295,158,64);
  readonly Rect journeyRect=new Rect(22,283,276,52);
  readonly Rect capitalGuideRect=new Rect(22,337,276,48);
  bool DeliveryRouteVisible=>hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&walking==null&&state.parcel&&!state.delivery;
  bool GrowthAffordable=>WeaponProgression.CanUpgrade(life.weaponRank,state.cash)||TideSkillRules.TrainingCost(life.tideRank)>0&&state.cash>=TideSkillRules.TrainingCost(life.tideRank);
- bool JourneyChoices=>hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&walking==null&&pin==null&&!state.parcel&&!state.delivery&&life.quarryClears<2&&life.weaponRank<2;
+ bool CommissionAvailable=>QuarryCommissionRules.Available(life.quarryClears,life.quarryOrders,life.ore);
+ bool CommissionJourney=>hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&!inspect&&walking==null&&pin==null&&!state.parcel&&!state.delivery&&CommissionAvailable;
+ bool JourneyChoices=>CommissionJourney||hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&walking==null&&pin==null&&!state.parcel&&!state.delivery&&life.quarryClears<2&&life.weaponRank<2;
  bool touchHeld;
  int attackFinger=-1;
  int moveFinger=-1;float touchUntil;
@@ -165,17 +167,17 @@ public partial class Pass{
    note=walking!=null?"自动行走 · 移动摇杆中止":pin!=null?"跟随金色标记，点击正朝北":Inside?"向前走出门，右侧滑动转向":state.delivery?"出北门，过桥去左侧药店":state.parcel?"去广场南边的麦穗面包房":"喷泉右转，找猫咪领班";
   }
   if(JourneyChoices){
-   title=life.weaponRank>0?"试剑旅程":"冒险与生活";
+   title=CommissionJourney?"矿洞战利品":life.weaponRank>0?"试剑旅程":"冒险与生活";
    int price=WeaponProgression.NextCost(life.weaponRank);
-   note=GrowthAffordable?"用收入强化装备，再入矿洞":life.weaponRank>0?"去矿洞检验新武器":"选择赚钱或探索，不强制任务";
+   note=CommissionJourney?"交4矿石，领取18金币":GrowthAffordable?"用收入强化装备，再入矿洞":life.weaponRank>0?"去矿洞检验新武器":"选择赚钱或探索，不强制任务";
   }
   Box(new Rect(22,207,276,70),new Color(.02f,.079f,.12f,.78f),12);
   Box(new Rect(24,219,4,46),mint,2);
   Text(title,41,229,20,cream);Text(note,41,256,16,Color.white);
   if(JourneyChoices){
    bool ready=GrowthAffordable;
-   if(Btn(22,283,133,45,ready?"装备成长":"码头接单",ready))Navigate(Place(ready?"gear":"dock"));
-   if(Btn(165,283,133,45,"矿洞冒险",!ready))Navigate(Place("mine"));
+   if(Btn(22,283,133,45,CommissionJourney?"铁匠委托":ready?"装备成长":"码头接单",CommissionJourney||ready))Navigate(Place(CommissionJourney?"smith":ready?"gear":"dock"));
+   if(Btn(165,283,133,45,"矿洞冒险",!ready&&!CommissionJourney))Navigate(Place("mine"));
   }
   if(DeliveryRouteVisible&&Btn(22,283,276,45,"前往面包房  >",true))Navigate(Place("bread"));
   // Independent, always discoverable main-city destination, not gated by

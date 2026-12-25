@@ -222,9 +222,9 @@ public partial class Pass {
     if(Do(0,"出售一件装备  +"+bid+" 金")){if(life.gear>0){life.gear--;state.cash+=bid;Finish("装备已售出");}else Talk("去遗迹或野外收集装备");}
     if(Do(1,"出售一块矿石  +2 金")){if(life.ore>0){life.ore--;state.cash+=2;Finish("矿石已售出");}else Talk("没有矿石");}
     if(location.id=="smith"&&Do(2,"三块矿石锻造一件装备")){if(life.ore>=3){life.ore-=3;life.gear++;Finish("锻造成功");}else Talk("矿石不足");}
-    if(location.id=="smith"&&Do(3,"矿业委托 · 交 4 矿石得 18 金")){
-     if(QuarryCommission())Talk("采石场委托完成 · +18 金");
-     else Talk(life.quarryOrders>=life.quarryClears?"先通关旧采石场":"还需要 4 块矿石");
+    if(location.id=="smith"&&Do(3,CommissionAvailable?"矿业委托 · 交 4 矿石得 18 金":life.quarryOrders>=life.quarryClears?"委托已交付 · 继续探索":"矿业委托 · 矿石不足")){
+     if(QuarryCommission()){Talk("采石场委托完成 · +18 金");ProgressionEvidence("mine-commission");}
+     else {ProgressionEvidence("mine-commission-denied");Talk(life.quarryOrders>=life.quarryClears?"先通关旧采石场":"还需要 4 块矿石");}
     }
     break;
    default:

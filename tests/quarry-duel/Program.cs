@@ -195,6 +195,11 @@ public partial class Pass {
   Assert(ImpactProfiles.Lifetime(3,false)<.35f&&ImpactProfiles.Lifetime(1,true)>.1f,"short contact effects not long clutter");
  }
  static void WeaponTests(){
+  int orders=0,ore=8;float money=21;
+  Assert(QuarryCommissionRules.Available(1,orders,ore),"real mine rewards make one commission available");
+  Assert(QuarryCommissionRules.Claim(1,ref orders,ref ore,ref money)&&orders==1&&ore==4&&money==39,"four actual ore become original 18 gold");
+  Assert(!QuarryCommissionRules.Claim(1,ref orders,ref ore,ref money)&&money==39&&ore==4,"repeat commission cannot duplicate payout");
+  Assert(!QuarryCommissionRules.Available(2,1,3)&&QuarryCommissionRules.Available(2,1,4),"next clear and enough ore both required");
   Assert(WeaponProgression.NextCost(0)==20&&WeaponProgression.NextCost(3)==240&&WeaponProgression.NextCost(4)==0,"weapon price curve and cap");
   Assert(!WeaponProgression.CanUpgrade(0,19)&&WeaponProgression.CanUpgrade(0,20)&&!WeaponProgression.CanUpgrade(4,9999),"weapon purchase threshold");
   Assert(WeaponProgression.Damage(0,1,1)==1&&WeaponProgression.Damage(1,1,1)==1&&WeaponProgression.Damage(1,3,1)==2,"first rank rewards combo end");

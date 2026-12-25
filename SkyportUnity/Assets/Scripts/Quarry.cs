@@ -156,8 +156,8 @@ public partial class Pass {
   if(quarryStage==2)QuarryRockTick(dt);
  }
  bool QuarryCommission(){
-  if(life.quarryOrders>=life.quarryClears||life.ore<4)return false;
-  life.ore-=4;life.quarryOrders++;state.cash+=18;Persist();
+  if(!QuarryCommissionRules.Claim(life.quarryClears,ref life.quarryOrders,ref life.ore,ref state.cash))return false;
+  Persist();
   return true;
  }
 }

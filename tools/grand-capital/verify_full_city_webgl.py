@@ -180,11 +180,35 @@ try:
   assert any("CAPITAL_MERCHANT_BAKED_RENDER_PASS" in x for x in logs),"actual baked texture not loaded"
   # One continuous fixture loadout, then actual controller ticks. No direct
   # damage, teleports, stage switches, or HP resets after mine entry.
-  for scenario in ("mine-run-entry","mine-run-middle","mine-prop-supply","mine-run-boss","mine-prop-support","mine-run-payout","mine-prop-break"):
+  for scenario in ("mine-run-entry","mine-run-middle","mine-prop-supply","mine-run-boss","mine-prop-support","mine-run-payout"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,180)
    page.wait_for_timeout(500);page.screenshot(path=str(out/(scenario+".png")))
-  for token in ("MINE_CONTINUOUS_STAGE 1->2","MINE_CONTINUOUS_STAGE 2->3","MINE_CONTINUOUS_ARMOR","MINE_CONTINUOUS_PAYOUT","MINE_NATIVE_SUPPLY_PASS","MINE_CRYSTAL_OPTICAL_PASS groups=4","MINE_NATIVE_SUPPORT_PASS","MINE_SUPPORT_LAMP_BREAK_PASS controlled actual charge"):
+  # Real commerce continuation after the continuous fixture. No post-payout
+  # state injection or teleport. Actual HUD taps select the original route;
+  # checking mode freezes Update, so the QA ticks the collision-checked walker.
+  wait_marker("MINE_COMMISSION_GUIDE_READY",120)
+  # checking mode freezes the Update that normally applies device safe
+  # insets; match the actual QA IMGUI transform (as capital guide above).
+  # Ordinary guest tests apply the true window.skyInsets separately.
+  l=t=0;cscale=min(width/1180,height/720);W=width/cscale;H=height/cscale
+  # QA freezes Update, so IMGUI clicks use the same mouse input as the
+  # existing capital guide fixture. The ordinary guest suite uses real touch.
+  def ctap(x,y):
+   page.mouse.click(round(l+x*cscale),round(t+y*cscale));page.wait_for_timeout(400)
+  def cstep(step,cash,tide=0):wait_marker(f"PROGRESSION_QA {step} cash={cash:.2f} jobs=0 parcel=False weapon=1 tide={tide}",90)
+  def cshot(name):page.wait_for_timeout(700);page.screenshot(path=str(out/(name+".png")))
+  cshot("mine-commission-guide")
+  ctap(88,305);page.evaluate("window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA','mine-commission-walk-smith')");wait_marker("MINE_COMMERCIAL_ROUTE_PASS smith",90);cstep("arrive-smith",21);ctap(W/2,H-180);cstep("open-smith",21);cshot("mine-commission-smith")
+  ctap(W/2,H/2+167);cstep("mine-commission",39);cshot("mine-commission-reward")
+  ctap(W/2,H/2+167);cstep("mine-commission-denied",39)
+  ctap(W/2+249,H/2-221);ctap(88,305);page.evaluate("window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA','mine-commission-walk-gear')");wait_marker("MINE_COMMERCIAL_ROUTE_PASS gear",90);cstep("arrive-gear",39);ctap(W/2,H-180);cstep("open-gear",39)
+  ctap(W/2,H/2-1);cstep("skill-trained",4,1);cshot("mine-commission-trained")
+  page.evaluate("window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA','mine-commission-growth-verified')")
+  wait_marker("MINE_COMMERCIAL_LOOP_PASS",90)
+  page.evaluate("window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA','mine-prop-break')")
+  wait_marker("SKYPORT_LOCAL_QA_OK mine-prop-break",120);cshot("mine-prop-break")
+  for token in ("MINE_CONTINUOUS_STAGE 1->2","MINE_CONTINUOUS_STAGE 2->3","MINE_CONTINUOUS_ARMOR","MINE_CONTINUOUS_PAYOUT","MINE_NATIVE_SUPPLY_PASS","MINE_CRYSTAL_OPTICAL_PASS groups=4","MINE_COMMERCIAL_LOOP_PASS","MINE_NATIVE_SUPPORT_PASS","MINE_SUPPORT_LAMP_BREAK_PASS controlled actual charge"):
    assert any(token in x for x in logs),token
   assert not any("MissingReferenceException" in x for x in logs),"destroyed shadow renderer regression"
   assert not errors,errors

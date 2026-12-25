@@ -64,6 +64,7 @@ public partial class Pass {
  Camera cam=new();Material earth=new();
  class Mob{}
  class Life{public int quarryReady;} Life life=new();
+ bool CommissionAvailable=>false; // Fixture has no economy; actual HUD tested in Unity/WebGL.
  class Save{public float cash=55;} Save state=new();
  object roomLayout,pin;
  bool walletOpen,InQuarry,CanEnterQuarry=true,autoFight=true,inspect,aboard,drag,touchHeld;
@@ -74,7 +75,7 @@ public partial class Pass {
  readonly float W=1558,Ht=720,scale=1,padL=0,padB=0;
  Vector2 stick,anchor,rollPos=new(335,104),jumpPos=new(113,319),attackPos=new(137,124);
  const int TouchRoll=1,TouchJump=2,TouchAttack=3;
- Color night,cream,gold;
+ Color night,cream,gold,mint;
  TestView View=>new();
  Transform[] shade={new(),new()};Renderer[] bands={new()};
  enum Act{Idle}

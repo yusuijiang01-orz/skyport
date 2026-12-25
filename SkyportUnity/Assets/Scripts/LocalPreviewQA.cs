@@ -137,6 +137,22 @@ public partial class Pass {
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
+   if(scenario=="mine-commission-walk-smith"||scenario=="mine-commission-walk-gear"){
+    // checking mode intentionally freezes Update. Real GUI must first have
+    // selected the authored destination; then tick the original collision-checked
+    // walking path, never teleport or grant resources in this test.
+    string id=scenario.EndsWith("smith",StringComparison.Ordinal)?"smith":"gear";var venue=Place(id);
+    PreviewAssert(walking==venue&&pin==venue,"actual commission/gear GUI did not start original route "+id);
+    for(int i=0;i<2400&&walking!=null;i++){var d=AutoDelta(.13f);if(walking!=null)AutoStep(d);}
+    PreviewAssert(walking==null&&Destination(hero.position,venue),"commission route not reachable "+id);
+    Follow();fade=0;Debug.Log("MINE_COMMERCIAL_ROUTE_PASS "+id);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="mine-commission-growth-verified"){
+    // Pure assertion after actual WebGL guide, navigation, commerce taps and training.
+    PreviewAssert(!InQuarry&&life.quarryClears==1&&life.quarryOrders==1&&life.ore==4&&life.weaponRank==1&&life.tideRank==1&&Mathf.Abs(state.cash-4)<.001f,"commission/training cannot invent or duplicate rewards");
+    PreviewAssert(Mathf.Abs(TideSkillRules.RankCooldown(life.tideRank)-4.7f)<.001f&&Mathf.Abs(TideSkillRules.RankRange(life.tideRank)-5.2f)<.001f,"original trained combat profile incorrect");
+    Debug.Log("MINE_COMMERCIAL_LOOP_PASS ore=4 cash=4 skill=1 cooldown=4.7 range=5.2");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario=="mine-prop-break"){
     // Separate controlled encounter; does not purport to be the continuous run.
     PreviewAssert(!InQuarry&&!qaMineRunActive,"finish continuous mine before support-break fixture");
