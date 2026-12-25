@@ -25,3 +25,17 @@
 独立渲染俯瞰与步行视角：
     blender -b Art/Town/GrandCapital/Terrain/Grand_Terrain_ArtPass.blend -t 6 --python-exit-code 1 --python tools/grand-capital/preview_capital_art_pass.py -- /tmp/capital-art aerial
     blender -b Art/Town/GrandCapital/Terrain/Grand_Terrain_ArtPass.blend -t 6 --python-exit-code 1 --python tools/grand-capital/preview_capital_art_pass.py -- /tmp/capital-art promenade
+
+## 第三轮：精细商业街接入实际王城作者场景
+
+西侧中央城区原有一座重复小亭屋与冲突装饰替换为48×26米的连排商业街（[-59,14,8.02]，街面朝南）。真实3座不同外立面、逐片瓦、雕花拱窗、阳台、三道贯通拱门和用户先前认可的五类实际商品摊位、罗盘喷泉、灯笼、徽记。15个原源实例、1个实际作者建筑集合链接到同一王城，243133三角面，原六个建筑、原雕像尺度及原运行版不动。所有10份Blender链接为相对路径，能从仓库独立重开。喷泉两层水面和八道喷流仅为预览效果，和原来已存在的Unity动态喷泉不混淆；没有新增运行时商店或经济奖励。
+
+整城实际BVH测试发现两处必须修复的真实接入问题：
+1. 链接但未求值的对象matrix_local在新场景中读成单位阵，导致真实罗盘喷泉错放进商厅。现从已保存平移/Euler/缩放构建矩阵，并逐实例复核相对变换。
+2. 原商街测试只到本地x±20；真实广场连接跨过0.205m高侧石缘，检测不通过。已在原模型两侧石缘各开启2.6m通行口并移开花盆，路径延至±23.2m再实际重新导出近远景，近景141405三角面21批、远景81970三角面20批，均通过1311地面/3888身体净空。
+最终组合后，中心广场到商街连接另有483地面/1431身体净空射线，独立重开实物文件后每项再次通过。总计7113项新街区及连接射线；同时旧路线6216/18369/88、旧三地标入口及双侧宽阶梯原证明保持。原Unity地图、资源包、视角、经济、技能、存档皆未改动。
+
+商街真实近景细部质量明显优于此前重复小亭屋；但完整王城仍需继续丰富两翼主要建筑、自然植被、街巷密度与真实引擎材质、交互和移动端预算。目前只接入作者候选，不代表已发布游戏或美术终验通过。
+
+    blender -b Art/Town/GrandCapital/Terrain/Grand_Terrain_ArtPass.blend -t 6 --python-exit-code 1 --python tools/grand-capital/preview_capital_art_pass.py -- /tmp/capital-art merchant
+    blender -b Art/Town/GrandCapital/Terrain/Grand_Terrain_ArtPass.blend -t 6 --python-exit-code 1 --python tools/grand-capital/preview_capital_art_pass.py -- /tmp/capital-art merchant-close

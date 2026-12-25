@@ -1,10 +1,10 @@
 {
   "mode": "near",
-  "source_blend_sha256": "5e28509b3b9b485d353982b262cc70d6f0867f065436a057ee205e045fb23af0",
-  "actual_ground_rays": 1206,
-  "actual_body_rays": 3573,
+  "source_blend_sha256": "e05439aaaaca2608600e363d24d495941e47911e17d96e9c3478ba633f485e1b",
+  "actual_ground_rays": 1311,
+  "actual_body_rays": 3888,
   "mesh_parts": 21,
-  "triangle_count": 141381,
+  "triangle_count": 141405,
   "modules": {
     "merchant-00.bytes": {
       "module": "Crafted signs, timber benches and stone planters",
@@ -12,7 +12,7 @@
       "triangles": 2616,
       "vertices": 4824,
       "bytes": 166476,
-      "sha256": "ca12095d22eeecea681e1f4b7bd8d0594c565bf9018bfc7aadfa30210225beaa"
+      "sha256": "88a55fc6c52f5721d9a1e5855bcd126674d27301210541600fc8524e31a72561"
     },
     "merchant-01.bytes": {
       "module": "Eastern artisan house and octagonal corner tower",
@@ -145,10 +145,10 @@
     "merchant-17.bytes": {
       "module": "Marble and worn paving, arcade foundation",
       "module_part": 0,
-      "triangles": 2140,
-      "vertices": 4264,
-      "bytes": 145084,
-      "sha256": "1f6cc4f41c2065f42b8f26ca5a11ae7c5a6ddfff56dcad7a1cc3b7e72a6d1c77"
+      "triangles": 2164,
+      "vertices": 4312,
+      "bytes": 146716,
+      "sha256": "0ff2d882ee278ab2cfdfce7f51b5c0f33114fa77e16ed162127130c7d9a1cc5e"
     },
     "merchant-18.bytes": {
       "module": "Open royal auction hall, carved arcades and clerestory",

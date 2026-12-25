@@ -8,11 +8,19 @@ from mathutils.bvhtree import BVHTree
 from collections import defaultdict
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from capital_routes import terrain_height,segments,STAIRS
+from capital_merchant_placement import MERCHANT_GROUP,routes_proof as merchant_proof
 p=pathlib.Path(bpy.data.filepath)
 r=json.loads(p.with_suffix('.json').read_text())
 assert hashlib.sha256(p.read_bytes()).hexdigest()==r["candidate_sha256"]
 assert hashlib.sha256(p.with_name("Grand_Terrain.blend").read_bytes()).hexdigest()==r["source_sha256"]
-assert len(bpy.data.libraries)==6 and all(q.filepath.startswith("//") and pathlib.Path(bpy.path.abspath(q.filepath)).is_file() for q in bpy.data.libraries)
+assert len(bpy.data.libraries)==10 and all(q.filepath.startswith("//") and pathlib.Path(bpy.path.abspath(q.filepath)).is_file() for q in bpy.data.libraries)
+m=r["merchant_placement"];asset=p.parent.parent/m["source"];assert hashlib.sha256(asset.read_bytes()).hexdigest()==m["source_sha256"]
+assert m["origin_x_z_h"]==[-59.,14.,8.02] and m["original_source_instances"]==15
+merchant=bpy.data.collections[MERCHANT_GROUP];assert len(merchant.objects)==16
+# Verify reopened saved transform of each flattened original linked source.
+for q in m["source_instance_map"]:
+ ob=merchant.objects.get("Merchant linked · "+q["source_name"]);assert ob and ob.instance_collection.name==q["collection"]
+ assert max(abs(a-b) for ra,rb in zip(ob.matrix_world,q["matrix"]) for a,b in zip(ra,rb))<1e-4,q["source_name"]
 # New composition scales exactly the original sculpture modules while
 # preserving the original temple walkable floors/entrance geometry.
 variant=bpy.data.collections["CANDIDATE · Sanctum with monumental original sculpture"]
@@ -23,19 +31,23 @@ assert bpy.data.objects.get("Continuous mountainside below transport inclines") 
 
 sc=bpy.context.scene;game=bpy.data.collections["GAME · Grand terrain"];art=bpy.data.collections["ART PASS · Royal city structure and life"];linked=bpy.data.collections["LINKED · Six existing original landmarks"]
 groups={game.name}|{q.name for q in game.children_recursive};artgroups={q.name for q in art.children_recursive};names={q.name for q in linked.objects}
-vs=[];fs=[];counts=defaultdict(int)
+vs=[];fs=[];counts=defaultdict(int);merchant_names={q.name for q in merchant.objects}
 for inst in bpy.context.evaluated_depsgraph_get().object_instances:
  ob=inst.object
  if ob.type!="MESH":continue
  if inst.is_instance:
-  if not inst.parent or inst.parent.original.name not in names:continue
-  cat="landmarks"
+  if not inst.parent:continue
+  if inst.parent.original.name in merchant_names:cat="merchant"
+  elif inst.parent.original.name in names:cat="landmarks"
+  else:continue
  else:
   if not any(c.name in groups for c in ob.original.users_collection):continue
   cat="new" if any(c.name in artgroups for c in ob.original.users_collection) else "terrain"
  me=ob.to_mesh();me.calc_loop_triangles();k=len(vs);vs.extend(inst.matrix_world@v.co for v in me.vertices);fs.extend(tuple(k+i for i in t.vertices) for t in me.loop_triangles);counts[cat]+=len(me.loop_triangles);ob.to_mesh_clear()
 assert [counts[k] for k in ("new","terrain","landmarks")]==[r["new_geometry_triangles"],r["existing_terrain_triangles"],r["existing_linked_triangles"]]
+assert counts["merchant"]==m["source_linked_triangles"]
 bvh=BVHTree.FromPolygons(vs,fs,all_triangles=True)
+mp=merchant_proof(bvh,m);assert mp==m["merged_proof"]
 floor=body=0
 for name,a,b in segments():
  dx,dz=b[0]-a[0],b[1]-a[1];l=math.hypot(dx,dz);n=math.ceil(l/.5)
@@ -99,4 +111,4 @@ for name,x,z0,n,f in [("rune",-105,-16.0,141,rune),("sanctuary",0,80.523,196,ang
      assert hit is None,(name,x+side,z,bh,hit);body+=1
    old=q
  proof[name]=[floor,body]
-print("ART_PASS_REOPENED",json.dumps({"support":6216,"body":18369,"steps":steps,"additional_entry_rays":proof,"royal_twin_stair_support":twinfloor,"royal_twin_stair_body":twinbody,"native_runtime":False}),flush=True)
+print("ART_PASS_REOPENED",json.dumps({"support":6216,"body":18369,"steps":steps,"additional_entry_rays":proof,"royal_twin_stair_support":twinfloor,"royal_twin_stair_body":twinbody,"merchant_reopened_proof":mp,"native_runtime":False}),flush=True)

@@ -1,9 +1,554 @@
 {
+  "merchant_placement": {
+    "source": "MerchantArcade/Royal_Merchant_Arcade.blend",
+    "source_sha256": "e05439aaaaca2608600e363d24d495941e47911e17d96e9c3478ba633f485e1b",
+    "origin_x_z_h": [
+      -59.0,
+      14.0,
+      8.02
+    ],
+    "bounds_x_min_max_z_min_max": [
+      -83.0,
+      -35.0,
+      -3.0,
+      23.0
+    ],
+    "original_source_instances": 15,
+    "source_instance_map": [
+      {
+        "source_name": "Approved brass lantern module 0",
+        "collection": "HK · Lantern_L",
+        "matrix": [
+          [
+            1.2999999523162842,
+            0.0,
+            0.0,
+            -78.0
+          ],
+          [
+            0.0,
+            1.2999999523162842,
+            0.0,
+            8.630000114440918
+          ],
+          [
+            0.0,
+            0.0,
+            1.2999999523162842,
+            11.170000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Approved brass lantern module 1",
+        "collection": "HK · Lantern_R",
+        "matrix": [
+          [
+            1.2999999523162842,
+            0.0,
+            0.0,
+            -68.19999694824219
+          ],
+          [
+            0.0,
+            1.2999999523162842,
+            0.0,
+            8.630000114440918
+          ],
+          [
+            0.0,
+            0.0,
+            1.2999999523162842,
+            11.170000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Approved brass lantern module 2",
+        "collection": "HK · Lantern_L",
+        "matrix": [
+          [
+            1.2999999523162842,
+            0.0,
+            0.0,
+            -65.55999755859375
+          ],
+          [
+            0.0,
+            1.2999999523162842,
+            0.0,
+            8.630000114440918
+          ],
+          [
+            0.0,
+            0.0,
+            1.2999999523162842,
+            11.170000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Approved brass lantern module 3",
+        "collection": "HK · Lantern_R",
+        "matrix": [
+          [
+            1.2999999523162842,
+            0.0,
+            0.0,
+            -61.20000076293945
+          ],
+          [
+            0.0,
+            1.2999999523162842,
+            0.0,
+            8.630000114440918
+          ],
+          [
+            0.0,
+            0.0,
+            1.2999999523162842,
+            11.170000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Approved brass lantern module 4",
+        "collection": "HK · Lantern_L",
+        "matrix": [
+          [
+            1.2999999523162842,
+            0.0,
+            0.0,
+            -56.79999923706055
+          ],
+          [
+            0.0,
+            1.2999999523162842,
+            0.0,
+            8.630000114440918
+          ],
+          [
+            0.0,
+            0.0,
+            1.2999999523162842,
+            11.170000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Approved brass lantern module 5",
+        "collection": "HK · Lantern_R",
+        "matrix": [
+          [
+            1.2999999523162842,
+            0.0,
+            0.0,
+            -52.439998626708984
+          ],
+          [
+            0.0,
+            1.2999999523162842,
+            0.0,
+            8.630000114440918
+          ],
+          [
+            0.0,
+            0.0,
+            1.2999999523162842,
+            11.170000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Approved brass lantern module 6",
+        "collection": "HK · Lantern_L",
+        "matrix": [
+          [
+            1.2999999523162842,
+            0.0,
+            0.0,
+            -48.900001525878906
+          ],
+          [
+            0.0,
+            1.2999999523162842,
+            0.0,
+            8.630000114440918
+          ],
+          [
+            0.0,
+            0.0,
+            1.2999999523162842,
+            11.170000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Approved brass lantern module 7",
+        "collection": "HK · Lantern_R",
+        "matrix": [
+          [
+            1.2999999523162842,
+            0.0,
+            0.0,
+            -41.70000076293945
+          ],
+          [
+            0.0,
+            1.2999999523162842,
+            0.0,
+            8.630000114440918
+          ],
+          [
+            0.0,
+            0.0,
+            1.2999999523162842,
+            11.170000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Original compass fountain, author sample",
+        "collection": "GAME · Compass Fountain",
+        "matrix": [
+          [
+            1.1200000047683716,
+            0.0,
+            0.0,
+            -59.0
+          ],
+          [
+            0.0,
+            1.1200000047683716,
+            0.0,
+            2.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.1200000047683716,
+            8.035000801086426
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Original guild compass sign",
+        "collection": "HK · CompassSign",
+        "matrix": [
+          [
+            1.2999999523162842,
+            0.0,
+            0.0,
+            -59.0
+          ],
+          [
+            0.0,
+            1.2999999523162842,
+            0.0,
+            8.5
+          ],
+          [
+            0.0,
+            0.0,
+            1.2999999523162842,
+            13.120000839233398
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Original venue 1",
+        "collection": "GAME 1 灯塔酒馆",
+        "matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -67.5999984741211
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            8.700000762939453
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            8.035000801086426
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Original venue 2",
+        "collection": "GAME 2 港口杂货店",
+        "matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -63.349998474121094
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            16.75
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            8.035000801086426
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Original venue 3",
+        "collection": "GAME 3 海运拍卖行",
+        "matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -62.400001525878906
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            16.75
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            8.035000801086426
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Original venue 4",
+        "collection": "GAME 4 红炉铁匠铺",
+        "matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -51.25
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            13.300000190734863
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            8.035000801086426
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "source_name": "Original venue 5",
+        "collection": "GAME 5 猎人装备店",
+        "matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -47.70000076293945
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            5.25
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            8.035000801086426
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    ],
+    "source_linked_triangles": 243133,
+    "local_routes": [
+      [
+        [
+          -23.2,
+          -8.35
+        ],
+        [
+          23.2,
+          -8.35
+        ]
+      ],
+      [
+        [
+          0,
+          -8.35
+        ],
+        [
+          0,
+          -1.75
+        ]
+      ],
+      [
+        [
+          -5.6,
+          -1.75
+        ],
+        [
+          5.6,
+          -1.75
+        ]
+      ],
+      [
+        [
+          -4.35,
+          -8.35
+        ],
+        [
+          -4.35,
+          -1.75
+        ]
+      ],
+      [
+        [
+          4.35,
+          -8.35
+        ],
+        [
+          4.35,
+          -1.75
+        ]
+      ]
+    ],
+    "source_route_ground": 1311,
+    "source_route_body": 3888,
+    "preview_fountain_water": true,
+    "connector": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        -18.0,
+        2.3
+      ],
+      [
+        -39.0,
+        5.65
+      ]
+    ],
+    "runtime_connected": false,
+    "merged_proof": {
+      "merchant_support": 1311,
+      "merchant_body": 3888,
+      "plaza_connector_support": 483,
+      "plaza_connector_body": 1431
+    }
+  },
   "source_sha256": "9999947bf34c8141d0d7f795fdebbc45532b2d480ac40b99bcaa68b39f7dc536",
-  "new_geometry_triangles": 333590,
+  "new_geometry_triangles": 331784,
   "existing_terrain_triangles": 64395,
   "existing_linked_triangles": 1163836,
-  "garden_count": 40,
+  "garden_count": 39,
   "large_parterres": [
     [
       -25,
@@ -32,11 +577,6 @@
     ]
   ],
   "decorative_villas": [
-    [
-      -75,
-      25,
-      8
-    ],
     [
       102,
       25,
@@ -312,7 +852,7 @@
   "route_body_pass": 18369,
   "first_failures": [],
   "runtime_connected": false,
-  "candidate_sha256": "221996ba40a159fbc387bb363f0f99951c342715dff22161dbd1a949458f09d8",
+  "candidate_sha256": "4ab9b9e9f66373595d27e774787d71d04c82a164756deae856f64553e7109ff1",
   "reopened_proof": {
     "support": 6216,
     "body": 18369,
@@ -333,6 +873,12 @@
     },
     "royal_twin_stair_support": 366,
     "royal_twin_stair_body": 1080,
+    "merchant_reopened_proof": {
+      "merchant_support": 1311,
+      "merchant_body": 3888,
+      "plaza_connector_support": 483,
+      "plaza_connector_body": 1431
+    },
     "native_runtime": false
   }
 }

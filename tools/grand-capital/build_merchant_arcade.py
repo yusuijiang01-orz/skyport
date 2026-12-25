@@ -202,7 +202,10 @@ for j,y in enumerate(range(-16,9)):
   if x+1.07>22:continue
   quad(m,x,x+1.058,y+.018,y+.975,.012,pave[(i*3+j*5)%6])
 for x in (-21.85,21.85):
- m.box(x,-4,.11,.17,25,.19,limestone[1])
+ # Side curb has a genuine 2.6m opening aligned to the walking axis,
+ # enabling entry from the main city without stepping over a planter.
+ for ya,yb in ((-16.5,-9.65),(-7.05,8.5)):
+  m.box(x,(ya+yb)/2,.11,.17,yb-ya,.19,limestone[1])
 # Actual ornamental stone compass treatment around fountain, flush.
 for i in range(64):
  a=i*pi/32;b=(i+1)*pi/32
@@ -350,12 +353,12 @@ place("Original guild compass sign",modules["HK · CompassSign"],(0,-5.5,5.1),1.
 # Additional crafted shopfront props: planters and wood seats. Keep passage.
 c=group("Crafted signs, timber benches and stone planters",game);m=Mesh()
 for x in (-21,21):
- m.lathe(x,-7.5,[(.02,.76),(.16,.85),(.69,.76),(.86,.95),(1.00,.94)],limestone[1],16)
+ m.lathe(x,-5.8,[(.02,.76),(.16,.85),(.69,.76),(.86,.95),(1.00,.94)],limestone[1],16)
  for j in range(9):
-  a=2*pi*j/9;xx=x+.54*cos(a);yy=-7.5+.54*sin(a)
+  a=2*pi*j/9;xx=x+.54*cos(a);yy=-5.8+.54*sin(a)
   m.lathe(xx,yy,[(1.0,.15),(1.38,.32),(1.73,.20),(1.82,.04)],plant[j%4],10)
   m.lathe(xx,yy,[(1.56,.055),(1.72,.16),(1.81,.10)],bloom[j%4],8)
- for s in (-1,1):m.box(x+s*.44,-7.5,.62,.13,1.49,.62,marble)
+ for s in (-1,1):m.box(x+s*.44,-5.8,.62,.13,1.49,.62,marble)
 for x in (-7.0,7.0):
  m.box(x,-13.8,.56,2.7,.65,.15,woodend);m.box(x,-13.52,1.05,2.70,.15,.58,oak)
  for q in (-1,1):m.box(x+q*1.02,-13.8,.28,.18,.52,.55,iron)
@@ -396,7 +399,7 @@ bvh=BVHTree.FromPolygons(vs,fs,all_triangles=True)
 support=body=0;fail=[]
 # Street has generous clear walking axis y=-8.35; arch entrances and hall
 # aisle are real. Props and stalls do not occupy these checked corridors.
-paths=[((-20,-8.35),(20,-8.35)),((0,-8.35),(0,-1.75)),((-5.6,-1.75),(5.6,-1.75)),((-4.35,-8.35),(-4.35,-1.75)),((4.35,-8.35),(4.35,-1.75))]
+paths=[((-23.2,-8.35),(23.2,-8.35)),((0,-8.35),(0,-1.75)),((-5.6,-1.75),(5.6,-1.75)),((-4.35,-8.35),(-4.35,-1.75)),((4.35,-8.35),(4.35,-1.75))]
 for a,b in paths:
  dx=b[0]-a[0];dy=b[1]-a[1];l=math.hypot(dx,dy);n=math.ceil(l/.18)
  for side in (-.38,0,.38):

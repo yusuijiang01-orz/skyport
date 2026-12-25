@@ -4,7 +4,7 @@ Keep existing landmark transforms and route grade, prove routes against the
 complete new assembly. Separate candidate: not a Unity build or published map.
 blender -b Art/Town/GrandCapital/Terrain/Grand_Terrain.blend -t 6 --python-exit-code 1 --python tools/grand-capital/build_capital_art_pass.py -- <candidate.blend> <render>
 """
-import bpy,sys,pathlib,json,math,random,hashlib
+import bpy,sys,pathlib,json,math,random,hashlib,os
 from mathutils import Vector,Matrix
 from mathutils.bvhtree import BVHTree
 from math import sin,cos,pi,sqrt
@@ -12,6 +12,7 @@ from collections import defaultdict
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from architecture_mesh import *
 from capital_routes import PLATFORMS,RAMPS,STAIRS,segments,terrain_height
+from capital_merchant_placement import place as place_merchant,overlaps as merchant_overlap,routes_proof as merchant_proof,MERCHANT_GROUP,CONNECTOR
 sc=bpy.context.scene
 args=sys.argv[sys.argv.index("--")+1:];out,preview=map(lambda p:pathlib.Path(p).resolve(),args[:2]);draft="draft" in args[2:]
 out.parent.mkdir(parents=True,exist_ok=True);preview.parent.mkdir(parents=True,exist_ok=True)
@@ -183,6 +184,8 @@ for b in plan['landmarks']:
  if abs(b.get('yaw',0))==90:w,d=d,w
  sites.append((x,y,w/2,d/2,b['base_y']))
 def free(x,y,z,r):
+ # Replace conflicting repetitive decorative villas/planters, not original landmarks.
+ if merchant_overlap(x,y,z,r):return False
  if abs(z-22)<.1 and abs(abs(x)-46)<9.4+r and abs(y-100)<9.5+r:return False
  for sx,sy,w,d,h in sites:
   if abs(h-z)<.1 and abs(x-sx)<w+r+1.0 and abs(y-sy)<d+r+1.0:return False
@@ -263,6 +266,19 @@ for x,y,z in villas0:
   large=free(x,y,z,11.1)
   villa(m,x,y,z,17.5 if large else 12,13 if large else 9);villas.append([x,y,z])
 if m.v:finish(m,"Carved limestone and blue roof urban pavilions",land)
+# Actual linked detailed commercial street inside central city, replacing
+# low-detail decorative villa and planting that intersect its exact envelope.
+merchant=place_merchant(root,sc)
+# Modest flush gold border inlay guides plaza-to-street passage without
+# collision or a duplicate platform. Actual existing paved terrain preserved.
+m=Mesh()
+for a,b in zip(CONNECTOR,CONNECTOR[1:]):
+ dx=b[0]-a[0];dy=b[1]-a[1];l=math.hypot(dx,dy);nx=-dy/l;ny=dx/l
+ for side in (-1.38,1.38):
+  for t0,t1 in ((.08,.94),):
+   v=[(a[0]+t*dx+u*nx,a[1]+t*dy+u*ny,8.074) for t,u in ((t0,side-.055),(t1,side-.055),(t1,side+.055),(t0,side+.055))]
+   m.add(v,[(0,1,2,3)],warm)
+finish(m,"Gilded wayfinding line to real royal merchants arcade",paving)
 # Natural continuous mountain ranges and atmospheric terrain beyond city bounds.
 for ob in bpy.data.objects:
  if ob.name.startswith("Distant mountain silhouettes") or ob.name.startswith("Alpine pines and raised planter gardens"):ob.hide_render=True
@@ -275,18 +291,20 @@ sc.render.engine="CYCLES";sc.cycles.samples=32;sc.cycles.use_denoising=False;sc.
 sc.view_settings.view_transform="AgX";sc.view_settings.look="AgX - Medium High Contrast";sc.render.image_settings.file_format="PNG"
 # Geometry proofs against actual evaluated source and all new gameplay geometry.
 bpy.context.view_layer.update();deps=bpy.context.evaluated_depsgraph_get()
-landmark_names={q.name for q in linked.objects};game_names={game.name}|{q.name for q in game.children_recursive}
-vs=[];fs=[];counts=defaultdict(int)
+merchant_names={q.name for q in bpy.data.collections[MERCHANT_GROUP].objects};landmark_names={q.name for q in linked.objects};game_names={game.name}|{q.name for q in game.children_recursive}
+vs=[];fs=[];counts=defaultdict(int);owners=[]
 for inst in deps.object_instances:
  ob=inst.object
  if ob.type!="MESH":continue
  if inst.is_instance:
-  if not inst.parent or inst.parent.original.name not in landmark_names:continue
-  cat="landmarks"
+  if not inst.parent:continue
+  if inst.parent.original.name in merchant_names:cat="merchant"
+  elif inst.parent.original.name in landmark_names:cat="landmarks"
+  else:continue
  else:
   if not any(c.name in game_names for c in ob.original.users_collection):continue
   cat="new" if any(c.name in {q.name for q in new.children_recursive} for c in ob.original.users_collection) else "terrain"
- me=ob.to_mesh();me.calc_loop_triangles();k=len(vs);vs.extend(inst.matrix_world@v.co for v in me.vertices);fs.extend(tuple(k+i for i in t.vertices) for t in me.loop_triangles);counts[cat]+=len(me.loop_triangles);ob.to_mesh_clear()
+ me=ob.to_mesh();me.calc_loop_triangles();k=len(vs);vs.extend(inst.matrix_world@v.co for v in me.vertices);fs.extend(tuple(k+i for i in t.vertices) for t in me.loop_triangles);counts[cat]+=len(me.loop_triangles);owners.extend([ob.original.name]*len(me.loop_triangles));ob.to_mesh_clear()
 bvh=BVHTree.FromPolygons(vs,fs,all_triangles=True)
 fail=[];floor=body=0
 for name,a,b in segments():
@@ -308,8 +326,17 @@ for name,a,b in segments():
       if len(fail)<25:fail.append(["body",name,x,y,h,list(hit)])
      else:body+=1
    old=q
-report={"source_sha256":source_hash,"new_geometry_triangles":counts["new"],"existing_terrain_triangles":counts["terrain"],"existing_linked_triangles":counts["landmarks"],"garden_count":len(spots),"large_parterres":[list(q) for q in garden_islands],"decorative_villas":villas,"exposed_retaining_tiers":tier_manifest,"original_sculpture_candidate_scale":factor,"original_sculpture_modules":statue_count,"royal_twin_stairs":[[-105,40,72,8,22,56],[105,40,72,8,22,56]],"route_support_pass":floor,"route_body_pass":body,"first_failures":fail,"runtime_connected":False}
+assert counts["merchant"]==merchant["source_linked_triangles"],(counts["merchant"],merchant["source_linked_triangles"])
+assert not fail,fail
+merchant["merged_proof"]=merchant_proof(bvh,merchant,owners)
+assert (floor,body)==(6216,18369)
+report={"merchant_placement":merchant,"source_sha256":source_hash,"new_geometry_triangles":counts["new"],"existing_terrain_triangles":counts["terrain"],"existing_linked_triangles":counts["landmarks"],"garden_count":len(spots),"large_parterres":[list(q) for q in garden_islands],"decorative_villas":villas,"exposed_retaining_tiers":tier_manifest,"original_sculpture_candidate_scale":factor,"original_sculpture_modules":statue_count,"royal_twin_stairs":[[-105,40,72,8,22,56],[105,40,72,8,22,56]],"route_support_pass":floor,"route_body_pass":body,"first_failures":fail,"runtime_connected":False}
 print("ART_PASS",json.dumps(report),flush=True)
+# Every direct asset link must be portable with the repository; directly
+# linked MerchantArcade starts absolute when loaded, remap explicitly.
+for lib in bpy.data.libraries:
+ if lib.filepath.startswith("//") or not pathlib.Path(lib.filepath).is_absolute():continue
+ lib.filepath="//"+os.path.relpath(lib.filepath,out.parent)
 bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(out),compress=True)
 report["candidate_sha256"]=hashlib.sha256(out.read_bytes()).hexdigest();out.with_suffix(".json").write_text(json.dumps(report,indent=2)+"\n")
 if draft:sc.render.resolution_percentage=60;sc.cycles.samples=8

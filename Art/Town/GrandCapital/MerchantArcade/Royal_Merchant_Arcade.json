@@ -11,17 +11,17 @@
   },
   "actual_source_instances": 15,
   "original_linked_triangles": 49741,
-  "new_authored_triangles": 193368,
-  "route_ground_rays": 1206,
-  "route_body_rays": 3573,
+  "new_authored_triangles": 193392,
+  "route_ground_rays": 1311,
+  "route_body_rays": 3888,
   "routes": [
     [
       [
-        -20,
+        -23.2,
         -8.35
       ],
       [
-        20,
+        23.2,
         -8.35
       ]
     ],
@@ -68,5 +68,5 @@
   ],
   "runtime_connected": false,
   "preview_only_camera": true,
-  "blend_sha256": "5e28509b3b9b485d353982b262cc70d6f0867f065436a057ee205e045fb23af0"
+  "blend_sha256": "e05439aaaaca2608600e363d24d495941e47911e17d96e9c3478ba633f485e1b"
 }
