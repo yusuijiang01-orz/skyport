@@ -83,7 +83,7 @@ public partial class Pass {
    }
    if(m.hp==0){
     if(m.warning!=null)m.warning.gameObject.SetActive(false);
-    m.death=.68f;m.anchor=m.obj.position;m.shove=tideDirection*.84f;
+    m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=tideDirection*.84f;
    }
   }
  }

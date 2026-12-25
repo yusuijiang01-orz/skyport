@@ -229,6 +229,21 @@ public partial class Pass{
  }
  // One manually triggered airborne slash per original jump. No added
  // gravity delay or attack hitstop, no auto-repeat, no new damage modifier.
+ // Shared predicate for the optional launch follow-up cue; no aim teleport.
+ Mob CrawlerPursuitTarget(){
+  if(!MineFocused||page!=0||autoFight)return null;
+  Mob best=null;float limit=1.95f;
+  foreach(var m in ActiveEnemies){
+   if(!m.crawlerLaunch||m.hp<=0||m.down>0)continue;
+   V toward=m.obj.position-hero.position;float dist=Flat(toward).magnitude;
+   if(Abs(toward.y)>1.55f||dist>limit||dist>.01f&&V.Dot(hero.forward,Flat(toward)/dist)<.09f)continue;
+   if(ContinuousMine&&dist>.20f&&TideWallLimit(hero.position,Flat(toward)/dist,dist-.1f)<dist-.20f)continue;
+   best=m;limit=dist;
+  }
+  return best;
+ }
+ bool PursuitJumpReady=>(act==Act.Combo&&impacts>0&&impacts<3||Recovering)&&CrawlerPursuitTarget()!=null;
+ bool PursuitStrikeReady=>Flying&&!airStrikeUsed&&airTime<=.59f&&CrawlerPursuitTarget()!=null;
  const float AirStrikeDuration=.30f,AirStrikeContact=.12f;
  bool airStrikeUsed,airStrikeHit;
  void PoseAirStrike(float t,float weight){

@@ -231,6 +231,17 @@ try:
    page.wait_for_timeout(500);page.screenshot(path=str(out/(scenario+".png")))
   for token in ("CRAWLER_AIR_NO_HIT_PASS crawler-air-miss","CRAWLER_AIR_NO_HIT_PASS crawler-air-wall","AIR_ARMOR_PASS","CRAWLER_AIR_GUI_PASS","CRAWLER_AIR_LAND_PASS"):
    assert any(token in x for x in logs),token
+  for scenario in ("crawler-launch-expiry","crawler-pursuit-setup"):
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+  for scenario,button in (("crawler-pursuit-first",(width-104*scale,height-102*scale)),("crawler-pursuit-launch",(width-104*scale,height-102*scale)),("crawler-pursuit-jump",(width-91*scale,height-264*scale)),("crawler-pursuit-contact",(width-104*scale,height-102*scale)),("crawler-pursuit-land",None)):
+   if button:
+    page.mouse.click(*map(round,button));page.wait_for_timeout(300)
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+   page.wait_for_timeout(500);page.screenshot(path=str(out/(scenario+".png")))
+  for token in ("CRAWLER_LAUNCH_EXPIRY_PASS","CRAWLER_LAUNCH_PASS","CRAWLER_PURSUIT_JUMP_PASS","CRAWLER_PURSUIT_GUI_PASS","CRAWLER_PURSUIT_LAND_PASS"):
+   assert any(token in x for x in logs),token
   for scenario in ("progression-gear","progression-gear-check","tide-upgraded"):
    if scenario=="progression-gear-check":
     # Actual gear shop button, not a QA call assigning the upgraded rank.

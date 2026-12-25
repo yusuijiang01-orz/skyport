@@ -8,7 +8,7 @@ public partial class Pass {
   var r=m.crawlerRig;r.Reset();
   V delta=m.obj.position-previous;delta.y=0;
   float distance=delta.magnitude,speed=dt>.0001f?distance/dt:0;
-  bool walking=m.windup<=0&&m.recovery<=0&&m.stun<=0;
+  bool walking=m.windup<=0&&m.recovery<=0&&m.stun<=0&&!m.crawlerLaunch;
   float motion=walking?Clamp01(speed/1.5f):0;
   m.crawlerGait=(m.crawlerGait+distance*10f)%(2*PI);
   // Original logical y/bounds remain unchanged; cancel its decorative
@@ -21,7 +21,9 @@ public partial class Pass {
   float strength=m.lastImpact==3?1.25f:m.lastImpact==2?1.08f:.82f;
   float tilt=(m.lastImpact==2?-1:1)*recoil*strength;
   r.root.localPosition+=V.forward*(-.08f*recoil*strength)+V.up*(.045f*recoil);
-  r.Rotate("chest",12*load-17*contact-17*recoil*strength,0,Sin(m.crawlerGait)*2*motion+11*tilt);
+  float airborne=m.crawlerLaunch?Clamp01(m.air/.45f):0;
+  r.root.localRotation*=Quaternion.Euler(-18*airborne,0,14*airborne);
+  r.Rotate("chest",12*load-17*contact-17*recoil*strength-20*airborne,0,Sin(m.crawlerGait)*2*motion+11*tilt);
   r.Rotate("head",22*load-28*contact-18*recoil*strength,Sin(time*2)*2+9*tilt);
   for(int s=-1;s<=1;s+=2){
    string side=s<0?"L":"R";
@@ -29,8 +31,8 @@ public partial class Pass {
    for(int i=0;i<3;i++){
     float phase=m.crawlerGait+(i+(s>0?1:0))*PI;
     float swing=Sin(phase)*motion,raise=Max(0,Cos(phase))*motion;
-    r.Rotate("leg_"+side+i+"_upper",0,swing*23,-s*(raise*14+(i==0?18*load-17*contact:3*load)+recoil*(10+i*4)));
-    r.Rotate("leg_"+side+i+"_lower",swing*8,0,s*(raise*22+(i==0?15*load-11*contact:2*load)+recoil*(14+i*3)));
+    r.Rotate("leg_"+side+i+"_upper",0,swing*23,-s*(raise*14+(i==0?18*load-17*contact:3*load)+recoil*(10+i*4)+airborne*17));
+    r.Rotate("leg_"+side+i+"_lower",swing*8,0,s*(raise*22+(i==0?15*load-11*contact:2*load)+recoil*(14+i*3)+airborne*22));
    }
   }
  }

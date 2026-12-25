@@ -322,6 +322,43 @@ public partial class Pass {
    if(scenario.StartsWith("mine-run-",StringComparison.Ordinal)){
     ContinuousMineRunQA(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
+   if(scenario=="crawler-pursuit-first"){
+    var m=quarryEnemies[0];PreviewAssert(attackRequest>0&&m.hp==3,"real first tap was not queued");
+    for(int i=0;i<25&&m.hp==3;i++)Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(act==Act.Combo&&impacts==1&&m.hp==2&&!m.crawlerLaunch,"ordinary first strike failed");
+    Follow();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="crawler-pursuit-launch"){
+    var m=quarryEnemies[0];PreviewAssert(chain==2&&m.hp==2,"real second tap was not queued");
+    for(int i=0;i<35&&m.hp==2;i++)Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(m.hp==1&&m.crawlerLaunch&&m.vy>4.9f&&impacts==2,"second tap did not launch hp="+m.hp+" vy="+m.vy);
+    for(int i=0;i<8&&m.air<.30f;i++)Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(m.air>=.30f&&m.windup<=0&&PursuitJumpReady,"real enemy arc or jump cue missing air="+m.air);
+    float oldCool=m.cool;m.cool=0;Threat(m,.01f);PreviewAssert(m.windup<=0,"airborne crawler started attack");m.cool=oldCool;
+    var old=m.obj.position;var oldHero=hero.position;hero.position=oldHero+V.back*8;PreviewAssert(!PursuitJumpReady,"out-of-range jump cue");hero.position=oldHero;
+    float gate=NaturalMineNav.GateOne;hero.position=MineOrigin+new V(0,MineFloor(0,gate-.30f),gate-.30f);m.obj.position=MineOrigin+new V(0,MineFloor(0,gate+1.0f)+.4f,gate+1.0f);
+    PreviewAssert(!PursuitJumpReady,"closed gate jump cue");hero.position=oldHero;m.obj.position=old;
+    Follow();Debug.Log("CRAWLER_LAUNCH_PASS enemyLift="+m.air+" hp="+m.hp);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="crawler-pursuit-jump"){
+    var m=quarryEnemies[0];PreviewAssert(jumpRequest>0&&PursuitJumpReady,"real jump tap or launch cue missing");
+    for(int i=0;i<10;i++)Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(Flying&&lift>.5f&&m.air>.35f&&m.hp==1&&PursuitStrikeReady,"jump chase did not retain target air="+m.air+" lift="+lift);
+    Follow();Debug.Log("CRAWLER_PURSUIT_JUMP_PASS enemyLift="+m.air+" heroLift="+lift);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="crawler-pursuit-contact"){
+    var m=quarryEnemies[0];PreviewAssert(attackRequest>0&&PursuitStrikeReady,"real air strike tap or pursuit cue missing");
+    float beforeAir=m.air;for(int i=0;i<8&&!airStrikeHit;i++)Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(Flying&&lift>.8f&&airStrikeHit&&m.hp==0&&m.lastDamage==1&&m.death>0&&m.vy<0&&m.air>.10f,"pursuit contact failed hp="+m.hp+" enemyAir="+m.air+" vy="+m.vy);
+    Follow();TickImpactVfx(.025f);Debug.Log("CRAWLER_PURSUIT_GUI_PASS damage=1 enemyLift="+m.air+" heroLift="+lift+" priorLift="+beforeAir);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="crawler-pursuit-land"){
+    var m=quarryEnemies[0];while(Flying&&airTime<1f){Strike();Tick(.025f,Vector2.zero,false,true);}
+    PreviewAssert(act==Act.Land&&lift==0&&airTime>=.86f&&airTime<.89f&&m.hp==0&&!m.crawlerLaunch,"pursuit landing or damage changed");
+    for(int i=0;i<30;i++)Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(!m.obj.gameObject.activeSelf&&m.hp==0,"defeat did not finish");
+    Follow();Debug.Log("CRAWLER_PURSUIT_LAND_PASS airTime="+airTime);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario=="crawler-air-rise"){
     var m=quarryEnemies[0];PreviewAssert(jumpRequest>0&&m.hp==3,"real jump GUI did not queue");
     for(int i=0;i<10;i++)Tick(.025f,Vector2.zero,false,true);
@@ -369,7 +406,7 @@ public partial class Pass {
     PreviewAssert(act==Act.CounterStep&&counterTime==0&&m.hp==3,"counter approach fixture unavailable");
     V start=counterOrigin;freeze=0;
     for(int i=0;i<35&&m.hp==3;i++)Tick(.025f,Vector2.zero,false,true);
-    PreviewAssert(m.hp==1&&m.lastDamage==2&&hp==100,"counter melee did not deal actual exposed damage hp="+m.hp+" damage="+m.lastDamage);
+    PreviewAssert(m.hp==1&&m.lastDamage==2&&hp==100&&m.crawlerLaunch&&PursuitJumpReady,"counter melee did not deal actual exposed damage and launch hp="+m.hp+" damage="+m.lastDamage);
     Debug.Log("CRAWLER_COUNTER_GUI_PASS damage=2 hp=100 travel="+Flat(hero.position-start).magnitude);
     Follow();TickImpactVfx(.04f);freeze=.9f;Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
@@ -589,7 +626,7 @@ public partial class Pass {
     target.obj.rotation=Quaternion.LookRotation(away);
     Play(Act.Guard,0);Sample(0,1);
     target.cool=99;
-    if(scenario=="crawler-air-setup"||scenario=="crawler-air-miss"||scenario=="crawler-air-wall"){
+    if(scenario=="crawler-air-setup"||scenario=="crawler-air-miss"||scenario=="crawler-air-wall"||scenario=="crawler-pursuit-setup"||scenario=="crawler-launch-expiry"){
      life.weaponRank=1;RefreshWeaponVisual();autoFight=false;attackRequest=0;rollRequest=0;jumpRequest=0;
      foreach(var other in quarryEnemies){other.cool=99;other.recovery=3;}
      if(scenario=="crawler-air-wall"){
@@ -602,7 +639,16 @@ public partial class Pass {
       V facing=Flat(p-near);
       hero.SetPositionAndRotation(near,Quaternion.LookRotation(scenario=="crawler-air-miss"?-facing:facing));
      }
-     if(scenario!="crawler-air-setup"){
+     if(scenario=="crawler-launch-expiry"){
+      // The real second strike does not interrupt an already committed tell.
+      int old=swingId;impacts=2;swingId++;target.windup=.55f;Sweep();
+      PreviewAssert(!target.crawlerLaunch&&target.windup>.54f,"committed strike was interrupted");
+      target.windup=0;target.cool=99;target.recovery=0;target.hp=3;target.last=old;
+      swingId++;Sweep();PreviewAssert(target.crawlerLaunch&&target.hp==2,"uncommitted second strike did not launch");
+      for(int i=0;i<40;i++)Enemies(.025f);
+      PreviewAssert(!target.crawlerLaunch&&target.air==0&&target.hp==2,"launch did not expire on landing");
+      Debug.Log("CRAWLER_LAUNCH_EXPIRY_PASS");
+     }else if(scenario!="crawler-air-setup"&&scenario!="crawler-pursuit-setup"){
       RequestJump(.23f);for(int i=0;i<10;i++)Tick(.025f,Vector2.zero,false,true);
       Strike();for(int i=0;i<8;i++)Tick(.025f,Vector2.zero,false,true);
       PreviewAssert(airStrikeHit&&target.hp==3&&target.last!=swingId,"aerial miss/wall damaged target");

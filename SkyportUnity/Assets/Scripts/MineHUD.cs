@@ -75,6 +75,11 @@ public partial class Pass {
    var a=l.Attack;float r=a.r-3;
    Box(new Rect(a.x-r,a.y-r,r*2,r*2),new Color(1f,.76f,.36f,.96f),r,4);
   }
+  // Cyan is a launch follow-up, distinct from the gold perfect-dodge cue.
+  if(PursuitJumpReady||PursuitStrikeReady){
+   var a=PursuitJumpReady?l.Jump:l.Attack;float r=a.r-3;
+   Box(new Rect(a.x-r,a.y-r,r*2,r*2),new Color(.36f,.90f,1f,.96f),r,4);
+  }
   if(MineControl(l.TideSkill,TouchTideSkill,false,tideCooldown))RequestTideSkill();
   int tideRank=TideSkillRules.Rank(life.tideRank);
   for(int i=0;i<tideRank;i++){

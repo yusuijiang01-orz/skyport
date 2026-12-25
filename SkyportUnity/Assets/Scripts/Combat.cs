@@ -8,19 +8,22 @@ public partial class Pass{
  // A committed strike keeps its target even when the attacker is hit.
  void Threat(Mob m,float dt){
   if(m.bossRig!=null&&!m.bossRig.beast){DwarfThreat(m,dt);return;}
+  // A non-committed crawler cannot start an attack in a real launch arc.
+  if(m.crawlerLaunch)return;
   bool boss=m.maxHp>5;
   float reach=boss?2.45f:m.kind==2?1.85f:1.36f;
   V delta=hero.position-m.obj.position;delta.y=0;
   if(m.windup>0){
    m.windup-=dt;
    if(m.windup>0)return;
+   if(m.crawlerRig!=null)ManualTrace("crawler-contact");
    m.warning.gameObject.SetActive(false);
    if(m.crawlerRig!=null)m.crawlerStrike=.18f;
    V offset=hero.position-m.aim;offset.y=0;
    bool hit=offset.sqrMagnitude<=m.radius*m.radius;
    if(hit&&DodgeWindow){
     m.recovery=boss?2.2f:1.35f;
-    m.exposed=true;counterTarget=m;counterTime=.8f;Talk("完美闪避 · 反击伤害翻倍");
+    m.exposed=true;counterTarget=m;counterTime=.8f;if(m.crawlerRig!=null)ManualTrace("crawler-perfect-dodge");Talk("完美闪避 · 反击伤害翻倍");
    }else{
     m.recovery=boss?1.15f:.84f;
     if(hit&&immune<=0&&!Down&&!Flying){
@@ -39,6 +42,7 @@ public partial class Pass{
   m.aim=slam?m.obj.position:hero.position;
   m.aim.y=ContinuousMine&&naturalMine?MineGroundWorld(m.aim)+.065f:m.obj.position.y+.035f;
   m.windup=slam?1.25f:boss?.9f:m.kind==2?1.05f:.78f;
+  if(m.crawlerRig!=null)ManualTrace("crawler-tell");
   m.cool=boss?.28f:.6f;
   if(m.warning==null){
    var ring=new Form();
@@ -75,7 +79,7 @@ public partial class Pass{
    if(m.down>0){
     m.down-=dt;
     if(m.down<=0){
-     m.hp=3;m.cool=1;m.shove=V.zero;m.air=m.vy=m.stun=m.flash=0;
+     m.hp=3;m.cool=1;m.shove=V.zero;m.air=m.vy=m.stun=m.flash=0;m.crawlerLaunch=false;
      m.obj.localScale=V.one;Tint(m,0);m.obj.gameObject.SetActive(true);
     }else continue;
    }
@@ -102,7 +106,7 @@ public partial class Pass{
    m.stun=Max(0,m.stun-dt);
    m.vy-=dt*13;
    m.air=Max(0,m.air+m.vy*dt);
-   if(m.air<=0)m.vy=0;
+   if(m.air<=0){m.vy=0;if(m.crawlerLaunch){m.crawlerLaunch=false;m.recovery=Max(m.recovery,.18f);}}
    float bob=Sin(time*3+i*2);
    if(m.stun<=0)m.shove=V.MoveTowards(m.shove,V.zero,dt*.87f);
    if(m.kind==0&&m.stun<=0){
@@ -170,6 +174,7 @@ public partial class Pass{
    if(trial==7&&m.maxHp>5&&impacts==3&&m.windup>0){
     m.windup=0;m.recovery=1.6f;m.warning.gameObject.SetActive(false);Talk("已打断喷雾");
    }
+   bool pursuit=aerial&&m.crawlerLaunch&&m.air>.10f;
    m.last=swingId;m.lastImpact=impacts;EmitImpact(m,impacts,false);
    #if UNITY_WEBGL && !UNITY_EDITOR
    if(!sounded){MioHit(m.hp==1?3:impacts);sounded=true;}
@@ -177,7 +182,7 @@ public partial class Pass{
    m.flash=.49f;if(m.kind==0)m.cool=1.05f;
    m.stun=impacts==1?.46f:.83f;
    m.shove=V.ClampMagnitude(m.shove+d.normalized*.22f,.44f);
-   m.vy=impacts==1?1.75f:4.95f;
+   m.vy=pursuit?-3.4f:impacts==1?1.75f:4.95f;
    if(m.kind!=0&&(m.windup>0||m.maxHp>5)){
     m.stun=m.vy=0;m.shove=V.zero;
    }
@@ -186,9 +191,16 @@ public partial class Pass{
    int baseDamage=QuarryGuardian(m)?QuarryDuelRules.Damage(m.exposed,impacts):m.exposed?2:1;
    int damage=WeaponProgression.Damage(life.weaponRank,impacts,baseDamage);
    m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);ManualTrace(aerial?"air-damage":"melee-damage",m.lastDamage);
+   // Preserve ordinary second-hit impulse. A successful exposed first-hit
+   // counter offers the same launch opportunity without adding damage.
+   // Native surviving crawlers only, never interrupt a committed attack.
+   if(!aerial&&(impacts==2||impacts==1&&m.exposed)&&m.crawlerRig!=null&&m.bossRig==null&&m.hp>0&&m.windup<=0&&m.vy>0&&!m.crawlerLaunch){
+    m.crawlerLaunch=true;m.vy=4.95f;m.stun=Max(m.stun,.83f);ManualTrace("crawler-launch",m.lastDamage);
+   }
+   if(pursuit)ManualTrace("air-pursuit-damage",m.lastDamage);
    if(m.hp==0){
     if(m.warning!=null)m.warning.gameObject.SetActive(false);
-    m.death=.68f;m.anchor=m.obj.position;m.shove=d.normalized*.84f;
+    m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=d.normalized*.84f;
     if(m.kind!=0)continue;
     life.ore++;if(++life.kills%2==0)life.gear++;Reward();Talk("讨伐 +30 金 · 矿石 +1"+(life.kills%2==0?" · 装备 +1":""));
    }

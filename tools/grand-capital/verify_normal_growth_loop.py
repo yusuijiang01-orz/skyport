@@ -17,7 +17,7 @@ f=srv/'mobile.mjs';s=f.read_text(encoding='utf8');orig="(process.argv.includes('
 assert orig in s;f.write_text(s.replace(orig,'18784'),encoding='utf8')
 with socket.socket() as sock:sock.bind(('127.0.0.1',18784))
 proc=subprocess.Popen(['node','mobile.mjs','--bundle-preview'],cwd=srv,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,creationflags=subprocess.CREATE_NO_WINDOW)
-logs=[];errors=[]
+logs=[];log_times=[];errors=[]
 try:
  revision=None
  for _ in range(100):
@@ -32,7 +32,7 @@ try:
   browser=pw.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',headless=True,args=['--use-angle=d3d11','--enable-webgl'])
   width,height=844,390
   ctx=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=1,has_touch=True,is_mobile=True)
-  page=ctx.new_page();page.on('console',lambda m:logs.append(m.text));page.on('pageerror',lambda e:errors.append(str(e)))
+  page=ctx.new_page();page.on('console',lambda m:(logs.append(m.text),log_times.append(time.monotonic())));page.on('pageerror',lambda e:errors.append(str(e)))
   response=page.goto('http://127.0.0.1:18784/',wait_until='domcontentloaded',timeout=60000);assert response.headers['x-skyport']==revision
   page.locator('#quickGuest').click(timeout=30000)
   page.wait_for_function('!!window.instance',timeout=240000);page.wait_for_timeout(5500)
@@ -69,7 +69,9 @@ try:
   tap(W/2,H/2+167);expect('arrive-mine',start+2*pay-20,2,False,1)
   action();expect('open-mine',start+2*pay-20,2,False,1)
   tap(W/2,H/2-85);page.wait_for_timeout(500)
-  tap(W/2-172,H/2-142);expect('mine-entered',start+2*pay-20,2,False,1);shot('08-equipped-mine-entry')
+  mine_entry_start=len(logs);tap(W/2-172,H/2-142);expect('mine-entered',start+2*pay-20,2,False,1)
+  if os.environ.get('SKYPORT_QA_PURSUIT')=='1':page.screenshot(path=str(out/'08-equipped-mine-entry.png'))
+  else:shot('08-equipped-mine-entry')
   if os.environ.get('SKYPORT_QA_MANUAL')=='1':
    # Ordinary touch input on a real guest, not a scene fixture or debug call.
    # Trace is a QA build observer only. All combat state advances in Update.
@@ -85,57 +87,104 @@ try:
    def attack():tap(W-104,H-102)
    def roll():tap(W-260,H-86)
    def skill():tap(W-260,H-226)
-   # Three separate taps, not a held finger or automatic fighting.
-   # Wait for the first actual melee start then queue the two follow-ups.
-   manual_start=len(logs);attack();first=wait_trace('play-Combo',manual_start)
-   assert first['auto']=='0';page.wait_for_timeout(80);attack();page.wait_for_timeout(80);attack()
-   third=wait_trace('contact',manual_start,lambda e:e['value']=='3')
-   touches=[e for e in trace(manual_start) if e['event']=='touch-attack']; assert len(touches)==3 and all(e['auto']=='0' for e in touches),touches
-   assert third['chain']=='3' and [e['chain'] for e in touches[1:]]==['1','2'],(third,touches)
-   damage=[e for e in trace(manual_start) if e['event']=='melee-damage'];assert damage,trace(manual_start)
-   # Cancel during the real third-hit follow-through, before the other
-   # crawler's attack. No screenshot delay before the defensive input.
-   roll_start=len(logs);roll();first_dodge=wait_trace('play-Roll',roll_start,lambda e:e['action']=='Combo',seconds=2)
-   page.screenshot(path=str(out/'08c-manual-combo-roll.png'))
-   # A live enemy can interrupt a valid buffered skill, so do not treat a
-   # legitimately interrupted cast as a missing input. Retry only after
-   # observed natural recovery, not by changing health/cooldowns/target.
-   page.wait_for_timeout(850)
-   rejected=[];tide=None
-   for attempt in range(3):
-    skill_start=len(logs);attack()
-    try:
-     wait_trace('play-Combo',skill_start,seconds=2)
-     wait_trace('contact',skill_start,lambda e:e['value']=='1',seconds=2)
-     skill() # buffer before the authored cancel frame is reached
-     tide=wait_trace('play-TideSkill',skill_start,lambda e:e['action']=='Combo',seconds=2)
-     break
-    except AssertionError:
-     rejected.append(trace(skill_start));page.wait_for_timeout(750)
-     roll();page.wait_for_timeout(850)
-   assert tide is not None,{'failed_attempts':rejected}
-   assert tide['auto']=='0'
-   page.wait_for_timeout(570);roll();dodge=wait_trace('play-Roll',skill_start,lambda e:e['action']=='TideSkill',seconds=3);assert dodge['auto']=='0'
-   page.screenshot(path=str(out/'08d-tide-to-roll.png'));page.wait_for_timeout(850)
-   evidence={'manual_taps':len(touches),'first':first,'third':third,'real_damage_events':damage,'combo_to_roll':first_dodge,'combo_to_tide':tide,'tide_to_roll':dodge,'interrupted_attempts':rejected,'trace':trace(manual_start)}
-   (out/'manual-combat.json').write_text(json.dumps(evidence,indent=2),encoding='utf8')
-   print('NORMAL MANUAL COMBAT TOUCH PASS',json.dumps({k:v for k,v in evidence.items() if k!='trace'}),flush=True)
-   # Normal guest jump and attack use only the actual touch controls.
-   if os.environ.get('SKYPORT_QA_AIR')=='1':
-    start_air=len(logs)
-    tap(W-91,H-264);jump=wait_trace('play-Jump',start_air,seconds=2)
-    page.wait_for_timeout(210);attack()
-    strike=wait_trace('play-AirStrike',start_air,seconds=2)
-    contact=wait_trace('air-contact',start_air,seconds=2)
-    page.screenshot(path=str(out/'08e-air-strike.png'))
-    # Additional taps must not create another aerial hit in this jump.
-    attack();attack();land=wait_trace('air-land',start_air,seconds=2)
-    assert 860<=int(land['value'])<=940 and len([e for e in trace(start_air) if e['event']=='air-contact'])==1,trace(start_air)
-    assert strike['auto']=='0' and contact['action']=='AirStrike'
-    air_evidence={'jump':jump,'strike':strike,'contact':contact,'land':land,'damage':[e for e in trace(start_air) if e['event']=='air-damage'],'trace':trace(start_air)}
-    (out/'air-combat.json').write_text(json.dumps(air_evidence,indent=2),encoding='utf8')
-    print('NORMAL AIR COMBAT TOUCH PASS',json.dumps({k:v for k,v in air_evidence.items() if k!='trace'}),flush=True)
+   if os.environ.get('SKYPORT_QA_PURSUIT')=='1':
+    # Real directional drag, taps, and observed damage; no debug placement.
+    cdp=ctx.new_cdp_session(page)
+    def push_forward(duration,direction=1):
+     x=round(l+112*scale);y=round(t+(H-108)*scale)
+     cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]})
+     try:
+      page.wait_for_timeout(35)
+      cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y-direction*round(66*scale),'id':1}]})
+      page.wait_for_timeout(duration)
+     finally:cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    # Real tell timestamps are observation only; roll late enough to dodge
+    # within the circle, then use actual counter and jump buttons.
+    push_forward(330);launched=None;attempts=[];cursor=mine_entry_start
+    for attempt in range(4):
+     pursuit_start=len(logs)
+     try:
+      deadline=time.monotonic()+5
+      tell_index=None
+      while time.monotonic()<deadline:
+       fresh=[i for i in range(cursor,len(logs)) if 'MANUAL_COMBAT event=crawler-tell ' in logs[i] and time.monotonic()-log_times[i]<.70]
+       if fresh:tell_index=fresh[0];break
+       page.wait_for_timeout(15)
+      assert tell_index is not None,'no fresh crawler tell'
+      cursor=tell_index+1
+      due=log_times[tell_index]+.63
+      page.wait_for_timeout(max(0,int((due-time.monotonic())*1000)))
+      roll();perfect=wait_trace('crawler-perfect-dodge',pursuit_start,seconds=1.1)
+      attack();wait_trace('counter-consumed',pursuit_start,seconds=1.1)
+      launched=wait_trace('crawler-launch',pursuit_start,seconds=1.3)
+      break
+     except AssertionError as e:
+      attempts.append({'error':str(e),'trace':trace(pursuit_start)})
+      cursor=len(logs);page.wait_for_timeout(420)
+      push_forward(130)
+    assert launched is not None,{'attempts':attempts}
+    tap(W-91,H-264);jump=wait_trace('play-Jump',pursuit_start,seconds=2)
+    page.wait_for_timeout(210);attack();strike=wait_trace('play-AirStrike',pursuit_start,seconds=2)
+    hit=wait_trace('air-pursuit-damage',pursuit_start,seconds=2)
+    page.screenshot(path=str(out/'08f-real-air-pursuit.png'))
+    land=wait_trace('air-land',pursuit_start,seconds=2)
+    assert launched['auto']=='0' and hit['auto']=='0' and int(hit['value'])>0 and 860<=int(land['value'])<=940
+    evidence={'perfect_dodge':perfect,'launch':launched,'jump':jump,'strike':strike,'hit':hit,'land':land,'attempts':attempts,'trace':trace(pursuit_start)}
+    (out/'pursuit-combat.json').write_text(json.dumps(evidence,indent=2),encoding='utf8')
+    print('NORMAL PURSUIT TOUCH PASS',json.dumps({k:v for k,v in evidence.items() if k!='trace'}),flush=True)
     page.wait_for_timeout(850)
+   else:
+    # Three separate taps, not a held finger or automatic fighting.
+    # Wait for the first actual melee start then queue the two follow-ups.
+    manual_start=len(logs);attack();first=wait_trace('play-Combo',manual_start)
+    assert first['auto']=='0';page.wait_for_timeout(80);attack();page.wait_for_timeout(80);attack()
+    third=wait_trace('contact',manual_start,lambda e:e['value']=='3')
+    touches=[e for e in trace(manual_start) if e['event']=='touch-attack']; assert len(touches)==3 and all(e['auto']=='0' for e in touches),touches
+    assert third['chain']=='3' and [e['chain'] for e in touches[1:]]==['1','2'],(third,touches)
+    damage=[e for e in trace(manual_start) if e['event']=='melee-damage'];assert damage,trace(manual_start)
+    # Cancel during the real third-hit follow-through, before the other
+    # crawler's attack. No screenshot delay before the defensive input.
+    roll_start=len(logs);roll();first_dodge=wait_trace('play-Roll',roll_start,lambda e:e['action']=='Combo',seconds=2)
+    page.screenshot(path=str(out/'08c-manual-combo-roll.png'))
+    # A live enemy can interrupt a valid buffered skill, so do not treat a
+    # legitimately interrupted cast as a missing input. Retry only after
+    # observed natural recovery, not by changing health/cooldowns/target.
+    page.wait_for_timeout(850)
+    rejected=[];tide=None
+    for attempt in range(3):
+     skill_start=len(logs);attack()
+     try:
+      wait_trace('play-Combo',skill_start,seconds=2)
+      wait_trace('contact',skill_start,lambda e:e['value']=='1',seconds=2)
+      skill() # buffer before the authored cancel frame is reached
+      tide=wait_trace('play-TideSkill',skill_start,lambda e:e['action']=='Combo',seconds=2)
+      break
+     except AssertionError:
+      rejected.append(trace(skill_start));page.wait_for_timeout(750)
+      roll();page.wait_for_timeout(850)
+    assert tide is not None,{'failed_attempts':rejected}
+    assert tide['auto']=='0'
+    page.wait_for_timeout(570);roll();dodge=wait_trace('play-Roll',skill_start,lambda e:e['action']=='TideSkill',seconds=3);assert dodge['auto']=='0'
+    page.screenshot(path=str(out/'08d-tide-to-roll.png'));page.wait_for_timeout(850)
+    evidence={'manual_taps':len(touches),'first':first,'third':third,'real_damage_events':damage,'combo_to_roll':first_dodge,'combo_to_tide':tide,'tide_to_roll':dodge,'interrupted_attempts':rejected,'trace':trace(manual_start)}
+    (out/'manual-combat.json').write_text(json.dumps(evidence,indent=2),encoding='utf8')
+    print('NORMAL MANUAL COMBAT TOUCH PASS',json.dumps({k:v for k,v in evidence.items() if k!='trace'}),flush=True)
+    # Normal guest jump and attack use only the actual touch controls.
+    if os.environ.get('SKYPORT_QA_AIR')=='1':
+     start_air=len(logs)
+     tap(W-91,H-264);jump=wait_trace('play-Jump',start_air,seconds=2)
+     page.wait_for_timeout(210);attack()
+     strike=wait_trace('play-AirStrike',start_air,seconds=2)
+     contact=wait_trace('air-contact',start_air,seconds=2)
+     page.screenshot(path=str(out/'08e-air-strike.png'))
+     # Additional taps must not create another aerial hit in this jump.
+     attack();attack();land=wait_trace('air-land',start_air,seconds=2)
+     assert 860<=int(land['value'])<=940 and len([e for e in trace(start_air) if e['event']=='air-contact'])==1,trace(start_air)
+     assert strike['auto']=='0' and contact['action']=='AirStrike'
+     air_evidence={'jump':jump,'strike':strike,'contact':contact,'land':land,'damage':[e for e in trace(start_air) if e['event']=='air-damage'],'trace':trace(start_air)}
+     (out/'air-combat.json').write_text(json.dumps(air_evidence,indent=2),encoding='utf8')
+     print('NORMAL AIR COMBAT TOUCH PASS',json.dumps({k:v for k,v in air_evidence.items() if k!='trace'}),flush=True)
+     page.wait_for_timeout(850)
   # A true normal-query mobile touch of the second ability after the
   # earned first sword. No scene-selection or gameplay QA commands.
   if os.environ.get('SKYPORT_QA_AIR')=='1' and os.environ.get('SKYPORT_QA_MANUAL')=='1':

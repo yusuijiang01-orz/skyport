@@ -119,7 +119,7 @@ public partial class Pass {
    int damage=G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
    m.flash=.49f;Tint(m,1);kick=Max(kick,.065f);freeze=Max(freeze,.045f);
    if(m.maxHp<=5&&m.windup<=0){m.stun=Max(m.stun,.52f);m.shove=V.ClampMagnitude(m.shove+galeDirection*.22f,.44f);}
-   if(m.hp==0){if(m.warning!=null)m.warning.gameObject.SetActive(false);m.death=.68f;m.anchor=m.obj.position;m.shove=galeDirection*.84f;}
+   if(m.hp==0){if(m.warning!=null)m.warning.gameObject.SetActive(false);m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=galeDirection*.84f;}
   }
  }
  // A reusable, three-ribbon warm kinetic trail; actual position is bounded
