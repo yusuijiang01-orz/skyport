@@ -50,6 +50,9 @@ try:
     page.wait_for_timeout(250)
    page.screenshot(path=str(out/'failure-frame.png'))
    raise AssertionError(marker+' not observed; '+str(logs[-20:]))
+  assert any('PROLOGUE_STAGE shop' in x for x in logs),logs[-20:]
+  tap(W-61,32);page.wait_for_timeout(800)
+  assert any('PROLOGUE_STAGE complete skip' in x for x in logs),logs[-20:]
   shot('01-new-guest')
   tap(88,305);expect('arrive-dock',start,0,False);shot('02-dock')
   action();expect('parcel-accepted',start,0,True);expect('arrive-bread',start,0,True);shot('03-bread')

@@ -89,10 +89,14 @@ try:
     page.wait_for_timeout(200)
    raise AssertionError("restore marker missing for "+scene)
   sign_in(True)
-  page.touchscreen.tap(87,196);page.wait_for_timeout(15500)
+  assert any('PROLOGUE_STAGE shop' in x for x in logs),logs[-20:]
+  width,height=844,390;fractions=page.evaluate('window.skyInsets');l,r,t,b=[fractions[i]*(width if i<2 else height) for i in range(4)]
+  scale=min((width-l-r)/1180,(height-t-b)/720)
+  page.touchscreen.tap(round(width-r-61*scale),round(t+32*scale));page.wait_for_timeout(800)
+  assert any('PROLOGUE_STAGE complete skip' in x for x in logs),logs[-20:]
   town=checkpoint(1);assert math.hypot(town["checkpoint"]["x"],town["checkpoint"]["z"]+53)>5,"harbor never moved"
   bookmarks.append({"harbor":town});page.screenshot(path=str(out/"harbor-before-logout.png"));logout()
-  logs.clear();sign_in();restore_marker(town["checkpoint"],"harbor")
+  logs.clear();sign_in();assert not any("PROLOGUE_STAGE shop" in x for x in logs),"completed intro replayed";restore_marker(town["checkpoint"],"harbor")
   page.screenshot(path=str(out/"harbor-after-login.png"))
   page.touchscreen.tap(422,187)
   deadline=time.time()+30

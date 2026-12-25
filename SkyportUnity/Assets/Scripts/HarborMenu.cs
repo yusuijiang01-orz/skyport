@@ -83,8 +83,9 @@ public partial class Pass {
    }else page=i==0?1:i==1?4:i==2?2:3;
   }
   Box(new Rect(28,y+592,567,1),new Color(1,1,1,.24f),0);
-  if(Btn(28,y+618,294,65,"画质   "+tiers[tier]+"   "+fps+" FPS"))SetTier((tier+1)%3);
-  if(Btn(342,y+618,253,65,"返回游戏",true))page=0;
+  if(Btn(28,y+618,191,65,"画质   "+tiers[tier]+"   "+fps+" FPS"))SetTier((tier+1)%3);
+  if(CanReplayPrologue&&Btn(226,y+618,167,65,"重看序章")){GUI.matrix=previous;BeginPrologue(true);return;}
+  if(Btn(400,y+618,195,65,"返回游戏",true))page=0;
   GUI.matrix=previous;
  }
  Kinetic nativeScroll=new();

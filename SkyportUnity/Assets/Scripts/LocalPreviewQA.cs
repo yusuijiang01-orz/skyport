@@ -240,6 +240,8 @@ public partial class Pass {
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
+   if(scenario.StartsWith("prologue-flow-",StringComparison.Ordinal)){PreviewPrologueFlow(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
+   if(scenario.StartsWith("prologue-",StringComparison.Ordinal)){PreviewPrologue(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="mine-commission-walk-smith"||scenario=="mine-commission-walk-gear"){
     // checking mode intentionally freezes Update. Real GUI must first have
     // selected the authored destination; then tick the original collision-checked

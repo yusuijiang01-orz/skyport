@@ -12,7 +12,7 @@ public partial class Pass:MonoBehaviour{
  [Serializable] public class Save{
   public System.Collections.Generic.List<ExitRow> exits=new();
   public int count,ruins;public float cash,margin,amount,entry;public int asset,direction;
-  public bool parcel,manor,boat,delivery,pledged;public float days,news=-1,peak;
+  public bool parcel,manor,boat,delivery,pledged,prologuePending;public float days,news=-1,peak;
   public Life life=new();public TravelCheckpoint checkpoint;
   public Board board=new();
   public System.Collections.Generic.List<Ticket> positions=new(),orders=new();
@@ -67,9 +67,9 @@ public partial class Pass:MonoBehaviour{
   }
   bool starterGranted=!checking&&GrantStarterKit();
   time=state.days;signal=state.news;
-  if(farmMigrated||starterGranted)Persist();
+  if(farmMigrated||starterGranted||state.prologuePending)Persist();
   World();Hero();SetupUI();Swarm();InitLight();MarketStart();
-  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();
+  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();if(!checking&&state.prologuePending)BeginPrologue();
 #if UNITY_STANDALONE || UNITY_EDITOR
   if(fullCapitalQA){StartCoroutine(CapitalFullDesktopQA());return;}
 #endif
@@ -88,7 +88,7 @@ public partial class Pass:MonoBehaviour{
  }
  void Talk(string s){message=s;fade=2.7f;}
  void Persist(){
-  if(checking||probe||walletOpen)return;state.days=time;state.news=signal;CaptureTravelCheckpoint();
+  if(checking||probe||walletOpen||PrologueActive)return;state.days=time;state.news=signal;CaptureTravelCheckpoint();
   if(shared){PushSave();return;}
   SyncBoard();
   PlayerPrefs.SetString("valley1",JsonUtility.ToJson(state));PlayerPrefs.Save();
@@ -162,7 +162,7 @@ public partial class Pass:MonoBehaviour{
  }
  void Update(){
   if(checking||probe||walletOpen)return;
-  float dt=Min(Time.deltaTime,.08f);
+  float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}
   time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();if(!CapitalExploring)AudioTick(dt);
   if(offlineFade>0f)offlineFade-=dt;
   if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15f;Persist();}

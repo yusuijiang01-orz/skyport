@@ -56,8 +56,13 @@ try:
   page.locator('#quickGuest').click(timeout=30000)
   page.wait_for_function('!!window.instance',timeout=240000);page.wait_for_timeout(5500)
   assert not any('SKYPORT_LOCAL_QA_READY' in x for x in logs)
+  assert any('PROLOGUE_STAGE shop' in x for x in logs),logs[-20:]
+  width,height=844,390;fractions=page.evaluate('window.skyInsets');l,r,t,b=[fractions[i]*(width if i<2 else height) for i in range(4)]
+  scale=min((width-l-r)/1180,(height-t-b)/720)
+  page.touchscreen.tap(round(width-r-61*scale),round(t+32*scale));page.wait_for_timeout(800)
+  assert any('PROLOGUE_STAGE complete skip' in x for x in logs),logs[-20:]
   page.screenshot(path=str(out/'normal-spawn.png'))
-  page.touchscreen.tap(87,196);page.wait_for_timeout(15500)
+  # Skipping the new-player story lands directly at the original dock.
   page.screenshot(path=str(out/'normal-dock-after-walk.png'))
   page.touchscreen.tap(422,187)
   deadline=time.time()+30

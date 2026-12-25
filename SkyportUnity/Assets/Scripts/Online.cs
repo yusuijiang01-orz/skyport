@@ -68,11 +68,11 @@ public partial class Pass {
   if(!string.IsNullOrEmpty(json)){
    shared=true;
    if(json!="-")state=JsonUtility.FromJson<Save>(json);
-   else state.cash=data.startCash;
+   else {state.cash=data.startCash;state.prologuePending=true;}
    return;
   }
 #endif
-  if(!checking)state=JsonUtility.FromJson<Save>(PlayerPrefs.GetString("valley1",JsonUtility.ToJson(state)));
+  if(!checking){bool fresh=!PlayerPrefs.HasKey("valley1");state=JsonUtility.FromJson<Save>(PlayerPrefs.GetString("valley1",JsonUtility.ToJson(state)));if(fresh)state.prologuePending=true;}
  }
  void PushSave(){
 #if UNITY_WEBGL && !UNITY_EDITOR
