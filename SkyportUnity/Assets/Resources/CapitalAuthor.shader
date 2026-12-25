@@ -24,6 +24,11 @@ Shader "Port/CapitalAuthor" {
  float3 n=normalize(i.normal); float up=saturate(n.y*.5+.5);
  float3 sun=normalize(_WorldSpaceLightPos0.xyz); float l=saturate(dot(n,sun));
  float3 ambient=lerp(float3(.39,.41,.45),float3(.59,.62,.66),up);
+ if(_AuthoredMerchant>.5){
+  // Baked short-range actual geometry ambient occlusion, stored in an
+  // otherwise unused alpha channel. Legacy far alpha=1 remains valid.
+  ambient=lerp(float3(.48,.44,.38),float3(.71,.69,.65),up)*lerp(.55,1,saturate(i.color.a));
+ }
  half visibility=SHADOW_ATTENUATION(i);
  float3 lit=ambient+float3(.83,.76,.66)*l*lerp(.20,1,visibility);
  // Preserve vertex palette, add subtle scale-appropriate stone/wood grain.
@@ -40,7 +45,7 @@ Shader "Port/CapitalAuthor" {
   // Blender variation amplitude is LINEAR; its gamma-display contrast is lower.
   float3 weight=pow(abs(n),4);weight/=max(.0001,weight.x+weight.y+weight.z);
   float grain=dot(weight,float3(noise(i.world.yz*4.5),noise(i.world.xz*4.5),noise(i.world.xy*4.5)));
-  detail=1+(grain-.5)*.90*clamp(i.appearance.z,0,.6);
+  detail=1+(grain-.5)*.55*clamp(i.appearance.z,0,.6);
   float3 eye=normalize(_WorldSpaceCameraPos-i.world),h=normalize(sun+eye);
   float gloss=pow(saturate(dot(n,h)),lerp(92,7,rough));
   float3 f0=lerp(float3(.045,.045,.045),i.color.rgb,metal);

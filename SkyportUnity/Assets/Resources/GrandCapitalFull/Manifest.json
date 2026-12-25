@@ -1431,31 +1431,31 @@
           "file": "Near_6_0000",
           "role": "solid",
           "group": "merchant",
-          "vertices": 4824,
-          "triangles": 2616,
-          "rawBytes": 166476,
-          "packedBytes": 39476,
-          "sha256": "cb170839202220086d090d4252db7230c6d1a472c3eac49096f6777a6916dc86"
+          "vertices": 16768,
+          "triangles": 8216,
+          "rawBytes": 568108,
+          "packedBytes": 183436,
+          "sha256": "3687208fddfc407bac99762dcb67c6db321799aae9ad81820bfe3101429e7a90"
         },
         {
           "file": "Near_6_0001",
           "role": "solid",
           "group": "merchant",
-          "vertices": 51600,
-          "triangles": 26460,
-          "rawBytes": 1762332,
-          "packedBytes": 348839,
-          "sha256": "df6b02c86337750f1ed557f834ccc6539bef7fefdcbcdd22212f777c7d9c446b"
+          "vertices": 58000,
+          "triangles": 26494,
+          "rawBytes": 1941940,
+          "packedBytes": 520764,
+          "sha256": "958569c49ba7c3e163a4b1046042217052cfe5a8921624bcdc5e67dd76dd24aa"
         },
         {
           "file": "Near_6_0002",
           "role": "solid",
           "group": "merchant",
-          "vertices": 864,
-          "triangles": 396,
-          "rawBytes": 28956,
-          "packedBytes": 6042,
-          "sha256": "f7d5a5ad032eebda55087e9c3667ce8da98d7361aeafb9f14aa13d0232f818a5"
+          "vertices": 56074,
+          "triangles": 28636,
+          "rawBytes": 1913716,
+          "packedBytes": 525634,
+          "sha256": "999f50b4f4df77a4a68d5c889602ed94a553d2099692ec299f7debb2f36060f5"
         },
         {
           "file": "Near_6_0003",
@@ -1464,8 +1464,8 @@
           "vertices": 864,
           "triangles": 396,
           "rawBytes": 28956,
-          "packedBytes": 6042,
-          "sha256": "08f0fe1f68772dbc43cbd5684bde291a8e52004055573bbf9f71a77e3c85ae20"
+          "packedBytes": 6676,
+          "sha256": "48c7efb67c8f3a033513d756365e381f8e157565fa9fd0968699b922555ca2f6"
         },
         {
           "file": "Near_6_0004",
@@ -1474,8 +1474,8 @@
           "vertices": 864,
           "triangles": 396,
           "rawBytes": 28956,
-          "packedBytes": 6041,
-          "sha256": "fb76358ce2878d3f8b33696839be420c3bfc5c7195e63dac8250352d0bda4af3"
+          "packedBytes": 6667,
+          "sha256": "437076c69837c9dbcdcb448a35b6fb8d49fe58240723e1d2255e3c4de52ff8ab"
         },
         {
           "file": "Near_6_0005",
@@ -1484,8 +1484,8 @@
           "vertices": 864,
           "triangles": 396,
           "rawBytes": 28956,
-          "packedBytes": 6042,
-          "sha256": "e91cd44fafddbfe525a5e4bde2980bfbe09eb897818180cf33344c5c954a7b47"
+          "packedBytes": 6827,
+          "sha256": "f54a6353e08bfb13f8ab1529aad8c78b2869d5f760d647d783efefab3d78b74a"
         },
         {
           "file": "Near_6_0006",
@@ -1494,8 +1494,8 @@
           "vertices": 864,
           "triangles": 396,
           "rawBytes": 28956,
-          "packedBytes": 6040,
-          "sha256": "040ef3660a038bd6678f54dd6e1a1286dc8ef5165c2ce8f01728626a31ad472d"
+          "packedBytes": 6864,
+          "sha256": "21bc12bc0c7a688119cd3e7e207d8b5727f581dffbd878f340850058e200d5bc"
         },
         {
           "file": "Near_6_0007",
@@ -1504,8 +1504,8 @@
           "vertices": 864,
           "triangles": 396,
           "rawBytes": 28956,
-          "packedBytes": 6042,
-          "sha256": "c4caf3acb35512d5d3b26324f95d30fe78db06d2822b8fc8387db7248620c0a7"
+          "packedBytes": 6846,
+          "sha256": "25f5ce4444139d1d759676fb82c8fbfe59b62df0b81f6a9453d4c3adb8dec2ae"
         },
         {
           "file": "Near_6_0008",
@@ -1514,8 +1514,8 @@
           "vertices": 864,
           "triangles": 396,
           "rawBytes": 28956,
-          "packedBytes": 6043,
-          "sha256": "5f810cc4c8bb2421b88316de7b0c0fd61ba61566e9d6d56ec2eb203ddd451ed7"
+          "packedBytes": 6824,
+          "sha256": "4508fa3b1ff47b4bce8fccf454a4a396e1ebb806afe0b2040e883a7a8efa97c0"
         },
         {
           "file": "Near_6_0009",
@@ -1524,118 +1524,158 @@
           "vertices": 864,
           "triangles": 396,
           "rawBytes": 28956,
-          "packedBytes": 6040,
-          "sha256": "c7d4b641211458488271a4cc504c7120233f212be875378285187d2a8e366ca6"
+          "packedBytes": 6858,
+          "sha256": "a5ba6c868d99be439b66d114b96914c281cb0678b8e903a6609fc5407c5cdea3"
         },
         {
           "file": "Near_6_0010",
           "role": "solid",
           "group": "merchant",
-          "vertices": 31216,
-          "triangles": 27424,
-          "rawBytes": 1203148,
-          "packedBytes": 328785,
-          "sha256": "a44b450b60de4575d7cf6fc4a46fa65ad95717fd9fc7f354806521106f0849f3"
+          "vertices": 864,
+          "triangles": 396,
+          "rawBytes": 28956,
+          "packedBytes": 6659,
+          "sha256": "b61727c9b80ea040b42bd5aa1d739f90c875d1cfdf5601347c43260d0da7b640"
         },
         {
           "file": "Near_6_0011",
           "role": "solid",
           "group": "merchant",
-          "vertices": 1079,
-          "triangles": 544,
-          "rawBytes": 36752,
-          "packedBytes": 8044,
-          "sha256": "65ded750d249f36d3f6557938a2864014d2875072c5b998312c5f77607ca7e69"
+          "vertices": 31216,
+          "triangles": 27424,
+          "rawBytes": 1203148,
+          "packedBytes": 350192,
+          "sha256": "c0a5cfe5c22593099bf223c27886aa9ffd072e8f39e088fcda87881da662d542"
         },
         {
           "file": "Near_6_0012",
           "role": "solid",
           "group": "merchant",
-          "vertices": 8051,
-          "triangles": 4083,
-          "rawBytes": 274436,
-          "packedBytes": 54236,
-          "sha256": "3b24ad43ff64781491ae8f42a29b03b3e693bc46a76248f108193c6f00b2edfd"
+          "vertices": 1079,
+          "triangles": 544,
+          "rawBytes": 36752,
+          "packedBytes": 9022,
+          "sha256": "e6e243f7c3fb458176f5530e1b42499d6a8371ff161a2daf8c347a8df9125f84"
         },
         {
           "file": "Near_6_0013",
           "role": "solid",
           "group": "merchant",
-          "vertices": 11855,
-          "triangles": 4935,
-          "rawBytes": 391172,
-          "packedBytes": 77063,
-          "sha256": "11b5f5cb17bdf12e3b8727146bbf836f1035c9afba8dd6ddf51da2b7c8a744ba"
+          "vertices": 8051,
+          "triangles": 4083,
+          "rawBytes": 274436,
+          "packedBytes": 61570,
+          "sha256": "e44bb447409ffb7263ed78afa94c3439e8849f715b141a95342b319389682ecb"
         },
         {
           "file": "Near_6_0014",
           "role": "solid",
           "group": "merchant",
-          "vertices": 6563,
-          "triangles": 3147,
-          "rawBytes": 221540,
-          "packedBytes": 42181,
-          "sha256": "c139ac5449b7070039c5f781a0f5c4a4bfc70cccb134bfc47a8f4efd02ee49a6"
+          "vertices": 11855,
+          "triangles": 4935,
+          "rawBytes": 391172,
+          "packedBytes": 87513,
+          "sha256": "bbb3ba165ed0580e8dbffd1ad1f4ebd15bff592d2e2da8eb3b5d6905653e9fe9"
         },
         {
           "file": "Near_6_0015",
           "role": "solid",
           "group": "merchant",
-          "vertices": 6383,
-          "triangles": 3143,
-          "rawBytes": 216452,
-          "packedBytes": 41563,
-          "sha256": "ba119432a75a126fb738d9de580c02029e1d95d5e67be3940fba01fb45daebfb"
+          "vertices": 6563,
+          "triangles": 3147,
+          "rawBytes": 221540,
+          "packedBytes": 48723,
+          "sha256": "defe17f5ac320893121f9800ad7d87353b13204e763bb151792d759d1f90448f"
         },
         {
           "file": "Near_6_0016",
           "role": "solid",
           "group": "merchant",
-          "vertices": 6683,
-          "triangles": 3257,
-          "rawBytes": 226220,
-          "packedBytes": 44572,
-          "sha256": "2cbe9dba252d134e0e1362be57710c498161f8e48bacd2cfa35a8ace5bbba1db"
+          "vertices": 6383,
+          "triangles": 3143,
+          "rawBytes": 216452,
+          "packedBytes": 48121,
+          "sha256": "b0cff14577b2455b9b47c5007c3d854618f4b3d6be344d645b8634db09775114"
         },
         {
           "file": "Near_6_0017",
           "role": "solid",
           "group": "merchant",
-          "vertices": 4312,
-          "triangles": 2164,
-          "rawBytes": 146716,
-          "packedBytes": 27944,
-          "sha256": "0e54ba14fa4c84eeecc23d13bd310a66afa254c7e55fd71c5d3b1f4dc865f1d2"
+          "vertices": 6683,
+          "triangles": 3257,
+          "rawBytes": 226220,
+          "packedBytes": 51640,
+          "sha256": "5476bf30b5bc784c5fcdba97d38c503279fc6f957c5d384f441e6198d504aff2"
         },
         {
           "file": "Near_6_0018",
           "role": "solid",
           "group": "merchant",
-          "vertices": 58000,
-          "triangles": 29704,
-          "rawBytes": 1980460,
-          "packedBytes": 399379,
-          "sha256": "8a2d02c80dcf29c9a927fd6dc62db66299800be084d1512281839bf1ada5161a"
+          "vertices": 4312,
+          "triangles": 2164,
+          "rawBytes": 146716,
+          "packedBytes": 28734,
+          "sha256": "e22763930348efa85eb7a5550d6e05d9bb0699bd6affba013e1e5c1a02e7c241"
         },
         {
           "file": "Near_6_0019",
           "role": "solid",
           "group": "merchant",
-          "vertices": 8408,
-          "triangles": 4268,
-          "rawBytes": 286652,
-          "packedBytes": 61456,
-          "sha256": "754911a4f1dfb9cf558163cc255605370703d7d1fbda4f83b09cb41af82388e5"
+          "vertices": 57998,
+          "triangles": 26018,
+          "rawBytes": 1936172,
+          "packedBytes": 530301,
+          "sha256": "0d2becb3a2dd27929174895f2675f0ea845e3f96d3eb9895d3e140500d35c6d2"
         },
         {
           "file": "Near_6_0020",
           "role": "solid",
           "group": "merchant",
-          "vertices": 51898,
-          "triangles": 26492,
-          "rawBytes": 1771060,
-          "packedBytes": 345266,
-          "sha256": "d22535b622a00c0079ee72f5b8a70ec05a9452630a0c47cf2943a92dccc596d7"
+          "vertices": 57998,
+          "triangles": 29118,
+          "rawBytes": 1973372,
+          "packedBytes": 566450,
+          "sha256": "e4f35519fa2d3425e3d592e8b90db66cd609706725abee9d37eed448a56ab30c"
+        },
+        {
+          "file": "Near_6_0021",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 30870,
+          "triangles": 16036,
+          "rawBytes": 1056804,
+          "packedBytes": 271115,
+          "sha256": "db28ee9fd72cd9e963554449a7366804547e953b270756055a64b1fe4ccc5113"
+        },
+        {
+          "file": "Near_6_0022",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 57998,
+          "triangles": 26176,
+          "rawBytes": 1938068,
+          "packedBytes": 515185,
+          "sha256": "e31a8f531230b96f27bde898464537888bd91ded7b538f7f12e936aa7930fb39"
+        },
+        {
+          "file": "Near_6_0023",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 58000,
+          "triangles": 29518,
+          "rawBytes": 1978228,
+          "packedBytes": 524533,
+          "sha256": "3ca58676788d49b1ecd2524e83bc94e49fa2158c13d0abe0ed87466a43e5cc47"
+        },
+        {
+          "file": "Near_6_0024",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 1936,
+          "triangles": 968,
+          "rawBytes": 65836,
+          "packedBytes": 16473,
+          "sha256": "eb49f1ac5e3f9b4ef1d3d01c14d209d2a2ebb482bf965814969628b7064df61d"
         }
       ]
     },
@@ -1915,5 +1955,22 @@
   "mobileCandidate": true,
   "mobileUsesBaseline": true,
   "legacyFarTriangles": 184400,
-  "totalSceneTriangles": 1214179
+  "totalSceneTriangles": 1214179,
+  "merchantPolishedNear": {
+    "triangles": 243045,
+    "meshParts": 25,
+    "sourceSHA": "e05439aaaaca2608600e363d24d495941e47911e17d96e9c3478ba633f485e1b",
+    "ambientOcclusion": {
+      "ray_count": 9,
+      "ray_distance_m": 0.85,
+      "normal_offset_m": 0.028,
+      "unique_position_normal_samples": 475176,
+      "vertices": 478696,
+      "occluded_vertices": 411742,
+      "min_alpha": 97,
+      "max_alpha": 255,
+      "mean_alpha": 162.03085465514647,
+      "algorithm": "actual packed mesh BVH short-range hemisphere rays; alpha only"
+    }
+  }
 }

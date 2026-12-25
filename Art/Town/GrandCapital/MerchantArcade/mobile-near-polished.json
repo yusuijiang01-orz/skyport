@@ -1,0 +1,249 @@
+{
+  "mode": "near",
+  "source_blend_sha256": "e05439aaaaca2608600e363d24d495941e47911e17d96e9c3478ba633f485e1b",
+  "actual_ground_rays": 1311,
+  "actual_body_rays": 3888,
+  "mesh_parts": 25,
+  "triangle_count": 243045,
+  "modules": {
+    "merchant-00.bytes": {
+      "module": "Crafted signs, timber benches and stone planters",
+      "module_part": 0,
+      "triangles": 8216,
+      "vertices": 16768,
+      "bytes": 568108,
+      "sha256": "9726dd453e96f76ea0f5b2386c0319cf91e7f3f4bd5b6cbf2fe696c8f8f45bb0",
+      "source_before_ao_sha256": "ac39b0d4b7c7c665acf8af4e5fecfd29083bf656885f7a3ad6a159d870ea60fd"
+    },
+    "merchant-01.bytes": {
+      "module": "Eastern artisan house and octagonal corner tower",
+      "module_part": 0,
+      "triangles": 26494,
+      "vertices": 58000,
+      "bytes": 1941940,
+      "sha256": "8a377871912bec000fbafc61024671a89680a1a746385b986ccbe28cd75d2012",
+      "source_before_ao_sha256": "a53cdf4e316a5c31e7dc7f9d4b18fa19194fa8f197b2035069bf862fdbd4dc4e"
+    },
+    "merchant-02.bytes": {
+      "module": "Eastern artisan house and octagonal corner tower",
+      "module_part": 1,
+      "triangles": 28636,
+      "vertices": 56074,
+      "bytes": 1913716,
+      "sha256": "0a3e7bf17c0e5aa2f0157a65e9c2c072d341b3f96e1882e66ff9241554b6f178",
+      "source_before_ao_sha256": "aba97a4434e9a5457f808019b1e79f3fea720b788fc5a022919d72497b4625d1"
+    },
+    "merchant-03.bytes": {
+      "module": "Linked Approved brass lantern module 0",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "68bb82fae3889ea0276409c79b4d119c370393823d71f419115b4f57e3ce69ae",
+      "source_before_ao_sha256": "bd329a3726113a344d538d197bd8881569285a3c938fd2cf930a998fb5db627d"
+    },
+    "merchant-04.bytes": {
+      "module": "Linked Approved brass lantern module 1",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "986deb90ff10e7e25597c3c81e1c7b300fd983958661abeb6b78b4076933eeb8",
+      "source_before_ao_sha256": "2a19bc575ab2b0e03f1dc00c2e8349f4ab74cf8cd8cfb6c67e0d37b3029987f1"
+    },
+    "merchant-05.bytes": {
+      "module": "Linked Approved brass lantern module 2",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "86395bb8aa5554bcf40c1ba7a5c77380b91e3a19c989f713c76b9c3c319a9bee",
+      "source_before_ao_sha256": "196ba70a8245672445a6dde0e6bab3ff045e41ad1c0b3de183d9d3d38ce310c0"
+    },
+    "merchant-06.bytes": {
+      "module": "Linked Approved brass lantern module 3",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "544d978c7c3ae3b25637776478689059a7daafd24c24a18391d4025efe9fe6f7",
+      "source_before_ao_sha256": "c6dec5c015fb1e12f51911b229719ac053043d7138b5d1b6067c23e4ade68520"
+    },
+    "merchant-07.bytes": {
+      "module": "Linked Approved brass lantern module 4",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "1e2abbf8be8fa013bd52562cd85b5fb6e4990e1dc99ec673f64612807656515d",
+      "source_before_ao_sha256": "d816e426069ed67ac3cf4155e13165b8f7eaece7ad467a0b1292f82b7078e23b"
+    },
+    "merchant-08.bytes": {
+      "module": "Linked Approved brass lantern module 5",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "98af94aa9707e7e5674c005fea35289eef4bbf4d43c4751a7d2d1ca17aa98f4f",
+      "source_before_ao_sha256": "d6ccf9f11883fe6e8edee903848559fcceb4272a8328fec2366eb728cf5acfef"
+    },
+    "merchant-09.bytes": {
+      "module": "Linked Approved brass lantern module 6",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "f31ed55071b39707679210a6509b02099a3368699e587b070deed0bc728ec9fc",
+      "source_before_ao_sha256": "24fb8006f0a7d3f046648fa37db10481c413de2036a50602902a03e38114e76e"
+    },
+    "merchant-10.bytes": {
+      "module": "Linked Approved brass lantern module 7",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "8d267637fb21e581309033c9b32bc66be0998dafc4f6e9048d7e37c9f853f91d",
+      "source_before_ao_sha256": "f678c890197a769b055d6bf31bb534390b4a5e480ff43adc8fd401780b7944cb"
+    },
+    "merchant-11.bytes": {
+      "module": "Linked Original compass fountain, author sample",
+      "module_part": 0,
+      "triangles": 27424,
+      "vertices": 31216,
+      "bytes": 1203148,
+      "sha256": "00513103c4eeda73f89f24ee20e483a53520b04225204c1b55b1ba997a7df782",
+      "source_before_ao_sha256": "377cfe73b85b7fa8a35dcd0bb39c4b60cfed62e0374e4b197f52b3b3902f36b6"
+    },
+    "merchant-12.bytes": {
+      "module": "Linked Original guild compass sign",
+      "module_part": 0,
+      "triangles": 544,
+      "vertices": 1079,
+      "bytes": 36752,
+      "sha256": "6402d5bf30bd80fd45db08331afd4150f50199f44e989775fb34bc4df924fa19",
+      "source_before_ao_sha256": "c9e8749d910ea13f08d242b94c092cfa904911bdef6ef8fd0588bfe2d2897270"
+    },
+    "merchant-13.bytes": {
+      "module": "Linked Original venue 1",
+      "module_part": 0,
+      "triangles": 4083,
+      "vertices": 8051,
+      "bytes": 274436,
+      "sha256": "2ac9c4e6f8e939fe9ad17c6440088d0d8811df20e0ed6964f92eabce1ea05993",
+      "source_before_ao_sha256": "086000b66af2e91ae12487b42a71efc8c4e0a6878caaa788af4afc942abb981d"
+    },
+    "merchant-14.bytes": {
+      "module": "Linked Original venue 2",
+      "module_part": 0,
+      "triangles": 4935,
+      "vertices": 11855,
+      "bytes": 391172,
+      "sha256": "02b881b0a3a660e300a3b92f7d41fd4fa5d5cd153f0130e4290f517cc5e66175",
+      "source_before_ao_sha256": "278a362e8d3aaa240f0f7f79df38e262487daef6eb384d9446a0b931c0322e5e"
+    },
+    "merchant-15.bytes": {
+      "module": "Linked Original venue 3",
+      "module_part": 0,
+      "triangles": 3147,
+      "vertices": 6563,
+      "bytes": 221540,
+      "sha256": "b1cfbfca01178c0833f686fee3f75320886b77f63b7aa0579a9250b9284073a3",
+      "source_before_ao_sha256": "8c5cda76debefaaf516dbe2e19b235fa5819f76fbc6c8f3a429c5c37b0a88908"
+    },
+    "merchant-16.bytes": {
+      "module": "Linked Original venue 4",
+      "module_part": 0,
+      "triangles": 3143,
+      "vertices": 6383,
+      "bytes": 216452,
+      "sha256": "13a4dd98e3efde93e72e80770253acaa616621e71e7dacd0a6fd3211d61fea9c",
+      "source_before_ao_sha256": "bc1847d1275e83bc436e5807850d4eae62ac2ae4ad5c8a106f78093c054665d4"
+    },
+    "merchant-17.bytes": {
+      "module": "Linked Original venue 5",
+      "module_part": 0,
+      "triangles": 3257,
+      "vertices": 6683,
+      "bytes": 226220,
+      "sha256": "63c4b9a471bad2f2a5535ead37cde047666ca6a51c54953db991cbc8301a0d2d",
+      "source_before_ao_sha256": "faaffec50bdd72d5f3eb3e72c6e1bcacb6e0345b766ef7fc2e0480ff802cd9c0"
+    },
+    "merchant-18.bytes": {
+      "module": "Marble and worn paving, arcade foundation",
+      "module_part": 0,
+      "triangles": 2164,
+      "vertices": 4312,
+      "bytes": 146716,
+      "sha256": "4daedc1080abd4ccd8e336268fe62250fd5f03f76e2753efd2cfc43769b81cb5",
+      "source_before_ao_sha256": "0ff2d882ee278ab2cfdfce7f51b5c0f33114fa77e16ed162127130c7d9a1cc5e"
+    },
+    "merchant-19.bytes": {
+      "module": "Open royal auction hall, carved arcades and clerestory",
+      "module_part": 0,
+      "triangles": 26018,
+      "vertices": 57998,
+      "bytes": 1936172,
+      "sha256": "03c6d7dee3757a286aa861857d90b4fe9cf5d9a797ad638cd15d580ba8f57192",
+      "source_before_ao_sha256": "8432a7eddb3489de5c9133feec09dca4ac0569d09bccb5ffcf2416880ffb2963"
+    },
+    "merchant-20.bytes": {
+      "module": "Open royal auction hall, carved arcades and clerestory",
+      "module_part": 1,
+      "triangles": 29118,
+      "vertices": 57998,
+      "bytes": 1973372,
+      "sha256": "4449adaa13762fa1697e7444634b42d12eb1c55a962addd278c15c8f5f2005d3",
+      "source_before_ao_sha256": "0ff50cae90dc6e4eff19f46fa83293a48a225a50b1ec9ee4496613b7debe955e"
+    },
+    "merchant-21.bytes": {
+      "module": "Open royal auction hall, carved arcades and clerestory",
+      "module_part": 2,
+      "triangles": 16036,
+      "vertices": 30870,
+      "bytes": 1056804,
+      "sha256": "52480cf6e8f8bb1dee4fea2e069da1f5403b193874f5e0ded883b9c8d479b1d9",
+      "source_before_ao_sha256": "5e3bb1faac83d7cab3ab768f5fe56ddf5db58e2da116663812aeb5311a772c92"
+    },
+    "merchant-22.bytes": {
+      "module": "West stone and carved timber merchant house",
+      "module_part": 0,
+      "triangles": 26176,
+      "vertices": 57998,
+      "bytes": 1938068,
+      "sha256": "fa9c6e8abd9ff7ea7e4fd3988f994e4cdcbd97b7a6e483ad4548b3ed43ee0b99",
+      "source_before_ao_sha256": "f8bb34a4a8c9e4867ae5f390805d16405d432a7d3d153f1a1ddfb0d5bee72dec"
+    },
+    "merchant-23.bytes": {
+      "module": "West stone and carved timber merchant house",
+      "module_part": 1,
+      "triangles": 29518,
+      "vertices": 58000,
+      "bytes": 1978228,
+      "sha256": "3e76b0260213f0fde818ff64fe14239739c96060c1146e52e45b690ef3f98e98",
+      "source_before_ao_sha256": "5fc48d9a254e7f4a7289d6b689de61fb882c1a3da44f3f15f96e8b0b73839829"
+    },
+    "merchant-24.bytes": {
+      "module": "West stone and carved timber merchant house",
+      "module_part": 2,
+      "triangles": 968,
+      "vertices": 1936,
+      "bytes": 65836,
+      "sha256": "b6375ea1c993faa9231b5ac7f4286d3dde2f975c00b2e49c55f3eeafe0cfe0d4",
+      "source_before_ao_sha256": "8c3684f5b23583cdfbd682fb121e1a3068c10b3222ac595d196d46bd643e5fd8"
+    }
+  },
+  "static_candidate_only": true,
+  "preserve_bevels": true,
+  "baked_vertex_ao": {
+    "ray_count": 9,
+    "ray_distance_m": 0.85,
+    "normal_offset_m": 0.028,
+    "unique_position_normal_samples": 475176,
+    "vertices": 478696,
+    "occluded_vertices": 411742,
+    "min_alpha": 97,
+    "max_alpha": 255,
+    "mean_alpha": 162.03085465514647,
+    "algorithm": "actual packed mesh BVH short-range hemisphere rays; alpha only"
+  }
+}

@@ -35,7 +35,10 @@ for q in back["parts"]:transfer_part(q,lod/"backdrop",parts)
 spec=[("merchant",6,(-59.,8.02,14.),1311,3888),("cathedral",7,(85.,22.01,96.),942,2799),("guild",8,(104.,8.02,-28.),597,1755)]
 for group,index,offset,floor,body in spec:
  for mode in ("far","near"):
-  d=lod/f"{group}-{mode}";m=json.loads((d/"mobile-stats.json").read_text(encoding="utf8"))
+  d=lod/f"{group}-{mode}"
+  if group=="merchant" and mode=="near" and (root/"Art/Town/GrandCapital/MerchantArcade/mobile-near-polished.json").exists():
+   d=lod/"merchant-near-beveled-ao"
+  m=json.loads((d/"mobile-stats.json").read_text(encoding="utf8"))
   assert (m["actual_ground_rays"],m["actual_body_rays"])==(floor,body)
   if mode=="far":dest=parts
   else:dest={"index":index,"name":group,"_prefix":f"Near_{index}_","parts":[]}
@@ -55,6 +58,12 @@ baseline_count=sum(baseline[9:38])+sum(baseline[50:61])
 assert baseline_count>0
 for name in ("ArtGrid.bytes","QAPaths.json"):shutil.copy2(desktop/name,out/name)
 r={**meta,"parts":parts,"meshParts":len(parts),"triangles":sum(q["triangles"] for q in parts),"nearGroups":nearGroups,"desktopFullQuality":False,"mobileCandidate":True,"mobileUsesBaseline":True,"legacyFarTriangles":baseline_count,"totalSceneTriangles":sum(q["triangles"] for q in parts)+baseline_count}
+polished=root/"Art/Town/GrandCapital/MerchantArcade/mobile-near-polished.json"
+if polished.exists():
+ p=json.loads(polished.read_text(encoding="utf8"));g=nearGroups[0]
+ assert p==json.loads((lod/"merchant-near-beveled-ao/mobile-stats.json").read_text(encoding="utf8"))
+ assert p["triangle_count"]==sum(q["triangles"] for q in g["parts"])
+ r["merchantPolishedNear"]={"triangles":p["triangle_count"],"meshParts":len(g["parts"]),"sourceSHA":p["source_blend_sha256"],"ambientOcclusion":p["baked_vertex_ao"]}
 (out/"Manifest.json").write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding="utf8")
 for q in parts+[q for g in nearGroups for q in g["parts"]]:
  data=(out/(q["file"]+".bytes")).read_bytes();assert hashlib.sha256(data).hexdigest()==q["sha256"]

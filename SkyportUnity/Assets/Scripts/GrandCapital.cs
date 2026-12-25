@@ -19,7 +19,7 @@ public partial class Pass {
  Material capitalMaterial,capitalGlowMaterial;
  Material capitalFullBackdrop,capitalFullWater,capitalFullMagic,capitalMerchantMaterial;
  Dictionary<int,MerchantAppearance> capitalMerchantPalette;
- int capitalMerchantMatched,capitalMerchantTotal;
+ int capitalMerchantMatched,capitalMerchantTotal,capitalMerchantOccluded;
  bool capitalFullActive,capitalMobileFull;
  GrandCapitalFullData.Manifest capitalFullManifest;
  List<GameObject>[] capitalFullFarGroups;
@@ -53,7 +53,7 @@ public partial class Pass {
     map.Add((p.rgb[0]<<16)|(p.rgb[1]<<8)|p.rgb[2],p);
    }
    capitalMerchantPalette=map;capitalMerchantMaterial=new Material(shader);capitalMerchantMaterial.SetFloat("_AuthoredMerchant",1);
-   capitalMerchantMatched=capitalMerchantTotal=0;
+   capitalMerchantMatched=capitalMerchantTotal=capitalMerchantOccluded=0;
   }catch(Exception e){capitalMerchantPalette=null;Debug.LogWarning("CAPITAL_MERCHANT_PALETTE_FALLBACK "+e.Message);}
   finally{Resources.UnloadAsset(data);}
  }
@@ -112,7 +112,7 @@ public partial class Pass {
   if(capitalFullWater!=null)Destroy(capitalFullWater);
   if(capitalFullMagic!=null)Destroy(capitalFullMagic);
   if(capitalMerchantMaterial!=null)Destroy(capitalMerchantMaterial);
-  capitalMerchantMaterial=null;capitalMerchantPalette=null;capitalMerchantMatched=capitalMerchantTotal=0;
+  capitalMerchantMaterial=null;capitalMerchantPalette=null;capitalMerchantMatched=capitalMerchantTotal=capitalMerchantOccluded=0;
   capitalFullBackdrop=capitalFullWater=capitalFullMagic=null;capitalFullActive=capitalMobileFull=false;capitalFullManifest=null;capitalFullFarGroups=null;
  }
 
@@ -153,6 +153,7 @@ public partial class Pass {
    var properties=new Vector2[count];var detail=new Vector2[count];int matched=0;
    for(int i=0;i<count;i++){
     int k=i*4,key=(part.Colors[k]<<16)|(part.Colors[k+1]<<8)|part.Colors[k+2];
+    if(part.Colors[k+3]<250)capitalMerchantOccluded++;
     if(capitalMerchantPalette.TryGetValue(key,out var appearance)){
      properties[i]=new Vector2(appearance.roughness,appearance.metallic);detail[i]=new Vector2(appearance.noise,appearance.emission);matched++;
     }else properties[i]=new Vector2(.65f,0);

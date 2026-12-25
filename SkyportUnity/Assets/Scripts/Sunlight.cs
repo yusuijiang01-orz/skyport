@@ -32,6 +32,7 @@ public partial class Pass{
   QualitySettings.shadowResolution=shadows&&tier==2?ShadowResolution.High:ShadowResolution.Medium;
   QualitySettings.shadowDistance=shadows?(tier==2?52:36):22;
   QualitySettings.shadowCascades=shadows&&tier==2?2:0;
+  QualitySettings.antiAliasing=fullCity&&tier==2?4:0;
   sun.shadows=shadows?(tier==2?LightShadows.Soft:LightShadows.Hard):LightShadows.None;
   sun.shadowStrength=fullCity?.80f:.73f;
  }

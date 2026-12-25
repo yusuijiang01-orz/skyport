@@ -6,6 +6,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from collections import defaultdict
 args=sys.argv[sys.argv.index("--")+1:];out=pathlib.Path(args[0]);mode=args[1];assert mode in ("near","far")
+preserve_bevels=mode=="near" and "beveled" in args[2:]
 out.mkdir(parents=True,exist_ok=True)
 p=pathlib.Path(bpy.data.filepath);manifest=json.loads(p.with_suffix(".json").read_text());assert hashlib.sha256(p.read_bytes()).hexdigest()==manifest["blend_sha256"]
 game=bpy.data.collections["GAME · Royal merchants arcade architecture"];detail=bpy.data.collections["GAME · Actual original merchandise and window modules"]
@@ -20,7 +21,7 @@ local_groups={c.name for c in game.children_recursive}
 for c in game.children_recursive:
  for ob in c.objects:
   for mod in ob.modifiers:
-   if mod.type=="BEVEL":mod.show_viewport=False
+   if mod.type=="BEVEL" and not preserve_bevels:mod.show_viewport=False
 bpy.context.view_layer.update();deps=bpy.context.evaluated_depsgraph_get()
 instance_names={o.name for o in detail.objects};groups=defaultdict(list)
 for inst in deps.object_instances:
@@ -127,6 +128,6 @@ for a,b in manifest["routes"]:
      hit=bvh.ray_cast(old+Vector((0,0,z)),d.normalized(),d.length)[0];assert hit is None,(mode,"body",x,y,z,hit);body+=1
    old=q
 assert support==manifest["route_ground_rays"] and body==manifest["route_body_rays"]
-report={"mode":mode,"source_blend_sha256":manifest["blend_sha256"],"actual_ground_rays":support,"actual_body_rays":body,"mesh_parts":len(stats),"triangle_count":len(fs),"modules":stats,"static_candidate_only":True}
+report={"mode":mode,"source_blend_sha256":manifest["blend_sha256"],"actual_ground_rays":support,"actual_body_rays":body,"mesh_parts":len(stats),"triangle_count":len(fs),"modules":stats,"static_candidate_only":True,"preserve_bevels":preserve_bevels}
 (out/"mobile-stats.json").write_text(json.dumps(report,indent=2)+"\n")
 print("MERCHANT_NATIVE",json.dumps({k:v for k,v in report.items() if k!="modules"}),flush=True)

@@ -17,3 +17,16 @@
     blender -b -t 4 --python-exit-code 1 --python tools/grand-capital/preview_merchant_arcade_native.py -- /tmp/merchant-near /tmp/merchant-native near
 
 实际独立候选原生资源为各组SKF1位置/法线/顶点色；真实Unity材质还需要专门实现及测试，不能把Blender材质纹理当作已移植。
+
+## 2026-12-25 精细近景真实运行候选
+
+保留原作者真实石缘/木构倒角，不再为近景统一屏蔽 BEVEL；新近景 243045 三角面/25批，远景81970不变。原商铺五条几何路径 1311 地面与3888身体射线再次真实通过。用实际原生近景网格BVH做9方向短程AO射线并仅写入 SKF1 顶点alpha（重复原始位置/法线/RGB/索引逐字节验证不变），478696顶点中411742个有可测遮蔽。原6地标、其他近景、基准三角面均不变；保留原近景数据的历史证明。实际Unity材质已关联原96组参数，80种网格颜色全部匹配。高清候选请求4x AA并用原作者相机同角度验收；尚不能代替真实手机帧率测试。
+
+从原始作者文件重现（分别使用新的空输出目录）：
+
+    blender -b Art/Town/GrandCapital/MerchantArcade/Royal_Merchant_Arcade.blend -t 3 --python-exit-code 1 --python tools/grand-capital/export_merchant_arcade_lods.py -- MobileLOD/merchant-near-beveled near beveled
+    blender -b -t 3 --python-exit-code 1 --python tools/grand-capital/bake_merchant_vertex_ao.py -- MobileLOD/merchant-near-beveled MobileLOD/merchant-near-beveled-ao
+    python tools/grand-capital/pack_polished_merchant_near.py MobileLOD/merchant-near-beveled-ao <fresh-candidate-directory>
+    python tools/grand-capital/verify_merchant_material_palette.py
+
+最后验证须针对候选接入后资源运行，不能用上次资源冒充。

@@ -85,10 +85,13 @@ public partial class Pass {
     location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);
     PreviewAssert(EnterCapital()&&capitalFullActive&&capitalMobileFull,"city entry failed");
     PreviewWalkCapital(route.points);Follow();fade=0;
-    PreviewAssert(capitalNearIndex==6&&capitalNearRoot!=null&&capitalMerchantMaterial!=null&&capitalMerchantTotal>100000&&capitalMerchantMatched==capitalMerchantTotal,"merchant near geometry or source material mapping missing");
-    Debug.Log("CAPITAL_MERCHANT_SOURCE_PALETTE_PASS "+capitalMerchantMatched+" exact RGB matches, "+capitalMerchantPalette.Count+" palette entries");
+    PreviewAssert(capitalNearIndex==6&&capitalNearRoot!=null&&capitalMerchantMaterial!=null&&capitalMerchantTotal>100000&&capitalMerchantMatched==capitalMerchantTotal&&capitalMerchantOccluded>=100000,"merchant near geometry, source material or baked AO missing");
+    Debug.Log("CAPITAL_MERCHANT_SOURCE_PALETTE_PASS "+capitalMerchantMatched+" exact RGB matches, "+capitalMerchantPalette.Count+" palette entries, baked AO="+capitalMerchantOccluded);
     var renderers=capitalNearRoot.GetComponentsInChildren<MeshRenderer>();
     PreviewAssert(renderers.Length>0&&Array.TrueForAll(renderers,r=>r.receiveShadows&&r.shadowCastingMode==UnityEngine.Rendering.ShadowCastingMode.On),"merchant shadow caster/receiver not configured");
+    // The 16:9 source-comparison frame uses the actual highest quality
+    // preset, with the same geometry/angle and no post-processed screenshot.
+    if(cam.aspect<1.9f)SetTier(2);
     bool enabled=scenario=="merchant-shadow-on";ApplyCapitalLighting(true,!enabled);
     PreviewAssert(enabled?(sun.shadows!=LightShadows.None&&QualitySettings.shadows!=ShadowQuality.Disable):(sun.shadows==LightShadows.None&&QualitySettings.shadows==ShadowQuality.Disable),"shadow quality switch mismatch");
     // Actual comparison camera from the original authored walkable arcade detail
@@ -96,7 +99,7 @@ public partial class Pass {
     var merchant=CapitalOrigin+new V(-59,8.02f,14);
     cam.transform.position=merchant+new V(6,3,-15.2f);cam.transform.LookAt(merchant+new V(-1.2f,4.8f,-2));
     cam.fieldOfView=2*Mathf.Atan((36f/52)/cam.aspect)*Mathf.Rad2Deg;
-    Debug.Log("CAPITAL_MERCHANT_SHADOW_CONTROL "+enabled+" renderers="+renderers.Length+" distance="+QualitySettings.shadowDistance);
+    Debug.Log("CAPITAL_MERCHANT_SHADOW_CONTROL "+enabled+" renderers="+renderers.Length+" distance="+QualitySettings.shadowDistance+" aa="+QualitySettings.antiAliasing+" tier="+tier);
    }else if(scenario=="town"){
     PreviewAssert(compassLandmark&&marketLandmarks==5&&guildLandmark,"town asset fallback detected");
     hero.SetPositionAndRotation(At(.35f,-36.3f),Quaternion.identity);
