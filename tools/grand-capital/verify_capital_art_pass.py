@@ -1,0 +1,76 @@
+"""Independently reopen the real architecture candidate and check source links,
+SHA and actual geometry-derived route/entrance support, not Unity.
+blender -b Art/Town/GrandCapital/Terrain/Grand_Terrain_ArtPass.blend --python-exit-code 1 --python tools/grand-capital/verify_capital_art_pass.py
+"""
+import bpy,sys,pathlib,json,hashlib,math
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from collections import defaultdict
+sys.path.insert(0,str(pathlib.Path(__file__).parent))
+from capital_routes import terrain_height,segments,STAIRS
+p=pathlib.Path(bpy.data.filepath)
+r=json.loads(p.with_suffix('.json').read_text())
+assert hashlib.sha256(p.read_bytes()).hexdigest()==r["candidate_sha256"]
+assert hashlib.sha256(p.with_name("Grand_Terrain.blend").read_bytes()).hexdigest()==r["source_sha256"]
+assert len(bpy.data.libraries)==6 and all(q.filepath.startswith("//") and pathlib.Path(bpy.path.abspath(q.filepath)).is_file() for q in bpy.data.libraries)
+sc=bpy.context.scene;game=bpy.data.collections["GAME · Grand terrain"];art=bpy.data.collections["ART PASS · Royal city structure and life"];linked=bpy.data.collections["LINKED · Six existing original landmarks"]
+groups={game.name}|{q.name for q in game.children_recursive};artgroups={q.name for q in art.children_recursive};names={q.name for q in linked.objects}
+vs=[];fs=[];counts=defaultdict(int)
+for inst in bpy.context.evaluated_depsgraph_get().object_instances:
+ ob=inst.object
+ if ob.type!="MESH":continue
+ if inst.is_instance:
+  if not inst.parent or inst.parent.original.name not in names:continue
+  cat="landmarks"
+ else:
+  if not any(c.name in groups for c in ob.original.users_collection):continue
+  cat="new" if any(c.name in artgroups for c in ob.original.users_collection) else "terrain"
+ me=ob.to_mesh();me.calc_loop_triangles();k=len(vs);vs.extend(inst.matrix_world@v.co for v in me.vertices);fs.extend(tuple(k+i for i in t.vertices) for t in me.loop_triangles);counts[cat]+=len(me.loop_triangles);ob.to_mesh_clear()
+assert [counts[k] for k in ("new","terrain","landmarks")]==[r["new_geometry_triangles"],r["existing_terrain_triangles"],r["existing_linked_triangles"]]
+bvh=BVHTree.FromPolygons(vs,fs,all_triangles=True)
+floor=body=0
+for name,a,b in segments():
+ dx,dz=b[0]-a[0],b[1]-a[1];l=math.hypot(dx,dz);n=math.ceil(l/.5)
+ for side in (-.45,0,.45):
+  old=None
+  for i in range(n+1):
+   t=i/n;x=a[0]+dx*t-side*dz/l;y=a[1]+dz*t+side*dx/l;z=terrain_height(x,y)
+   hit=bvh.ray_cast(Vector((x,y,z+.235)),Vector((0,0,-1)),.44)[0]
+   assert hit is not None and abs(hit.z-z)<=.14,(name,x,y,z,hit);floor+=1
+   q=Vector((x,y,z))
+   if old is not None:
+    d=q-old
+    for h in (.35,1.15,1.9):
+     hit=bvh.ray_cast(old+Vector((0,0,h)),d.normalized(),d.length)[0];assert hit is None,(name,x,y,h,hit);body+=1
+   old=q
+assert (floor,body)==(6216,18369)
+steps=0
+for name,a,b,h0,h1,n,w in STAIRS:
+ for i in range(n):
+  y=a+(i+.5)*(b-a)/n;h=h0+(i+1)*(h1-h0)/n
+  q=bvh.ray_cast(Vector((0,y,h+.10)),Vector((0,0,-1)),.25)[0];assert q is not None and abs(q.z-h)<.015,(name,i,q);steps+=1
+# Actual existing three landmark entry corridors. Samples avoid seams by
+# slight displacement and use original tread geometry, no fake floor grid.
+def rune(z):
+ return 8 if z< -13.82 else 8.055+(min(6,math.floor((z+13.82)/.39))+1)*1.37/7 if z< -11.09 else 9.425
+def angel(z):
+ return 22 if z<82.2 else 22.055+(min(9,math.floor((z-82.2+1e-5)/.55))+1)*.2 if z<87.7 else 24.055
+def academy(z):
+ return 22 if z<74.4 else 22.055+(min(4,math.floor((z-74.4+1e-6)/.6))+1)*.2 if z<77.4 else 23.055
+proof={}
+for name,x,z0,n,f in [("rune",-105,-16.0,141,rune),("sanctuary",0,80.523,196,angel),("academy",-84,73.023,231,academy)]:
+ floor=body=0
+ for side in (-.42,0,.42):
+  old=None
+  for i in range(n):
+   z=z0+i*.10;h=f(z)
+   q=bvh.ray_cast(Vector((x+side,z,h+.235)),Vector((0,0,-1)),.44)[0]
+   assert q is not None and abs(q.z-h)<=.14,(name,x+side,z,h,q);floor+=1
+   if old is not None:
+    d=q-old
+    for bh in (.4,1.15,1.9):
+     hit=bvh.ray_cast(old+Vector((0,0,bh)),d.normalized(),d.length)[0]
+     assert hit is None,(name,x+side,z,bh,hit);body+=1
+   old=q
+ proof[name]=[floor,body]
+print("ART_PASS_REOPENED",json.dumps({"support":6216,"body":18369,"steps":steps,"additional_entry_rays":proof,"native_runtime":False}),flush=True)

@@ -1,0 +1,79 @@
+{
+  "source_sha256": "9999947bf34c8141d0d7f795fdebbc45532b2d480ac40b99bcaa68b39f7dc536",
+  "new_geometry_triangles": 112682,
+  "existing_terrain_triangles": 71649,
+  "existing_linked_triangles": 1163836,
+  "garden_count": 51,
+  "decorative_villas": [
+    [
+      -75,
+      25,
+      8
+    ],
+    [
+      102,
+      25,
+      8
+    ],
+    [
+      -45,
+      -20,
+      8
+    ],
+    [
+      32,
+      -20,
+      8
+    ],
+    [
+      -110,
+      -31,
+      8
+    ],
+    [
+      65,
+      -117,
+      0
+    ],
+    [
+      105,
+      -112,
+      0
+    ],
+    [
+      -120,
+      84,
+      22
+    ],
+    [
+      120,
+      84,
+      22
+    ]
+  ],
+  "route_support_pass": 6216,
+  "route_body_pass": 18369,
+  "first_failures": [],
+  "runtime_connected": false,
+  "candidate_sha256": "bfc553e262f240df22cbc2dedc66383378f495e49f20b602b2604d24e4925622",
+  "reopened_proof": {
+    "support": 6216,
+    "body": 18369,
+    "steps": 88,
+    "additional_entry_rays": {
+      "rune": [
+        423,
+        1260
+      ],
+      "sanctuary": [
+        588,
+        1755
+      ],
+      "academy": [
+        693,
+        2070
+      ]
+    },
+    "native_runtime": false
+  }
+}
