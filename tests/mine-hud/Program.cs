@@ -36,7 +36,7 @@ public partial class Pass {
  MineHudLayout MineLayout=>new(W,Ht,galeAvailable);
  string MineRouteHint()=>quarryStage==1?"入口矿区 · 清理碎岩虫":"矿脉 · 清理敌人，闪避落石";
  void Talk(string s){} void Cue(int n){} void ExitQuarry(string s){} void Strike(){} void RequestTideSkill(){FlashTouch(TouchTideSkill);} void RequestGaleSkill(){FlashTouch(TouchGaleSkill);} void MineCacheUse(){} void QuarryAdvance(){} void DamageLabels(){}
- bool counterCue;Vector2 Axis()=>stick;bool CounterReady(Vector2 axis)=>counterCue;
+ bool counterCue;Vector2 Axis()=>stick;bool CounterReady(Vector2 axis)=>counterCue; bool PursuitJumpReady,PursuitStrikeReady;
  Vector2 MapTouch(V p)=>new(p.x,p.y);
  static float[] Col(Color c)=>new[]{c.r,c.g,c.b,c.a};
  void Box(Rect r,Color c,float radius=12,float border=0)=>commands.Add(new("box",r.x,r.y,r.width,r.height,radius,border,Col(c)));
@@ -90,6 +90,20 @@ public partial class Pass {
    if(p.MineLayout.Hit(a.x,a.y)!=MineHudLayout.Action.Attack)throw new Exception("counter must retain attack touch target");
   }
  }
+ static void VerifyPursuitCue(){
+  foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)}){
+   var p=new Pass(wh.Item1,wh.Item2,1);
+   foreach(int phase in new[]{0,1,2,0}){
+    p.PursuitJumpReady=phase==1;p.PursuitStrikeReady=phase==2;p.Capture();
+    var rings=p.commands.Where(c=>c.type=="box"&&c.border==4&&Math.Abs(c.color[0]-.36f)<.01f&&Math.Abs(c.color[2]-1f)<.01f).ToArray();
+    if(rings.Length!=(phase==0?0:1))throw new Exception("pursuit cue state");
+    if(phase==0)continue;
+    var control=phase==1?p.MineLayout.Jump:p.MineLayout.Attack;var ring=rings[0];
+    if(Math.Abs(ring.x-(control.x-control.r+3))>.01f||Math.Abs(ring.y-(control.y-control.r+3))>.01f||Math.Abs(ring.w-(control.r-3)*2)>.01f)throw new Exception("pursuit cue alignment");
+    if(p.MineLayout.Hit(control.x,control.y)!=(phase==1?MineHudLayout.Action.Jump:MineHudLayout.Action.Attack))throw new Exception("pursuit changed input region");
+   }
+  }
+ }
  static void VerifyTideRankPips(){
   var p=new Pass(1558,720,1);var skill=p.MineLayout.TideSkill;float y=skill.y+skill.r*.70f-4;
   foreach(int rank in new[]{0,1,2,3,-1}){
@@ -111,6 +125,6 @@ public partial class Pass {
  }
  public static void Main(string[] args){
   if(args.Length==4){var p=new Pass(float.Parse(args[0],System.Globalization.CultureInfo.InvariantCulture),float.Parse(args[1],System.Globalization.CultureInfo.InvariantCulture),int.Parse(args[2]));Verify(p);System.IO.File.WriteAllText(args[3],JsonSerializer.Serialize(p.commands));}
-  else{VerifyTouchStates();VerifyGale();VerifyTideRankPips();VerifyCounterCue();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
+  else{VerifyTouchStates();VerifyGale();VerifyTideRankPips();VerifyCounterCue();VerifyPursuitCue();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
  }
 }
