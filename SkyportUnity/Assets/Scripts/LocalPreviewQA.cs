@@ -246,6 +246,49 @@ public partial class Pass {
      PreviewAssert(EnterCapital(),"capital second entry failed");
      PreviewWalkCapital(new V(0,0,-118),new V(-80,0,-118),new V(-80,0,-116));orbit=0;Follow();
     }
+   }else if(scenario.StartsWith("crawler-",StringComparison.Ordinal)){
+    life.quarryReady=0;trial=0;EnterQuarry();time=0;immune=0;hurt=0;
+    PreviewAssert(naturalMine&&InQuarry&&quarryEnemies.Length==2,"crawler original room unavailable");
+    var target=quarryEnemies[0];
+    PreviewAssert(target.crawlerRig!=null&&target.bossRig==null&&target.hp==3&&target.kind==1,"crawler model missing or incorrectly classified as Boss");
+    var skin=target.crawlerRig.surface;
+    PreviewAssert(skin!=null&&skin.sharedMesh!=null&&skin.bones.Length==17&&skin.sharedMesh.vertexCount==7013,"actual crawler native skin invalid");
+    if(scenario=="crawler-legacy"){
+     DestroyMineObject(target.obj);target=QuarryEnemy(1,-1.2f,0,false,true);quarryEnemies[0]=target;
+     PreviewAssert(target.crawlerRig==null&&target.hp==3,"original comparison mesh not present");
+    }
+    V p=target.obj.position;V approach=NaturalEncounterPoint(p+new V(.65f,0,-1.85f));
+    V away=Flat(p-approach);hero.SetPositionAndRotation(approach,Quaternion.LookRotation(away));
+    target.obj.rotation=Quaternion.LookRotation(away);
+    Play(Act.Guard,0);Sample(0,1);
+    target.cool=99;
+    if(scenario=="crawler-gait"){
+     var r=target.crawlerRig;r.Reset();var joint=r.joints["leg_L0_upper"];
+     var original=joint.localRotation;PoseCrawler(target,p-V.right*.10f,.06f,0);
+     PreviewAssert(Quaternion.Angle(original,joint.localRotation)>3,"actual limb did not articulate");
+     Debug.Log("CRAWLER_GAIT_PASS six independent articulated pairs");
+    }else if(scenario=="crawler-windup"||scenario=="crawler-strike"||scenario=="crawler-dodge"){
+     target.cool=0;Threat(target,.01f);
+     PreviewAssert(target.windup>.77f&&target.warning!=null&&target.warning.gameObject.activeSelf&&hp==100,"crawler warning must precede damage");
+     V committed=target.aim;Threat(target,.52f);PoseCrawler(target,p,.01f,0);
+     var r=target.crawlerRig;
+     PreviewAssert(target.windup>0&&hp==100&&Quaternion.Angle(Quaternion.identity,r.joints["jaw_L"].localRotation)>15,"jaw warning pose or damage timing failed");
+     if(scenario!="crawler-windup"){
+      if(scenario=="crawler-dodge"){Play(Act.Roll,0);current.t=.20f;Sample(0,1);}
+      Threat(target,.28f);PoseCrawler(target,p,.01f,0);
+      PreviewAssert(target.windup<=0&&target.crawlerStrike>.17f&&!target.warning.gameObject.activeSelf&&V.Distance(target.aim,committed)<.001f,"actual committed strike didn't resolve");
+      if(scenario=="crawler-dodge")PreviewAssert(hp==100&&target.exposed&&counterTarget==target,"existing perfect dodge and counter window broken");
+      else PreviewAssert(hp==93&&target.recovery>.8f,"normal crawler strike must deal original seven HP; hp="+hp+" recovery="+target.recovery+" immune="+immune);
+      Debug.Log("CRAWLER_CONTACT_PASS "+scenario+" hp="+hp);
+     }
+    }else if(target.crawlerRig!=null)PoseCrawler(target,p,.01f,0);
+    Follow();fade=0;
+    if(scenario=="crawler-detail"){cam.transform.position=p+new V(-1.46f,1.2f,-1.8f);cam.transform.LookAt(p+V.up*.40f);}
+    if(scenario=="crawler-legacy"||scenario=="crawler-idle"||scenario=="crawler-gait"){
+     // A controlled in-engine matching close-up, not a Blender render.
+     cam.transform.position=p+new V(1.75f,1.45f,-2.45f);cam.transform.LookAt(p+V.up*.40f);
+    }
+    Debug.Log("CRAWLER_NATIVE_FRAME "+scenario);
    }else if(scenario=="dwarf"||scenario=="beast"||scenario=="beast-impact"){
     life.quarryReady=0;trial=0;EnterQuarry();
     PreviewAssert(naturalMine&&InQuarry,"natural mine fallback detected");

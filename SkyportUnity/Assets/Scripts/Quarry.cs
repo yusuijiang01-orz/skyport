@@ -63,7 +63,16 @@ public partial class Pass {
   }
   Talk(trial==10?"潮落礁滩":trial==0?(stage==1?"旧采石场 · 沿矿轨走向入口矿区":stage==2?"矿脉 · 矮人符文守护者，留意落石":"矿晶巨兽 · 引导冲锋撞柱"):trials[trial]);
  }
- Mob QuarryEnemy(int kind,float x,float z,bool elite=false){
+ Mob QuarryEnemy(int kind,float x,float z,bool elite=false,bool legacyCrawler=false){
+  if(kind==1&&trial==0&&!legacyCrawler){
+   var actor=Node("碎岩虫",quarryRoot,new V(x,0,z));
+   var crawler=LoadMineRig(actor,"crawler");
+   if(crawler!=null){
+    if(ContinuousMine&&naturalMine)actor.position=NaturalEncounterPoint(actor.position);
+    return new Mob{obj=actor,surface=crawler.surface,crawlerRig=crawler,center=actor.position,kind=kind,hp=3,maxHp=3,baseScale=V.one,cool=.7f};
+   }
+   actor.gameObject.SetActive(false);Destroy(actor.gameObject);
+  }
   var f=new Form();
   Color rockColor=Hex(kind==1?0x526a70:elite?0x9c6947:0x66758c);
   Color crystal=Hex(kind==1?0x68eb98:elite?0xff723d:0x7de3f8);

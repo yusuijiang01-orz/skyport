@@ -15,6 +15,7 @@ public partial class Pass{
    m.windup-=dt;
    if(m.windup>0)return;
    m.warning.gameObject.SetActive(false);
+   if(m.crawlerRig!=null)m.crawlerStrike=.18f;
    V offset=hero.position-m.aim;offset.y=0;
    bool hit=offset.sqrMagnitude<=m.radius*m.radius;
    if(hit&&DodgeWindow){
@@ -91,6 +92,8 @@ public partial class Pass{
     if(m.death<=0){m.obj.gameObject.SetActive(false);m.down=15;}
     continue;
    }
+   V prior=m.obj.position;
+   m.crawlerStrike=Max(0,m.crawlerStrike-dt);
    m.stun=Max(0,m.stun-dt);
    m.vy-=dt*13;
    m.air=Max(0,m.air+m.vy*dt);
@@ -116,11 +119,16 @@ public partial class Pass{
    if(ContinuousMine&&naturalMine&&!naturalNav.Surface(q.x-MineOrigin.x,q.z-MineOrigin.z,.16f))q=m.center;
    m.obj.position=(m.kind==0?At(q.x,q.z):new V(q.x,ContinuousMine&&naturalMine?MineGroundWorld(q):0,q.z))+V.up*(.025f+(m.stun>0?m.air:m.bossRig!=null?0:.17f*Pow(Max(bob,0),3)));
    float squash=m.flash>0?.53f*Exp(-8*(.49f-m.flash))*Cos(29*(.49f-m.flash)):0;
-   m.obj.localScale=m.bossRig!=null?m.baseScale:V.Scale(m.baseScale,new V(1+squash*.68f,1-squash+(m.stun>0?0:.16f*bob),1+squash*.68f));
+   m.obj.localScale=m.bossRig!=null||m.crawlerRig!=null?m.baseScale:V.Scale(m.baseScale,new V(1+squash*.68f,1-squash+(m.stun>0?0:.16f*bob),1+squash*.68f));
    V d=m.obj.position-hero.position;d.y=0;
    float dist=d.magnitude;
    if(trial==4&&m.maxHp>5)CrabPose(m);
-   else if(!QuarryGuardian(m)&&dist>.01f&&(m.bossRig==null||m.windup<=0&&m.dwarfGap<=0))m.obj.rotation=Quaternion.LookRotation(d)*Quaternion.Euler(-squash*60,0,squash*27);
+   else if(!QuarryGuardian(m)&&dist>.01f&&(m.bossRig==null||m.windup<=0&&m.dwarfGap<=0)){
+    // Freeze the real crawler facing during its committed warning; the
+    // original target and damage circle remain authoritative.
+    if(m.crawlerRig==null||m.windup<=0&&m.crawlerStrike<=0)m.obj.rotation=Quaternion.LookRotation(d)*Quaternion.Euler(m.crawlerRig!=null?0:-squash*60,0,m.crawlerRig!=null?0:squash*27);
+   }
+   if(m.crawlerRig!=null&&(page!=0||inspect)){PoseCrawler(m,prior,dt,bob);continue;}
    if(page!=0||inspect)continue;
    float facing=V.Dot(hero.forward,d.normalized);
    float rank=dist-.48f*facing-(m.stun>0?.45f:0);
@@ -129,6 +137,7 @@ public partial class Pass{
    else if(m.kind==0&&dist<1.13f&&m.stun<=0&&!Down&&!Flying&&act!=Act.Roll&&immune<=0&&(m.cool-=dt)<0){
     m.cool=1.48f;Injure(++hits%3==0);
    }
+   if(m.crawlerRig!=null)PoseCrawler(m,prior,dt,bob);
   }
   return best;
  }

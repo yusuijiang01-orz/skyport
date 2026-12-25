@@ -1,5 +1,5 @@
 """Blender 4.x -> SKB1 native rigid-skin mesh, lossless geometry/UV/weights.
-Run blender -b <source.blend> --python tools/boss-rig/export_rig.py -- <output-dir> <beast|dwarf>.
+Run blender -b <source.blend> --python tools/boss-rig/export_rig.py -- <output-dir> <beast|dwarf|crawler>.
 Studio meshes/lights are excluded; all armature-bound triangle geometry is included.
 """
 import bpy, sys, struct, pathlib, math, json
@@ -12,11 +12,11 @@ bones=list(arm.data.bones);ids={b.name:i for i,b in enumerate(bones)}
 # Reflection to Unity: +Y up, -Z faces forward. Reverse winding.
 def xyz(v): return (float(v.x),float(v.z),float(v.y))
 objs=[o for o in bpy.data.objects if o.type=="MESH" and any(m.type=="ARMATURE" and m.object==arm for m in o.modifiers)]
-assert len(objs)==(21 if kind=="beast" else 5)
+assert len(objs)=={"beast":21,"dwarf":5,"crawler":85}[kind]
 world=[o.matrix_world@v.co for o in objs for v in o.data.vertices]
 lo=[min(x[i] for x in world) for i in range(3)];hi=[max(x[i] for x in world) for i in range(3)]
 # The final boss is ~3.9 m long, elite is ~2.15 m high.
-scale=(3.9/(hi[1]-lo[1])) if kind=="beast" else (2.15/(hi[2]-lo[2]))
+scale=(3.9/(hi[1]-lo[1])) if kind=="beast" else (2.15/(hi[2]-lo[2])) if kind=="dwarf" else (1.36/(hi[0]-lo[0]))
 origin=Vector((0,0,lo[2]))
 def point(v):return xyz((v-origin)*scale)
 def color(c):return tuple(float(x) for x in c[:3])
@@ -65,7 +65,7 @@ for o in objs:
    key=point(o.matrix_world@d.vertices[vi].co)+xyz(n.normalized())+(tuple(uv[li].uv) if uv else (0.,0.))+(weights[vi],)
    if key not in lookup: lookup[key]=len(verts);verts.append(key)
    by_mat[mat].append(lookup[key])
-assert triangles==(18302 if kind=="beast" else 17972)
+assert triangles=={"beast":18302,"dwarf":17972,"crawler":8486}[kind]
 def string(f,s):
  b=s.encode("utf8"); f.write(struct.pack("<H",len(b)));f.write(b)
 with (out/(kind+".bytes")).open("wb") as f:

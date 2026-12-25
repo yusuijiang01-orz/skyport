@@ -83,8 +83,9 @@ public partial class Pass {
   }
  }
  static V RigVector(BinaryReader r)=>new V(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
- MineBossRig LoadMineBoss(Transform parent,bool beast){
-  string key=beast?"beast":"dwarf";
+ MineBossRig LoadMineBoss(Transform parent,bool beast)=>LoadMineRig(parent,beast?"beast":"dwarf");
+ MineBossRig LoadMineRig(Transform parent,string key){
+  bool beast=key=="beast",crawler=key=="crawler";
   var raw=Resources.Load<TextAsset>("MineBosses/"+key);
   var shader=Resources.Load<Shader>("MineBosses/MineBossLit");
   if(raw==null||shader==null||!shader.isSupported){Debug.LogError("Missing MineBosses/"+key+" resource/shader");return null;}
@@ -93,8 +94,8 @@ public partial class Pass {
    using var r=new BinaryReader(new MemoryStream(raw.bytes,false));
    if(r.ReadUInt32()!=0x31424b53)throw new InvalidDataException("SKB1");
    int nb=r.ReadInt32(),nm=r.ReadInt32(),nv=r.ReadInt32(),nt=r.ReadInt32();
-   if(nb!=(beast?22:16)||nm<1||nm>16||nv<3||nv>65535||nt!=(beast?18302:17972))throw new InvalidDataException("boss counts");
-   model=Node(beast?"矿晶巨兽 · Blender 原模":"矮人符文守护者 · Blender 原模",parent,V.zero);
+   if(nb!=(crawler?17:beast?22:16)||nm<1||nm>16||nv<3||nv>65535||nt!=(crawler?8486:beast?18302:17972))throw new InvalidDataException("boss counts");
+   model=Node(crawler?"Rock crawler · original rig":beast?"矿晶巨兽 · Blender 原模":"矮人符文守护者 · Blender 原模",parent,V.zero);
    var rig=new MineBossRig{root=model,beast=beast};
    var bone=new Transform[nb];var head=new V[nb];var binds=new Matrix4x4[nb];
    for(int i=0;i<nb;i++){
@@ -130,7 +131,7 @@ public partial class Pass {
    var skin=model.gameObject.AddComponent<SkinnedMeshRenderer>();
    skin.sharedMesh=mesh;skin.bones=bone;skin.rootBone=model;skin.sharedMaterials=mats.ToArray();
    skin.quality=SkinQuality.Bone1;
-   skin.localBounds=new Bounds(V.up*1.15f,new V(5.0f,4.0f,5.5f));
+   skin.localBounds=crawler?new Bounds(V.up*.4f,new V(2.4f,1.8f,2.4f)):new Bounds(V.up*1.15f,new V(5.0f,4.0f,5.5f));
    skin.updateWhenOffscreen=false;skin.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;skin.receiveShadows=false;
    rig.surface=skin;return rig;
   }catch(Exception e){

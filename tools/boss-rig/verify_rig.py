@@ -20,7 +20,7 @@ def check(key,bones,triangles):
   if tex:
    img=(root/(tex+".png")).read_bytes()
    assert img[:8]==b"\x89PNG\r\n\x1a\n"
-   w,h=struct.unpack(">II",img[16:24]);assert w==h and w in (512,1024)
+   w,h=struct.unpack(">II",img[16:24]);assert w==h and w in ((256,) if key=="crawler" else (512,1024))
  vertices=[get("8fH") for _ in range(nv)]
  counts=collections.Counter(v[-1] for v in vertices)
  assert all(all(map(math.isfinite,v[:-1])) and 0<=v[-1]<nb for v in vertices)
@@ -28,8 +28,13 @@ def check(key,bones,triangles):
  assert len(counts)==nb-1 and 0 not in counts # root has no geometry, but all child bones do
  extent=[max(v[i] for v in vertices)-min(v[i] for v in vertices) for i in range(3)]
  assert abs(min(v[1] for v in vertices))<1e-5
- assert 2.0<extent[1]<2.2 and 1.0<extent[0]<2.2
- assert abs(extent[2]-(3.9 if key=="beast" else 1.11405))<.001
+ if key=="crawler":
+  assert abs(extent[0]-1.36)<.001 and .78<extent[1]<.85 and 1.30<extent[2]<1.35
+  assert all(f"leg_{s}{i}_{joint}" in names for s in ("L","R") for i in range(3) for joint in ("upper","lower"))
+  assert "jaw_L" in names and "jaw_R" in names
+ else:
+  assert 2.0<extent[1]<2.2 and 1.0<extent[0]<2.2
+  assert abs(extent[2]-(3.9 if key=="beast" else 1.11405))<.001
  total=0
  for j in range(nm):
   n=get("I")[0];assert n>0 and n%3==0
@@ -37,10 +42,12 @@ def check(key,bones,triangles):
   total+=n
  assert total==nt*3 and b.read()==b""
  # Test the real rigid binding: a rotation around a bone head displaces its actual vertices.
- name="fore_L_upper" if key=="beast" else "hand.R"
+ name="fore_L_upper" if key=="beast" else "hand.R" if key=="dwarf" else "leg_L0_lower"
  at=names.index(name);pivot=heads[at]
  movement=max(math.hypot(v[1]-pivot[1],v[2]-pivot[2]) for v in vertices if v[-1]==at)
  assert movement>.10
  print(f"PASS {key}: {nb} bones, {nt} source triangles, {nm} material groups, {nv} vertices; bounds {tuple(round(x,3) for x in extent)}; articulation radius {movement:.3f} m")
 check("beast",22,18302)
 check("dwarf",16,17972)
+
+check("crawler",17,8486)
