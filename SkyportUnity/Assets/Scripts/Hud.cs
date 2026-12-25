@@ -23,6 +23,11 @@ public partial class Pass{
  Rect autoRect=>new Rect(28,CommissionJourney&&!Safe?342:295,158,64);
  readonly Rect journeyRect=new Rect(22,283,276,52);
  readonly Rect capitalGuideRect=new Rect(22,337,276,48);
+  readonly Rect merchantGuideRect=new Rect(22,391,276,46);
+  bool MerchantGuideVisible=>hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&pin==null&&!state.parcel&&!state.delivery;
+  int MerchantOpeningCapital=>data.shop+9;
+  string MerchantGuideLabel=>life.shops>0?"经营商铺  >":state.cash>=MerchantOpeningCapital?"开店 · 第一批进货  >":"开店资金  "+Coins(state.cash)+" / "+MerchantOpeningCapital+" 金";
+  void GuideMerchant()=>Navigate(Place(life.shops>0||state.cash>=MerchantOpeningCapital?"shop":"dock"));
  bool DeliveryRouteVisible=>hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&walking==null&&state.parcel&&!state.delivery;
  bool GrowthAffordable=>WeaponProgression.CanUpgrade(life.weaponRank,state.cash)||TideSkillRules.TrainingCost(life.tideRank)>0&&state.cash>=TideSkillRules.TrainingCost(life.tideRank);
  bool CommissionAvailable=>QuarryCommissionRules.Available(life.quarryClears,life.quarryOrders,life.ore);
@@ -82,7 +87,7 @@ public partial class Pass{
      int slot=CapitalExploring?-1:HotbarHit(pos);
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
      var local=MapTouch(pos);
-     if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<285&&local.x<310||JourneyChoices&&journeyRect.Contains(local)||CapitalGuideVisible&&capitalGuideRect.Contains(local))continue;
+     if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<285&&local.x<310||JourneyChoices&&journeyRect.Contains(local)||CapitalGuideVisible&&capitalGuideRect.Contains(local)||MerchantGuideVisible&&merchantGuideRect.Contains(local))continue;
      if((!Safe||InQuarry)&&autoRect.Contains(MapTouch(pos))){autoFight=!autoFight;continue;}
      if(moveFinger<0&&pos.x<Screen.width*.46f&&pos.y<Screen.height*.6f){moveFinger=t.fingerId;anchor=pos;}
      else{
@@ -102,7 +107,7 @@ public partial class Pass{
   moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
   if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
   var mouseLocal=MapTouch(Input.mousePosition);
-  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&(CapitalExploring||!HotbarRect.Contains(mouseLocal))&&(!JourneyChoices||!journeyRect.Contains(mouseLocal))&&(!CapitalGuideVisible||!capitalGuideRect.Contains(mouseLocal)))){
+  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&(CapitalExploring||!HotbarRect.Contains(mouseLocal))&&(!JourneyChoices||!journeyRect.Contains(mouseLocal))&&(!CapitalGuideVisible||!capitalGuideRect.Contains(mouseLocal))&&(!MerchantGuideVisible||!merchantGuideRect.Contains(mouseLocal)))){
    anchor=Input.mousePosition;drag=true;
   }
   if(!Input.GetMouseButton(0)||page!=0)drag=false;
@@ -183,6 +188,8 @@ public partial class Pass{
   // Independent, always discoverable main-city destination, not gated by
   // early quests/equipment. The existing safe walking route leads to the dock.
   if(CapitalGuideVisible&&Btn(capitalGuideRect.x,capitalGuideRect.y,capitalGuideRect.width,capitalGuideRect.height,"主城路线  >",true)){GuideCapital();return;}
+   // A merchant path is optional and uses the existing actual shop and dock.
+   if(MerchantGuideVisible&&Btn(merchantGuideRect.x,merchantGuideRect.y,merchantGuideRect.width,merchantGuideRect.height,MerchantGuideLabel,life.shops==0&&state.cash>=MerchantOpeningCapital)){GuideMerchant();return;}
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,W-70),Clamp(h-(anchor.y-padB)/scale,70,h-70)):new Vector2(128,h-117);
   DrawTouchJoystick(center,66,stick,drag);
   if(Circle(w-rollPos.x,h-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);

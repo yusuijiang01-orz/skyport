@@ -23,7 +23,7 @@ public partial class Pass {
   b.stock-=n;b.gross+=income;b.units+=n;b.wages+=wages;state.cash+=income-wages;
   b.next=b.stock==0?0:now+12000;
   receipt=n+" 单 · 营收 "+income+" · 工资 "+wages+" · 到账 "+(income-wages);
-  Persist();return n;
+  Persist();MerchantEvidence("orders-served");return n;
  }
  void StoreTick(){
   long now=FarmNow();if(storePoll>now)return;storePoll=now+500;
@@ -64,9 +64,9 @@ public partial class Pass {
   }
   string hint=!b.open?"今日歇业":b.stock==0?"等待补货":b.price>9?"太贵了，顾客离开了":t<.55f?"进店选购":t<1?"走向收银台":b.staff?"店员结账":"等待收银";
   Text(hint,x+24,y+418,20,mint,true,490);
-  if(Btn(x+538,y+84,312,52,b.open?"关店":"开始营业",b.open)){b.open=!b.open;ResetOrder(b);Persist();}
-  if(Btn(x+538,y+148,312,52,b.staff?"结束代班":"雇店员 · 每单 1 金",b.staff)){b.staff=!b.staff;ResetOrder(b);Persist();}
-  if(Btn(x+538,y+212,312,52,"进货 3 份 · 9 金")&&b.stock<=9996&&Spend(9)){b.stock+=3;b.cost+=9;if(b.next==0)ResetOrder(b);Persist();}
+  if(Btn(x+538,y+84,312,52,b.open?"关店":"开始营业",b.open)){b.open=!b.open;ResetOrder(b);Persist();MerchantEvidence("open-toggle");}
+  if(Btn(x+538,y+148,312,52,b.staff?"结束代班":"雇店员 · 每单 1 金",b.staff)){b.staff=!b.staff;ResetOrder(b);Persist();MerchantEvidence("staff-toggle");}
+  if(Btn(x+538,y+212,312,52,"进货 3 份 · 9 金")&&b.stock<=9996&&Spend(9)){b.stock+=3;b.cost+=9;if(b.next==0)ResetOrder(b);Persist();MerchantEvidence("restock");}
   if(Btn(x+538,y+276,312,52,"上架自制面包 × 1")){
    if(life.bread<=0)Talk("去麦穗面包房加工面包");
    else if(b.stock<9999){life.bread--;b.stock++;if(b.next==0)ResetOrder(b);Persist();}

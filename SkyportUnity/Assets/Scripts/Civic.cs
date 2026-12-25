@@ -137,7 +137,11 @@ public partial class Pass {
  void ProgressionEvidence(string step){
   if(!shared)Debug.Log("PROGRESSION_QA "+step+" cash="+Coins(state.cash)+" jobs="+state.count+" parcel="+state.parcel+" weapon="+life.weaponRank+" tide="+life.tideRank);
  }
- void Commerce(){
+ [System.Diagnostics.Conditional("SKYPORT_LOCAL_QA")]
+  void MerchantEvidence(string step){
+   if(!shared){var b=life.branches[0];Debug.Log("MERCHANT_QA "+step+" cash="+Coins(state.cash)+" shops="+life.shops+" stock="+b.stock+" gross="+b.gross+" wages="+b.wages+" cost="+b.cost+" open="+b.open+" staff="+b.staff+" weapon="+life.weaponRank);}
+  }
+  void Commerce(){
 
   float x=(W-610)/2,y=(Ht-528)/2;
   Box(new Rect(0,0,W,Ht),new Color(0,.04f,.07f,.48f),0);
@@ -161,10 +165,10 @@ public partial class Pass {
     if(Do(0,penStatus==FarmStatus.Idle?(k==1?"饲养":"照料")+crops[k]+"  ·  "+FarmSlotCost(k==1?FarmCrop.Pig:FarmCrop.Fruit)+" 金":penStatus==FarmStatus.Mature?"收获 "+crops[k]:penStatus==FarmStatus.Growing?"生长中  "+Seconds(DateTimeOffset.FromUnixTimeMilliseconds(penPlot.readyAtMs).UtcDateTime.Ticks)+" 秒":"地块数据异常"))Harvest(k);
     if(Do(1,"指引到杂货店")){pin=Place("shop");page=0;}break;
    case "shop":
-    Info("农货价值 "+Merchandise()+" 金   ·   已开 "+life.shops+" 家店");
+    Info(life.shops==0?"开店 "+data.shop+" 金 · 第一批进货 9 金":"农货价值 "+Merchandise()+" 金   ·   已开 "+life.shops+" 家店");
     if(Do(0,"按收购价卖出全部农货"))Consign(false);
     int cost=data.shop*(life.shops+1);
-    if(Do(1,life.shops==3?"已开满三家店":(life.shops==0?"开店":"开分店")+"  ·  "+cost+" 金")&&life.shops<3&&Spend(cost)){life.shops++;Finish("店铺已开张");}
+    if(Do(1,life.shops==3?"已开满三家店":(life.shops==0?"开店":"开分店")+"  ·  "+cost+" 金")&&life.shops<3&&Spend(cost)){life.shops++;Finish("店铺已开张");MerchantEvidence("shop-opened");}
     if(life.shops>0&&Do(2,"进入商店 · 补货与经营")){store=0;page=8;}
     if(life.shops>0&&Do(3,"旧货架 · 上架全部农货"))Consign(true);break;
    case "rent":
