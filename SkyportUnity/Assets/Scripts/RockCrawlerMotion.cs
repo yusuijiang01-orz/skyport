@@ -17,18 +17,38 @@ public partial class Pass {
   float u=1-Clamp01(m.windup/.78f);
   float load=m.windup>0?MineBossMotion.Load(u):0;
   float contact=m.windup>0?MineBossMotion.Contact(u):Clamp01(m.crawlerStrike/.18f);
-  float recoil=m.flash>0?Clamp01((m.flash-.26f)/.23f):0;
-  r.Rotate("chest",12*load-17*contact-8*recoil,0,Sin(m.crawlerGait)*2*motion);
-  r.Rotate("head",22*load-28*contact-10*recoil,Sin(time*2)*2);
+  float recoil=MineBossMotion.CrawlerRecoil(m.flash);
+  float strength=m.lastImpact==3?1.25f:m.lastImpact==2?1.08f:.82f;
+  float tilt=(m.lastImpact==2?-1:1)*recoil*strength;
+  r.root.localPosition+=V.forward*(-.08f*recoil*strength)+V.up*(.045f*recoil);
+  r.Rotate("chest",12*load-17*contact-17*recoil*strength,0,Sin(m.crawlerGait)*2*motion+11*tilt);
+  r.Rotate("head",22*load-28*contact-18*recoil*strength,Sin(time*2)*2+9*tilt);
   for(int s=-1;s<=1;s+=2){
    string side=s<0?"L":"R";
-   r.Rotate("jaw_"+side,5*load-7*contact,-s*(32*load-20*contact),0);
+   r.Rotate("jaw_"+side,5*load-7*contact-10*recoil,-s*(32*load-20*contact+24*recoil),0);
    for(int i=0;i<3;i++){
     float phase=m.crawlerGait+(i+(s>0?1:0))*PI;
     float swing=Sin(phase)*motion,raise=Max(0,Cos(phase))*motion;
-    r.Rotate("leg_"+side+i+"_upper",0,swing*23,-s*(raise*14+(i==0?18*load-17*contact:3*load)));
-    r.Rotate("leg_"+side+i+"_lower",swing*8,0,s*(raise*22+(i==0?15*load-11*contact:2*load)));
+    r.Rotate("leg_"+side+i+"_upper",0,swing*23,-s*(raise*14+(i==0?18*load-17*contact:3*load)+recoil*(10+i*4)));
+    r.Rotate("leg_"+side+i+"_lower",swing*8,0,s*(raise*22+(i==0?15*load-11*contact:2*load)+recoil*(14+i*3)));
    }
   }
+ }
+ // Rigid shell retains its real volume. Six articulated feet tuck into the
+ // body, chest slumps and jaw opens; final quarter uses a short opaque dither.
+ void PoseCrawlerDefeat(Mob m,float u){
+  var r=m.crawlerRig;r.Reset();float collapse=MineBossMotion.CrawlerCollapse(u);
+  float f=MineBossMotion.CrawlerFade(u),side=m.lastImpact==2?-1:1;
+  V shift=V.ClampMagnitude(Flat(m.shove),.32f)*collapse;
+  m.obj.position=m.anchor+shift+V.down*(m.air*collapse);
+  m.obj.localScale=m.baseScale;
+  r.root.localPosition=V.down*(.11f*collapse);r.root.localRotation=Quaternion.Euler(7*collapse,0,side*12*collapse);
+  r.Rotate("chest",-26*collapse,0,side*7*collapse);r.Rotate("head",38*collapse,side*12*collapse,side*9*collapse);
+  for(int s=-1;s<=1;s+=2){string name=s<0?"L":"R";r.Rotate("jaw_"+name,13*collapse,-s*29*collapse,0);
+   for(int i=0;i<3;i++){r.Rotate("leg_"+name+i+"_upper",0,-s*(14+i*7)*collapse,s*(24+i*4)*collapse);r.Rotate("leg_"+name+i+"_lower",0,0,-s*(49+i*3)*collapse);}
+  }
+  // Property block is reused for every renderer; Tint resets fade before
+  // drawing living targets, so an unrelated enemy never dissolves.
+  tint.SetFloat(flashId,0);tint.SetFloat(deathFadeId,f);m.surface.SetPropertyBlock(tint);
  }
 }

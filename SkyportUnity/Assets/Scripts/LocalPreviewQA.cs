@@ -373,6 +373,25 @@ public partial class Pass {
      var original=joint.localRotation;PoseCrawler(target,p-V.right*.10f,.06f,0);
      PreviewAssert(Quaternion.Angle(original,joint.localRotation)>3,"actual limb did not articulate");
      Debug.Log("CRAWLER_GAIT_PASS six independent articulated pairs");
+    }else if(scenario=="crawler-hit-react"||scenario=="crawler-collapse"||scenario=="crawler-fade"){
+     life.weaponRank=1;RefreshWeaponVisual();
+     foreach(var other in quarryEnemies)other.cool=99;
+     Play(Act.Combo,0);current.t=7.5f/30f;Sample(0,1);
+     impacts=1;swingId++;Sweep();
+     PreviewAssert(target.hp==2&&target.lastDamage==1&&target.flash>.48f,"real first hit should land one original damage");
+     var r=target.crawlerRig;var chest=r.joints["chest"];PoseCrawler(target,p,.01f,0);
+     PreviewAssert(Quaternion.Angle(Quaternion.identity,chest.localRotation)>12,"actual torso recoil missing");
+     if(scenario!="crawler-hit-react"){
+      impacts=3;swingId++;Sweep();PreviewAssert(target.hp==0&&target.death>.67f&&target.lastDamage==2,"original finisher damage/death timing");
+      Quaternion yaw=target.obj.rotation;float dt=scenario=="crawler-fade"?.56f:.36f;
+      Enemies(dt);TickImpactVfx(dt);
+      PreviewAssert(target.death>0&&target.obj.gameObject.activeSelf&&Quaternion.Angle(yaw,target.obj.rotation)<.1f&&V.Distance(target.obj.localScale,target.baseScale)<.001f,"collapsed real crawler must retain volume/no cartoon spin");
+      PreviewAssert(Quaternion.Angle(Quaternion.identity,r.joints["leg_L0_lower"].localRotation)>26,"articulated defeat leg fold missing");
+      var block=new MaterialPropertyBlock();r.surface.GetPropertyBlock(block);float fadeValue=block.GetFloat(deathFadeId);
+      PreviewAssert(scenario=="crawler-fade"?fadeValue>.2f:fadeValue<.001f,"late fade stage incorrect");
+      Debug.Log("CRAWLER_DEFEAT_POSE_PASS "+scenario+" fade="+fadeValue);
+     }else Debug.Log("CRAWLER_RECOIL_PASS original hp=2");
+     Follow();TickImpactVfx(.04f);freeze=.9f;
     }else if(scenario=="crawler-windup"||scenario=="crawler-strike"||scenario=="crawler-dodge"){
      target.cool=0;Threat(target,.01f);
      PreviewAssert(target.windup>.77f&&target.warning!=null&&target.warning.gameObject.activeSelf&&hp==100,"crawler warning must precede damage");
@@ -390,7 +409,7 @@ public partial class Pass {
     }else if(target.crawlerRig!=null)PoseCrawler(target,p,.01f,0);
     Follow();fade=0;
     if(scenario=="crawler-detail"){cam.transform.position=p+new V(-1.46f,1.2f,-1.8f);cam.transform.LookAt(p+V.up*.40f);}
-    if(scenario=="crawler-legacy"||scenario=="crawler-idle"||scenario=="crawler-gait"){
+    if(scenario=="crawler-legacy"||scenario=="crawler-idle"||scenario=="crawler-gait"||scenario=="crawler-hit-react"||scenario=="crawler-collapse"||scenario=="crawler-fade"){
      // A controlled in-engine matching close-up, not a Blender render.
      cam.transform.position=p+new V(1.75f,1.45f,-2.45f);cam.transform.LookAt(p+V.up*.40f);
     }

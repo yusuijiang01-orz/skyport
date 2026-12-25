@@ -26,7 +26,7 @@ public partial class Pass:MonoBehaviour{
  float total=>Equity();
  float collateral=>state.pledged?((state.boat?120:0)+(state.manor?64:0)):0;
  void Start(){
-  tint=new MaterialPropertyBlock();flashId=Shader.PropertyToID("_Flash");
+  tint=new MaterialPropertyBlock();flashId=Shader.PropertyToID("_Flash");deathFadeId=Shader.PropertyToID("_DeathFade");
   Application.targetFrameRate=60;
   QualitySettings.vSyncCount=0;
   // 切到后台也继续跑行情：Windows/桌面端有效，WebGL 靠回来时的补算

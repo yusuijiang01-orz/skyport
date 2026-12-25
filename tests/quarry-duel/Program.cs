@@ -187,6 +187,9 @@ public partial class Pass {
   Assert(!p.TryBuildCompassFountain(new V(0,3.64f,-31))&&p.blocks.Count==7,"missing fountain resource keeps old path available");
  }
  static void ImpactTests(){
+  Assert(MineBossMotion.CrawlerRecoil(.49f)>.99f&&MineBossMotion.CrawlerRecoil(.22f)==0,"recoil starts on real hit and decays");
+  Assert(MineBossMotion.CrawlerCollapse(0)==0&&MineBossMotion.CrawlerCollapse(.58f)==1&&MineBossMotion.CrawlerFade(.58f)==0,"physical collapse before fade");
+  Assert(MineBossMotion.CrawlerFade(.68f)==0&&MineBossMotion.CrawlerFade(1)==1,"late defeat dissolve only");
   Assert(ImpactProfiles.Count(1,false)<ImpactProfiles.Count(3,false)&&ImpactProfiles.Count(3,false)<=16,"impact count supports stronger final strike with bounded pool");
   Assert(ImpactProfiles.CameraKick(3,false)>ImpactProfiles.CameraKick(1,false)&&ImpactProfiles.CameraKick(1,true)<ImpactProfiles.CameraKick(1,false),"impact strength and armor feedback distinct");
   Assert(ImpactProfiles.Lifetime(3,false)<.35f&&ImpactProfiles.Lifetime(1,true)>.1f,"short contact effects not long clutter");

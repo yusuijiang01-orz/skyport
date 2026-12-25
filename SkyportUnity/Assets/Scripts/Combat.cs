@@ -57,14 +57,14 @@ public partial class Pass{
  int swingId,fps,frameCount;
  float kick,safeJump,fpsTime;
  MaterialPropertyBlock tint;
- int flashId;
+ int flashId,deathFadeId;
  void Meter(float dt){
   kick=MoveTowards(kick,0,dt*.5f);
   frameCount++;fpsTime+=Time.unscaledDeltaTime;
   if(fpsTime>=.7f){fps=RoundToInt(frameCount/fpsTime);fpsTime=0;frameCount=0;AdjustPixels();}
  }
  void Tint(Mob m,float amount){
-  tint.SetFloat(flashId,amount);m.surface.SetPropertyBlock(tint);
+  tint.SetFloat(flashId,m.crawlerRig!=null?amount*.60f:amount);tint.SetFloat(deathFadeId,0);m.surface.SetPropertyBlock(tint);
  }
  Mob Enemies(float dt){
   Mob best=null;float score=100;
@@ -85,6 +85,11 @@ public partial class Pass{
    if(m.death>0){
     m.death=Max(0,m.death-dt);
     float u=1-m.death/.68f;
+    if(m.crawlerRig!=null){
+     PoseCrawlerDefeat(m,u);
+     if(m.death<=0){m.obj.gameObject.SetActive(false);m.down=15;}
+     continue;
+    }
     m.obj.position=m.anchor+m.shove*u+V.up*(3.65f*u*(1-u)-u*m.air);
     float size=1-SmoothStep(0,1,(u-.42f)/.52f);
     m.obj.localScale=new V(size*(1+.32f*Sin(u*PI)),size*(1-.39f*Sin(u*PI)),size);

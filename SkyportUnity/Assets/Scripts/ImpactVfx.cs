@@ -43,7 +43,7 @@ public partial class Pass {
    float u=ImpactRandom(ref seed),v=ImpactRandom(ref seed),w=ImpactRandom(ref seed);
    V direction=(right*((u-.5f)*2)+V.up*(.2f+v*.85f)+forward*(.25f+w*.75f)).normalized;
    Color color=armor?(i%3==0?Hex(0xe9ffff):Hex(0x75dcec)):tide?(i%3==0?Hex(0xecffff):Hex(0x55e5fa)):stage==3?(i%3==0?Color.white:Hex(0xffc065)):(i%3==0?Color.white:Hex(0xffe5a5));
-   impactSparks[impactCursor]=new ImpactSpark{point=contact,velocity=direction*(spread*(.7f+w*.7f)),age=0,life=lifetime*(.7f+v*.5f),size=stage==3?.039f:.027f,color=color};
+   impactSparks[impactCursor]=new ImpactSpark{point=contact,velocity=direction*(spread*(.7f+w*.7f)),age=0,life=lifetime*(.7f+v*.5f),size=stage==3?.018f:.012f,color=color};
    impactCursor=(impactCursor+1)%ImpactCapacity;
   }
   kick=Max(kick,ImpactProfiles.CameraKick(stage,armor));
@@ -59,13 +59,16 @@ public partial class Pass {
     continue;
    }
    spark.age+=dt;spark.point+=spark.velocity*dt;spark.velocity+=V.down*(8.5f*dt);impactSparks[i]=spark;
-   float f=Clamp01(1-spark.age/spark.life),length=(.055f+.10f*Clamp01(spark.velocity.magnitude/5))*f;
+   float f=Clamp01(1-spark.age/spark.life),length=(.07f+.13f*Clamp01(spark.velocity.magnitude/5))*f;
    V along=spark.velocity-view*V.Dot(spark.velocity,view);if(along.sqrMagnitude<.001f)along=cam.transform.up;
    along=along.normalized*length;V side=V.Cross(view,along).normalized*(spark.size*f);
    V center=impactRoot.InverseTransformPoint(spark.point);
-   impactVertices[k]=center-along-side;impactVertices[k+1]=center-along+side;impactVertices[k+2]=center+along+side;impactVertices[k+3]=center+along-side;
-   Color c=spark.color;c.a=f*f;Color32 tintColor=c;
-   for(int j=0;j<4;j++){impactColors[k+j]=tintColor;min=V.Min(min,impactVertices[k+j]);max=V.Max(max,impactVertices[k+j]);}
+   // Narrow tapered streak with a transparent trailing edge, instead of
+   // a solid rectangular burst hiding the target silhouette.
+   impactVertices[k]=center-along-side*.28f;impactVertices[k+1]=center-along+side*.28f;impactVertices[k+2]=center+along*.55f+side;impactVertices[k+3]=center+along*.55f-side;
+   Color tail=spark.color;tail.a=f*f*.08f;Color tip=spark.color;tip.a=f*f*.72f;
+   impactColors[k]=tail;impactColors[k+1]=tail;impactColors[k+2]=tip;impactColors[k+3]=tip;
+   for(int j=0;j<4;j++){min=V.Min(min,impactVertices[k+j]);max=V.Max(max,impactVertices[k+j]);}
    visible|=f>0;
   }
   impactRenderer.enabled=visible;
