@@ -13,7 +13,7 @@ public partial class Pass {
  static readonly V MineOrigin=new(220,0,0);readonly Transform transform=new();Transform hero=new(){position=MineOrigin};readonly Transform blade=new(){position=MineOrigin+V.up};
  float wall=99;
  class Boss {public bool beast=true;}
- class Mob {public Transform obj;public int hp,maxHp,lastSkill,lastImpact,lastDamage;public bool guardian,exposed;public Boss bossRig;public float down,flash,windup,stun,death;public V shove,anchor;public Transform warning;}
+ class Mob {public Transform obj;public int hp,maxHp,lastSkill,lastImpact,lastDamage;public bool guardian,exposed,crawlerLaunch;public Boss bossRig;public float down,flash,windup,stun,death;public V shove,anchor;public Transform warning;}
  Mob[] ActiveEnemies=Array.Empty<Mob>();
  class Life {public int weaponRank,tideRank;}
  Life life=new();
@@ -69,6 +69,9 @@ public partial class Pass {
   p.RequestTideSkill();p.act=Act.Idle;Assert(!p.BeginTide(V.forward),"cannot spam skill on cooldown");
   p.ResetTideSkill(false);Assert(!p.tideRenderer.enabled,"stage transition hides wave");Assert(p.tideCooldown>0,"stage transition preserves cooldown");
   p.ResetTideSkill(true);Assert(p.tideCooldown==0&&!p.tideSkill.WaveActive,"exit resets ephemeral state");
+  var launchDeath=new Pass();launchDeath.SetupTideWave();var launched=launchDeath.Create(0,.75f,false,1);launched.crawlerLaunch=true;
+  launchDeath.ActiveEnemies=new[]{launched};launchDeath.Cast();launchDeath.Step(0,.9f,.9f);
+  Assert(launched.hp==0&&launched.death>0&&!launched.crawlerLaunch,"tide defeat clears airborne launch state");
   var interrupted=new Pass();interrupted.SetupTideWave();var untouched=interrupted.Create(0,.7f);
   interrupted.ActiveEnemies=new[]{untouched};interrupted.Cast();interrupted.Step(0,.3f,.3f);
   interrupted.tideSkill.InterruptWindup();interrupted.act=Act.Hurt;interrupted.Step(.3f,.8f,.5f);
