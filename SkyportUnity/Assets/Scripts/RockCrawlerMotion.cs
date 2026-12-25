@@ -14,7 +14,7 @@ public partial class Pass {
   // Original logical y/bounds remain unchanged; cancel its decorative
   // placeholder bob only on the visible model, grounding the actual feet.
   r.root.localPosition=V.down*(m.stun>0?0:.17f*Pow(Max(bob,0),3));
-  float u=1-Clamp01(m.windup/.78f);
+  float u=1-Clamp01(m.windup/(m.spitter?SpitWindup:.78f));
   float load=m.windup>0?MineBossMotion.Load(u):0;
   float contact=m.windup>0?MineBossMotion.Contact(u):Clamp01(m.crawlerStrike/.18f);
   float recoil=MineBossMotion.CrawlerRecoil(m.flash);
@@ -24,7 +24,7 @@ public partial class Pass {
   float airborne=m.crawlerLaunch?Clamp01(m.air/.45f):0;
   r.root.localRotation*=Quaternion.Euler(-18*airborne,0,14*airborne);
   r.Rotate("chest",12*load-17*contact-17*recoil*strength-20*airborne,0,Sin(m.crawlerGait)*2*motion+11*tilt);
-  r.Rotate("head",22*load-28*contact-18*recoil*strength,Sin(time*2)*2+9*tilt);
+  r.Rotate("head",(m.spitter?-28:22)*load-28*contact-18*recoil*strength,Sin(time*2)*2+9*tilt);
   for(int s=-1;s<=1;s+=2){
    string side=s<0?"L":"R";
    r.Rotate("jaw_"+side,5*load-7*contact-10*recoil,-s*(32*load-20*contact+24*recoil),0);

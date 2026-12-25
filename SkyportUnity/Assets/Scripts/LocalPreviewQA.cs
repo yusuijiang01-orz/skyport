@@ -322,6 +322,57 @@ public partial class Pass {
    if(scenario.StartsWith("mine-run-",StringComparison.Ordinal)){
     ContinuousMineRunQA(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
+   if(scenario=="spitter-dodge-confirm"){
+    var m=quarryEnemies[1];PreviewAssert(m.spitter&&m.spitFlying&&rollRequest>0,"real roll GUI did not queue during shard flight");
+    for(int i=0;i<24&&m.spitFlying;i++)Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(hp==100&&!m.spitFlying&&!m.spitOrb.gameObject.activeSelf,"real shard dodge damaged player");
+    PreviewAssert(m.exposed&&counterTarget==m&&counterTime>0,"perfect dodge did not expose ranged enemy");
+    Follow();Debug.Log("SPITTER_DODGE_GUI_PASS hp="+hp);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario.StartsWith("spitter-",StringComparison.Ordinal)){
+    if(InQuarry)ExitQuarry("Close previous isolated encounter");life.quarryReady=0;trial=0;time=0;hp=100;freeze=0;hurt=0;immune=0;lift=0;velocity=V.zero;EnterQuarry();LoadQuarryRoom(2);
+    PreviewAssert(naturalMine&&quarryEnemies.Length==3&&quarryEnemies[1].spitter&&quarryEnemies[1].crawlerRig!=null&&quarryEnemies[2].bossRig!=null,"stage-two ranged native rig missing");
+    var m=quarryEnemies[1];foreach(var other in quarryEnemies){other.cool=99;other.recovery=3;}
+    if(scenario=="spitter-wall"){
+     float gate=NaturalMineNav.GateTwo;m.obj.position=m.center=MineOrigin+new V(0,MineFloor(0,gate-.8f),gate-.8f);
+     hero.position=MineOrigin+new V(0,MineFloor(0,gate+.8f),gate+.8f);m.cool=0;m.recovery=0;
+     SpitterThreat(m,.001f);PreviewAssert(m.windup==0&&!m.spitFlying&&hp==100,"spitter targeted through shut gate");
+     // The same real gate also clips an already committed shot from its near side.
+     m.obj.position=m.center=MineOrigin+new V(0,MineFloor(0,gate-2.8f),gate-2.8f);
+     hero.position=MineOrigin+new V(0,MineFloor(0,gate-.6f),gate-.6f);
+     SpitterThreat(m,.001f);PreviewAssert(m.windup>0&&m.spitLimit<2.86f&&m.spitLimit>1.8f,"committed shot limit does not match gate "+m.spitLimit);
+     hero.position=MineOrigin+new V(0,MineFloor(0,gate+.8f),gate+.8f);
+     SpitterThreat(m,1.1f);for(int i=0;i<40&&m.spitFlying;i++)SpitterThreat(m,.025f);
+     PreviewAssert(hp==100&&!m.spitFlying&&m.spitTravel<=m.spitLimit+.001f,"actual projectile crossed closed gate");
+     Debug.Log("SPITTER_WALL_PASS travel="+m.spitTravel+" limit="+m.spitLimit);Follow();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+    }
+    V start=m.obj.position,spot=V.zero,side=V.zero;bool found=false;
+    for(int i=0;i<48&&!found;i++){
+     V d=Quaternion.Euler(0,i*7.5f,0)*V.forward,p=SpitGround(start+d*3.2f,0),s=V.Cross(V.up,d);
+     var local=p-MineOrigin;var off=p+s*1.0f-MineOrigin;
+     if(MineWalkable(local.x,local.z,false)&&MineWalkable(off.x,off.z,false)&&TideWallLimit(start,d,3.2f)>3.15f){spot=p;side=s;found=true;}
+    }
+    PreviewAssert(found,"no real clear stage-two lane fixture");hero.SetPositionAndRotation(spot,Quaternion.LookRotation(Flat(start-spot)));Play(Act.Guard,0);Sample(0,1);m.cool=0;m.recovery=0;
+    SpitterThreat(m,.001f);PreviewAssert(m.windup>1.04f&&!m.spitFlying&&m.warning.gameObject.activeSelf&&hp==100,"real telegraph did not precede flight");
+    V locked=m.spitDirection;float limit=m.spitLimit;SpitterThreat(m,.62f);PoseCrawler(m,start,.025f,0);
+    PreviewAssert(m.windup>0&&!m.spitOrb.gameObject.activeSelf&&hp==100,"projectile fired during telegraph");
+    if(scenario=="spitter-warning"){Follow();fade=0;Debug.Log("SPITTER_TELL_PASS range="+limit);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
+    if(scenario=="spitter-side")hero.position=SpitGround(spot+side*1.0f,0);
+    SpitterThreat(m,.45f);PreviewAssert(m.spitFlying&&m.spitOrb.gameObject.activeSelf&&hp==100&&V.Distance(locked,m.spitDirection)<.001f,"committed shot retargeted or skipped the actual projectile");
+    for(int i=0;i<50&&m.spitFlying&&m.spitTravel<(scenario=="spitter-dodge-setup"?2.05f:1.1f);i++)SpitterThreat(m,.025f);
+    PreviewAssert(m.spitFlying&&hp==100&&m.spitTravel>.9f,"early or absent projectile travel");
+    if(scenario=="spitter-cancel"){
+     m.hp=0;m.death=.68f;m.anchor=m.obj.position;Enemies(.025f);PreviewAssert(!m.spitFlying&&!m.spitOrb.gameObject.activeSelf&&hp==100,"defeated spitter leaked shot");
+     Debug.Log("SPITTER_CANCEL_PASS");Follow();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+    }
+    if(scenario=="spitter-flight"||scenario=="spitter-dodge-setup"){
+     Follow();fade=0;Debug.Log("SPITTER_FLIGHT_PASS travel="+m.spitTravel);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+    }
+    for(int i=0;i<50&&m.spitFlying;i++)SpitterThreat(m,.025f);
+    PreviewAssert(!m.spitFlying&&!m.spitOrb.gameObject.activeSelf&&m.recovery>0,"ranged shot did not expire");
+    PreviewAssert(hp==(scenario=="spitter-hit"?92:100),"unexpected lane damage hp="+hp);
+    Debug.Log("SPITTER_RESOLVE_PASS "+scenario+" hp="+hp);Follow();fade=0;Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario=="crawler-pursuit-first"){
     var m=quarryEnemies[0];PreviewAssert(attackRequest>0&&m.hp==3,"real first tap was not queued");
     for(int i=0;i<25&&m.hp==3;i++)Tick(.025f,Vector2.zero,false,true);

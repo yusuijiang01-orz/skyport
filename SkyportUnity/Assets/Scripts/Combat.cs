@@ -9,6 +9,7 @@ public partial class Pass{
  void Threat(Mob m,float dt){
   if(m.bossRig!=null&&!m.bossRig.beast){DwarfThreat(m,dt);return;}
   // A non-committed crawler cannot start an attack in a real launch arc.
+  if(m.spitter){SpitterThreat(m,dt);return;}
   if(m.crawlerLaunch)return;
   bool boss=m.maxHp>5;
   float reach=boss?2.45f:m.kind==2?1.85f:1.36f;
@@ -75,6 +76,7 @@ public partial class Pass{
   var enemies=ActiveEnemies;
   for(int i=0;i<enemies.Length;i++){
    var m=enemies[i];
+   if(m.spitter&&m.hp<=0)StopSpit(m);
    if(m.kind!=0&&m.hp<=0&&m.death<=0)continue;
    if(m.down>0){
     m.down-=dt;
@@ -114,9 +116,9 @@ public partial class Pass{
     if(pursuit.magnitude<4.6f&&pursuit.magnitude>1.1f&&page==0&&!inspect)
      m.shove=V.MoveTowards(m.shove,V.ClampMagnitude(pursuit,1.65f),dt*2.4f);
    }
-   if(m.kind!=0&&m.windup<=0&&m.recovery<=0&&m.dwarfGap<=0&&!(trial==4&&m.maxHp>5)&&!QuarryGuardian(m)){
+   if(m.kind!=0&&m.windup<=0&&m.recovery<=0&&!m.spitFlying&&m.dwarfGap<=0&&!(trial==4&&m.maxHp>5)&&!QuarryGuardian(m)){
     V chase=hero.position-m.center;chase.y=0;
-    if(chase.magnitude is >1.02f and <7.8f&&m.stun<=0){
+    if(chase.magnitude>(m.spitter?4.1f:1.02f)&&chase.magnitude<7.8f&&m.stun<=0){
      V next=V.MoveTowards(m.center,hero.position-V.up*lift,dt*(m.kind==1?1.76f:.94f));
      if(ContinuousMine){
       V c=QuarryCenter;next=new V(Clamp(next.x,c.x-4.25f,c.x+4.25f),0,Clamp(next.z,c.z-4.55f,c.z+4.55f));
@@ -124,7 +126,7 @@ public partial class Pass{
      }else m.center=next;
     }
    }
-   V q=(trial==4&&m.maxHp>5||QuarryGuardian(m)||m.bossRig!=null)?m.center:m.center+new V(.36f*bob,0,Cos(time*1.9f+i)*.27f)+m.shove;
+   V q=(trial==4&&m.maxHp>5||QuarryGuardian(m)||m.bossRig!=null)?m.center:m.center+(m.spitter?V.zero:new V(.36f*bob,0,Cos(time*1.9f+i)*.27f))+m.shove;
    if(ContinuousMine&&naturalMine&&!naturalNav.Surface(q.x-MineOrigin.x,q.z-MineOrigin.z,.16f))q=m.center;
    m.obj.position=(m.kind==0?At(q.x,q.z):new V(q.x,ContinuousMine&&naturalMine?MineGroundWorld(q):0,q.z))+V.up*(.025f+(m.stun>0?m.air:m.bossRig!=null?0:.17f*Pow(Max(bob,0),3)));
    float squash=m.flash>0?.53f*Exp(-8*(.49f-m.flash))*Cos(29*(.49f-m.flash)):0;

@@ -55,7 +55,7 @@ public partial class Pass {
   if(trial!=10)room.Finish("Quarry chamber",quarryRoot,earth);
   }else if(stage==2)SetupQuarryRock();
   if(trial==0&&stage<3)quarryEnemies=stage==1?new[]{QuarryEnemy(1,-1.2f,0),QuarryEnemy(1,1.2f,2)}
-    :new[]{QuarryEnemy(1,-1.6f,.3f),QuarryEnemy(1,1.6f,.3f),BuildDwarfElite()};
+    :new[]{QuarryEnemy(1,-1.6f,.3f),CrystalSpitter(1.6f,.3f),BuildDwarfElite()};
   if(trial==10)SetupReef();else SetupTrial();
   page=0;aboard=inspect=false;
   if(!walkIn){

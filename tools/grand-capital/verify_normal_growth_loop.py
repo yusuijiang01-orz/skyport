@@ -141,6 +141,8 @@ try:
     third=wait_trace('contact',manual_start,lambda e:e['value']=='3')
     touches=[e for e in trace(manual_start) if e['event']=='touch-attack']; assert len(touches)==3 and all(e['auto']=='0' for e in touches),touches
     assert third['chain']=='3' and [e['chain'] for e in touches[1:]]==['1','2'],(third,touches)
+    # Contact marker opens the authored active window; damage can arrive on a later frame.
+    wait_trace('melee-damage',manual_start,seconds=.18)
     damage=[e for e in trace(manual_start) if e['event']=='melee-damage'];assert damage,trace(manual_start)
     # Cancel during the real third-hit follow-through, before the other
     # crawler's attack. No screenshot delay before the defensive input.
