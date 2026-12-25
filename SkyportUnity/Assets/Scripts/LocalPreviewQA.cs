@@ -78,21 +78,27 @@ public partial class Pass {
     hero.SetPositionAndRotation(At(0,-53),Quaternion.identity);orbit=0;Follow();fade=0;
     PreviewAssert(CapitalGuideVisible&&Inside&&Place("dock")!=null,"spawn guide not available");
    }else if(scenario=="full-capital"){PreviewFullCityMobile();
-   }else if(scenario=="merchant-shadow-off"||scenario=="merchant-shadow-on"){
+   }else if(scenario=="merchant-shadow-off"||scenario=="merchant-shadow-on"||scenario=="merchant-baked"){
     var qa=Resources.Load<TextAsset>("GrandCapitalFull/QAPaths");PreviewAssert(qa!=null,"no city QA paths");
     var routes=JsonUtility.FromJson<FullWebPaths>(qa.text).routes;
     var route=Array.Find(routes,r=>r.name=="merchant aisle");PreviewAssert(route!=null,"no merchant route");
     location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);
     PreviewAssert(EnterCapital()&&capitalFullActive&&capitalMobileFull,"city entry failed");
     PreviewWalkCapital(route.points);Follow();fade=0;
-    PreviewAssert(capitalNearIndex==6&&capitalNearRoot!=null&&capitalMerchantMaterial!=null&&capitalMerchantTotal>100000&&capitalMerchantMatched==capitalMerchantTotal&&capitalMerchantOccluded>=100000,"merchant near geometry, source material or baked AO missing");
+    PreviewAssert(capitalNearIndex==6&&capitalNearRoot!=null&&capitalMerchantMaterial!=null&&capitalMerchantTotal>100000&&capitalMerchantMatched==capitalMerchantTotal&&capitalMerchantOccluded>=100000&&capitalMerchantBakedMaterial!=null&&capitalMerchantBakeTexture!=null,"merchant near geometry, source material, baked AO or baked lightmap missing");
     Debug.Log("CAPITAL_MERCHANT_SOURCE_PALETTE_PASS "+capitalMerchantMatched+" exact RGB matches, "+capitalMerchantPalette.Count+" palette entries, baked AO="+capitalMerchantOccluded);
     var renderers=capitalNearRoot.GetComponentsInChildren<MeshRenderer>();
     PreviewAssert(renderers.Length>0&&Array.TrueForAll(renderers,r=>r.receiveShadows&&r.shadowCastingMode==UnityEngine.Rendering.ShadowCastingMode.On),"merchant shadow caster/receiver not configured");
     // The 16:9 source-comparison frame uses the actual highest quality
     // preset, with the same geometry/angle and no post-processed screenshot.
     if(cam.aspect<1.9f)SetTier(2);
-    bool enabled=scenario=="merchant-shadow-on";ApplyCapitalLighting(true,!enabled);
+    bool useBake=scenario=="merchant-baked";
+    // Shadow proof intentionally inspects the real-time fallback (no double
+    // lighting of the already-baked Cycles lighting). Third shot is the
+    // default actual runtime static-lighting material.
+    capitalMerchantBakedMaterial.SetFloat("_BakedMerchant",useBake?1:0);
+    bool enabled=scenario!="merchant-shadow-off";ApplyCapitalLighting(true,!enabled);
+    if(useBake)Debug.Log("CAPITAL_MERCHANT_BAKED_RENDER_PASS "+capitalMerchantBakeTexture.width+"px source atlas");
     PreviewAssert(enabled?(sun.shadows!=LightShadows.None&&QualitySettings.shadows!=ShadowQuality.Disable):(sun.shadows==LightShadows.None&&QualitySettings.shadows==ShadowQuality.Disable),"shadow quality switch mismatch");
     // Actual comparison camera from the original authored walkable arcade detail
     // (6,-15.2,3.0) -> (-1.2,-2.0,4.8), Blender axes mapped to Unity.

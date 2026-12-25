@@ -1,5 +1,5 @@
 Shader "Port/CapitalAuthor" {
- Properties { _Mode("Author material role",Float)=0 _AuthoredMerchant("Original merchant material palette",Float)=0 }
+ Properties { _Mode("Author material role",Float)=0 _AuthoredMerchant("Original merchant material palette",Float)=0 _BakedMerchant("Original Cycles atlas",Float)=0 _MerchantBake("Author material and light bake",2D)="white"{} }
  SubShader {
  Tags { "RenderType"="Opaque" "Queue"="Geometry" }
  Cull Off
@@ -14,13 +14,20 @@ Shader "Port/CapitalAuthor" {
  #include "UnityCG.cginc"
  #include "Lighting.cginc"
  #include "AutoLight.cginc"
- struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; float2 material:TEXCOORD0; float2 detail:TEXCOORD1; };
- struct v2f { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float3 world:TEXCOORD1; fixed4 color:COLOR; UNITY_FOG_COORDS(2) SHADOW_COORDS(3) float4 appearance:TEXCOORD4; };
- float _Mode,_AuthoredMerchant;
- v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.normal=UnityObjectToWorldNormal(v.normal); o.color=v.color; o.appearance=float4(v.material,v.detail); UNITY_TRANSFER_FOG(o,o.pos); TRANSFER_SHADOW(o); return o; }
+ struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; float2 material:TEXCOORD0; float2 detail:TEXCOORD1; float2 baked:TEXCOORD2; };
+ struct v2f { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float3 world:TEXCOORD1; fixed4 color:COLOR; UNITY_FOG_COORDS(2) SHADOW_COORDS(3) float4 appearance:TEXCOORD4; float2 baked:TEXCOORD5; };
+ float _Mode,_AuthoredMerchant,_BakedMerchant; sampler2D _MerchantBake;
+ v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.normal=UnityObjectToWorldNormal(v.normal); o.color=v.color; o.appearance=float4(v.material,v.detail); o.baked=v.baked; UNITY_TRANSFER_FOG(o,o.pos); TRANSFER_SHADOW(o); return o; }
  float hash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
  float noise(float2 p){float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);}
  fixed4 frag(v2f i):SV_Target {
+ // Static combined lightmap is already display-mapped and physically lit.
+ // A uniform texture branch avoids running the expensive procedural fallback
+ // on normally baked pixels, and prevents duplicate direct lighting.
+ if(_BakedMerchant>.5){
+  fixed3 baked=tex2D(_MerchantBake,i.baked).rgb;
+  if(max(baked.r,max(baked.g,baked.b))>.015){fixed4 bakedColor=fixed4(baked,1);UNITY_APPLY_FOG(i.fogCoord,bakedColor);return bakedColor;}
+ }
  float3 n=normalize(i.normal); float up=saturate(n.y*.5+.5);
  float3 sun=normalize(_WorldSpaceLightPos0.xyz); float l=saturate(dot(n,sun));
  float3 ambient=lerp(float3(.39,.41,.45),float3(.59,.62,.66),up);
@@ -58,6 +65,14 @@ Shader "Port/CapitalAuthor" {
  if(_Mode==1){detail=1;lit=lerp(float3(.58,.65,.73),float3(.90,.94,1),up); }
  if(_Mode==2){detail=.89+.16*sin(i.world.x*12+i.world.z*9+_Time.y*2);lit=float3(.78,.93,1.05);}
  fixed4 c=fixed4(i.color.rgb*lit*detail+finish,1);
+ if(_BakedMerchant>.5){
+  // The 4K atlas contains actual Blender material response, direct and
+  // indirect light from the four author lights + world, already display-mapped.
+  // Do not double-light it. Near-black unused chart texels retain the real-time
+  // shading fallback rather than drawing unbaked holes.
+  fixed3 baked=tex2D(_MerchantBake,i.baked).rgb;
+  c.rgb=lerp(c.rgb,baked,smoothstep(.002,.015,max(baked.r,max(baked.g,baked.b))));
+ }
  UNITY_APPLY_FOG(i.fogCoord,c); return c;
  }
  ENDCG

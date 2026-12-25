@@ -1,0 +1,271 @@
+{
+  "schema": 1,
+  "sourceSHA": "e05439aaaaca2608600e363d24d495941e47911e17d96e9c3478ba633f485e1b",
+  "textureSHA": "612083d13d554f630274af0c129fcb809445dadac66cf4b3da916c5d0b62f950",
+  "textureBytes": 7133454,
+  "resolution": 4096,
+  "triangles": 243045,
+  "vertices": 486468,
+  "samples": 128,
+  "device": "GPU",
+  "bakeType": "Cycles combined from original author world and 4 lights, AgX display transform",
+  "degenerateTriangles": 40,
+  "parts": [
+    {
+      "baseFile": "Near_6_0000",
+      "baseSHA": "3687208fddfc407bac99762dcb67c6db321799aae9ad81820bfe3101429e7a90",
+      "file": "Part_0000",
+      "vertices": 16768,
+      "indices": 24648,
+      "rawBytes": 149916,
+      "packedBytes": 126336,
+      "sha256": "38f50f43f99248d4e81444bb892aa90b47f9429282b1db8653126726451d825c"
+    },
+    {
+      "baseFile": "Near_6_0001",
+      "baseSHA": "958569c49ba7c3e163a4b1046042217052cfe5a8921624bcdc5e67dd76dd24aa",
+      "file": "Part_0001",
+      "vertices": 58296,
+      "indices": 79482,
+      "rawBytes": 508752,
+      "packedBytes": 461524,
+      "sha256": "b55918b66adb91ea56ff1020cd55a2737078aa8a749dfcac80ba54a265356c71"
+    },
+    {
+      "baseFile": "Near_6_0002",
+      "baseSHA": "999f50b4f4df77a4a68d5c889602ed94a553d2099692ec299f7debb2f36060f5",
+      "file": "Part_0002",
+      "vertices": 56490,
+      "indices": 85908,
+      "rawBytes": 510768,
+      "packedBytes": 449588,
+      "sha256": "711517904ee7e38b7f0440d938d8bb7a5df40f1968cf2fe22ded4f0833f042cc"
+    },
+    {
+      "baseFile": "Near_6_0003",
+      "baseSHA": "48c7efb67c8f3a033513d756365e381f8e157565fa9fd0968699b922555ca2f6",
+      "file": "Part_0003",
+      "vertices": 864,
+      "indices": 1188,
+      "rawBytes": 7572,
+      "packedBytes": 5471,
+      "sha256": "66f3467eb306d5c0d539cbf5829d2df2b169764bc169b3f6398a645a4fd333aa"
+    },
+    {
+      "baseFile": "Near_6_0004",
+      "baseSHA": "437076c69837c9dbcdcb448a35b6fb8d49fe58240723e1d2255e3c4de52ff8ab",
+      "file": "Part_0004",
+      "vertices": 864,
+      "indices": 1188,
+      "rawBytes": 7572,
+      "packedBytes": 5499,
+      "sha256": "d7bbf71f4ce73698b4c301974caaafab81cd68b94e3548f82e05d81011a2b5fd"
+    },
+    {
+      "baseFile": "Near_6_0005",
+      "baseSHA": "f54a6353e08bfb13f8ab1529aad8c78b2869d5f760d647d783efefab3d78b74a",
+      "file": "Part_0005",
+      "vertices": 864,
+      "indices": 1188,
+      "rawBytes": 7572,
+      "packedBytes": 5469,
+      "sha256": "b01f97ef1f98146b0a9fdc2e70aa5099283a4ad9cccfa85391cfa5853c4f857d"
+    },
+    {
+      "baseFile": "Near_6_0006",
+      "baseSHA": "21bc12bc0c7a688119cd3e7e207d8b5727f581dffbd878f340850058e200d5bc",
+      "file": "Part_0006",
+      "vertices": 864,
+      "indices": 1188,
+      "rawBytes": 7572,
+      "packedBytes": 5472,
+      "sha256": "125f29d9d4828f83852630f2b5013943cbca61c37c30598bf4544983a633829d"
+    },
+    {
+      "baseFile": "Near_6_0007",
+      "baseSHA": "25f5ce4444139d1d759676fb82c8fbfe59b62df0b81f6a9453d4c3adb8dec2ae",
+      "file": "Part_0007",
+      "vertices": 864,
+      "indices": 1188,
+      "rawBytes": 7572,
+      "packedBytes": 5475,
+      "sha256": "6121bcb149ccea74adeb6db6649a541ce03f455291e9c94c00fb020b9119bc4c"
+    },
+    {
+      "baseFile": "Near_6_0008",
+      "baseSHA": "4508fa3b1ff47b4bce8fccf454a4a396e1ebb806afe0b2040e883a7a8efa97c0",
+      "file": "Part_0008",
+      "vertices": 864,
+      "indices": 1188,
+      "rawBytes": 7572,
+      "packedBytes": 5483,
+      "sha256": "c3ba403910c130c1f0b2e232c1805a78ddfd742d106c93c79a0c06ebd03402a3"
+    },
+    {
+      "baseFile": "Near_6_0009",
+      "baseSHA": "a5ba6c868d99be439b66d114b96914c281cb0678b8e903a6609fc5407c5cdea3",
+      "file": "Part_0009",
+      "vertices": 864,
+      "indices": 1188,
+      "rawBytes": 7572,
+      "packedBytes": 5478,
+      "sha256": "18d133dd60bb7e0fb9be0e67399dd4e0937ce33990af61c671bc6aad34758c4c"
+    },
+    {
+      "baseFile": "Near_6_0010",
+      "baseSHA": "b61727c9b80ea040b42bd5aa1d739f90c875d1cfdf5601347c43260d0da7b640",
+      "file": "Part_0010",
+      "vertices": 864,
+      "indices": 1188,
+      "rawBytes": 7572,
+      "packedBytes": 5476,
+      "sha256": "1e473f9ee7f02b94319f617ddb58723f4b4ff7daea797ebb9889eebec53ee21d"
+    },
+    {
+      "baseFile": "Near_6_0011",
+      "baseSHA": "c0a5cfe5c22593099bf223c27886aa9ffd072e8f39e088fcda87881da662d542",
+      "file": "Part_0011",
+      "vertices": 37573,
+      "indices": 82272,
+      "rawBytes": 389994,
+      "packedBytes": 286687,
+      "sha256": "be4aa6a76acc7e85fd8f3d40385c6b934fbd39454ab550185ed4484025acd946"
+    },
+    {
+      "baseFile": "Near_6_0012",
+      "baseSHA": "e6e243f7c3fb458176f5530e1b42499d6a8371ff161a2daf8c347a8df9125f84",
+      "file": "Part_0012",
+      "vertices": 1082,
+      "indices": 1632,
+      "rawBytes": 9768,
+      "packedBytes": 7359,
+      "sha256": "e9013b22416be384331313d6904736a438d921a740d1684e14d3ce1d8a7b3b60"
+    },
+    {
+      "baseFile": "Near_6_0013",
+      "baseSHA": "e44bb447409ffb7263ed78afa94c3439e8849f715b141a95342b319389682ecb",
+      "file": "Part_0013",
+      "vertices": 8051,
+      "indices": 12249,
+      "rawBytes": 72816,
+      "packedBytes": 57033,
+      "sha256": "874ef6056bada8d3bb34d4accce95519ec883765146dd75ef8a7aa32c5033521"
+    },
+    {
+      "baseFile": "Near_6_0014",
+      "baseSHA": "bbb3ba165ed0580e8dbffd1ad1f4ebd15bff592d2e2da8eb3b5d6905653e9fe9",
+      "file": "Part_0014",
+      "vertices": 11855,
+      "indices": 14805,
+      "rawBytes": 100752,
+      "packedBytes": 74388,
+      "sha256": "9c29d24d05d22cae7a3f92b8fac268d698ec0c564e6120244bdefc08332f4170"
+    },
+    {
+      "baseFile": "Near_6_0015",
+      "baseSHA": "defe17f5ac320893121f9800ad7d87353b13204e763bb151792d759d1f90448f",
+      "file": "Part_0015",
+      "vertices": 6563,
+      "indices": 9441,
+      "rawBytes": 58272,
+      "packedBytes": 45521,
+      "sha256": "4463a9944b9729f16d763acd8a83363024cd831ebc9c96571328e9af51db3765"
+    },
+    {
+      "baseFile": "Near_6_0016",
+      "baseSHA": "b0cff14577b2455b9b47c5007c3d854618f4b3d6be344d645b8634db09775114",
+      "file": "Part_0016",
+      "vertices": 6383,
+      "indices": 9429,
+      "rawBytes": 57168,
+      "packedBytes": 44655,
+      "sha256": "f57239951757fb6a627ca73b3bc185999817f05a07caa0af825970b0a4a8c69f"
+    },
+    {
+      "baseFile": "Near_6_0017",
+      "baseSHA": "5476bf30b5bc784c5fcdba97d38c503279fc6f957c5d384f441e6198d504aff2",
+      "file": "Part_0017",
+      "vertices": 6683,
+      "indices": 9771,
+      "rawBytes": 59652,
+      "packedBytes": 46736,
+      "sha256": "72ca743bc953568944d5b4283ffa4b9f2430dc11fc2164685f6014b718072af2"
+    },
+    {
+      "baseFile": "Near_6_0018",
+      "baseSHA": "e22763930348efa85eb7a5550d6e05d9bb0699bd6affba013e1e5c1a02e7c241",
+      "file": "Part_0018",
+      "vertices": 4312,
+      "indices": 6492,
+      "rawBytes": 38868,
+      "packedBytes": 34671,
+      "sha256": "290f7b5e06f1393d98e853240e4b75e1b967d171f4b76acfa1cbbc4b879b891c"
+    },
+    {
+      "baseFile": "Near_6_0019",
+      "baseSHA": "0d2becb3a2dd27929174895f2675f0ea845e3f96d3eb9895d3e140500d35c6d2",
+      "file": "Part_0019",
+      "vertices": 58078,
+      "indices": 78054,
+      "rawBytes": 504588,
+      "packedBytes": 456870,
+      "sha256": "9c2076073b1a52819d1b4b26e86111e1db11d9193a61b967d7a77761b55ba882"
+    },
+    {
+      "baseFile": "Near_6_0020",
+      "baseSHA": "e4f35519fa2d3425e3d592e8b90db66cd609706725abee9d37eed448a56ab30c",
+      "file": "Part_0020",
+      "vertices": 58018,
+      "indices": 87354,
+      "rawBytes": 522828,
+      "packedBytes": 469133,
+      "sha256": "7cb318d089f6cf3e1ac061c90bf5cc64b2c544d0a2759e797366d4c1c4c807f9"
+    },
+    {
+      "baseFile": "Near_6_0021",
+      "baseSHA": "db28ee9fd72cd9e963554449a7366804547e953b270756055a64b1fe4ccc5113",
+      "file": "Part_0021",
+      "vertices": 30890,
+      "indices": 48108,
+      "rawBytes": 281568,
+      "packedBytes": 236201,
+      "sha256": "db413d48d7ff74f08860feba94e393c03722c46431f8ff6f5fdc1f3b2c99286d"
+    },
+    {
+      "baseFile": "Near_6_0022",
+      "baseSHA": "e31a8f531230b96f27bde898464537888bd91ded7b538f7f12e936aa7930fb39",
+      "file": "Part_0022",
+      "vertices": 58238,
+      "indices": 78528,
+      "rawBytes": 506496,
+      "packedBytes": 460204,
+      "sha256": "dc77f7d9b9eb91cce8256e42d6965f677f03bea6ddc4cfa2c9f5992ae677473f"
+    },
+    {
+      "baseFile": "Near_6_0023",
+      "baseSHA": "3ca58676788d49b1ecd2524e83bc94e49fa2158c13d0abe0ed87466a43e5cc47",
+      "file": "Part_0023",
+      "vertices": 58340,
+      "indices": 88554,
+      "rawBytes": 527160,
+      "packedBytes": 470266,
+      "sha256": "4e961b5e9b67c842260da58f305f29ddc32140470fb03b171c6193d3183f9dc1"
+    },
+    {
+      "baseFile": "Near_6_0024",
+      "baseSHA": "eb49f1ac5e3f9b4ef1d3d01c14d209d2a2ebb482bf965814969628b7064df61d",
+      "file": "Part_0024",
+      "vertices": 1936,
+      "indices": 2904,
+      "rawBytes": 17436,
+      "packedBytes": 13838,
+      "sha256": "6398dec0693ceecbb20c05f78ad252cd4e3c68939a9022e3bda969bb9d99313a"
+    }
+  ],
+  "padding": {
+    "sourceMask": "actual bake alpha",
+    "paddingSteps": 12,
+    "originalBakedTexels": 3795003,
+    "paddedTexels": 12684732
+  }
+}

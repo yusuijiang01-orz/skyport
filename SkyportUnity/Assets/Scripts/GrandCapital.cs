@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using UnityEngine;
 using static UnityEngine.Mathf;
 using static Form;
@@ -17,7 +19,8 @@ public partial class Pass {
  bool CapitalExploring=>capitalActive&&!InQuarry;
  Transform capitalRoot;
  Material capitalMaterial,capitalGlowMaterial;
- Material capitalFullBackdrop,capitalFullWater,capitalFullMagic,capitalMerchantMaterial;
+ Material capitalFullBackdrop,capitalFullWater,capitalFullMagic,capitalMerchantMaterial,capitalMerchantBakedMaterial;
+ Texture2D capitalMerchantBakeTexture;string capitalMerchantSourceSHA;
  Dictionary<int,MerchantAppearance> capitalMerchantPalette;
  int capitalMerchantMatched,capitalMerchantTotal,capitalMerchantOccluded;
  bool capitalFullActive,capitalMobileFull;
@@ -52,10 +55,56 @@ public partial class Pass {
     if(p==null||p.rgb==null||p.rgb.Length!=3||Array.Exists(p.rgb,x=>x<0||x>255)||!(p.roughness>=0&&p.roughness<=1&&p.metallic>=0&&p.metallic<=1&&p.noise>=0&&p.noise<=.6f&&p.emission>=0&&p.emission<=8))throw new InvalidOperationException("merchant palette value");
     map.Add((p.rgb[0]<<16)|(p.rgb[1]<<8)|p.rgb[2],p);
    }
-   capitalMerchantPalette=map;capitalMerchantMaterial=new Material(shader);capitalMerchantMaterial.SetFloat("_AuthoredMerchant",1);
+   capitalMerchantPalette=map;capitalMerchantSourceSHA=source.sourceSHA;capitalMerchantMaterial=new Material(shader);capitalMerchantMaterial.SetFloat("_AuthoredMerchant",1);
    capitalMerchantMatched=capitalMerchantTotal=capitalMerchantOccluded=0;
   }catch(Exception e){capitalMerchantPalette=null;Debug.LogWarning("CAPITAL_MERCHANT_PALETTE_FALLBACK "+e.Message);}
   finally{Resources.UnloadAsset(data);}
+ }
+ [Serializable] sealed class MerchantBakePartMeta {
+  public string baseFile,baseSHA,file,sha256;public int vertices,indices,rawBytes,packedBytes;
+ }
+ [Serializable] sealed class MerchantBakeFile {
+  public int schema,resolution,triangles,vertices;public string sourceSHA,textureSHA;public MerchantBakePartMeta[] parts;
+ }
+ sealed class MerchantBakeMapping {
+  public int[] sources,indices;public Vector2[] uv;
+ }
+ MerchantBakeMapping[] LoadMerchantBake(GrandCapitalData.Part[] geometry,GrandCapitalFullData.NearGroup group){
+  const string folder="GrandCapitalFull/MerchantBake/";
+  var manifest=Resources.Load<TextAsset>(folder+"Manifest");if(manifest==null||capitalMerchantMaterial==null)return null;
+  try{
+   var data=JsonUtility.FromJson<MerchantBakeFile>(manifest.text);
+   if(data==null||data.schema!=1||data.sourceSHA!=capitalMerchantSourceSHA||data.textureSHA==null||data.textureSHA.Length!=64||data.parts==null||data.parts.Length!=geometry.Length||(data.resolution!=2048&&data.resolution!=4096))throw new InvalidDataException("merchant bake metadata");
+   var mappings=new MerchantBakeMapping[geometry.Length];int totalTris=0,totalVertices=0;
+   for(int i=0;i<geometry.Length;i++){
+    var d=data.parts[i];var g=geometry[i];var original=group.parts[i];
+    if(d==null||d.baseFile!=original.file||d.baseSHA!=original.sha256||d.file!="Part_"+i.ToString("D4")||d.vertices<3||d.vertices>=65535||d.indices!=g.Indices.Length||d.rawBytes!=12+6*d.vertices+2*d.indices||d.rawBytes>1000000||d.packedBytes<20||d.packedBytes>d.rawBytes)throw new InvalidDataException("merchant UV metadata "+i);
+    var raw=Resources.Load<TextAsset>(folder+d.file);if(raw==null)throw new InvalidDataException("merchant UV missing "+i);
+    try{
+     var compressed=raw.bytes;if(compressed.Length!=d.packedBytes)throw new InvalidDataException("merchant UV compressed size");
+     using var gz=new GZipStream(new MemoryStream(compressed,false),CompressionMode.Decompress);
+     using var mem=new MemoryStream();var buffer=new byte[32768];int read;
+     while((read=gz.Read(buffer,0,buffer.Length))>0){if(mem.Length+read>d.rawBytes)throw new InvalidDataException("merchant UV expansion limit");mem.Write(buffer,0,read);}
+     if(mem.Length!=d.rawBytes)throw new InvalidDataException("merchant UV raw size");mem.Position=0;
+     using var r=new BinaryReader(mem);if(r.ReadUInt32()!=0x314b424d||r.ReadInt32()!=d.vertices||r.ReadInt32()!=d.indices)throw new InvalidDataException("MBK1 header");
+     var map=new MerchantBakeMapping{sources=new int[d.vertices],uv=new Vector2[d.vertices],indices=new int[d.indices]};
+     for(int j=0;j<d.vertices;j++){int source=r.ReadUInt16();if(source>=g.Count)throw new InvalidDataException("merchant UV vertex");map.sources[j]=source;map.uv[j]=new Vector2(r.ReadUInt16()/65535f,r.ReadUInt16()/65535f);}
+     for(int j=0;j<d.indices;j++){int k=r.ReadUInt16();if(k>=d.vertices||map.sources[k]!=g.Indices[j])throw new InvalidDataException("merchant UV changed original triangle");map.indices[j]=k;}
+     mappings[i]=map;totalVertices+=d.vertices;totalTris+=d.indices/3;
+    }finally{Resources.UnloadAsset(raw);}
+   }
+   if(totalVertices!=data.vertices||totalTris!=data.triangles)throw new InvalidDataException("merchant UV totals");
+   capitalMerchantBakeTexture=Resources.Load<Texture2D>(folder+"Lighting");
+   if(capitalMerchantBakeTexture==null||capitalMerchantBakeTexture.width!=data.resolution||capitalMerchantBakeTexture.height!=data.resolution)throw new InvalidDataException("merchant baked lightmap resolution");
+   capitalMerchantBakedMaterial=new Material(capitalMerchantMaterial);capitalMerchantBakedMaterial.SetTexture("_MerchantBake",capitalMerchantBakeTexture);capitalMerchantBakedMaterial.SetFloat("_BakedMerchant",1);
+   Debug.Log("CAPITAL_MERCHANT_CYCLES_BAKE_READY "+totalTris+" triangles "+totalVertices+" vertices "+data.resolution+"px exact UV mapping");return mappings;
+  }catch(Exception e){ReleaseMerchantBake();Debug.LogWarning("CAPITAL_MERCHANT_BAKE_FALLBACK "+e.Message);return null;}
+  finally{Resources.UnloadAsset(manifest);}
+ }
+ void ReleaseMerchantBake(){
+  if(capitalMerchantBakedMaterial!=null)Destroy(capitalMerchantBakedMaterial);
+  if(capitalMerchantBakeTexture!=null)Resources.UnloadAsset(capitalMerchantBakeTexture);
+  capitalMerchantBakedMaterial=null;capitalMerchantBakeTexture=null;
  }
  bool LoadCapitalFull(){
   var manifest=GrandCapitalFullData.LoadManifest();
@@ -108,11 +157,12 @@ public partial class Pass {
   }
  }
  void ReleaseCapitalFullMaterials(){
+  ReleaseMerchantBake();
   if(capitalFullBackdrop!=null)Destroy(capitalFullBackdrop);
   if(capitalFullWater!=null)Destroy(capitalFullWater);
   if(capitalFullMagic!=null)Destroy(capitalFullMagic);
   if(capitalMerchantMaterial!=null)Destroy(capitalMerchantMaterial);
-  capitalMerchantMaterial=null;capitalMerchantPalette=null;capitalMerchantMatched=capitalMerchantTotal=capitalMerchantOccluded=0;
+  capitalMerchantMaterial=null;capitalMerchantPalette=null;capitalMerchantSourceSHA=null;capitalMerchantMatched=capitalMerchantTotal=capitalMerchantOccluded=0;
   capitalFullBackdrop=capitalFullWater=capitalFullMagic=null;capitalFullActive=capitalMobileFull=false;capitalFullManifest=null;capitalFullFarGroups=null;
  }
 
@@ -138,21 +188,22 @@ public partial class Pass {
    Debug.LogWarning("Capital asset not loaded: "+e.Message);return false;
   }
  }
- GameObject BuildCapitalPart(GrandCapitalData.Part part,Transform parent,Material material,List<Mesh> owned){
-  int count=part.Count;var v=new V[count];var n=new V[count];var c=new Color32[count];
+ GameObject BuildCapitalPart(GrandCapitalData.Part part,Transform parent,Material material,List<Mesh> owned,MerchantBakeMapping baked=null){
+  int count=baked==null?part.Count:baked.sources.Length;var v=new V[count];var n=new V[count];var c=new Color32[count];
   for(int i=0;i<count;i++){
-   int j=i*3,k=i*4;v[i]=new V(part.Positions[j],part.Positions[j+1],part.Positions[j+2]);
+   int source=baked==null?i:baked.sources[i];int j=source*3,k=source*4;v[i]=new V(part.Positions[j],part.Positions[j+1],part.Positions[j+2]);
    n[i]=new V(part.Normals[j],part.Normals[j+1],part.Normals[j+2]);c[i]=new Color32(part.Colors[k],part.Colors[k+1],part.Colors[k+2],part.Colors[k+3]);
   }
   var mesh=new Mesh{name="Capital native "+owned.Count};owned.Add(mesh);
   mesh.vertices=v;mesh.normals=n;mesh.colors32=c;
-  if(capitalMerchantMaterial!=null&&material==capitalMerchantMaterial&&capitalMerchantPalette!=null){
+  bool merchant=capitalMerchantMaterial!=null&&(material==capitalMerchantMaterial||material==capitalMerchantBakedMaterial);
+  if(merchant&&capitalMerchantPalette!=null){
    // Existing SKF1 RGB palette has an exact 1:1 authored material lookup.
    // Use additional vertex UVs for roughness, metallic, noise and emission;
    // all mesh positions, normals, colors, triangles remain unchanged.
    var properties=new Vector2[count];var detail=new Vector2[count];int matched=0;
    for(int i=0;i<count;i++){
-    int k=i*4,key=(part.Colors[k]<<16)|(part.Colors[k+1]<<8)|part.Colors[k+2];
+    int k=(baked==null?i:baked.sources[i])*4,key=(part.Colors[k]<<16)|(part.Colors[k+1]<<8)|part.Colors[k+2];
     if(part.Colors[k+3]<250)capitalMerchantOccluded++;
     if(capitalMerchantPalette.TryGetValue(key,out var appearance)){
      properties[i]=new Vector2(appearance.roughness,appearance.metallic);detail[i]=new Vector2(appearance.noise,appearance.emission);matched++;
@@ -160,13 +211,14 @@ public partial class Pass {
    }
    mesh.uv=properties;mesh.uv2=detail;capitalMerchantMatched+=matched;capitalMerchantTotal+=count;
   }else mesh.uv=new Vector2[count];
-  mesh.triangles=part.Indices;mesh.RecalculateBounds();
+  if(baked!=null)mesh.uv3=baked.uv;
+  mesh.triangles=baked==null?part.Indices:baked.indices;mesh.RecalculateBounds();
   var obj=Node(mesh.name,parent,V.zero);
   obj.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
   var mr=obj.gameObject.AddComponent<MeshRenderer>();mr.sharedMaterial=material;
   // Only the solid full-city geometry casts/receives real sunlight shadows.
   // Transparent magic, water and far mountain backdrop stay out of the pass.
-  bool solidFull=capitalFullManifest!=null&&(material==capitalMaterial||material==capitalMerchantMaterial);
+  bool solidFull=capitalFullManifest!=null&&(material==capitalMaterial||merchant);
   mr.shadowCastingMode=solidFull?UnityEngine.Rendering.ShadowCastingMode.On:UnityEngine.Rendering.ShadowCastingMode.Off;mr.receiveShadows=solidFull;
   mesh.UploadMeshData(true);
   return obj.gameObject;
@@ -183,18 +235,19 @@ public partial class Pass {
   SetCapitalFarVisible(capitalNearIndex,true);
   if(capitalNearRoot!=null){capitalNearRoot.gameObject.SetActive(false);Destroy(capitalNearRoot.gameObject);}
   foreach(var m in capitalNearMeshes)if(m!=null)Destroy(m);
-  capitalNearMeshes.Clear();capitalNearRoot=null;capitalNearIndex=-1;
+  capitalNearMeshes.Clear();capitalNearRoot=null;capitalNearIndex=-1;ReleaseMerchantBake();
   if(capitalGlowMaterial!=null)Destroy(capitalGlowMaterial);capitalGlowMaterial=null;
  }
  bool LoadCapitalNear(int detail){
   if(detail<0||detail>=(capitalMobileFull?9:GrandCapitalDetail.Files.Length)||capitalNearFailed[detail]||capitalRoot==null)return false;
   Transform root=null;
   try{
-   GrandCapitalData.Part[] parts;
+   GrandCapitalData.Part[] parts;MerchantBakeMapping[] baked=null;
    if(capitalMobileFull&&detail>=6){
     var info=capitalFullManifest.nearGroups[detail-6];
     parts=new GrandCapitalData.Part[info.parts.Length];
     for(int i=0;i<parts.Length;i++)parts[i]=GrandCapitalFullData.LoadPart(info.parts[i]);
+    if(detail==6)baked=LoadMerchantBake(parts,info);
    }else{
     var bytes=Resources.Load<TextAsset>("GrandCapital/"+GrandCapitalDetail.Files[detail]);
     if(bytes==null)throw new InvalidOperationException("near resource missing");
@@ -211,14 +264,14 @@ public partial class Pass {
     // Preserve the architecture if transparency is unavailable; never show
     // opaque magic ribbons as stone or collide with the absent visual FX.
     if(effect&&(capitalMobileFull||capitalGlowMaterial==null))continue;
-    BuildCapitalPart(parts[i],root,effect?capitalGlowMaterial:detail==6&&capitalMerchantMaterial!=null?capitalMerchantMaterial:capitalMaterial,capitalNearMeshes);
+    BuildCapitalPart(parts[i],root,effect?capitalGlowMaterial:baked!=null?capitalMerchantBakedMaterial:detail==6&&capitalMerchantMaterial!=null?capitalMerchantMaterial:capitalMaterial,capitalNearMeshes,baked==null?null:baked[i]);
    }
    capitalNearIndex=detail;capitalNearRoot=root;SetCapitalFarVisible(detail,false);root.gameObject.SetActive(true);
    Debug.Log("CAPITAL_NEAR_READY "+detail+" "+capitalNearMeshes.Count);return true;
   }catch(Exception e){
    if(root!=null)Destroy(root.gameObject);
    foreach(var m in capitalNearMeshes)if(m!=null)Destroy(m);
-   capitalNearMeshes.Clear();if(capitalGlowMaterial!=null)Destroy(capitalGlowMaterial);capitalGlowMaterial=null;
+   capitalNearMeshes.Clear();ReleaseMerchantBake();if(capitalGlowMaterial!=null)Destroy(capitalGlowMaterial);capitalGlowMaterial=null;
    capitalNearFailed[detail]=true;Debug.LogWarning("CAPITAL_NEAR_FAILED "+detail+" "+e.Message);return false;
   }
  }

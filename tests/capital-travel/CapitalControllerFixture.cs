@@ -23,7 +23,8 @@ namespace UnityEngine {
  public struct Color{}public struct Color32{public Color32(byte a,byte b,byte c,byte d){}}
  public struct Rect{public Rect(float x,float y,float w,float h){}}
  public class Shader{public bool isSupported=true;}
- public class Material{public Material(){}public Material(Material m){}public Material(Shader s){}public void SetFloat(string s,float f){}}
+ public class Texture2D{public int width,height;}
+ public class Material{public Material(){}public Material(Material m){}public Material(Shader s){}public void SetFloat(string s,float f){}public void SetTexture(string s,Texture2D tex){}}
  public class TextAsset{public byte[] bytes;public string text=>System.Text.Encoding.UTF8.GetString(bytes);} public static class JsonUtility{public static T FromJson<T>(string s)=>System.Text.Json.JsonSerializer.Deserialize<T>(s,new System.Text.Json.JsonSerializerOptions{IncludeFields=true});}
  public static class Resources{
   public static string Root;public static bool Fail,NoShader;
@@ -38,7 +39,7 @@ namespace UnityEngine {
   public static int RoundToInt(float a)=>(int)Math.Round(a);
  }
  public class Mesh{
-  public string name;public V[] vertices,normals;public Color32[] colors32;public Vector2[] uv,uv2;public int[] triangles;public bool destroyed;public void RecalculateBounds(){}public void UploadMeshData(bool b){}
+  public string name;public V[] vertices,normals;public Color32[] colors32;public Vector2[] uv,uv2,uv3;public int[] triangles;public bool destroyed;public void RecalculateBounds(){}public void UploadMeshData(bool b){}
  }
  public class MeshFilter{public Mesh sharedMesh;}
  public class Renderer{public bool enabled=true;}

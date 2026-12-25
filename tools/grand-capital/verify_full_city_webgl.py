@@ -93,11 +93,12 @@ try:
   page.wait_for_timeout(1500)
   page.screenshot(path=str(out/"mobile-capital-hud.png"),animations="disabled")
   # Observe original boss mesh in same isolated browser, not only offline desktop.
-  for scenario in ("merchant-shadow-off","merchant-shadow-on","dwarf","beast","tide-skill"):
+  for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-skill"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
    page.wait_for_timeout(700);page.screenshot(path=str(out/(scenario+".png")))
-  assert sum("CAPITAL_MERCHANT_SOURCE_PALETTE_PASS" in x for x in logs)==2,"exact authored material mapping failed"
+  assert sum("CAPITAL_MERCHANT_SOURCE_PALETTE_PASS" in x for x in logs)==3,"exact authored material mapping failed"
+  assert any("CAPITAL_MERCHANT_BAKED_RENDER_PASS" in x for x in logs),"actual baked texture not loaded"
   assert not errors,errors
   # Same fixed source-author camera and same light direction. A pixel change
   # proves the runtime shader actually receives occlusion, not only that a
@@ -109,7 +110,15 @@ try:
   shadow_metrics={"mean_luma_darkening":sum(delta)/len(delta),"strong_darkened_fraction":sum(d>=12 for d in delta)/len(delta),"region":box}
   assert shadow_metrics["mean_luma_darkening"]>.5 and shadow_metrics["strong_darkened_fraction"]>.01,shadow_metrics
   print("Actual merchant shadow pixels",shadow_metrics,flush=True)
-  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
+  # Same actual game camera, compare original runtime fallback with baked
+  # Cycles atlas. A loaded texture alone is not visual proof.
+  baked=Image.open(out/"merchant-baked.png").convert("RGB");fallback=Image.open(out/"merchant-shadow-on.png").convert("RGB")
+  assert baked.size==fallback.size==off.size
+  diffs=[abs(a-b) for a,b in zip(baked.crop(box).tobytes(),fallback.crop(box).tobytes())]
+  bake_metrics={"mean_absolute_channel_difference":sum(diffs)/len(diffs),"channels_changed_at_least_12":sum(d>=12 for d in diffs)/len(diffs),"region":box}
+  assert bake_metrics["mean_absolute_channel_difference"]>2 and bake_metrics["channels_changed_at_least_12"]>.05,bake_metrics
+  print("Actual Cycles atlas pixel difference",bake_metrics,flush=True)
+  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
   browser.close()
   print("FULL MOBILE WEBGL QA PASSED",flush=True)
 except Exception as e:

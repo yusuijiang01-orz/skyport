@@ -8,6 +8,14 @@ public static class CapitalFullMobileBuild {
  public static void BuildRelease(){Build(false);}
  static void Build(bool qa){
   try{
+   const string merchantBake="Assets/Resources/GrandCapitalFull/MerchantBake/Lighting.png";
+   var imageImporter=AssetImporter.GetAtPath(merchantBake) as TextureImporter;
+   if(imageImporter!=null){
+    // Preserve actual authored atlas resolution, isolated UV chart edges and
+    // mipmaps. Avoid a full uncompressed texture in the mobile data bundle.
+    bool change=imageImporter.maxTextureSize!=4096||imageImporter.wrapMode!=TextureWrapMode.Clamp||imageImporter.filterMode!=FilterMode.Trilinear||!imageImporter.mipmapEnabled||imageImporter.textureCompression!=TextureImporterCompression.CompressedHQ||imageImporter.alphaSource!=TextureImporterAlphaSource.None;
+    if(change){imageImporter.maxTextureSize=4096;imageImporter.wrapMode=TextureWrapMode.Clamp;imageImporter.filterMode=FilterMode.Trilinear;imageImporter.mipmapEnabled=true;imageImporter.textureCompression=TextureImporterCompression.CompressedHQ;imageImporter.alphaSource=TextureImporterAlphaSource.None;imageImporter.SaveAndReimport();}
+   }
    var m=GrandCapitalFullData.LoadManifest();
    if(m==null||!m.mobileCandidate||m.allLandmarks!=8)throw new Exception("mobile author assets absent");
    var grid=GrandCapitalFullData.LoadGrid(m);int tris=0,near=0;

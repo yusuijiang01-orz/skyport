@@ -30,3 +30,17 @@
     python tools/grand-capital/verify_merchant_material_palette.py
 
 最后验证须针对候选接入后资源运行，不能用上次资源冒充。
+
+## 原作者 Cycles 材质与直接/间接光照烘焙（12:06真实候选）
+
+该样板使用原有精细几何、原80种已使用材质节点、原作者世界及四盏实际灯，Cycles OPTIX GPU 4096×4096/128样本合并烘焙（AgX显示变换），并只扩展原空白UV图集边缘（实际烘焙有效像素3795003，外围扩展12684732，原有效像素不变）。Baked shader 不重复叠加实时光照；缺失/无效烘焙退回原有实时材质。原材质节点图用于烘焙，不代表视角相关高光完美保留；静态作者晨光并非动态昼夜光照。
+
+原有 SKF1 资源全部不变。25个 MBK1 UV remap 仅按UV接缝复制原顶点，486468个索引顶点、243045个三角面，实际逐个索引反向映射核对原地形/几何不变（40个Float32重合非光栅化三角面保留，不构造虚假像素）。只在实际近景商铺启用4K贴图；其他地标仍是原实现，远景保留。真实Unity均衡/高清截图和普通游客导航验收通过，用户明确认可首次烘焙截图方向。
+
+重现（使用空输出目录，先生成上一节相同原始已验证商铺近景）：
+
+    blender -b Art/Town/GrandCapital/MerchantArcade/Royal_Merchant_Arcade.blend -t 3 --python-exit-code 1 --python tools/grand-capital/bake_merchant_lightmap.py -- MobileLOD/merchant-near-beveled-ao <fresh-bake-output> 4096 128
+    python tools/grand-capital/pack_merchant_lightmap.py MobileLOD/merchant-near-beveled-ao <fresh-bake-output> <fresh-runtime-output>
+    python tools/grand-capital/verify_merchant_lightmap.py
+
+最后一个验证以实际接入的 MerchantBake 文件为准。
