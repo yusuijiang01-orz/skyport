@@ -1,10 +1,13 @@
-import pathlib, os, shutil, subprocess, time, json, urllib.request
+import pathlib, os, shutil, subprocess, time, json, urllib.request, re
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[2]
-out=root/"LocalPreviewQA"/"MobileBrowser";out.mkdir(parents=True,exist_ok=True)
-build=root/"MobilePreviewQA"/"MioWeb"
+tag=os.environ.get("SKYPORT_QA_TAG","")
+assert not tag or re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",tag),"Invalid local QA tag"
+suffix="-"+tag if tag else ""
+out=root/"LocalPreviewQA"/("MobileBrowser"+suffix);out.mkdir(parents=True,exist_ok=True)
+build=root/("MobilePreviewQA"+suffix)/"MioWeb"
 assert (build/"Build"/"MioWeb.data").stat().st_size>500000
-server=root/"LocalPreviewQA"/"MobileServer"
+server=root/"LocalPreviewQA"/("MobileServer"+suffix)
 assert not server.exists(), "Use new isolated QA directory to preserve old test evidence"
 server.mkdir(parents=True)
 for f in (root/"server").iterdir():
@@ -60,6 +63,7 @@ try:
   page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','full-capital')")
   wait_marker("SKYPORT_LOCAL_QA_OK full-capital",180)
   assert any("FULL_MOBILE_QA_PASS" in s for s in logs)
+  assert any("CAPITAL_SKYLINE_FRAMING_PASS" in s for s in logs)
   for token in ("FULL_MOBILE_REACHED merchant aisle","FULL_MOBILE_REACHED guild reception","FULL_MOBILE_REACHED cathedral interior","FULL_MOBILE_REACHED mine"):
    assert any(token in s for s in logs),token
   page.wait_for_timeout(1500)

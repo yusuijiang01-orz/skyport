@@ -21,7 +21,9 @@ public static class CapitalFullMobileBuild {
    PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
    PlayerSettings.colorSpace=ColorSpace.Gamma;
    var root=Directory.GetParent(Directory.GetParent(Application.dataPath).FullName).FullName;
-   var path=Path.Combine(root,qa?"MobilePreviewQA":"MobileRelease","MioWeb");Directory.CreateDirectory(Path.GetDirectoryName(path));
+   var tag=qa?Environment.GetEnvironmentVariable("SKYPORT_QA_TAG"):null;
+   if(!string.IsNullOrEmpty(tag)&&!System.Text.RegularExpressions.Regex.IsMatch(tag,"^[a-zA-Z0-9_-]{1,48}$"))throw new Exception("Invalid local QA tag");
+   var path=Path.Combine(root,qa?"MobilePreviewQA"+(string.IsNullOrEmpty(tag)?"":"-"+tag):"MobileRelease","MioWeb");Directory.CreateDirectory(Path.GetDirectoryName(path));
    var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{"Assets/Valley.unity"},locationPathName=path,target=BuildTarget.WebGL,options=BuildOptions.None,extraScriptingDefines=qa?new[]{"SKYPORT_LOCAL_QA"}:Array.Empty<string>()});
    if(result.summary.result!=BuildResult.Succeeded)throw new Exception("Mobile WebGL build failed: "+result.summary.result);
    Debug.Log("FULL_CAPITAL_WEBGL_BUILD_PASS "+(qa?"QA ":"RELEASE ")+path);

@@ -48,8 +48,13 @@ public partial class Pass{
   cam.nearClipPlane=.07f;cam.farClipPlane=160;cam.fieldOfView=48;cam.clearFlags=CameraClearFlags.SolidColor;
   var horizon=new Material(Resources.Load<Shader>("Horizon"));horizon.mainTexture=Resources.Load<Texture2D>("Alpine");
   var sky=new Form();
-  sky.Quad(new V(-114,-38,78),new V(-114,38,78),new V(114,38,78),new V(114,-38,78),Color.white);
-  sky.uv[0]=new Vector2(-.21f,-.56f);sky.uv[1]=new Vector2(-.21f,.653f);sky.uv[2]=new Vector2(.99f,.653f);sky.uv[3]=new Vector2(.99f,-.56f);
+  // Cover the wider capital lens and modern ultra-wide phone viewports. UVs
+  // extrapolate the original mapping, preserving normal harbor composition.
+  const float skyX=152,skyY=50;
+  float skyUL=.39f-.60f*skyX/114,skyUR=.39f+.60f*skyX/114;
+  float skyVB=.0465f-.6065f*skyY/38,skyVT=.0465f+.6065f*skyY/38;
+  sky.Quad(new V(-skyX,-skyY,78),new V(-skyX,skyY,78),new V(skyX,skyY,78),new V(skyX,-skyY,78),Color.white);
+  sky.uv[0]=new Vector2(skyUL,skyVB);sky.uv[1]=new Vector2(skyUL,skyVT);sky.uv[2]=new Vector2(skyUR,skyVT);sky.uv[3]=new Vector2(skyUR,skyVB);
   var sr=sky.Finish("Cloudline",cam.transform,horizon).GetComponent<MeshRenderer>();sr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
   horizon.mainTexture.wrapMode=TextureWrapMode.Clamp;
   Ground();

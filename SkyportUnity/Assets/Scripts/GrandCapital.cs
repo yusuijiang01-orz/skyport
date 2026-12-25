@@ -30,7 +30,8 @@ public partial class Pass {
  readonly Mob[] capitalEnemies=System.Array.Empty<Mob>();
  V capitalReturn;
  Quaternion capitalReturnFacing;
- float capitalReturnYaw,capitalOldFar,capitalOldFog;
+ const float CapitalWideFov=58f;
+ float capitalReturnYaw,capitalOldFar,capitalOldFog,capitalOldFov;
  bool capitalOldAuto;
  bool LoadCapitalFull(){
   var manifest=GrandCapitalFullData.LoadManifest();
@@ -206,11 +207,11 @@ public partial class Pass {
   if(!LoadCapital()){Talk("主城资源异常，请稍后重试");return false;}
   if(!capitalGrid.TryHeight(CapitalArrival.x,CapitalArrival.z,out float y)){Talk("主城入口暂不可用");return false;}
   capitalReturn=hero.position;capitalReturnFacing=hero.rotation;capitalReturnYaw=orbit;
-  capitalOldAuto=autoFight;capitalOldFar=cam.farClipPlane;capitalOldFog=RenderSettings.fogDensity;
+  capitalOldAuto=autoFight;capitalOldFar=cam.farClipPlane;capitalOldFov=cam.fieldOfView;capitalOldFog=RenderSettings.fogDensity;
   CancelGarden();CancelFishing();Halt();pin=null;aboard=false;autoFight=false;inspect=false;
   ClearCapitalMotion();capitalActive=true;capitalRoot.gameObject.SetActive(true);
   hero.SetPositionAndRotation(CapitalOrigin+new V(CapitalArrival.x,y,CapitalArrival.z),Quaternion.identity);
-  orbit=0;cam.farClipPlane=capitalFullActive?1100:320;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
+  orbit=0;cam.farClipPlane=capitalFullActive?1100:320;cam.fieldOfView=capitalFullActive?CapitalWideFov:capitalOldFov;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
   Follow();Talk("已抵达主城");return true;
  }
  void ClearCapitalMotion(){
@@ -222,7 +223,7 @@ public partial class Pass {
   if(!CapitalExploring)return false;
   ClearCapitalMotion();capitalActive=false;
   hero.SetPositionAndRotation(capitalReturn,capitalReturnFacing);orbit=capitalReturnYaw;autoFight=capitalOldAuto;
-  cam.farClipPlane=capitalOldFar;RenderSettings.fogDensity=capitalOldFog;
+  cam.farClipPlane=capitalOldFar;cam.fieldOfView=capitalOldFov;RenderSettings.fogDensity=capitalOldFog;
   ReleaseCapitalNear();
   if(capitalRoot!=null){capitalRoot.gameObject.SetActive(false);Destroy(capitalRoot.gameObject);}
   foreach(var m in capitalMeshes)if(m!=null)Destroy(m);
@@ -233,6 +234,7 @@ public partial class Pass {
   if(!capitalActive||capitalRoot==null)return;
   capitalRoot.gameObject.SetActive(!insideMine);
   cam.farClipPlane=insideMine?capitalOldFar:(capitalFullActive?1100:320);
+  cam.fieldOfView=insideMine||!capitalFullActive?capitalOldFov:CapitalWideFov;
   RenderSettings.fogDensity=insideMine?capitalOldFog:(capitalFullActive?.0019f:.009f);
  }
  bool CapitalNear(V point,float radius){
@@ -256,7 +258,9 @@ public partial class Pass {
  void CapitalCamera(V p){
   CapitalUpdateNear();
   V focus=p+V.up*1.18f;
-  V offset=View*new V(.50f,2.15f,-5.6f);float factor=1;
+  // In the complete city, view the skyline instead of pointing down at the pavement.
+  // Retain the old camera on legacy assets and keep the lens on its verified safe ray.
+  V offset=View*(capitalFullActive?new V(.42f,1.20f,-6.0f):new V(.50f,2.15f,-5.6f));float factor=1;
   // Keep the lens out of the conservatively blocked ground envelopes.
   // The player remains visible beside a building or on a narrow stair.
   for(float f=.24f;f<=1;f+=.08f){
@@ -264,7 +268,11 @@ public partial class Pass {
    if(capitalGrid==null||!capitalGrid.TryHeight(q.x,q.z,out float y)||y>q.y-.3f){factor=Max(.24f,f-.10f);break;}
   }
   cam.transform.position=focus+offset*factor+V.up*(1-factor)*.8f;
-  cam.transform.LookAt(focus+V.up*.14f);
+  // The wide composition places the hero in the lower third, with an almost
+  // level horizon. Pull the aim back toward the hero when a wall forces the
+  // lens close so narrow stairways and interiors retain predictable framing.
+  float framing=capitalFullActive?factor*factor:0;
+  cam.transform.LookAt(focus+V.up*(.14f+1.16f*framing)+View*new V(0,0,2.4f*framing));
   if(shade!=null&&shade.Length>0){
    for(int i=1;i<shade.Length;i++)shade[i].gameObject.SetActive(false);
    for(int i=0;i<bands.Length;i++)if(bands[i]!=null)bands[i].enabled=false;

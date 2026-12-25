@@ -30,6 +30,7 @@ MobileLOD/
 LocalPreviewBuild/
 LocalPreviewQA/
 MobilePreviewQA/
+MobilePreviewQA-*/
 MobileRelease/
 baseline-economy.txt
 __pycache__/

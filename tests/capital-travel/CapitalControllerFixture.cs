@@ -49,7 +49,7 @@ namespace UnityEngine {
   public void SetPositionAndRotation(V p,Quaternion q){position=p;rotation=q;}
   public void LookAt(V p){}
  }
- public class Camera{public Transform transform=new();public float farClipPlane=160;}
+ public class Camera{public Transform transform=new();public float farClipPlane=160,fieldOfView=48;}
  namespace Rendering{public enum ShadowCastingMode{Off}}
 }
 public static class Form{
@@ -110,18 +110,18 @@ public partial class Pass {
   Resources.Root=root;Resources.Fail=true;var p=new Pass();V old=p.hero.position;
   Verify(!p.EnterCapital()&&!p.capitalActive&&V.Distance(old,p.hero.position)<.001f,"missing resource does not move player");
   Resources.Fail=false;Verify(p.EnterCapital()&&p.CapitalExploring&&p.capitalMeshes.Count==61&&p.capitalRoot.gameObject.activeSelf,"load all 61 native mesh objects");
-  Verify(!p.autoFight&&p.cam.farClipPlane==320&&p.state.cash==55,"entry state/unchanged purse");
+  Verify(!p.autoFight&&p.cam.farClipPlane==320&&p.cam.fieldOfView==48&&p.state.cash==55,"entry state/unchanged purse");
   Verify(p.capitalNearIndex==0&&p.capitalNearMeshes.Count==8&&!p.capitalFarObjects[9].activeSelf,"actual near gate replaces far batch");
   Verify(!p.CapitalEnterMine(),"reject dungeon away from entrance");
   p.Walk(0,-118);p.Walk(-80,-118);p.Walk(-80,-116);V returnPos=p.hero.position;
   Verify(p.capitalNearIndex==2&&p.capitalNearMeshes.Count==8&&p.capitalFarObjects[9].activeSelf&&!p.capitalFarObjects[24].activeSelf,"only mine near loaded and gate reverted far");
   p.Click="进入矿洞";p.CapitalHUD();
-  Verify(p.InQuarry&&!p.CapitalExploring&&!p.capitalRoot.gameObject.activeSelf&&p.cam.farClipPlane==160,"HUD enters existing mine interface and hides capital");
+  Verify(p.InQuarry&&!p.CapitalExploring&&!p.capitalRoot.gameObject.activeSelf&&p.cam.farClipPlane==160&&p.cam.fieldOfView==48,"HUD enters existing mine interface and hides capital");
   p.StubExitMine();Verify(p.CapitalExploring&&p.capitalRoot.gameObject.activeSelf&&V.Distance(returnPos,p.hero.position)<.001f,"restore capital after mine interface");
   Verify(p.state.cash==55,"no capital reward or currency mutation");
   p.Walk(-80,-118);p.Walk(0,-118);p.Walk(0,-112);p.Click="返回白帆码头";p.CapitalHUD();
   Verify(!p.capitalActive&&p.capitalRoot==null&&p.capitalGrid==null&&p.destroyed>=40&&p.capitalNearMeshes.Count==0&&p.capitalFarObjects.Count==0&&V.Distance(old,p.hero.position)<.001f,"return via arrival and release all native meshes");
-  Verify(p.autoFight&&p.cam.farClipPlane==160&&Math.Abs(RenderSettings.fogDensity-.022f)<.0001f,"original camera settings restored");
+  Verify(p.autoFight&&p.cam.farClipPlane==160&&p.cam.fieldOfView==48&&Math.Abs(RenderSettings.fogDensity-.022f)<.0001f,"original camera settings restored");
   Verify(p.EnterCapital(),"re-entry loads fresh meshes");
   p.Walk(0,-67);p.Walk(0,-62);p.Walk(0,-42);p.Walk(0,-34);p.Walk(-57,-42);p.Walk(-63,-22);p.Walk(-105,-16);p.Walk(-105,-2);
   Verify(p.capitalNearIndex==3&&p.capitalNearMeshes.Count==7&&p.capitalGlowMaterial!=null&&!p.capitalFarObjects[32].activeSelf,"rune near geometry and separate FX");

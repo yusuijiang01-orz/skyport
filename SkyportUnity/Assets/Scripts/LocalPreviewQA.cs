@@ -16,8 +16,8 @@ public partial class Pass {
   var asset=Resources.Load<TextAsset>("GrandCapitalFull/QAPaths");PreviewAssert(asset!=null,"full city QA paths missing");
   var data=JsonUtility.FromJson<FullWebPaths>(asset.text);
   location=Place("dock");PreviewAssert(location!=null,"dock missing");
-  V old=location.point;hero.SetPositionAndRotation(old,Quaternion.identity);float cash=state.cash;
-  PreviewAssert(EnterCapital()&&capitalFullActive&&capitalMobileFull&&capitalFullManifest.allLandmarks==8,"complete mobile city did not load");
+  V old=location.point;hero.SetPositionAndRotation(old,Quaternion.identity);float cash=state.cash;float originalFov=cam.fieldOfView;
+  PreviewAssert(EnterCapital()&&capitalFullActive&&capitalMobileFull&&capitalFullManifest.allLandmarks==8&&Math.Abs(cam.fieldOfView-CapitalWideFov)<.01f,"complete mobile city did not load");
   // Actual movement via existing controller on baked, connected routes.
   foreach(string name in new[]{"merchant aisle","guild reception","cathedral interior","mine"}){
    var route=Array.Find(data.routes,r=>r.name==name);PreviewAssert(route!=null,"actual route missing "+name);
@@ -27,16 +27,19 @@ public partial class Pass {
    Debug.Log("FULL_MOBILE_REACHED "+name+" near="+capitalNearIndex);
    if(name=="mine"){
     life.quarryReady=0;V before=hero.position;
-    PreviewAssert(CapitalEnterMine()&&InQuarry&&naturalMine,"continuous mine entrance failed");
+    PreviewAssert(CapitalEnterMine()&&InQuarry&&naturalMine&&Math.Abs(cam.fieldOfView-originalFov)<.01f,"continuous mine entrance or camera restore failed");
     ExitQuarry("独立预览测试");
-    PreviewAssert(CapitalExploring&&V.Distance(hero.position,before)<.10f,"mine return failed");
+    PreviewAssert(CapitalExploring&&V.Distance(hero.position,before)<.10f&&Math.Abs(cam.fieldOfView-CapitalWideFov)<.01f,"mine return or skyline camera restore failed");
    }
    var back=(V[])route.points.Clone();Array.Reverse(back);PreviewWalkCapital(back);
   }
-  PreviewAssert(state.cash==cash&&LeaveCapital()&&!capitalActive&&V.Distance(hero.position,old)<.10f,"old dock/coins invariant failed");
+  PreviewAssert(state.cash==cash&&LeaveCapital()&&!capitalActive&&V.Distance(hero.position,old)<.10f&&Math.Abs(cam.fieldOfView-originalFov)<.01f,"old dock/coins/camera invariant failed");
   PreviewAssert(EnterCapital()&&capitalMobileFull,"full city second entry failed");
   var plaza=Array.Find(data.routes,r=>r.name=="central plaza");PreviewWalkCapital(plaza.points);
-  hero.rotation=Quaternion.identity;orbit=0;Follow();
+  hero.rotation=Quaternion.identity;orbit=0;Follow();fade=0; // arrival toast has expired on this completed route
+  var feet=cam.WorldToViewportPoint(hero.position+V.up*.10f);var shoulders=cam.WorldToViewportPoint(hero.position+V.up*1.35f);
+  PreviewAssert(feet.z>0&&feet.x>.30f&&feet.x<.70f&&feet.y>.02f&&feet.y<.48f&&shoulders.y>feet.y&&shoulders.y<.7f,"city framing lost hero at central plaza "+feet+" "+shoulders);
+  Debug.Log("CAPITAL_SKYLINE_FRAMING_PASS feet="+feet+" shoulders="+shoulders+" fov="+cam.fieldOfView);
   Debug.Log("FULL_MOBILE_QA_PASS eight landmarks, new detail groups, actual walkability, original mine and dock return");
  }
  static void PreviewAssert(bool ok,string message){if(!ok)throw new InvalidOperationException(message);}
