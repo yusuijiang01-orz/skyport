@@ -1,0 +1,85 @@
+{
+  "mode": "far",
+  "author_source_sha256": "1c2299eacc78c4be7a9dcd81796f25ee79cabcafe3b357701f7627d63227c197",
+  "variant_source_sha256": "144266cea0aff5fc983e4b26832f78a576f779942fd9bb5f835fffd0f164c060",
+  "variant_triangles": 149660,
+  "triangle_count": 149660,
+  "actual_ground_rays": 942,
+  "actual_body_rays": 2799,
+  "mesh_parts": 9,
+  "modules": {
+    "cathedral-00.bytes": {
+      "module": "Foundation and real nave marble floor",
+      "part": 0,
+      "vertices": 600,
+      "triangles": 300,
+      "bytes": 20412,
+      "sha256": "744386e3505f52ab0e01c6a7ffd1953c8b9929d08b55d81fc232979b7752cd14"
+    },
+    "cathedral-01.bytes": {
+      "module": "West tall bell tower",
+      "part": 0,
+      "vertices": 57998,
+      "triangles": 30776,
+      "bytes": 1993268,
+      "sha256": "d956db03c9a005b5b791a3bcd6a372f5e317eae4bdde9af6a6e32f131ca1bc03"
+    },
+    "cathedral-02.bytes": {
+      "module": "West tall bell tower",
+      "part": 1,
+      "vertices": 10068,
+      "triangles": 5320,
+      "bytes": 345756,
+      "sha256": "2eb514ec7ad522ee00382b27a7612165a5f4c37a9653073dd2dbbe31d67a970f"
+    },
+    "cathedral-03.bytes": {
+      "module": "East lower bell tower",
+      "part": 0,
+      "vertices": 58000,
+      "triangles": 30673,
+      "bytes": 1992088,
+      "sha256": "3fb62893a18b6bca8fd2a30afb70607e3763e4f6396c843bdd3c5494dbad2c0d"
+    },
+    "cathedral-04.bytes": {
+      "module": "East lower bell tower",
+      "part": 1,
+      "vertices": 7765,
+      "triangles": 4143,
+      "bytes": 267148,
+      "sha256": "2a2be2c59cfccedea9ae961a7efb78f1af5c8f259f87186dfc241a3154c74a96"
+    },
+    "cathedral-05.bytes": {
+      "module": "Nave shell, aisles, actual buttresses and rear wall",
+      "part": 0,
+      "vertices": 57998,
+      "triangles": 31010,
+      "bytes": 1996076,
+      "sha256": "3895ab49494796abc0d7c90bc334309da66b0e4051fb3387944a7692f1ba6cf0"
+    },
+    "cathedral-06.bytes": {
+      "module": "Nave shell, aisles, actual buttresses and rear wall",
+      "part": 1,
+      "vertices": 2736,
+      "triangles": 1506,
+      "bytes": 94692,
+      "sha256": "3fae38afa6f1ba71b2213db76160bfa403cc3f57ce2be1b7c9c5eed2d2f146d1"
+    },
+    "cathedral-07.bytes": {
+      "module": "Rose tracery, carved portal, pilasters, vaulted church trim",
+      "part": 0,
+      "vertices": 58000,
+      "triangles": 30740,
+      "bytes": 1992892,
+      "sha256": "fd836c15a1dece0a08eae02633623f228c2d8c040b6f0baa5bfdf2104e5c4309"
+    },
+    "cathedral-08.bytes": {
+      "module": "Rose tracery, carved portal, pilasters, vaulted church trim",
+      "part": 1,
+      "vertices": 29186,
+      "triangles": 15192,
+      "bytes": 999524,
+      "sha256": "b7a0bfc7581f6abcebf18ac84e41601faacd811707deac05843fcecdb979986b"
+    }
+  },
+  "static_candidate_only": true
+}

@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "name": "Eastern cathedral",
+  "blend_sha256": "1c2299eacc78c4be7a9dcd81796f25ee79cabcafe3b357701f7627d63227c197",
+  "geometry_triangles": 610724,
+  "objects": 11,
+  "routes": [
+    [
+      [
+        0,
+        -17.9
+      ],
+      [
+        0,
+        13.5
+      ]
+    ],
+    [
+      [
+        -4.9,
+        -10
+      ],
+      [
+        -4.9,
+        10
+      ]
+    ],
+    [
+      [
+        4.9,
+        -10
+      ],
+      [
+        4.9,
+        10
+      ]
+    ]
+  ],
+  "route_ground_rays": 942,
+  "route_body_rays": 2799,
+  "runtime_connected": false
+}

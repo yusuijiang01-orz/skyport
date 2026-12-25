@@ -52,3 +52,6 @@ python3 tools/grand-capital/verify_plan_and_portal.py
 
 ## 魔法学院第六座作者资源
 [MagicAcademy/README.md](MagicAcademy/README.md)：中央天文尖塔、双翼书斋、完整弧形穹顶、四座悬晶观测台和可通行的五级石阶/阅读室。6/8 座作者模型与Unity源码接入均已完成。未来需真实技能成长功能，不把建筑当作功能已落地。
+
+## 东区教堂第七座作者资产（尚未进入运行包）
+[Cathedral/README.md](Cathedral/README.md)：双塔尖顶、蓝瓦、玫瑰花窗、金属雕花、开放礼拜堂入口；实际作者场景链接及原生候选 LOD 验证通过。七座已具作者模型，运行源码仍为原六座，不计作游戏实机验收；冒险者行会尚未建模，整城商业级美术仍未通过。

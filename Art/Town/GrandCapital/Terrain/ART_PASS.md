@@ -39,3 +39,6 @@
 
     blender -b Art/Town/GrandCapital/Terrain/Grand_Terrain_ArtPass.blend -t 6 --python-exit-code 1 --python tools/grand-capital/preview_capital_art_pass.py -- /tmp/capital-art merchant
     blender -b Art/Town/GrandCapital/Terrain/Grand_Terrain_ArtPass.blend -t 6 --python-exit-code 1 --python tools/grand-capital/preview_capital_art_pass.py -- /tmp/capital-art merchant-close
+
+### 东区真正的建筑体量与细节（第七座作者地标）
+原预留东北教堂地块已经加入真实的双塔尖顶教堂，白色分层建筑、蓝色屋顶、实体黄铜玫瑰纹样、真实入口与主礼拜堂中轴。实际整城作者链接 11 个；组合重新打开后新增 3,972 条室内及连接区射线全通过，旧 6,216/18,369 城市路线、商街 7113 项及各入口、双侧阶梯检查全部保持。源模型及近远景开发说明见 [Cathedral](../Cathedral/README.md)。原 Unity 运行包仍未修改；远处密度、近景环境、完整特色街巷和实机性能仍待验收。

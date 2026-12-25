@@ -67,7 +67,9 @@ jobs:
         run: python3 tools/grand-capital/verify_magic_academy.py
       - name: Verify detailed royal merchant arcade and native LOD proof
         run: python3 tools/grand-capital/verify_merchant_arcade.py
-      - name: Verify independent capital art scene and integrated merchant proof
+      - name: Verify eastern cathedral and native LOD proof
+        run: python3 tools/grand-capital/verify_cathedral.py
+      - name: Verify independent capital art scene and integrated merchant/cathedral proofs
         run: python3 tools/grand-capital/verify_capital_art_manifest.py
       - name: Verify assembled grand capital terrain and route evidence
         run: python3 tools/grand-capital/verify_grand_terrain.py

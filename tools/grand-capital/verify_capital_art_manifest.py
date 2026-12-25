@@ -17,4 +17,8 @@ assert m["merged_proof"]=={"merchant_support":1311,"merchant_body":3888,"plaza_c
 v=d["reopened_proof"];assert not v["native_runtime"] and v["merchant_reopened_proof"]==m["merged_proof"]
 assert [v["support"],v["body"],v["steps"],v["royal_twin_stair_support"],v["royal_twin_stair_body"]]==[6216,18369,88,366,1080]
 assert v["additional_entry_rays"]=={"rune":[423,1260],"sanctuary":[588,1755],"academy":[693,2070]}
-print("Capital author candidate: SHA-bound original terrain, merchant, ten relative libraries and independent reopened route evidence; no Unity runtime claim.")
+c=d["cathedral_placement"];assert sha(root/c["source"])==c["source_sha256"] and not c["runtime_connected"]
+cd=json.loads((root/c["source"]).with_suffix(".json").read_text())
+assert c["origin"]==[85.,96.,22.01] and c["source_triangles"]==cd["geometry_triangles"] and c["source_objects"]==11
+assert c["merged_proof"]==v["cathedral_reopened_proof"]=={"interior_support":942,"interior_body":2799,"approach_support":60,"approach_body":171}
+print("Capital author candidate: SHA-bound original terrain, merchant, eleven relative libraries and independent reopened route evidence; no Unity runtime claim.")

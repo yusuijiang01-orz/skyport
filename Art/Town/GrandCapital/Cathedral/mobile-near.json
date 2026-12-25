@@ -1,0 +1,149 @@
+{
+  "mode": "near",
+  "author_source_sha256": "1c2299eacc78c4be7a9dcd81796f25ee79cabcafe3b357701f7627d63227c197",
+  "variant_source_sha256": "6fca436ac44cc8c38471e4ea86f9139aa403b781c80022b41220527c3e2e2127",
+  "variant_triangles": 267144,
+  "triangle_count": 267144,
+  "actual_ground_rays": 942,
+  "actual_body_rays": 2799,
+  "mesh_parts": 17,
+  "modules": {
+    "cathedral-00.bytes": {
+      "module": "Foundation and real nave marble floor",
+      "part": 0,
+      "vertices": 14952,
+      "triangles": 7476,
+      "bytes": 508380,
+      "sha256": "8a63b14528453ac3e3ada2932e29bfd6122de49e8bd7ca1d109d70832715a4ca"
+    },
+    "cathedral-01.bytes": {
+      "module": "West tall bell tower",
+      "part": 0,
+      "vertices": 58000,
+      "triangles": 30930,
+      "bytes": 1995172,
+      "sha256": "1f58e67900e41bc929484f0afabdd10f136d2687228ddda65e12821e3bef2ea5"
+    },
+    "cathedral-02.bytes": {
+      "module": "West tall bell tower",
+      "part": 1,
+      "vertices": 32072,
+      "triangles": 17118,
+      "bytes": 1103444,
+      "sha256": "a0f64964dffa650765a153959ddae6a53845859565261045c0ba8073cf25c574"
+    },
+    "cathedral-03.bytes": {
+      "module": "West tower Ashlar",
+      "part": 0,
+      "vertices": 21216,
+      "triangles": 10608,
+      "bytes": 721356,
+      "sha256": "c638c9b991a3449041d114328edb89ed56791b708285670077774c64853ec75b"
+    },
+    "cathedral-04.bytes": {
+      "module": "West spire Tiles",
+      "part": 0,
+      "vertices": 2176,
+      "triangles": 1088,
+      "bytes": 73996,
+      "sha256": "17ea56fb56e90820c7f5d538b88b8b75620fcfed5299f8026ff7028564490a15"
+    },
+    "cathedral-05.bytes": {
+      "module": "East lower bell tower",
+      "part": 0,
+      "vertices": 57999,
+      "triangles": 30926,
+      "bytes": 1995096,
+      "sha256": "ef5e395d3d37993f9dae12b2abdba4345cde67e94f4f316dddbf255ef71e3e4b"
+    },
+    "cathedral-06.bytes": {
+      "module": "East lower bell tower",
+      "part": 1,
+      "vertices": 29769,
+      "triangles": 15842,
+      "bytes": 1023648,
+      "sha256": "3fd168d85d55266e0f7ed53afd963fb76faba492e92c74df01abf2a991be104e"
+    },
+    "cathedral-07.bytes": {
+      "module": "East tower Ashlar",
+      "part": 0,
+      "vertices": 18720,
+      "triangles": 9360,
+      "bytes": 636492,
+      "sha256": "321d263b597883120ba23f6b0c94ecf2b3e37e685b83014eb3572db09296f417"
+    },
+    "cathedral-08.bytes": {
+      "module": "East spire Tiles",
+      "part": 0,
+      "vertices": 2176,
+      "triangles": 1088,
+      "bytes": 73996,
+      "sha256": "8f7f53c19db2bd0eae4ba8e64ec451060751d9552df5bcb56724ccf08c16c7ff"
+    },
+    "cathedral-09.bytes": {
+      "module": "Nave shell, aisles, actual buttresses and rear wall",
+      "part": 0,
+      "vertices": 58000,
+      "triangles": 30986,
+      "bytes": 1995844,
+      "sha256": "b069fe69da086aeb82dc0e8221b80e555590c42306a43df0c7823277c063247c"
+    },
+    "cathedral-10.bytes": {
+      "module": "Nave shell, aisles, actual buttresses and rear wall",
+      "part": 1,
+      "vertices": 18658,
+      "triangles": 10170,
+      "bytes": 644476,
+      "sha256": "44b83bd004a960fe51a0399e010d504836d37c11a0db7ffc4eaaec3fca299b37"
+    },
+    "cathedral-11.bytes": {
+      "module": "Front limestone Ashlar and cut facade joints",
+      "part": 0,
+      "vertices": 12384,
+      "triangles": 6192,
+      "bytes": 421068,
+      "sha256": "fdd637fbad6c4e5497ddfaad8446112ce3cdfa55f7b284dea0d10d6d2478643c"
+    },
+    "cathedral-12.bytes": {
+      "module": "Rose tracery, carved portal, pilasters, vaulted church trim",
+      "part": 0,
+      "vertices": 58000,
+      "triangles": 30862,
+      "bytes": 1994356,
+      "sha256": "414b9d20015e37ddd19da854a454a9512cce248c9935fe7fec5af990b6739ea0"
+    },
+    "cathedral-13.bytes": {
+      "module": "Rose tracery, carved portal, pilasters, vaulted church trim",
+      "part": 1,
+      "vertices": 58000,
+      "triangles": 30640,
+      "bytes": 1991692,
+      "sha256": "0c8073b9d47e48a447d035e206d74b6a1a210b73028ea70eb976d047ecb0866a"
+    },
+    "cathedral-14.bytes": {
+      "module": "Rose tracery, carved portal, pilasters, vaulted church trim",
+      "part": 2,
+      "vertices": 2772,
+      "triangles": 1386,
+      "bytes": 94260,
+      "sha256": "aa47f29c6e2fcee90ee1581185e411e5f9c74da526a0093525f7b4b414086899"
+    },
+    "cathedral-15.bytes": {
+      "module": "Nave and aisle roof Tiles",
+      "part": 0,
+      "vertices": 58000,
+      "triangles": 29032,
+      "bytes": 1972396,
+      "sha256": "c1d2967c04eb2b99ace510c00c0b9aa5096c558a2de00d0392d81011faa2da02"
+    },
+    "cathedral-16.bytes": {
+      "module": "Nave and aisle roof Tiles",
+      "part": 1,
+      "vertices": 6880,
+      "triangles": 3440,
+      "bytes": 233932,
+      "sha256": "371e9299b29d0d361f42b6d66c0849b44543e0228f8ebf32ef7072483b12a400"
+    }
+  },
+  "static_candidate_only": true
+}
