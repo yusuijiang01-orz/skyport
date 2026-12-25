@@ -1,10 +1,10 @@
-﻿param([Parameter(Mandatory=$true)][ValidatePattern('^[a-zA-Z0-9_-]{1,48}$')][string]$Tag,[Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{12}$')][string]$ExpectedPrior)
+﻿param([Parameter(Mandatory=$true)][ValidatePattern('^[a-zA-Z0-9_-]{1,48}$')][string]$Tag,[Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{12}$')][string]$ExpectedPrior,[ValidatePattern('^[a-zA-Z0-9_-]{1,48}$')][string]$QaTag=$Tag)
 $ErrorActionPreference='Stop'
 $stage=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path;$root=Split-Path -Parent $stage
 $site=(Resolve-Path -LiteralPath (Join-Path $root '站点')).Path
 $backupRoot=(Resolve-Path -LiteralPath (Join-Path $root '发布备份')).Path;$backup=Join-Path $backupRoot $Tag
 if($site -ne (Join-Path $root '站点') -or (Test-Path -LiteralPath $backup)){throw 'Unsafe/used preview release path'}
-$plan=Get-Content -LiteralPath (Join-Path $stage ('LocalPreviewQA\TestPreview-'+$Tag+'\result.json')) -Raw -Encoding UTF8 | ConvertFrom-Json
+$plan=Get-Content -LiteralPath (Join-Path $stage ('LocalPreviewQA\TestPreview-'+$QaTag+'\result.json')) -Raw -Encoding UTF8 | ConvertFrom-Json
 if(!$plan.passed -or !$plan.mobile_viewport -or $plan.verified_denials -ne 8 -or $plan.expectedPrior -ne $ExpectedPrior){throw 'Preview QA not validated'}
 $currently=(Invoke-WebRequest -Uri 'http://127.0.0.1:18779/' -Method Head -TimeoutSec 15 -UseBasicParsing).Headers['X-Skyport'];if($currently -ne $ExpectedPrior){throw 'Running revision differs'}
 $owner=(Get-NetTCPConnection -LocalPort 18779 -State Listen | Select-Object -First 1 -ExpandProperty OwningProcess);$proc=Get-CimInstance Win32_Process -Filter "ProcessId=$owner"
