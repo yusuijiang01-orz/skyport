@@ -14,6 +14,15 @@ $resultPath=Join-Path $stage ("LocalPreviewQA\ProductionSmoke-"+$Tag+"\result.js
 $qa=Get-Content -LiteralPath $resultPath -Raw -Encoding UTF8 | ConvertFrom-Json
 if(-not $qa.passed -or $qa.expectedProductionRevision -notmatch '^[0-9a-f]{12}$'){throw 'Release QA invalid'}
 $expected=$qa.expectedProductionRevision
+$htmlPlan=$qa.mobileHtml
+$htmlLive=Join-Path $site 'mobile.html'
+$htmlCandidate=Join-Path $stage 'server\mobile.html'
+$htmlPending=Join-Path $site ('mobile.html.'+$Tag+'.pending')
+$htmlOld=Join-Path $rollback 'mobile.html.previous'
+if($null -ne $htmlPlan){
+ if($htmlPlan.old -notmatch '^[0-9a-f]{64}$' -or $htmlPlan.new -notmatch '^[0-9a-f]{64}$' -or $htmlPlan.old -eq $htmlPlan.new){throw 'Invalid HTML plan'}
+ if((Get-FileHash -LiteralPath $htmlLive).Hash.ToLower() -ne $htmlPlan.old -or (Get-FileHash -LiteralPath $htmlCandidate).Hash.ToLower() -ne $htmlPlan.new -or (Test-Path -LiteralPath $htmlPending)){throw 'HTML changed after QA'}
+}
 if(Test-Path -LiteralPath $rollback){throw 'Rollback folder already exists'}
 if(Test-Path -LiteralPath $pending){throw 'Pending folder already exists'}
 $resolvedSite=(Resolve-Path -LiteralPath $site).Path
@@ -48,6 +57,12 @@ try{
  $resolvedPending=(Resolve-Path -LiteralPath $pending).Path
  if($resolvedPending -ne (Join-Path $resolvedSite ('MioWeb.'+$Tag+'-pending'))){throw 'Unsafe pending path'}
  Move-Item -LiteralPath $resolvedPending -Destination $live
+ if($null -ne $htmlPlan){
+  Copy-Item -LiteralPath $htmlCandidate -Destination $htmlPending
+  if((Get-FileHash -LiteralPath $htmlPending).Hash.ToLower() -ne $htmlPlan.new -or (Get-FileHash -LiteralPath $htmlLive).Hash.ToLower() -ne $htmlPlan.old){throw 'Static HTML staging mismatch'}
+  [System.IO.File]::Replace($htmlPending,$htmlLive,$htmlOld)
+  Copy-Item -LiteralPath $htmlLive -Destination (Join-Path $rollback 'mobile.html.new')
+ }
  $p=Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"' +(Join-Path $root '发布.ps1')+'"'),'-SkipBuild') -RedirectStandardOutput (Join-Path $rollback 'release.stdout.txt') -RedirectStandardError (Join-Path $rollback 'release.stderr.txt') -WindowStyle Hidden -Wait -PassThru
  if($p.ExitCode -ne 0){throw "Release script exit $($p.ExitCode)"}
  foreach($base in @('http://127.0.0.1:18779/','https://zero.lovenom.eu.org/')){
@@ -65,11 +80,15 @@ try{
   }
  }
  $published=$true
- @{before=$before;revision=$expected;publicOk=$true;localOk=$true;source=$resolvedSource;sourceCommit=$qa.sourceCommit;backup=$rollback;patch=$patch;utc=(Get-Date).ToUniversalTime().ToString('o')} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $rollback 'publish-result.json') -Encoding UTF8
+ @{before=$before;revision=$expected;publicOk=$true;localOk=$true;source=$resolvedSource;sourceCommit=$qa.sourceCommit;backup=$rollback;patch=$patch;mobileHtml=$htmlPlan;utc=(Get-Date).ToUniversalTime().ToString('o')} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $rollback 'publish-result.json') -Encoding UTF8
  Write-Output "VERIFIED_PRODUCTION_PUBLISH_PASS $expected"
 }catch{
  $errorText=$_.ToString()
  Write-Warning "Reverting release: $errorText"
+ if(Test-Path -LiteralPath $htmlOld){
+  Copy-Item -LiteralPath $htmlOld -Destination $htmlLive -Force
+  if((Get-FileHash -LiteralPath $htmlLive).Hash.ToLower() -ne $htmlPlan.old){throw 'HTML rollback verification failed'}
+ }
  if(Test-Path -LiteralPath $old){
    if(Test-Path -LiteralPath $live){$rLive=(Resolve-Path -LiteralPath $live).Path;if($rLive -ne (Join-Path $resolvedSite 'MioWeb')){throw 'Unsafe rollback path'};Move-Item -LiteralPath $rLive -Destination (Join-Path $rollback 'MioWeb.rejected')}
    $rOld=(Resolve-Path -LiteralPath $old).Path;if($rOld -ne (Join-Path $rollback 'MioWeb.previous')){throw 'Unsafe backup path'}

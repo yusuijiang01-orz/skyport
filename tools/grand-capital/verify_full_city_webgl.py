@@ -153,6 +153,20 @@ try:
   print("ACTUAL CARVED LAMP COMPARISON",lampbody_metrics,flush=True)
   assert any("CAPITAL_LAMPS_READY 16 exact avenue crystals and 3 original merchant warm lamps" in x for x in logs)
   assert any("CAPITAL_LAMP_TRANSITIONS_PASS" in x for x in logs)
+  for scenario in ("capital-paving-original","capital-paving-refined"):
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+   page.wait_for_timeout(650);page.screenshot(path=str(out/(scenario+".png")))
+  paving0=Image.open(out/"capital-paving-original.png").convert("RGB")
+  paving1=Image.open(out/"capital-paving-refined.png").convert("RGB")
+  region_paving=(int(width*.18),int(height*.63),int(width*.83),int(height*.88))
+  dp=[abs(a-b) for a,b in zip(paving0.crop(region_paving).tobytes(),paving1.crop(region_paving).tobytes())]
+  paving_metrics={"mean_channel_difference":sum(dp)/len(dp),"region":region_paving}
+  assert paving_metrics["mean_channel_difference"]>2,paving_metrics
+  print("ACTUAL CIVIC STONE COMPARISON",paving_metrics,flush=True)
+  page.evaluate("window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA','checkpoint-restore')")
+  wait_marker("SKYPORT_LOCAL_QA_OK checkpoint-restore",120)
+  assert any("CHECKPOINT_RESTORE_EDITOR_PASS harbor capital exact" in x for x in logs)
   lamp_metrics={}
   for group in ("avenue","merchant"):
    for mode in ("off","on"):
@@ -258,7 +272,7 @@ try:
   bake_metrics={"mean_absolute_channel_difference":sum(diffs)/len(diffs),"channels_changed_at_least_12":sum(d>=12 for d in diffs)/len(diffs),"region":box}
   assert bake_metrics["mean_absolute_channel_difference"]>2 and bake_metrics["channels_changed_at_least_12"]>.05,bake_metrics
   print("Actual Cycles atlas pixel difference",bake_metrics,flush=True)
-  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"tree_metrics":tree_metrics,"garden_metrics":garden_metrics,"lampbody_metrics":lampbody_metrics,"lamp_metrics":lamp_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
+  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"tree_metrics":tree_metrics,"garden_metrics":garden_metrics,"lampbody_metrics":lampbody_metrics,"lamp_metrics":lamp_metrics,"paving_metrics":paving_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
   browser.close()
   print("FULL MOBILE WEBGL QA PASSED",flush=True)
 except Exception as e:

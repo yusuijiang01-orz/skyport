@@ -80,6 +80,32 @@ public partial class Pass {
   cam.transform.position=CapitalOrigin+new V(14.6f,2.6f,-117.7f);cam.transform.LookAt(CapitalOrigin+new V(9.6f,2.4f,-113));cam.fieldOfView=44;
   Debug.Log("CAPITAL_LAMP_BODY_FRAME "+(legacy?"original":"replacement")+" centers="+capitalLampBodyInfo.lampCount+" removed="+capitalLampBodyRemoved);
  }
+ void PreviewPavingCompare(bool legacy){
+  PreviewTreeCompare(false);PreviewAssert(capitalMaterial!=null,"paving material not loaded");
+  capitalMaterial.SetFloat("_CivicPaving",legacy?0:1);cam.nearClipPlane=legacy?capitalOldNear:CapitalNearPlane;
+  cam.transform.position=CapitalOrigin+new V(5.8f,2.12f,-111.4f);cam.transform.LookAt(CapitalOrigin+new V(9.4f,.48f,-101));cam.fieldOfView=51;
+  Debug.Log("CAPITAL_PAVING_FRAME "+(legacy?"original":"refined")+" near="+cam.nearClipPlane);
+ }
+ void PreviewCheckpointRestore(){
+  if(InQuarry)ExitQuarry("location QA");if(CapitalExploring)LeaveCapital();
+  var original=state.checkpoint;float before=state.cash;
+  PreviewAssert(SafeHarborCheckpoint(0,-42,false),"harbor QA spot unavailable");
+  SetCheckpointPose(At(0,-42),90,25);CaptureTravelCheckpoint();
+  state.checkpoint=JsonUtility.FromJson<TravelCheckpoint>(JsonUtility.ToJson(state.checkpoint));SetCheckpointPose(At(0,-53),0,0);
+  PreviewAssert(RestoreTravelCheckpoint()&&V.Distance(hero.position,At(0,-42))<.02f&&Math.Abs(orbit-25)<.1f,"harbor checkpoint restore");
+  var harbor=hero.position;
+  PreviewAssert(EnterCapital(),"capital bookmark fixture entry unavailable");PreviewAssert(capitalGrid.TryHeight(9,-105,out float height),"capital bookmark fixture floor unavailable");
+  SetCheckpointPose(CapitalOrigin+new V(9,height,-105),180,40);CaptureTravelCheckpoint();
+  var city=JsonUtility.FromJson<TravelCheckpoint>(JsonUtility.ToJson(state.checkpoint));
+  PreviewAssert(LeaveCapital()&&V.Distance(hero.position,harbor)<.02f,"capital original return");
+  SetCheckpointPose(At(0,-53),0,0);state.checkpoint=city;
+  PreviewAssert(RestoreTravelCheckpoint()&&CapitalExploring&&V.Distance(hero.position,CapitalOrigin+new V(9,height,-105))<.02f&&Math.Abs(orbit-40)<.1f,"capital checkpoint restore");
+  PreviewAssert(LeaveCapital()&&V.Distance(hero.position,harbor)<.02f&&state.cash==before,"capital checkpoint harbor return/economy");
+  state.checkpoint=new TravelCheckpoint{scene=TravelCheckpoint.Harbor,x=900,z=900};PreviewAssert(!RestoreTravelCheckpoint(),"invalid outside location restored");
+  state.checkpoint=new TravelCheckpoint{scene=TravelCheckpoint.Harbor,x=float.NaN,z=0};PreviewAssert(!RestoreTravelCheckpoint(),"non-finite location restored");
+  state.checkpoint=original;Follow();
+  Debug.Log("CHECKPOINT_RESTORE_EDITOR_PASS harbor capital exact, invalid rejected, economy unchanged");
+ }
  void PreviewFullCityMobile(){
   var asset=Resources.Load<TextAsset>("GrandCapitalFull/QAPaths");PreviewAssert(asset!=null,"full city QA paths missing");
   var data=JsonUtility.FromJson<FullWebPaths>(asset.text);
@@ -274,7 +300,10 @@ public partial class Pass {
    }
    if(scenario=="capital-garden-original"||scenario=="capital-garden-refined"){PreviewGardenCompare(scenario=="capital-garden-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="capital-lampbody-original"||scenario=="capital-lampbody-refined"){PreviewLampBodyCompare(scenario=="capital-lampbody-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
+   if(scenario=="capital-paving-original"||scenario=="capital-paving-refined"){PreviewPavingCompare(scenario=="capital-paving-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
+   if(scenario=="checkpoint-restore"){PreviewCheckpointRestore();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(qaTreeLegacyRoot!=null)ClearQATreeLegacy();
+   if(CapitalExploring&&capitalMaterial!=null){capitalMaterial.SetFloat("_CivicPaving",1);if(capitalFullActive)cam.nearClipPlane=CapitalNearPlane;}
    if(capitalTreeRoot!=null)capitalTreeRoot.gameObject.SetActive(true);if(capitalGardenRoot!=null)capitalGardenRoot.gameObject.SetActive(true);if(capitalLampBodyRoot!=null)capitalLampBodyRoot.gameObject.SetActive(true);
    if(scenario.StartsWith("capital-lamps-",StringComparison.Ordinal)){
     if(InQuarry)ExitQuarry("Lamp QA");

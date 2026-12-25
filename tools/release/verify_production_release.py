@@ -1,6 +1,6 @@
 import pathlib,os,shutil,subprocess,time,json,urllib.request,re,socket,hashlib,argparse
 from playwright.sync_api import sync_playwright
-args=argparse.ArgumentParser();args.add_argument('--tag',required=True);args.add_argument('--source-commit',required=True);args=args.parse_args()
+args=argparse.ArgumentParser();args.add_argument('--tag',required=True);args.add_argument('--source-commit',required=True);args.add_argument('--include-mobile-html',action='store_true');args=args.parse_args()
 assert re.fullmatch(r'[a-zA-Z0-9_-]{1,48}',args.tag) and re.fullmatch(r'[0-9a-f]{40}',args.source_commit)
 root=pathlib.Path(__file__).resolve().parents[2]
 build=root/'MobileRelease'/'MioWeb'
@@ -11,6 +11,12 @@ out.mkdir(parents=True);srv=out/'server';srv.mkdir()
 for f in site.iterdir():
  if f.is_file() and f.suffix in ('.mjs','.js','.html','.png','.jpg','.txt','.json'):shutil.copy2(f,srv/f.name)
 shutil.copytree(build,srv/'MioWeb')
+html_plan=None
+if args.include_mobile_html:
+ candidate=root/'server'/'mobile.html';live=site/'mobile.html'
+ html_plan={'old':hashlib.sha256(live.read_bytes()).hexdigest(),'new':hashlib.sha256(candidate.read_bytes()).hexdigest()}
+ assert html_plan['old']!=html_plan['new']
+ shutil.copy2(candidate,srv/'mobile.html')
 # Calculate exact production revision as mobile.mjs will do, before modifying test port.
 h=hashlib.sha256();served_hashes={}
 for ext in ('loader.js','framework.js','data','wasm'):
@@ -20,7 +26,7 @@ for ext in ('loader.js','framework.js','data','wasm'):
   replacement='var fn=getWasmTableEntry(callbackfunc);if(WebAssembly.promising){if(e.cancelable)e.preventDefault();WebAssembly.promising(fn)(eventTypeId,touchEvent,userData)}else '+call
   b=b.decode('utf8').replace(call,replacement,1).encode('utf8')
  h.update(b);served_hashes[ext]=hashlib.sha256(b).hexdigest()
-for f in ['listings.js','harbor.png','title-backdrop.jpg','Noto-LICENSE.txt','mobile.html','town.json',*[p.name for p in sorted(site.glob('*.mjs'))]]:h.update((site/f).read_bytes())
+for f in ['listings.js','harbor.png','title-backdrop.jpg','Noto-LICENSE.txt','mobile.html','town.json',*[p.name for p in sorted(site.glob('*.mjs'))]]:h.update((srv/f).read_bytes())
 expected=h.hexdigest()[:12]
 f=srv/'mobile.mjs';s=f.read_text(encoding='utf8');orig="(process.argv.includes('--preview')||process.argv.includes('--bundle-preview'))?18780:18779"
 assert orig in s;f.write_text(s.replace(orig,'18783'),encoding='utf8')
@@ -61,7 +67,7 @@ try:
   assert not errors,errors
   assert not any('SKYPORT_LOCAL_QA_' in x for x in logs)
   browser.close()
- (out/'result.json').write_text(json.dumps({'passed':True,'sourceCommit':args.source_commit,'isolatedRevision':rev,'expectedProductionRevision':expected,'scenario':'actual no-QA release guest, timed automatic navigation, normal touchscreen only','servedHashes':served_hashes,'artifacts':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (build/'Build').iterdir() if p.is_file()},'logs':logs,'errors':errors},ensure_ascii=False,indent=2),encoding='utf8')
+ (out/'result.json').write_text(json.dumps({'passed':True,'sourceCommit':args.source_commit,'isolatedRevision':rev,'expectedProductionRevision':expected,'scenario':'actual no-QA release guest, timed automatic navigation, normal touchscreen only','servedHashes':served_hashes,'mobileHtml':html_plan,'artifacts':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (build/'Build').iterdir() if p.is_file()},'logs':logs,'errors':errors},ensure_ascii=False,indent=2),encoding='utf8')
  print('PRODUCTION_RELEASE_REAL_ROUTE_PASS',expected,rev,flush=True)
 except Exception as e:
  (out/'failure.json').write_text(json.dumps({'error':str(e),'logs':logs,'errors':errors},ensure_ascii=False,indent=2),encoding='utf8');raise

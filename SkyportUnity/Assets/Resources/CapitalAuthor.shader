@@ -1,5 +1,5 @@
 Shader "Port/CapitalAuthor" {
- Properties { _Mode("Author material role",Float)=0 _CarvedLamp("Native lamp finish",Float)=0 _AuthoredMerchant("Original merchant material palette",Float)=0 _BakedMerchant("Original Cycles atlas",Float)=0 _MerchantBake("Author material and light bake",2D)="white"{} }
+ Properties { _Mode("Author material role",Float)=0 _CarvedLamp("Native lamp finish",Float)=0 _CivicPaving("Civic stone relief",Float)=1 _AuthoredMerchant("Original merchant material palette",Float)=0 _BakedMerchant("Original Cycles atlas",Float)=0 _MerchantBake("Author material and light bake",2D)="white"{} }
  SubShader {
  Tags { "RenderType"="Opaque" "Queue"="Geometry" }
  Cull Off
@@ -17,14 +17,56 @@ Shader "Port/CapitalAuthor" {
  #include "CapitalLocalLights.cginc"
  struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; float2 material:TEXCOORD0; float2 detail:TEXCOORD1; float2 baked:TEXCOORD2; };
  struct v2f { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float3 world:TEXCOORD1; fixed4 color:COLOR; UNITY_FOG_COORDS(2) SHADOW_COORDS(3) float4 appearance:TEXCOORD4; float2 baked:TEXCOORD5; };
- float _Mode,_AuthoredMerchant,_BakedMerchant,_CarvedLamp; sampler2D _MerchantBake;
+ float _Mode,_AuthoredMerchant,_BakedMerchant,_CarvedLamp,_CivicPaving; sampler2D _MerchantBake;
  float _CapitalSkyNight,_CapitalSkyTwilight;
  float3 WorldTint(){
   return lerp(float3(1,1,1),float3(.43,.50,.74),_CapitalSkyNight)*lerp(float3(1,1,1),float3(1,.86,.72),_CapitalSkyTwilight*.42);
  }
- v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.normal=UnityObjectToWorldNormal(v.normal); o.color=v.color; o.appearance=float4(v.material,v.detail); o.baked=v.baked; UNITY_TRANSFER_FOG(o,o.pos); TRANSFER_SHADOW(o); return o; }
+
  float hash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
  float noise(float2 p){float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);}
+ // Only the two explicit original civic-paving palettes; calculate per vertex.
+ // The other authored stone, roofs, lamps, vegetation and merchant bakes stay unchanged.
+ float CivicPaver(float3 c) {
+  float d=9;
+  d=min(d,dot(c-float3(218,215,202)/255,c-float3(218,215,202)/255));
+  d=min(d,dot(c-float3(212,212,208)/255,c-float3(212,212,208)/255));
+  d=min(d,dot(c-float3(224,222,214)/255,c-float3(224,222,214)/255));
+  d=min(d,dot(c-float3(202,205,209)/255,c-float3(202,205,209)/255));
+  d=min(d,dot(c-float3(229,224,212)/255,c-float3(229,224,212)/255));
+  d=min(d,dot(c-float3(201,206,207)/255,c-float3(201,206,207)/255));
+  d=min(d,dot(c-float3(200,199,184)/255,c-float3(200,199,184)/255));
+  d=min(d,dot(c-float3(183,189,185)/255,c-float3(183,189,185)/255));
+  d=min(d,dot(c-float3(210,209,197)/255,c-float3(210,209,197)/255));
+  d=min(d,dot(c-float3(181,188,185)/255,c-float3(181,188,185)/255));
+  d=min(d,dot(c-float3(193,195,182)/255,c-float3(193,195,182)/255));
+  return 1-step(.00012,d);
+ }
+ // Material role in vertex output: for nonmerchant surfaces only, store the
+ // exact palette classification in appearance.z (unused by that branch).
+ // Surface relief is a derivative-filtered shader, no new triangles/texture.
+ float3 CivicStoneFinish(float2 world,float3 color,float3 sun,float dist){
+  float2 tile=world/float2(.78,.52);
+  float row=floor(tile.y);tile.x+=fmod(row+1024,2)*.5;
+  float2 cid=floor(tile),local=frac(tile)-.5;
+  float2 q=abs(local)-float2(.435,.402);
+  float sd=length(max(q,0))+min(max(q.x,q.y),0)-.028;
+  float aa=max(.012,max(fwidth(tile.x),fwidth(tile.y))*.65);
+  float face=1-smoothstep(-aa,aa,sd);
+  float bevel=(1-smoothstep(.012,.070,-sd))*face;
+  float edgeLight=.5+.5*dot(normalize(local+float2(.00001,0)),normalize(sun.xz+float2(.00001,0)));
+  float random=hash(cid);
+  float3 body=color*lerp(.91,1.045,random);
+  body=lerp(body,body*float3(.91,.89,.85),smoothstep(.57,.96,random)*.19);
+  float3 grout=color*float3(.67,.70,.69);
+  float3 result=lerp(grout,body,face);
+  result*=1+bevel*(edgeLight*.18-.09);
+  // Avoid hard fine-line aliasing as the pavers recede.
+  float keep=(1-smoothstep(22,64,dist))*(1-smoothstep(.14,.52,aa));
+  return lerp(color,result,keep);
+ }
+
+ v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.normal=UnityObjectToWorldNormal(v.normal); o.color=v.color; o.appearance=float4(v.material,v.detail); if(_Mode==0&&_AuthoredMerchant<.5&&_CarvedLamp<.5&&_CivicPaving>.5) o.appearance.z=CivicPaver(v.color.rgb)*step(.90,normalize(o.normal).y); o.baked=v.baked; UNITY_TRANSFER_FOG(o,o.pos); TRANSFER_SHADOW(o); return o; }
  fixed4 frag(v2f i):SV_Target {
  // Static combined lightmap is already display-mapped and physically lit.
  // A uniform texture branch avoids running the expensive procedural fallback
@@ -97,7 +139,9 @@ Shader "Port/CapitalAuthor" {
  lit/=1+.95*max(0,max(lit.r,max(lit.g,lit.b))-1);
  if(_Mode==1){detail=1;lit=lerp(float3(.58,.65,.73),float3(.90,.94,1),up); }
  if(_Mode==2){detail=.89+.16*sin(i.world.x*12+i.world.z*9+_Time.y*2);lit=float3(.78,.93,1.05);}
- fixed4 c=fixed4(i.color.rgb*lit*detail+finish,1);
+ float3 baseColor=i.color.rgb;
+ if(_Mode==0&&_AuthoredMerchant<.5&&_CarvedLamp<.5&&_CivicPaving>.5&&i.appearance.z>.75)baseColor=CivicStoneFinish(i.world.xz,baseColor,sun,distance(_WorldSpaceCameraPos,i.world));
+ fixed4 c=fixed4(baseColor*lit*detail+finish,1);
  if(_BakedMerchant>.5){
   // The 4K atlas contains actual Blender material response, direct and
   // indirect light from the four author lights + world, already display-mapped.

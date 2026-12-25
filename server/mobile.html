@@ -175,7 +175,7 @@ function show(m,msg){
  el('guest').textContent=m==='resume'?'切换账号':'游客试玩'
 }
 function busy(on){for(const b of document.querySelectorAll('#auth button'))b.disabled=on}
-for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>show(btn.dataset.mode)
+for(const btn of document.querySelectorAll('button[data-mode]'))btn.onclick=()=>show(btn.dataset.mode)
 el('auth').onsubmit=async e=>{
  e.preventDefault();if(mode==='welcome'||entering)return;busy(true)
  try{

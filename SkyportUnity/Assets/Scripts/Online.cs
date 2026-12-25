@@ -61,7 +61,7 @@ public partial class Pass {
   PortSend(1,JsonUtility.ToJson(r));
 #endif
  }
- [UnityEngine.Scripting.Preserve] public void CloudFlush(){if(shared)Persist();}
+ [UnityEngine.Scripting.Preserve] public void CloudFlush(){Persist();}
  void LoadProfile(){
 #if UNITY_WEBGL && !UNITY_EDITOR
   string json=PortRead(0);

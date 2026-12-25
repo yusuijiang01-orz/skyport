@@ -35,8 +35,8 @@ public partial class Pass {
  readonly Mob[] capitalEnemies=System.Array.Empty<Mob>();
  V capitalReturn;
  Quaternion capitalReturnFacing;
- const float CapitalWideFov=58f;
- float capitalReturnYaw,capitalOldFar,capitalOldFog,capitalOldFov;
+ const float CapitalWideFov=58f; const float CapitalNearPlane=.26f;
+ float capitalReturnYaw,capitalOldFar,capitalOldFog,capitalOldFov,capitalOldNear;
  bool capitalOldAuto;
  [Serializable] sealed class MerchantAppearance {
   public int[] rgb;public float roughness,metallic,noise,emission;
@@ -307,11 +307,11 @@ public partial class Pass {
   if(!LoadCapital()){Talk("主城资源异常，请稍后重试");return false;}
   if(!capitalGrid.TryHeight(CapitalArrival.x,CapitalArrival.z,out float y)){Talk("主城入口暂不可用");return false;}
   capitalReturn=hero.position;capitalReturnFacing=hero.rotation;capitalReturnYaw=orbit;
-  capitalOldAuto=autoFight;capitalOldFar=cam.farClipPlane;capitalOldFov=cam.fieldOfView;capitalOldFog=RenderSettings.fogDensity;
+  capitalOldAuto=autoFight;capitalOldFar=cam.farClipPlane;capitalOldNear=cam.nearClipPlane;capitalOldFov=cam.fieldOfView;capitalOldFog=RenderSettings.fogDensity;
   CancelGarden();CancelFishing();Halt();pin=null;aboard=false;autoFight=false;inspect=false;
   ClearCapitalMotion();capitalActive=true;capitalRoot.gameObject.SetActive(true);
   hero.SetPositionAndRotation(CapitalOrigin+new V(CapitalArrival.x,y,CapitalArrival.z),Quaternion.identity);
-  orbit=0;cam.farClipPlane=capitalFullActive?1100:320;cam.fieldOfView=capitalFullActive?CapitalWideFov:capitalOldFov;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
+  orbit=0;cam.farClipPlane=capitalFullActive?1100:320;cam.nearClipPlane=capitalFullActive?CapitalNearPlane:capitalOldNear;cam.fieldOfView=capitalFullActive?CapitalWideFov:capitalOldFov;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
   ApplyCapitalLighting(capitalFullActive);Follow();Talk("已抵达主城");return true;
  }
  void ClearCapitalMotion(){
@@ -323,7 +323,7 @@ public partial class Pass {
   if(!CapitalExploring)return false;
   ClearCapitalMotion();capitalActive=false;
   hero.SetPositionAndRotation(capitalReturn,capitalReturnFacing);orbit=capitalReturnYaw;autoFight=capitalOldAuto;
-  cam.farClipPlane=capitalOldFar;cam.fieldOfView=capitalOldFov;RenderSettings.fogDensity=capitalOldFog;
+  cam.farClipPlane=capitalOldFar;cam.nearClipPlane=capitalOldNear;cam.fieldOfView=capitalOldFov;RenderSettings.fogDensity=capitalOldFog;
   ReleaseCapitalNear();
   if(capitalRoot!=null){capitalRoot.gameObject.SetActive(false);Destroy(capitalRoot.gameObject);}
   foreach(var m in capitalMeshes)if(m!=null)Destroy(m);
@@ -333,7 +333,7 @@ public partial class Pass {
  void CapitalMineVisibility(bool insideMine){
   if(!capitalActive||capitalRoot==null)return;
   capitalRoot.gameObject.SetActive(!insideMine);
-  cam.farClipPlane=insideMine?capitalOldFar:(capitalFullActive?1100:320);
+  cam.farClipPlane=insideMine?capitalOldFar:(capitalFullActive?1100:320);cam.nearClipPlane=insideMine||!capitalFullActive?capitalOldNear:CapitalNearPlane;
   cam.fieldOfView=insideMine||!capitalFullActive?capitalOldFov:CapitalWideFov;
   RenderSettings.fogDensity=insideMine?capitalOldFog:(capitalFullActive?.0019f:.009f);
   ApplyCapitalLighting(!insideMine&&capitalFullActive);

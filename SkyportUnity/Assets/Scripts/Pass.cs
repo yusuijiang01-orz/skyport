@@ -13,7 +13,7 @@ public partial class Pass:MonoBehaviour{
   public System.Collections.Generic.List<ExitRow> exits=new();
   public int count,ruins;public float cash,margin,amount,entry;public int asset,direction;
   public bool parcel,manor,boat,delivery,pledged;public float days,news=-1,peak;
-  public Life life=new();
+  public Life life=new();public TravelCheckpoint checkpoint;
   public Board board=new();
   public System.Collections.Generic.List<Ticket> positions=new(),orders=new();
  }
@@ -69,7 +69,7 @@ public partial class Pass:MonoBehaviour{
   time=state.days;signal=state.news;
   if(farmMigrated||starterGranted)Persist();
   World();Hero();SetupUI();Swarm();InitLight();MarketStart();
-  hero.position=At(0,-53);TownTime();Follow();
+  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();
 #if UNITY_STANDALONE || UNITY_EDITOR
   if(fullCapitalQA){StartCoroutine(CapitalFullDesktopQA());return;}
 #endif
@@ -88,7 +88,7 @@ public partial class Pass:MonoBehaviour{
  }
  void Talk(string s){message=s;fade=2.7f;}
  void Persist(){
-  if(checking||probe||walletOpen)return;state.days=time;state.news=signal;
+  if(checking||probe||walletOpen)return;state.days=time;state.news=signal;CaptureTravelCheckpoint();
   if(shared){PushSave();return;}
   SyncBoard();
   PlayerPrefs.SetString("valley1",JsonUtility.ToJson(state));PlayerPrefs.Save();

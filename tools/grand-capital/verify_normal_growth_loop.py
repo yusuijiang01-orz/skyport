@@ -42,11 +42,11 @@ try:
   def tap(x,y):page.touchscreen.tap(round(l+x*scale),round(t+y*scale))
   def action():tap(W/2,H-180)
   def shot(name):page.wait_for_timeout(700);page.screenshot(path=str(out/(name+'.png')))
-  def expect(step,cash,jobs,parcel,weapon=0,tide=0):
+  def expect(step,cash,jobs,parcel,weapon=0,tide=0,after=0):
    marker=f"PROGRESSION_QA {step} cash={cash:.2f} jobs={jobs} parcel={parcel} weapon={weapon} tide={tide}"
    deadline=time.time()+60
    while time.time()<deadline:
-    if any(marker in x for x in logs):print(marker,flush=True);return
+    if any(marker in x for x in logs[after:]):print(marker,flush=True);return
     page.wait_for_timeout(250)
    page.screenshot(path=str(out/'failure-frame.png'))
    raise AssertionError(marker+' not observed; '+str(logs[-20:]))
@@ -71,13 +71,17 @@ try:
   # earned first sword. No scene-selection or gameplay QA commands.
   tap(W-260,H-365);expect('gale-cast',start+2*pay-20,2,False,1);shot('08b-earned-wind-step')
 
-  # Reload the same isolated guest, then exercise the normal route again.
-  # A rank/cash marker emitted when reaching the dock demonstrates that the
-  # purchase survives a real WebGL reload rather than only the live session.
+  # Reload the same guest during the instance. A safe exterior mine checkpoint,
+  # rather than the starter house or a live fight, must resume. Opening the
+  # actual nearby mine panel again proves the restored equipment/economy.
+  page.evaluate("window.instance.SendMessage('Skyport \u2022 Mountain Pass','CloudFlush')")
+  page.wait_for_timeout(1200);reload_index=len(logs)
   page.reload(wait_until='domcontentloaded',timeout=60000)
   page.locator('#quickGuest').click(timeout=30000)
   page.wait_for_function('!!window.instance',timeout=240000);page.wait_for_timeout(5500)
-  tap(88,305);expect('arrive-dock',start+2*pay-20,2,False,1);shot('09-reloaded-persistent-rank')
+  assert any('SKYPORT_CHECKPOINT_RESTORED harbor -5.750 3.250' in x for x in logs[reload_index:]),logs[-20:]
+  shot('09-reloaded-mine-entrance')
+  tap(W/2,H-205);expect('open-mine',start+2*pay-20,2,False,1,after=reload_index);shot('10-reloaded-persistent-rank')
   assert not errors,errors
   assert not any('SKYPORT_LOCAL_QA_' in x for x in logs),'Normal guest must not use QA methods'
   assert len([x for x in logs if 'PROGRESSION_QA weapon-upgraded' in x])==1
