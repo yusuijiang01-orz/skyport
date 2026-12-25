@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+
+// One bounded reusable mesh per skill, no scene-wide fullscreen overlay,
+// post-processing requirement, textures, light objects or particle allocations.
+public partial class Pass {
+ sealed class Spectacle {
+  readonly Transform root; readonly Mesh mesh; readonly Material material;
+  public readonly MeshRenderer renderer;
+  readonly List<V> verts=new List<V>(1200);
+  readonly List<Color32> colors=new List<Color32>(1200);
+  readonly List<int> indices=new List<int>(3000);
+  public int VertexCount=>verts.Count;
+  public Spectacle(string name,Transform parent,Shader shader){
+   root=Form.Node(name,parent,V.zero);root.position=V.zero;root.rotation=Quaternion.identity;
+   mesh=new Mesh{name=name};mesh.MarkDynamic();
+   root.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+   renderer=root.gameObject.AddComponent<MeshRenderer>();
+   material=new Material(shader);renderer.sharedMaterial=material;
+   renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;renderer.enabled=false;
+  }
+  public void Begin(){verts.Clear();colors.Clear();indices.Clear();}
+  void Put(V p,Color color){verts.Add(root.InverseTransformPoint(p));colors.Add(color);}
+  void Face(int a,int b,int c,int d){indices.Add(a);indices.Add(b);indices.Add(c);indices.Add(a);indices.Add(c);indices.Add(d);}
+  public void Ribbon(V a,V b,V widthA,V widthB,Color coreA,Color coreB,Color edgeA,Color edgeB){
+   if(verts.Count>1120)return;int k=verts.Count;
+   Put(a-widthA,edgeA);Put(a,coreA);Put(a+widthA,edgeA);
+   Put(b-widthB,edgeB);Put(b,coreB);Put(b+widthB,edgeB);
+   Face(k,k+3,k+4,k+1);Face(k+1,k+4,k+5,k+2);
+  }
+  public void Diamond(V p,V right,V up,Color color){
+   if(verts.Count>1120)return;int k=verts.Count;Color edge=color;edge.a=0;
+   Put(p,color);Put(p+up,edge);Put(p+right,edge);Put(p-up,edge);Put(p-right,edge);
+   for(int i=0;i<4;i++){indices.Add(k);indices.Add(k+1+i);indices.Add(k+1+(i+1)%4);}
+  }
+  public void End(){mesh.Clear(false);mesh.SetVertices(verts);mesh.SetColors(colors);mesh.SetTriangles(indices,0);mesh.RecalculateBounds();renderer.enabled=indices.Count>0;}
+  public void Hide(){renderer.enabled=false;}
+  public void Dispose(){UnityEngine.Object.Destroy(mesh);UnityEngine.Object.Destroy(material);UnityEngine.Object.Destroy(root.gameObject);}
+ }
+ Spectacle tideSpectacle,galeSpectacle;
+ static Color Glow(float r,float g,float b,float a)=>new Color(r,g,b,Clamp01(a));
+ Spectacle EnsureSpectacle(ref Spectacle fx,string name){
+  if(fx==null){var shader=Resources.Load<Shader>("ImpactSpark");if(shader!=null&&shader.isSupported)fx=new Spectacle(name,transform,shader);}
+  return fx;
+ }
+ V SkillGround(V p,float h){p.y=MineGroundWorld(p)+h;return p;}
+ bool SkillVisualWalkable(V p){var local=p-MineOrigin;return MineWalkable(local.x,local.z,QuarryClear);}
+ // Inward spirals and converging motes stay near the caster before contact.
+ void ChargeSpectacle(Spectacle fx,V direction,float q,bool tide){
+  if(fx==null)return;fx.Begin();V right=V.Cross(V.up,direction).normalized;
+  float strength=SmoothStep(0,1,q);
+  Color glow=tide?Glow(.16f,.72f,1,.60f*strength):Glow(1,.57f,.16f,.56f*strength);
+  Color core=tide?Glow(.72f,.98f,1,.83f*strength):Glow(1,.91f,.60f,.79f*strength);
+  Color zero=glow;zero.a=0;
+  V center=hero.position;float radius=(tide?1.07f:.84f)-.42f*q;
+  for(int band=0;band<2;band++){
+   V prev=V.zero;V prevW=V.zero;float last=0;
+   for(int i=0;i<=24;i++){
+    float u=i/24f,angle=(u*1.31f-q*.70f+band*.49f)*PI*2;
+    float r=radius*(1-.44f*u),h=.14f+u*(tide?1.18f:.84f);
+    V now=center+right*(Cos(angle)*r)+direction*(Sin(angle)*r)+V.up*h;
+    V w=(V.up*.14f+right*.05f*Cos(angle)+direction*.05f*Sin(angle))*Sin(u*PI);float a=Sin(u*PI)*strength;
+    if(i>0&&SkillVisualWalkable(now)&&SkillVisualWalkable(prev))fx.Ribbon(prev,now,prevW,w,Glow(core.r,core.g,core.b,last*.78f),Glow(core.r,core.g,core.b,a*.78f),zero,zero);
+    prev=now;prevW=w;last=a;
+   }
+  }
+  for(int i=0;i<14;i++){
+   float a=i*2.39996f-q*5.2f,r=radius*(.65f+.32f*Sin(i*1.77f))*(1-.45f*q);
+   V p=center+right*(Cos(a)*r)+direction*(Sin(a)*r)+V.up*(.18f+(i%5)*.19f+.23f*q);
+   if(SkillVisualWalkable(p))fx.Diamond(p,cam.transform.right*(.035f+.025f*(i%3)),cam.transform.up*.08f,glow);
+  }
+  fx.End();
+ }
+ void PaintTideSpectacleCharge(float t){
+  ChargeSpectacle(EnsureSpectacle(ref tideSpectacle,"Tide gathering and spray"),tideDirection,Clamp01(t/TideSkillRules.Contact),true);
+ }
+ void PaintTideSpectacleWave(float d){
+  var fx=EnsureSpectacle(ref tideSpectacle,"Tide gathering and spray");if(fx==null)return;fx.Begin();
+  V side=V.Cross(V.up,tideDirection).normalized;
+  float half=TideSkillRules.RankHalfWidth(tideSkill.CastRank),fade=Clamp01(d*6);
+  Color azure=Glow(.07f,.52f,1,.74f*fade),white=Glow(.68f,.98f,1,.96f*fade),edge=Glow(.05f,.32f,.93f,0);
+  // A breaker's leading edge: three curved, tilted ribbons with bright
+  // narrow foam cores, broader blue mist edges and separate spray diamonds.
+  for(int ring=0;ring<3;ring++){
+   V prev=V.zero,lastW=V.zero;float lastAlpha=0;
+   for(int i=0;i<=28;i++){
+    float u=2f*i/28f-1,arch=Max(0,1-u*u);
+    float along=Max(0,Min(tideSkill.Limit,d-(.28f+.28f*ring)-.64f*u*u));
+    float s=u*half*(.98f-.10f*ring);
+    float h=ring==0?.80f+.28f*u+.17f*arch:ring==1?.49f+.22f*u+.09f*arch:.07f+.13f*arch;
+    V p=SkillGround(tideOrigin+tideDirection*along+side*s,h);
+    V w=ring==2?tideDirection*(.08f+.12f*arch):(V.up*.16f+tideDirection*.25f)*arch;
+    float a=Sin(i*PI/28)*fade;
+    if(i>0&&SkillVisualWalkable(p)&&SkillVisualWalkable(prev)){
+     Color c=ring==0?white:azure;fx.Ribbon(prev,p,lastW,w,Glow(c.r,c.g,c.b,lastAlpha*(ring==2?.69f:.88f)),Glow(c.r,c.g,c.b,a*(ring==2?.69f:.88f)),edge,edge);
+     if(ring<2)fx.Ribbon(prev,p,lastW*.18f,w*.18f,Glow(.8f,1,1,lastAlpha*.90f),Glow(.8f,1,1,a*.90f),edge,edge);
+    }
+    prev=p;lastW=w;lastAlpha=a;
+   }
+  }
+  for(int i=0;i<26;i++){
+   float u=Sin(i*2.39996f)*(.88f+.10f*Sin(i*4));
+   float trail=.08f+(i%7)*.17f;float along=Clamp(d-trail-.24f*u*u,0,tideSkill.Limit);
+   if(along<.04f)continue;
+   float h=.23f+(1-u*u)*(.22f+.18f*(i%5))+.14f*Sin(d*4+i);
+   V p=SkillGround(tideOrigin+tideDirection*along+side*(u*half),h);
+   if(!SkillVisualWalkable(p))continue;
+   float sz=.035f+.026f*(i%3);
+   fx.Diamond(p,cam.transform.right*sz,cam.transform.up*(sz*1.7f),Glow(.36f,.90f,1,fade*(.55f+.09f*(i%4))));
+  }
+  fx.End();
+ }
+ void HideTideSpectacle(){tideSpectacle?.Hide();}
+ void ReleaseTideSpectacle(){tideSpectacle?.Dispose();tideSpectacle=null;}
+ void PaintGaleSpectacleCharge(float t){
+  ChargeSpectacle(EnsureSpectacle(ref galeSpectacle,"Gale compressed wind"),galeDirection,Clamp01(t/GaleSkillRules.Start),false);
+ }
+ void PaintGaleSpectacleDash(float t){
+  var fx=EnsureSpectacle(ref galeSpectacle,"Gale compressed wind");if(fx==null)return;fx.Begin();
+  float span=Min(2.25f,galeDistance),f=Clamp01((GaleSkillRules.End+.19f-t)/.24f),gain=Clamp01(galeDistance*8);
+  V right=V.Cross(V.up,galeDirection).normalized;
+  Color edge=Glow(.95f,.47f,.12f,0);
+  // Twisting wake behind the actual dash, never positioned beyond its leading
+  // foot or through a wall. Warm gold contrasts with the distant blue tide.
+  for(int j=0;j<4;j++){
+   V prev=V.zero,oldW=V.zero;float old=0;
+   for(int i=0;i<=22;i++){
+    float u=i/22f,theta=j*PI*.5f-u*PI*1.88f+t*12;
+    float r=(.12f+.58f*Sin(u*PI))*(1-.42f*u);
+    float along=Max(0,galeDistance-span*(1-u));
+    V p=SkillGround(galeOrigin+galeDirection*along+right*(r*Cos(theta)),.23f+.70f*u+(r*.58f)*Sin(theta));
+    V w=(V.up*.15f+right*(.16f*Cos(theta)))*Sin(u*PI);float a=Sin(u*PI)*f*gain;
+    if(i>0&&SkillVisualWalkable(p)&&SkillVisualWalkable(prev)){
+     fx.Ribbon(prev,p,oldW,w,Glow(1,.58f,.19f,old*.50f),Glow(1,.58f,.19f,a*.50f),edge,edge);
+     fx.Ribbon(prev,p,oldW*.18f,w*.18f,Glow(1,1,.78f,old*.93f),Glow(1,1,.78f,a*.93f),edge,edge);
+    }
+    prev=p;oldW=w;old=a;
+   }
+  }
+  // Low kinetic wake and small directional airborne flashes, actual track only.
+  for(int j=0;j<14;j++){
+   float u=(j+.5f)/14f,along=Max(0,galeDistance-span*u);
+   V p=SkillGround(galeOrigin+galeDirection*along+right*(Sin(j*2.39996f)*.65f),.10f+.76f*(j%5)/4f);
+   V tail=p-galeDirection*Min(.45f,along);
+   if(SkillVisualWalkable(p)&&SkillVisualWalkable(tail)){
+    float a=(1-u)*f*gain;
+    fx.Ribbon(tail,p,V.up*.035f,V.up*.075f,Glow(1,.75f,.36f,0),Glow(1,.94f,.65f,a*.82f),edge,edge);
+    fx.Diamond(p,cam.transform.right*.055f,cam.transform.up*.09f,Glow(1,.87f,.53f,a*.75f));
+   }
+  }
+  fx.End();
+ }
+ void HideGaleSpectacle(){galeSpectacle?.Hide();}
+ void ReleaseGaleSpectacle(){galeSpectacle?.Dispose();galeSpectacle=null;}
+ // Real contact only: short-lived directional splash/burst at victim position.
+ // Fixed slots allow simultaneous hits but cap visual work. No gameplay state.
+ struct SkillContactFx {public V point,dir;public float age;public bool tide,active;}
+ readonly SkillContactFx[] skillContacts=new SkillContactFx[4];
+ int skillContactCursor;Spectacle skillImpactSpectacle;
+ void EmitSkillSpectacleHit(V point,V dir,bool tide){
+  skillContacts[skillContactCursor]=new SkillContactFx{point=point,dir=dir,tide=tide,age=0,active=true};
+  skillContactCursor=(skillContactCursor+1)%skillContacts.Length;
+ }
+ void TickSkillSpectacleHits(float dt){
+  bool active=false;foreach(var v in skillContacts)active|=v.active;
+  if(!active){skillImpactSpectacle?.Hide();return;}
+  var fx=EnsureSpectacle(ref skillImpactSpectacle,"Actual elemental contact");if(fx==null)return;
+  fx.Begin();
+  for(int j=0;j<skillContacts.Length;j++){
+   var s=skillContacts[j];if(!s.active)continue;
+   s.age+=dt;float u=Clamp01(s.age/.40f);if(u>=1){s.active=false;skillContacts[j]=s;continue;}skillContacts[j]=s;
+   float fade=(1-u)*(1-u),growth=.12f+.75f*EaseOut(u);
+   V right=V.Cross(V.up,s.dir).normalized;
+   Color core=s.tide?Glow(.64f,.98f,1,.90f*fade):Glow(1,.91f,.49f,.92f*fade);
+   Color edge=core;edge.a=0;
+   for(int i=0;i<9;i++){
+    float a=i*(PI*2/9)+j*.7f;
+    V dir=(right*Cos(a)+V.up*(.2f+.62f*Sin(a))+s.dir*(.25f+.38f*Cos(i*2.1f))).normalized;
+    V p=s.point+dir*growth,tail=s.point+dir*(growth*.27f);
+    if(!SkillVisualWalkable(p))continue;
+    fx.Ribbon(tail,p,cam.transform.up*.025f,cam.transform.up*(.06f+.045f*(i%2)),Glow(core.r,core.g,core.b,.15f*fade),core,edge,edge);
+    fx.Diamond(p,cam.transform.right*.065f,cam.transform.up*.12f,core);
+   }
+   // Expanding tilted contact ring, unlike the yellow physical melee sparks.
+   for(int i=0;i<20;i++){
+    float a=i*PI*2/20,b=(i+1)*PI*2/20;
+    V pa=s.point+(right*Cos(a)+V.up*.65f*Sin(a))*growth;
+    V pb=s.point+(right*Cos(b)+V.up*.65f*Sin(b))*growth;
+    if(SkillVisualWalkable(pa)&&SkillVisualWalkable(pb))
+     fx.Ribbon(pa,pb,V.up*.07f,V.up*.07f,Glow(core.r,core.g,core.b,.50f*fade),Glow(core.r,core.g,core.b,.50f*fade),edge,edge);
+   }
+  }
+  fx.End();
+ }
+ static float EaseOut(float x)=>1-(1-x)*(1-x);
+ void ResetSkillSpectacleHits(){System.Array.Clear(skillContacts,0,skillContacts.Length);skillImpactSpectacle?.Hide();}
+ void ReleaseSkillSpectacleHits(){skillImpactSpectacle?.Dispose();skillImpactSpectacle=null;}
+
+}

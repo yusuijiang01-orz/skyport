@@ -233,8 +233,9 @@ public partial class Pass {
   PreviewAssert(target.lastGale==galeCast&&galeSkill.Committed&&galeDistance>.20f&&galeDistance<=GaleSkillRules.MaxTravel+.001f,"actual swept wind-step did not resolve or travel");
   PreviewAssert(V.Distance(Flat(hero.position),Flat(before))<=GaleSkillRules.MaxTravel+.02f,"physical displacement exceeded cap");
   if(armor){PreviewAssert(target.hp==initial&&target.lastDamage==0&&step==0&&Flat(target.obj.position-hero.position).magnitude>=1.70f,"wind-step bypassed armored Boss or entered its model");Debug.Log("GALE_ARMOR_PASS");}
-  else{PreviewAssert(target.hp==0&&target.lastDamage==3&&galeRenderer!=null&&galeRenderer.enabled,"wind-step first weapon hit did not kill or render");Debug.Log("GALE_HIT_PASS damage=3 travel="+galeDistance);}
+  else{PreviewAssert(galeSpectacle!=null&&galeSpectacle.renderer.enabled&&galeSpectacle.VertexCount>100,"visible layered kinetic wind ribbon missing");PreviewAssert(target.hp==0&&target.lastDamage==3&&galeRenderer!=null&&galeRenderer.enabled,"wind-step first weapon hit did not kill or render");Debug.Log("GALE_HIT_PASS damage=3 travel="+galeDistance);}
   Follow();TickImpactVfx(.04f);freeze=.9f;
+  PreviewAssert(armor?(skillImpactSpectacle==null||!skillImpactSpectacle.renderer.enabled):(skillImpactSpectacle!=null&&skillImpactSpectacle.renderer.enabled),"actual gale hit-only elemental impact");
  }
  [UnityEngine.Scripting.Preserve]
  public void LocalPreviewQA(string scenario){
@@ -629,8 +630,8 @@ public partial class Pass {
      while(current.t<.13f&&act==Act.GaleSkill)Tick(1/60f,Vector2.zero,false,true);
      PreviewAssert(act==Act.GaleSkill&&!galeSkill.Committed&&target.hp==initial&&V.Distance(hero.position,begin)<.01f&&galeHip!=null&&galeHand!=null,"real wind-step load pose or pre-contact movement failed");
      if(scenario=="gale-interrupted"){Injure(false,7);for(int i=0;i<45;i++)Tick(1/60f,Vector2.zero,false,true);
-      PreviewAssert(target.hp==initial&&galeCooldown>0&&V.Distance(Flat(hero.position),Flat(begin))<.02f,"interrupted wind-step moved or hit");Debug.Log("GALE_INTERRUPTION_PASS");}
-     else Debug.Log("GALE_WINDUP_PASS");
+      PreviewAssert((galeSpectacle==null||!galeSpectacle.renderer.enabled)&&target.hp==initial&&galeCooldown>0&&V.Distance(Flat(hero.position),Flat(begin))<.02f,"interrupted wind-step moved or hit");Debug.Log("GALE_INTERRUPTION_PASS");}
+     else{PreviewAssert(galeSpectacle!=null&&galeSpectacle.renderer.enabled&&galeSpectacle.VertexCount>100,"visible pooled wind gathering missing");Debug.Log("GALE_WINDUP_PASS");}
      Follow();freeze=.9f;
     }else if(scenario=="gale-wall"||scenario=="gale-miss"){
      if(scenario=="gale-wall"){
@@ -821,17 +822,17 @@ public partial class Pass {
     Tick(1/60f,Vector2.zero,false,true);
     PreviewAssert(act==Act.TideSkill&&Math.Abs(tideCooldown-TideSkillRules.RankCooldown(life.tideRank))<.05f&&target.hp==initial,"skill action or independent cooldown failed");
     for(int n=0;n<40&&current.t<.32f;n++)Tick(1/60f,Vector2.zero,false,true);
-    PreviewAssert(act==Act.TideSkill&&tideSkill.Casting&&!tideSkill.Released&&target.hp==initial&&tideRenderer!=null&&tideRenderer.enabled,"actual blade-bound charge must precede damage");
+    PreviewAssert(tideSpectacle!=null&&tideSpectacle.renderer.enabled&&tideSpectacle.VertexCount>100,"visible layered tide gathering missing");PreviewAssert(act==Act.TideSkill&&tideSkill.Casting&&!tideSkill.Released&&target.hp==initial&&tideRenderer!=null&&tideRenderer.enabled,"actual blade-bound charge must precede damage");
     if(scenario=="tide-interrupted"){
      Injure(false,7);
-     PreviewAssert(!tideRenderer.enabled&&!tideSkill.Casting&&!tideSkill.Released,"interrupted charge cleanup failed");
+     PreviewAssert((tideSpectacle==null||!tideSpectacle.renderer.enabled)&&!tideRenderer.enabled&&!tideSkill.Casting&&!tideSkill.Released,"interrupted charge cleanup failed");
      for(int n=0;n<50;n++)Tick(1/60f,Vector2.zero,false,true);
      PreviewAssert(target.hp==initial&&!tideSkill.WaveActive&&!tideRenderer.enabled&&tideCooldown>0,"interruption must not launch or refund the wave");
      Debug.Log("TIDE_CHARGE_INTERRUPTION_PASS");
     }else if(scenario!="tide-charge"){
      for(int n=0;n<90&&target.hp==initial;n++)Tick(1/60f,Vector2.zero,false,true);
      PreviewAssert(target.hp==Math.Max(0,initial-TideSkillRules.Damage(life.weaponRank,target.exposed,false))&&tideSkill.Released,"actual skill damage/time failed");
-     PreviewAssert(tideRenderer!=null&&tideRenderer.enabled,"actual blade wave was not rendered");
+     PreviewAssert(tideSpectacle!=null&&tideSpectacle.renderer.enabled&&tideSpectacle.VertexCount>100,"visible layered tide crest missing");PreviewAssert(tideRenderer!=null&&tideRenderer.enabled,"actual blade wave was not rendered");
      if(scenario=="tide-upgraded"){
       PreviewAssert(initial==3&&target.hp==0&&target.lastDamage==3,"earned first sword should kill ordinary crawler with one wave");
       Debug.Log("PROGRESSION_COMBAT_UPGRADED_PASS initial=3 remaining=0 damage=3");
@@ -841,6 +842,7 @@ public partial class Pass {
      }
     }
     Follow();TickImpactVfx(.04f);freeze=.9f; // Hold the real requested frame for screenshot.
+    PreviewAssert(scenario=="tide-charge"||scenario=="tide-interrupted"?(skillImpactSpectacle==null||!skillImpactSpectacle.renderer.enabled):(skillImpactSpectacle!=null&&skillImpactSpectacle.renderer.enabled),"actual tide hit-only elemental impact");
    }else if(scenario=="progression-gear"){
     // Deterministic isolated gear fixture; normal guest income is separately
     // tested without invoking this QA command, through actual town actions.

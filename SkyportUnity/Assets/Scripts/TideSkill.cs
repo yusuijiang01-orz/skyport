@@ -76,6 +76,7 @@ public partial class Pass {
    }
    int damage=Rule.Damage(life.weaponRank,m.exposed,false);
    m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
+   if(m.lastDamage>0)EmitSkillSpectacleHit(contact,tideDirection,true);
    m.flash=.49f;Tint(m,1);kick=Max(kick,.045f);
    if(m.maxHp<=5&&m.windup<=0){
     m.stun=Max(m.stun,.40f);
@@ -136,7 +137,7 @@ public partial class Pass {
     tideColors[i*TideBands+TidePrimary+j]=new Color(.66f,1,.95f,a);
    }
   }
-  CommitTideSurface();
+  CommitTideSurface();PaintTideSpectacleCharge(t);
  }
  void PaintTideWave(float distance){
   if(tideMesh==null||!MineFocused)return;
@@ -150,10 +151,11 @@ public partial class Pass {
     float along=Min(tideSkill.Limit,Max(0,distance+(offset-.33f*u*u)*(.6f+.4f*edge)));
     var world=tideOrigin+tideDirection*along+right*(u*Rule.RankHalfWidth(tideSkill.CastRank));
     if(ContinuousMine&&naturalMine)world.y=MineGroundWorld(world);else world.y=tideOrigin.y;
-    float height=j==0?.20f:j==1?.46f:j==2?.99f:j==3?.75f:.30f;
-    world+=V.up*(.13f+height*edge);
+    float height=j==0?-.16f:j==1?-.10f:j==2?.08f:j==3?.19f:.23f;
+    // Tilt the sword-wave instead of drawing a vertical luminous shield.
+    world+=V.up*(.73f+.28f*u+.10f*edge+height*edge);
     tideVertices[i*TideBands+j]=tideRoot.InverseTransformPoint(world);
-    float fade=(.25f+.75f*edge)*Clamp01(distance*9);
+    float fade=Sin((i/(float)TideSegments)*PI)*Clamp01(distance*9);
     Color color=j==0||j==4?new Color(.1f,.7f,1,0):j==2?new Color(.84f,1,1,.97f*fade):j==1?new Color(.06f,.65f,1,.42f*fade):new Color(.17f,.86f,1,.66f*fade);
     if(Rule.HasEcho(tideSkill.CastRank)&&j==2)color=new Color(.56f,1,.98f,.86f*fade);
     tideColors[i*TideBands+j]=color;
@@ -173,9 +175,9 @@ public partial class Pass {
     tideColors[i*TideBands+TidePrimary+j]=new Color(.49f,1,.92f,alpha);
    }
   }
-  CommitTideSurface();
+  CommitTideSurface();PaintTideSpectacleWave(distance);
  }
- void HideTideWave(){if(tideRenderer!=null)tideRenderer.enabled=false;}
+ void HideTideWave(){if(tideRenderer!=null)tideRenderer.enabled=false;HideTideSpectacle();}
  void ResetTideSkill(bool resetCooldown){tideSkill.Cancel(resetCooldown);HideTideWave();}
- void ReleaseTideWave(){if(tideMesh!=null)Destroy(tideMesh);if(tideMaterial!=null)Destroy(tideMaterial);}
+ void ReleaseTideWave(){ReleaseTideSpectacle();if(tideMesh!=null)Destroy(tideMesh);if(tideMaterial!=null)Destroy(tideMaterial);}
 }

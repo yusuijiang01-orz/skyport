@@ -20,6 +20,10 @@ public partial class Pass {
  int seenHit,seenArmor,flashes;
  const int TouchTideSkill=3;
  void FlashTouch(int s){flashes++;}
+ // Renderer-only hooks are verified by real Unity QA, not Unity stubs.
+ void PaintTideSpectacleCharge(float t){} void PaintTideSpectacleWave(float t){}
+ void HideTideSpectacle(){} void ReleaseTideSpectacle(){}
+ void EmitSkillSpectacleHit(V p,V direction,bool tide){}
  void Play(Act a,float blend){act=a;current.t=0;}
  void Talk(string s){}
  void Destroy(Material m){} void Destroy(Mesh m){}

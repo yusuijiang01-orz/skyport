@@ -94,7 +94,7 @@ public partial class Pass {
      galeLimit=Min(galeLimit,Max(0,along-GaleStop(m)));
    }
   }
-  if(!galeSkill.Committed){HideGaleFx();return;}
+  if(!galeSkill.Committed){if(galeRenderer!=null)galeRenderer.enabled=false;PaintGaleSpectacleCharge(after);return;}
   float start=galeDistance;
   float desired=Min(galeLimit,G.TravelAt(after));
   if(desired>galeDistance){
@@ -102,7 +102,7 @@ public partial class Pass {
    galeDistance=Clamp(V.Dot(Flat(hero.position-galeOrigin),galeDirection),0,galeLimit);
   }
   if(simulate&&G.ActiveWindow(before,after))GaleHit(start,galeDistance);
-  if(after>=G.Start&&after<G.End+.13f)PaintGaleFx(after);else HideGaleFx();
+  if(after>=G.Start&&after<G.End+.19f){PaintGaleFx(after);if(galeDistance>.025f)PaintGaleSpectacleDash(after);}else HideGaleFx();
  }
  void GaleHit(float from,float to){
   V right=V.Cross(V.up,galeDirection).normalized;
@@ -117,6 +117,7 @@ public partial class Pass {
    m.lastImpact=3;EmitImpact(m,3,armor);
    if(armor){m.lastDamage=0;Talk("护甲挡住风刃");continue;}
    int damage=G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
+   if(m.lastDamage>0)EmitSkillSpectacleHit(m.obj.position+V.up*(m.bossRig!=null?.95f:.52f),galeDirection,false);
    m.flash=.49f;Tint(m,1);kick=Max(kick,.065f);freeze=Max(freeze,.045f);
    if(m.maxHp<=5&&m.windup<=0){m.stun=Max(m.stun,.52f);m.shove=V.ClampMagnitude(m.shove+galeDirection*.22f,.44f);}
    if(m.hp==0){if(m.warning!=null)m.warning.gameObject.SetActive(false);m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=galeDirection*.84f;}
@@ -147,7 +148,7 @@ public partial class Pass {
   }
   galeMesh.vertices=galeVerts;galeMesh.colors32=galeColors;galeMesh.RecalculateBounds();galeRenderer.enabled=true;
  }
- void HideGaleFx(){if(galeRenderer!=null)galeRenderer.enabled=false;}
+ void HideGaleFx(){if(galeRenderer!=null)galeRenderer.enabled=false;HideGaleSpectacle();}
  void ResetGaleSkill(bool resetCooldown){galeSkill.Cancel(resetCooldown);HideGaleFx();}
- void ReleaseGaleFx(){if(galeMesh!=null)Destroy(galeMesh);if(galeMaterial!=null)Destroy(galeMaterial);}
+ void ReleaseGaleFx(){ReleaseGaleSpectacle();if(galeMesh!=null)Destroy(galeMesh);if(galeMaterial!=null)Destroy(galeMaterial);}
 }

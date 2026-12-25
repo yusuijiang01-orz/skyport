@@ -50,6 +50,7 @@ public partial class Pass {
  }
  void TickImpactVfx(float dt){
   if(impactMesh==null||cam==null)return;
+  TickSkillSpectacleHits(dt);
   bool visible=false;V min=new V(float.PositiveInfinity,float.PositiveInfinity,float.PositiveInfinity),max=-min;
   V view=cam.transform.forward;
   for(int i=0;i<ImpactCapacity;i++){
@@ -76,6 +77,6 @@ public partial class Pass {
   impactMesh.vertices=impactVertices;impactMesh.colors32=impactColors;
   var bounds=new Bounds();bounds.SetMinMax(min,max);bounds.Expand(.15f);impactMesh.bounds=bounds;
  }
- void ResetImpactVfx(){System.Array.Clear(impactSparks,0,impactSparks.Length);if(impactRenderer!=null)impactRenderer.enabled=false;}
- void ReleaseImpactVfx(){if(impactMesh!=null)Destroy(impactMesh);if(impactMaterial!=null)Destroy(impactMaterial);}
+ void ResetImpactVfx(){ResetSkillSpectacleHits();System.Array.Clear(impactSparks,0,impactSparks.Length);if(impactRenderer!=null)impactRenderer.enabled=false;}
+ void ReleaseImpactVfx(){ReleaseSkillSpectacleHits();if(impactMesh!=null)Destroy(impactMesh);if(impactMaterial!=null)Destroy(impactMaterial);}
 }

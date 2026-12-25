@@ -70,7 +70,7 @@ try:
   action();expect('open-mine',start+2*pay-20,2,False,1)
   tap(W/2,H/2-85);page.wait_for_timeout(500)
   mine_entry_start=len(logs);tap(W/2-172,H/2-142);expect('mine-entered',start+2*pay-20,2,False,1)
-  if os.environ.get('SKYPORT_QA_PURSUIT')=='1':page.screenshot(path=str(out/'08-equipped-mine-entry.png'))
+  if os.environ.get('SKYPORT_QA_PURSUIT')=='1' or os.environ.get('SKYPORT_QA_SKILL_VFX')=='1':page.screenshot(path=str(out/'08-equipped-mine-entry.png'))
   else:shot('08-equipped-mine-entry')
   if os.environ.get('SKYPORT_QA_MANUAL')=='1':
    # Ordinary touch input on a real guest, not a scene fixture or debug call.
@@ -87,7 +87,19 @@ try:
    def attack():tap(W-104,H-102)
    def roll():tap(W-260,H-86)
    def skill():tap(W-260,H-226)
-   if os.environ.get('SKYPORT_QA_PURSUIT')=='1':
+   if os.environ.get('SKYPORT_QA_SKILL_VFX')=='1':
+    # Ordinary guest acceptance of the two real active-skill buttons.
+    # No debug placement or changes to combat state.
+    tide_start=len(logs);skill()
+    tide_action=wait_trace('play-TideSkill',tide_start,seconds=2)
+    assert tide_action['auto']=='0'
+    page.wait_for_timeout(270);page.screenshot(path=str(out/'08-tide-charge.png'))
+    page.wait_for_timeout(205);page.screenshot(path=str(out/'08-tide-release.png'))
+    page.wait_for_timeout(280);roll();wait_trace('play-Roll',tide_start,seconds=2)
+    page.wait_for_timeout(850)
+    (out/'direct-skill-touch.json').write_text(json.dumps({'tide':tide_action,'trace':trace(tide_start)},indent=2),encoding='utf8')
+    print('NORMAL TIDE DIRECT TOUCH PASS',tide_action,flush=True)
+   elif os.environ.get('SKYPORT_QA_PURSUIT')=='1':
     # Real directional drag, taps, and observed damage; no debug placement.
     cdp=ctx.new_cdp_session(page)
     def push_forward(duration,direction=1):
@@ -202,7 +214,11 @@ try:
      roll();page.wait_for_timeout(850)
    assert gale_cast is not None,trace(gale_start)
   else:tap(W-260,H-365)
-  expect('gale-cast',start+2*pay-20,2,False,1);shot('08b-earned-wind-step')
+  expect('gale-cast',start+2*pay-20,2,False,1)
+  if os.environ.get('SKYPORT_QA_SKILL_VFX')=='1':
+   page.wait_for_timeout(115);page.screenshot(path=str(out/'08b-gale-charge.png'))
+   page.wait_for_timeout(170);page.screenshot(path=str(out/'08b-gale-release.png'))
+  else:shot('08b-earned-wind-step')
 
   # Reload the same guest during the instance. A safe exterior mine checkpoint,
   # rather than the starter house or a live fight, must resume. Opening the
