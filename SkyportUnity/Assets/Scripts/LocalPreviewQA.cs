@@ -102,10 +102,46 @@ public partial class Pass {
    PreviewAssert(Flat(p-target).magnitude<.14f&&Math.Abs(p.y-target.y)<.36f,"capital reachable path failed "+target);
   }
  }
+ Mob qaGaleTouchTarget;
+ Mob PrepareGaleQA(int rank,bool armor=false){
+  life.weaponRank=rank;life.tideRank=0;RefreshWeaponVisual();
+  life.quarryReady=0;trial=0;EnterQuarry();immune=hurt=freeze=0;
+  PreviewAssert(naturalMine&&InQuarry,"wind-step original mine missing");
+  if(armor){LoadQuarryRoom(3);if(firstGate!=null)firstGate.gameObject.SetActive(false);if(secondGate!=null)secondGate.gameObject.SetActive(false);}
+  var target=quarryEnemies[0];
+  foreach(var m in quarryEnemies){m.cool=99;m.stun=4;}
+  V victim=target.obj.position;bool placed=false;
+  foreach(var axis in new[]{V.back,V.left,V.right,V.forward}){
+   V p=NaturalEncounterPoint(victim+axis*2.55f);V d=Flat(victim-p);
+   if(d.magnitude>1.6f&&d.magnitude<3.35f&&TideWallLimit(p,d.normalized,d.magnitude)>=d.magnitude-.15f){
+    hero.SetPositionAndRotation(p,Quaternion.LookRotation(d));placed=true;break;
+   }
+  }
+  PreviewAssert(placed,"wind-step clear approach missing");
+  Play(Act.Guard,0);Sample(0,1);Follow();fade=0;
+  return target;
+ }
+ void GaleQAContact(Mob target,bool armor){
+  int initial=target.hp;var before=hero.position;
+  PreviewAssert(galeSkill.Requested,"actual wind-step input not queued");
+  Tick(1/60f,Vector2.zero,false,true);
+  PreviewAssert(act==Act.GaleSkill&&galeCooldown>6.9f&&target.hp==initial,"active skill failed to start/no independent cooldown");
+  for(int i=0;i<60&&target.lastGale!=galeCast;i++)Tick(1/60f,Vector2.zero,false,true);
+  PreviewAssert(target.lastGale==galeCast&&galeSkill.Committed&&galeDistance>.20f&&galeDistance<=GaleSkillRules.MaxTravel+.001f,"actual swept wind-step did not resolve or travel");
+  PreviewAssert(V.Distance(Flat(hero.position),Flat(before))<=GaleSkillRules.MaxTravel+.02f,"physical displacement exceeded cap");
+  if(armor){PreviewAssert(target.hp==initial&&target.lastDamage==0&&step==0&&Flat(target.obj.position-hero.position).magnitude>=1.70f,"wind-step bypassed armored Boss or entered its model");Debug.Log("GALE_ARMOR_PASS");}
+  else{PreviewAssert(target.hp==0&&target.lastDamage==3&&galeRenderer!=null&&galeRenderer.enabled,"wind-step first weapon hit did not kill or render");Debug.Log("GALE_HIT_PASS damage=3 travel="+galeDistance);}
+  Follow();TickImpactVfx(.04f);freeze=.9f;
+ }
  [UnityEngine.Scripting.Preserve]
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
+   if(scenario=="gale-touch-confirm"){
+    PreviewAssert(qaGaleTouchTarget!=null&&MineFocused&&galeSkill.Requested,"actual skill GUI action did not reach input buffer");
+    GaleQAContact(qaGaleTouchTarget,false);qaGaleTouchTarget=null;
+    Debug.Log("GALE_ACTUAL_GUI_PASS");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    // This QA route starts with an actual GUI click and uses the original
    // collision-checked automatic walk, then another actual dock GUI click.
    if(scenario=="capital-guide-walk"){
@@ -250,6 +286,49 @@ public partial class Pass {
      PreviewAssert(EnterCapital(),"capital second entry failed");
      PreviewWalkCapital(new V(0,0,-118),new V(-80,0,-118),new V(-80,0,-116));orbit=0;Follow();
     }
+   }else if(scenario.StartsWith("gale-",StringComparison.Ordinal)){
+    bool armor=scenario=="gale-armor";var target=PrepareGaleQA(scenario=="gale-locked"?0:1,armor);
+    if(scenario=="gale-touch-setup"){qaGaleTouchTarget=target;}
+    else if(scenario=="gale-locked"){
+     RequestGaleSkill();Tick(1/60f,Vector2.zero,false,true);
+     PreviewAssert(act!=Act.GaleSkill&&galeCooldown==0&&!galeSkill.Requested&&!MineLayout.galeUnlocked,"locked skill visible or castable");Debug.Log("GALE_LOCKED_PASS");
+    }else if(scenario=="gale-windup"||scenario=="gale-interrupted"){
+     V begin=hero.position;int initial=target.hp;RequestGaleSkill();Tick(1/60f,Vector2.zero,false,true);
+     while(current.t<.13f&&act==Act.GaleSkill)Tick(1/60f,Vector2.zero,false,true);
+     PreviewAssert(act==Act.GaleSkill&&!galeSkill.Committed&&target.hp==initial&&V.Distance(hero.position,begin)<.01f&&galeHip!=null&&galeHand!=null,"real wind-step load pose or pre-contact movement failed");
+     if(scenario=="gale-interrupted"){Injure(false,7);for(int i=0;i<45;i++)Tick(1/60f,Vector2.zero,false,true);
+      PreviewAssert(target.hp==initial&&galeCooldown>0&&V.Distance(Flat(hero.position),Flat(begin))<.02f,"interrupted wind-step moved or hit");Debug.Log("GALE_INTERRUPTION_PASS");}
+     else Debug.Log("GALE_WINDUP_PASS");
+     Follow();freeze=.9f;
+    }else if(scenario=="gale-wall"||scenario=="gale-miss"){
+     if(scenario=="gale-wall"){
+      float z=NaturalMineNav.GateOne-.30f;V p=MineOrigin+new V(0,MineFloor(0,z),z);
+      PreviewAssert(MineWalkable(0,z,false)&&TideWallLimit(p,V.forward,GaleSkillRules.MaxTravel)<.42f,"real locked gate wall test location unavailable");
+      hero.SetPositionAndRotation(p,Quaternion.identity);
+     }else{
+      V away=Flat(hero.position-target.obj.position).normalized;
+      hero.rotation=Quaternion.LookRotation(away);
+     }
+     V begin=hero.position;int initial=target.hp;RequestGaleSkill();Tick(1/60f,Vector2.zero,false,true);
+     for(int i=0;i<55&&act==Act.GaleSkill;i++)Tick(1/60f,Vector2.zero,false,true);
+     PreviewAssert(target.hp==initial&&target.lastGale!=galeCast,"miss or gate cast hit behind/through obstruction");
+     if(scenario=="gale-wall")PreviewAssert(hero.position.z-MineOrigin.z<=NaturalMineNav.GateOne+.015f&&Flat(hero.position-begin).magnitude<.45f,"wind-step crossed locked gate");
+     Debug.Log("GALE_NO_HIT_PASS "+scenario);Follow();freeze=.9f;
+    }else if(scenario=="gale-chain"){
+     // Real independent transitions, not a renamed ordinary combo clip.
+     RequestGaleSkill();Tick(1/60f,Vector2.zero,false,true);
+     PreviewAssert(act==Act.GaleSkill,"first independent skill didn't start");
+     for(int n=0;n<90&&act==Act.GaleSkill&&current.t<.58f;n++)Tick(1/60f,Vector2.zero,false,true);
+     PreviewAssert(act==Act.GaleSkill&&current.t>=.56f&&galeCooldown>0,"actual wind-step recovery not reached");
+     RequestTideSkill();Tick(1/60f,Vector2.zero,false,true);
+     PreviewAssert(act==Act.TideSkill&&tideCooldown>5.4f&&galeCooldown>0&&!galeSkill.Casting,"tide cannot chain from wind-step recovery or cooldown shared");
+     Debug.Log("GALE_TIDE_CHAIN_PASS");Follow();freeze=.9f;
+    }else if(scenario=="gale-strike"||scenario=="gale-side"||armor){
+     RequestGaleSkill();GaleQAContact(target,armor);
+     if(scenario=="gale-side"){
+      var p=hero.position;cam.transform.position=p+new V(-2.5f,1.4f,-2.2f);cam.transform.LookAt(p+V.up*.73f+hero.forward*.38f);
+     }
+    }else throw new InvalidOperationException("unknown wind-step scenario");
    }else if(scenario.StartsWith("crawler-",StringComparison.Ordinal)){
     life.quarryReady=0;trial=0;EnterQuarry();time=0;immune=0;hurt=0;
     PreviewAssert(naturalMine&&InQuarry&&quarryEnemies.Length==2,"crawler original room unavailable");

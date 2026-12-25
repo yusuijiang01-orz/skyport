@@ -13,8 +13,8 @@ namespace UnityEngine {
  public struct Rect {public float x,y,width,height;public Rect(float x,float y,float width,float height)=>(this.x,this.y,this.width,this.height)=(x,y,width,height);public Vector2 center=>new(x+width/2,y+height/2);}
  public static class Mathf {public static float Clamp(float x,float a,float b)=>Math.Clamp(x,a,b);public static int Clamp(int x,int a,int b)=>Math.Clamp(x,a,b);public static float Clamp01(float x)=>Clamp(x,0,1);public static float Max(float a,float b)=>Math.Max(a,b);}
  public class GUIStyle {public static GUIStyle none=new();}
- public class Texture2D {public static implicit operator bool(Texture2D t)=>t!=null;}
- public static class Resources {public static bool available=true;public static T Load<T>(string path) where T:class,new()=>available&&path=="TouchActionAtlas"?new T():null;}
+ public class Texture2D {public string resource;public static implicit operator bool(Texture2D t)=>t!=null;}
+ public static class Resources {public static bool available=true;public static T Load<T>(string path) where T:class,new()=>available&&(path=="TouchActionAtlas"||path=="GaleActionAtlas")?Make<T>(path):null; public static T Make<T>(string path) where T:class,new(){var t=new T();if(t is Texture2D tex)tex.resource=path;return t;}}
  public static class GUI {public static bool Button(Rect r,string text,GUIStyle s)=>false;public static Action<Rect,Texture2D,Rect> onTexture;public static void DrawTextureWithTexCoords(Rect r,Texture2D t,Rect uv)=>onTexture?.Invoke(r,t,uv);}
  public static class Time {public static float unscaledTime=1;}
  public class Transform {public Vector3 position=new(0,0,0);public string name="碎岩虫";}
@@ -23,7 +23,7 @@ namespace UnityEngine {
 public partial class Pass {
  record Cmd(string type,float x,float y,float w,float h,float radius,float border,float[] color,string text=null,int size=0,bool center=false,int glyph=-1);
  readonly System.Collections.Generic.List<Cmd> commands=new();
- float W,Ht;float scale=1,padL=0,padB=0,touchUntil=0,rollRequest=0,jumpRequest=0,cool=0,tideCooldown=0;bool drag=false,touchHeld=false,autoFight=false;
+ float W,Ht;float scale=1,padL=0,padB=0,touchUntil=0,rollRequest=0,jumpRequest=0,cool=0,tideCooldown=0,galeCooldown=0;bool galeAvailable=false,drag=false,touchHeld=false,autoFight=false;
  Vector2 anchor=new(),stick=new();
  class Life {public int weaponRank=1;} Life life=new();
  class Mob {public int hp=17,maxHp=22;public float down=0;public bool exposed=false;public object bossRig=new();public Transform obj=new();}
@@ -33,9 +33,9 @@ public partial class Pass {
  Rules.Move guardianMove=Rules.Move.ChargeWarning;float guardianTimer=.67f,guardianDuration=1.22f;
  static readonly string[] QuarryRooms={"入口 · 碎岩虫","矿脉 · 落石区","深井 · 矿晶巨兽"};
  readonly Color cream=Hex(0xffefd0),mint=Hex(0x76efc2),hot=Hex(0xff936c),gold=Hex(0xffd999),night=new(.035f,.112f,.164f,.79f);
- MineHudLayout MineLayout=>new(W,Ht);
+ MineHudLayout MineLayout=>new(W,Ht,galeAvailable);
  string MineRouteHint()=>quarryStage==1?"入口矿区 · 清理碎岩虫":"矿脉 · 清理敌人，闪避落石";
- void Talk(string s){} void Cue(int n){} void ExitQuarry(string s){} void Strike(){} void RequestTideSkill(){FlashTouch(TouchTideSkill);} void MineCacheUse(){} void QuarryAdvance(){} void DamageLabels(){}
+ void Talk(string s){} void Cue(int n){} void ExitQuarry(string s){} void Strike(){} void RequestTideSkill(){FlashTouch(TouchTideSkill);} void RequestGaleSkill(){FlashTouch(TouchGaleSkill);} void MineCacheUse(){} void QuarryAdvance(){} void DamageLabels(){}
  Vector2 MapTouch(V p)=>new(p.x,p.y);
  static float[] Col(Color c)=>new[]{c.r,c.g,c.b,c.a};
  void Box(Rect r,Color c,float radius=12,float border=0)=>commands.Add(new("box",r.x,r.y,r.width,r.height,radius,border,Col(c)));
@@ -43,8 +43,14 @@ public partial class Pass {
  void Glyph(int i,float x,float y,float d)=>commands.Add(new("glyph",x-d/2,y-d/2,d,d,0,0,new[]{1f,1f,1f,1f},glyph:i));
  Pass(float w,float h,int stage){W=w;Ht=h;quarryStage=stage;quarryEnemies=stage==3?new[]{new Mob()}:new[]{new Mob{bossRig=null,hp=3,maxHp=3,down=1},new Mob{bossRig=null,hp=3,maxHp=3,down=1},new Mob{hp=9,maxHp=10}};}
  void RecordTexture(Rect rect,Texture2D tex,Rect uv){
-  if(tex==null||uv.width!=.25f||uv.height!=.25f)throw new Exception("invalid touch texture UV");
-  int col=(int)Math.Round(uv.x*4),row=3-(int)Math.Round(uv.y*4);
+  if(tex==null||uv.width!=.25f)throw new Exception("invalid touch texture UV");
+  int col=(int)Math.Round(uv.x*4);
+  if(tex.resource=="GaleActionAtlas"){
+   if(uv.height!=1||col<0||col>2)throw new Exception("invalid gale texture UV");
+   commands.Add(new("touch-atlas",rect.x,rect.y,rect.width,rect.height,0,0,new[]{1f,1f,1f,1f},glyph:16+col));return;
+  }
+  if(uv.height!=.25f)throw new Exception("invalid original texture UV");
+  int row=3-(int)Math.Round(uv.y*4);
   if(col<0||col>3||row<0||row>3)throw new Exception("invalid tile row");
   commands.Add(new("touch-atlas",rect.x,rect.y,rect.width,rect.height,0,0,new[]{1f,1f,1f,1f},glyph:row*4+col));
  }
@@ -73,8 +79,18 @@ public partial class Pass {
   if(p.commands.Count(c=>c.type=="glyph")!=4)throw new Exception("missing-resource fallback cannot render actions");
   Resources.available=true;Time.unscaledTime=1;
  }
+ static void VerifyGale(){
+  var p=new Pass(1558,720,1);Time.unscaledTime=1;p.Capture();
+  if(p.commands.Any(c=>c.type=="touch-atlas"&&c.glyph>=16))throw new Exception("locked skill visible");
+  p.galeAvailable=true;p.Capture();p.ExpectTile(16,p.MineLayout.GaleSkill);
+  if(p.MineLayout.Hit(p.MineLayout.GaleSkill.x,p.MineLayout.GaleSkill.y)!=MineHudLayout.Action.GaleSkill)throw new Exception("gale touch mismatch");
+  p.RequestGaleSkill();p.Capture();p.ExpectTile(17,p.MineLayout.GaleSkill);
+  Time.unscaledTime=1.2f;p.galeCooldown=6.5f;p.Capture();p.ExpectTile(18,p.MineLayout.GaleSkill);
+  if(!p.commands.Any(c=>c.type=="text"&&c.text==6.5f.ToString("0.0")))throw new Exception("gale cooldown absent");
+  p.galeAvailable=false;p.Capture();if(p.commands.Any(c=>c.type=="touch-atlas"&&c.glyph>=16))throw new Exception("locked button persisted");Time.unscaledTime=1;
+ }
  public static void Main(string[] args){
   if(args.Length==4){var p=new Pass(float.Parse(args[0],System.Globalization.CultureInfo.InvariantCulture),float.Parse(args[1],System.Globalization.CultureInfo.InvariantCulture),int.Parse(args[2]));Verify(p);System.IO.File.WriteAllText(args[3],JsonSerializer.Serialize(p.commands));}
-  else{VerifyTouchStates();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
+  else{VerifyTouchStates();VerifyGale();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
  }
 }

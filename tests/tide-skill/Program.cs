@@ -4,7 +4,7 @@ using UnityEngine;
 using V=UnityEngine.Vector3;
 using Rule=TideSkillRules;
 public partial class Pass {
- enum Act { Idle,Combo,TideSkill,Hurt,Recover1 }
+ enum Act { Idle,Combo,TideSkill,Hurt,Recover1,GaleSkill }
  class FrameData { public float t; }
  FrameData current=new();Act act=Act.Idle;bool Ready=>act==Act.Idle;bool Recovering=>act==Act.Recover1;
  bool MineFocused=true,ContinuousMine=true,naturalMine=true,QuarryClear=false;

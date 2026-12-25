@@ -67,6 +67,10 @@ try:
   action();expect('open-mine',start+2*pay-20,2,False,1)
   tap(W/2,H/2-85);page.wait_for_timeout(500)
   tap(W/2-172,H/2-142);expect('mine-entered',start+2*pay-20,2,False,1);shot('08-equipped-mine-entry')
+  # A true normal-query mobile touch of the second ability after the
+  # earned first sword. No scene-selection or gameplay QA commands.
+  tap(W-260,H-365);expect('gale-cast',start+2*pay-20,2,False,1);shot('08b-earned-wind-step')
+
   # Reload the same isolated guest, then exercise the normal route again.
   # A rank/cash marker emitted when reaching the dock demonstrates that the
   # purchase survives a real WebGL reload rather than only the live session.

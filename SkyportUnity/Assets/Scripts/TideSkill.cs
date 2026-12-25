@@ -17,7 +17,7 @@ public partial class Pass {
   tideSkill.Request();
  }
  bool CanChainTide()=>Ready||Recovering&&current.t>.19f||
-  act==Act.Combo&&Rule.ComboCanChain(current.t,impacts);
+  act==Act.Combo&&Rule.ComboCanChain(current.t,impacts)||act==Act.GaleSkill&&current.t>.56f;
  bool BeginTide(V direction){
   if(!MineFocused||page!=0||!tideSkill.TryBegin(CanChainTide(),life.tideRank))return false;
   tideDirection=Flat(direction).sqrMagnitude>.1f?Flat(direction).normalized:Flat(hero.forward).normalized;

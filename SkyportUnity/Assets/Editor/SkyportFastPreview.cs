@@ -11,7 +11,8 @@ using UnityEngine;
 public static class SkyportFastPreview {
  const string Active="SkyportFastPreviewActive";
  static bool ready,done;
- static double holdUntil;
+ static double holdUntil,captureAfter;
+ static string outputDir,pendingScene;static string[] previewScenes;static int sceneIndex;
  static string marker,error;
  static SkyportFastPreview(){
   if(Array.IndexOf(Environment.GetCommandLineArgs(),"-skyportFastPreview")<0)return;
@@ -56,27 +57,36 @@ public static class SkyportFastPreview {
   if(done)return;
   if(DateTime.TryParse(SessionState.GetString(Active+"Start",""),out var start)&&DateTime.UtcNow-start.ToUniversalTime()>TimeSpan.FromSeconds(150)){Finish(1,"Editor preview timed out");return;}
   if(!ready||!EditorApplication.isPlaying)return;
-  done=true;
   try{
-   if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)throw new Exception("No actual graphics device");
-   var game=UnityEngine.Object.FindFirstObjectByType<Pass>();if(game==null)throw new Exception("Actual game object absent");
-   string dir=Environment.GetEnvironmentVariable("SKYPORT_FAST_OUTPUT");
-   if(string.IsNullOrWhiteSpace(dir))throw new Exception("Preview output is required");
-   Directory.CreateDirectory(dir);
-   string scenes=Environment.GetEnvironmentVariable("SKYPORT_FAST_SCENES")??"merchant-baked,crawler-detail,tide-skill";
-   foreach(string name in scenes.Split(',').Select(x=>x.Trim())){
+   if(previewScenes==null){
+    if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)throw new Exception("No actual graphics device");
+    outputDir=Environment.GetEnvironmentVariable("SKYPORT_FAST_OUTPUT");
+    if(string.IsNullOrWhiteSpace(outputDir))throw new Exception("Preview output is required");
+    Directory.CreateDirectory(outputDir);
+    previewScenes=(Environment.GetEnvironmentVariable("SKYPORT_FAST_SCENES")??"merchant-baked,crawler-detail,tide-skill").Split(',').Select(x=>x.Trim()).ToArray();
+   }
+   if(pendingScene==null&&sceneIndex<previewScenes.Length){
+    string name=previewScenes[sceneIndex];
     if(!System.Text.RegularExpressions.Regex.IsMatch(name,"^[a-z0-9-]{1,48}$"))throw new Exception("Invalid scene name");
+    var game=UnityEngine.Object.FindFirstObjectByType<Pass>();if(game==null)throw new Exception("Actual game object absent");
     marker=error=null;game.LocalPreviewQA(name);
     if(error!=null||marker!="SKYPORT_LOCAL_QA_OK "+name)throw new Exception("Actual scene validation failed: "+name+" "+error);
+    pendingScene=name;
+    // Yield actual editor frames before camera capture so skinned animation
+    // matrices and render resources have one real render/update to settle.
+    captureAfter=EditorApplication.timeSinceStartup+.35;return;
+   }
+   if(pendingScene!=null){
+    if(EditorApplication.timeSinceStartup<captureAfter)return;
     var cam=UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).FirstOrDefault(x=>x.name=="Landscape camera");
     if(cam==null)throw new Exception("Actual Landscape camera unavailable");
-    RenderFrame(cam,Path.Combine(dir,name+".png"));
-    Debug.Log("SKYPORT_FAST_FRAME "+name);
+    RenderFrame(cam,Path.Combine(outputDir,pendingScene+".png"));
+    Debug.Log("SKYPORT_FAST_FRAME "+pendingScene);pendingScene=null;sceneIndex++;return;
    }
-   File.WriteAllText(Path.Combine(dir,"result.txt"),"PASS "+DateTime.UtcNow.ToString("O"));
-   Debug.Log("SKYPORT_FAST_PREVIEW_PASS "+dir);
+   File.WriteAllText(Path.Combine(outputDir,"result.txt"),"PASS "+DateTime.UtcNow.ToString("O"));
+   Debug.Log("SKYPORT_FAST_PREVIEW_PASS "+outputDir);
    if(int.TryParse(Environment.GetEnvironmentVariable("SKYPORT_FAST_HOLD_SECONDS"),out int seconds)&&seconds>0){
-    holdUntil=EditorApplication.timeSinceStartup+Math.Min(seconds,120);done=false;
+    holdUntil=EditorApplication.timeSinceStartup+Math.Min(seconds,120);
    }else Finish(0,"SKYPORT_FAST_PREVIEW_DONE");
   }catch(Exception e){Finish(1,e.ToString());}
  }

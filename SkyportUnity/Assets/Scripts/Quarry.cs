@@ -22,14 +22,14 @@ public partial class Pass {
   if(InQuarry||trial!=10&&!CanEnterQuarry||hp<=0)return;
   mineLeaveUntil=0;quarryReturn=hero.position;quarryFacing=hero.rotation;quarryYaw=orbit;
   CancelGarden();CancelFishing();Halt();
-  if(trial==0){ResetTideSkill(true);quarryManualSaved=true;quarryOldAuto=autoFight;autoFight=false;BuildMineRoute();}
+  if(trial==0){ResetTideSkill(true);ResetGaleSkill(true);quarryManualSaved=true;quarryOldAuto=autoFight;autoFight=false;BuildMineRoute();}
   LoadQuarryRoom(1);
   ProgressionEvidence("mine-entered");
   if(capitalActive)CapitalMineVisibility(true);
  }
  void LoadQuarryRoom(int stage){
   bool walkIn=trial==0&&quarryStage>0;
-  ResetTideSkill(false);if(act==Act.TideSkill)Play(Act.Idle,.10f);
+  ResetTideSkill(false);ResetGaleSkill(false);if(act==Act.TideSkill||act==Act.GaleSkill)Play(Act.Idle,.10f);
   if(quarryRoot!=null){if(trial==0){ClearQuarryMarkers();DestroyMineObject(quarryRoot);}else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}}
   quarryStage=stage;counterTarget=null;counterTime=0;
   quarryRoot=Node("Old quarry · "+stage,trial==0?mineRouteRoot:transform,trial==0?QuarryCenter-MineOrigin:QuarryCenter);
@@ -118,7 +118,7 @@ public partial class Pass {
  }
  void ExitQuarry(string text){
   if(!InQuarry)return;
-  ResetTideSkill(true);if(act==Act.TideSkill)Play(Act.Idle,.10f);
+  ResetTideSkill(true);ResetGaleSkill(true);if(act==Act.TideSkill||act==Act.GaleSkill)Play(Act.Idle,.10f);
   dockJourney=false;counterTarget=null;counterTime=0;
   if(quarryManualSaved){ClearQuarryMarkers();autoFight=quarryOldAuto;quarryManualSaved=false;}
   trial=0;quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();

@@ -204,7 +204,7 @@ public partial class Pass {
     Text(WeaponProgression.Name(rank)+" "+rank+" 阶  ·  普攻 "+normal+"  ·  终结 "+heavy+"  ·  潮刃 "+wave,x+27,y+91,18,cream,false,555);
     string preview=price==0?"武器已满阶":"下阶伤害  "+normal+"→"+WeaponProgression.Damage(next,1,1)+"  ·  "+heavy+"→"+WeaponProgression.Damage(next,3,1)+"  ·  "+wave+"→"+TideSkillRules.Damage(next,false,false);
     Text(preview,x+27,y+117,18,mint,false,555);
-    if(Do(0,price==0?"武器已满阶":WeaponProgression.Name(rank+1)+"  ·  "+price+" 金 · 升阶")&&price>0){
+    if(Do(0,price==0?"武器已满阶":WeaponProgression.Name(rank+1)+"  ·  "+price+(rank==0?" 金 · 解锁风刃":" 金 · 升阶"))&&price>0){
      if(WeaponProgression.TryUpgrade(ref life.weaponRank,ref state.cash)){
       RefreshWeaponVisual();Finish("已装备 "+WeaponProgression.Name(life.weaponRank)+" · 攻击强化");ProgressionEvidence("weapon-upgraded");
      }else Talk("还需 "+Coins(Max(0,price-state.cash))+" 金 · 码头或农场可赚钱");

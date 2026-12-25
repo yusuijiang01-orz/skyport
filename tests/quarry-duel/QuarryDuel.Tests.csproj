@@ -16,6 +16,7 @@
     <Compile Include="../../SkyportUnity/Assets/Scripts/NaturalMineAsset.cs" Link="NaturalMineAsset.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/MineBossRig.cs" Link="MineBossRig.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/MineBossMotion.cs" Link="MineBossMotion.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/GaleSkillRules.cs" Link="GaleSkillRules.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/DwarfElite.cs" Link="DwarfElite.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/WeaponProgression.cs" Link="WeaponProgression.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/CompassFountainAsset.cs" Link="CompassFountainAsset.cs" />

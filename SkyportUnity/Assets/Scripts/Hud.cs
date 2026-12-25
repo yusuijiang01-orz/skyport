@@ -30,7 +30,7 @@ public partial class Pass{
  int attackFinger=-1;
  int moveFinger=-1;float touchUntil;
  bool MineFocused=>InQuarry&&trial==0;
- MineHudLayout MineLayout=>new MineHudLayout(W,Ht);
+ MineHudLayout MineLayout=>new MineHudLayout(W,Ht,GaleUnlocked);
  bool MineInteractVisible=>MineCacheNear||QuarryClear&&quarryStage==3;
  readonly Vector2 attackPos=new Vector2(137,124),jumpPos=new Vector2(113,319),rollPos=new Vector2(335,104);
  void Controls(){
@@ -47,6 +47,7 @@ public partial class Pass{
    if(Input.GetKeyDown(KeyCode.LeftShift)||Input.GetKeyDown(KeyCode.K))RequestRoll(.18f);
    if(Input.GetKeyDown(KeyCode.J)){FlashTouch(TouchAttack);Strike();}
    if(Input.GetKeyDown(KeyCode.L)&&MineFocused)RequestTideSkill();
+   if(Input.GetKeyDown(KeyCode.I)&&MineFocused)RequestGaleSkill();
    if(!CapitalExploring&&Input.GetKeyDown(KeyCode.F6))Injure(false);
    if(!CapitalExploring&&Input.GetKeyDown(KeyCode.F7))Injure(true);
    if(Input.GetKeyDown(KeyCode.F4)){autoFight=!autoFight;Talk(autoFight?"自动攻击已开启":"手动攻击");}
@@ -72,6 +73,7 @@ public partial class Pass{
       else if(hit==MineHudLayout.Action.Roll)RequestRoll(.25f);
       else if(hit==MineHudLayout.Action.Jump)RequestJump(.28f);
       else if(hit==MineHudLayout.Action.TideSkill)RequestTideSkill();
+      else if(hit==MineHudLayout.Action.GaleSkill)RequestGaleSkill();
       else if(moveFinger<0&&layout.CanMove(q.x,q.y,MineInteractVisible)){moveFinger=t.fingerId;anchor=pos;}
      }else{
      if(AtFishingSpot&&(FishButton.Contains(MapTouch(pos))||FishExit.Contains(MapTouch(pos))))continue;

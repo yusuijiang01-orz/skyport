@@ -156,6 +156,17 @@ try:
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
    page.wait_for_timeout(600);page.screenshot(path=str(out/(scenario+".png")))
+  for scenario in ("gale-locked","gale-windup","gale-strike","gale-side","gale-wall","gale-miss","gale-interrupted","gale-armor","gale-chain","gale-touch-setup","gale-touch-confirm"):
+   if scenario=="gale-touch-confirm":
+    # This controlled QA disables Update/SafeControls and uses zero pads.
+    # The normal guest script separately uses the actual device safe insets.
+    page.mouse.click(round(width-260*scale),round(height-365*scale))
+    page.wait_for_timeout(300)
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+   page.wait_for_timeout(500);page.screenshot(path=str(out/(scenario+".png")))
+  for token in ("GALE_LOCKED_PASS","GALE_WINDUP_PASS","GALE_HIT_PASS","GALE_NO_HIT_PASS gale-wall","GALE_NO_HIT_PASS gale-miss","GALE_INTERRUPTION_PASS","GALE_ARMOR_PASS","GALE_TIDE_CHAIN_PASS","GALE_ACTUAL_GUI_PASS"):
+   assert any(token in x for x in logs),token
   assert any("PROGRESSION_GEAR_UI_PASS" in x for x in logs)
   assert any("PROGRESSION_COMBAT_UPGRADED_PASS" in x for x in logs)
   assert any("PROGRESSION_COMBAT_BASE_PASS" in x for x in logs)

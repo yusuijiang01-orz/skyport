@@ -201,6 +201,26 @@ public partial class Pass {
   Assert(WeaponProgression.TryUpgrade(ref gearRank,ref balance)&&gearRank==1&&balance==9,"two job wages fund first upgrade with nine coins remaining");
   Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref balance)&&gearRank==1&&balance==9,"insufficient second upgrade is atomic");
   float endless=float.PositiveInfinity;Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref endless)&&gearRank==1,"invalid balance never equips");
+  Assert(!GaleSkillRules.Unlocked(0)&&GaleSkillRules.Unlocked(1)&&!GaleSkillRules.Unlocked(99),"earned first sword unlocks wind-step");
+  var gale=new GaleSkillState();gale.Request(false);Assert(!gale.TryBegin(true,false),"locked input never casts");
+  gale.Request(true);Assert(!gale.TryBegin(false,true)&&gale.Requested,"buffer survives ineligible action");
+  Assert(gale.TryBegin(true,true)&&gale.CooldownLeft==GaleSkillRules.Cooldown,"independent cooldown");
+  Assert(!gale.Commit(0,.17f)&&gale.Commit(.17f,.20f)&&!gale.Commit(.20f,.5f),"actual movement commit once");
+  gale.Cancel(false);Assert(!gale.Casting&&gale.CooldownLeft>0,"interrupt cannot refund");
+  gale.Cool(8);gale.Request(true);Assert(gale.TryBegin(true,true),"cooldown restoration");
+  float previous=0;for(int f=0;f<90;f++){float next=GaleSkillRules.TravelAt(f/100f);Assert(next>=previous&&next<=GaleSkillRules.MaxTravel,"travel monotonic and bounded");previous=next;}
+  Assert(GaleSkillRules.TravelAt(.17f)==0&&GaleSkillRules.ActiveWindow(.20f,.48f)&&!GaleSkillRules.ActiveWindow(0,.22f),"no premature dash or hit; long frame covers contact");
+  Assert(GaleSkillRules.ContactAt(1.65f,.20f,0,.7f,.8f)&&!GaleSkillRules.ContactAt(2f,.2f,0,.7f,.8f)&&!GaleSkillRules.ContactAt(.65f,.9f,0,0,.1f)&&!GaleSkillRules.ContactAt(-.1f,0,0,0,0),"physical path plus blade reach only");
+  Assert(GaleSkillRules.Damage(1,false,false)==3&&GaleSkillRules.Damage(4,false,true)==0,"weapon scaling and Boss armor remain authoritative");
+  Assert(GaleSkillRules.ContactAt(1.9f,0,0,0,0,0,1.08f)&&!GaleSkillRules.ContactAt(2.2f,0,0,0,0,0,1.08f),"large Boss contact surface reaches armor without entering its body");
+  foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)}){
+   var locked=new MineHudLayout(wh.Item1,wh.Item2);var open=new MineHudLayout(wh.Item1,wh.Item2,true);
+   var c=open.GaleSkill;Assert(locked.Hit(c.x,c.y)==MineHudLayout.Action.None&&open.Hit(c.x,c.y)==MineHudLayout.Action.GaleSkill,"unlock-only touch circle");
+   foreach(var other in new[]{open.Attack,open.Roll,open.Jump,open.TideSkill}){
+    float dx=c.x-other.x,dy=c.y-other.y;
+    Assert(dx*dx+dy*dy>(c.r+other.r)*(c.r+other.r),"independent skill touch circles not overlapping");
+   }
+  }
  }
  static void RulesTests(){
   Assert(Rules.Disk(1.45f,0,0,0,Rules.RockRadius),"radius edge included");
