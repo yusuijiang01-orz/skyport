@@ -202,10 +202,19 @@ try:
    assert lamp_metrics[group]["mean_luma_gain"]>.5 and lamp_metrics[group]["pixels_brighter_by_12"]>.01,lamp_metrics[group]
   print("ACTUAL CAPITAL NIGHT LIGHT POOLS",lamp_metrics,flush=True)
   # Observe original boss mesh in same isolated browser, not only offline desktop.
-  for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-charge","tide-skill","tide-interrupted","tide-range-base","crawler-legacy","crawler-idle","crawler-detail","crawler-gait","crawler-windup","crawler-strike","crawler-dodge","crawler-hit-react","crawler-collapse","crawler-fade"):
+  for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-charge","tide-skill","tide-interrupted","tide-range-base","crawler-legacy","crawler-idle","crawler-detail","crawler-gait","crawler-windup","crawler-strike","crawler-hit-react","crawler-collapse","crawler-fade","crawler-dodge"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
    page.wait_for_timeout(700);page.screenshot(path=str(out/(scenario+".png")))
+  # Real GUI attack click while the controlled perfect-dodge fixture is live.
+  page.mouse.click(round(width-104*scale),round(height-102*scale))
+  page.wait_for_timeout(300)
+  page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)","crawler-counter-confirm")
+  wait_marker("SKYPORT_LOCAL_QA_OK crawler-counter-confirm",120)
+  page.wait_for_timeout(500)
+  page.screenshot(path=str(out/"crawler-counter-confirm.png"))
+  assert any("CRAWLER_COUNTER_READY_PASS" in x for x in logs)
+  assert any("CRAWLER_COUNTER_GUI_PASS damage=2 hp=100" in x for x in logs)
   for scenario in ("progression-gear","progression-gear-check","tide-upgraded"):
    if scenario=="progression-gear-check":
     # Actual gear shop button, not a QA call assigning the upgraded rank.

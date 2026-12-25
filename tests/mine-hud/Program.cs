@@ -36,6 +36,7 @@ public partial class Pass {
  MineHudLayout MineLayout=>new(W,Ht,galeAvailable);
  string MineRouteHint()=>quarryStage==1?"入口矿区 · 清理碎岩虫":"矿脉 · 清理敌人，闪避落石";
  void Talk(string s){} void Cue(int n){} void ExitQuarry(string s){} void Strike(){} void RequestTideSkill(){FlashTouch(TouchTideSkill);} void RequestGaleSkill(){FlashTouch(TouchGaleSkill);} void MineCacheUse(){} void QuarryAdvance(){} void DamageLabels(){}
+ bool counterCue;Vector2 Axis()=>stick;bool CounterReady(Vector2 axis)=>counterCue;
  Vector2 MapTouch(V p)=>new(p.x,p.y);
  static float[] Col(Color c)=>new[]{c.r,c.g,c.b,c.a};
  void Box(Rect r,Color c,float radius=12,float border=0)=>commands.Add(new("box",r.x,r.y,r.width,r.height,radius,border,Col(c)));
@@ -79,6 +80,16 @@ public partial class Pass {
   if(p.commands.Count(c=>c.type=="glyph")!=4)throw new Exception("missing-resource fallback cannot render actions");
   Resources.available=true;Time.unscaledTime=1;
  }
+ static void VerifyCounterCue(){
+  var p=new Pass(1558,720,1);var a=p.MineLayout.Attack;
+  foreach(bool ready in new[]{false,true,false}){
+   p.counterCue=ready;p.Capture();
+   int rims=p.commands.Count(c=>c.type=="box"&&c.border==4&&Math.Abs(c.x-(a.x-a.r+3))<.01f&&Math.Abs(c.y-(a.y-a.r+3))<.01f&&Math.Abs(c.w-(a.r-3)*2)<.01f);
+   if(rims!=(ready?1:0))throw new Exception("counter cue does not mirror eligibility");
+   p.ExpectTile(0,a);
+   if(p.MineLayout.Hit(a.x,a.y)!=MineHudLayout.Action.Attack)throw new Exception("counter must retain attack touch target");
+  }
+ }
  static void VerifyTideRankPips(){
   var p=new Pass(1558,720,1);var skill=p.MineLayout.TideSkill;float y=skill.y+skill.r*.70f-4;
   foreach(int rank in new[]{0,1,2,3,-1}){
@@ -100,6 +111,6 @@ public partial class Pass {
  }
  public static void Main(string[] args){
   if(args.Length==4){var p=new Pass(float.Parse(args[0],System.Globalization.CultureInfo.InvariantCulture),float.Parse(args[1],System.Globalization.CultureInfo.InvariantCulture),int.Parse(args[2]));Verify(p);System.IO.File.WriteAllText(args[3],JsonSerializer.Serialize(p.commands));}
-  else{VerifyTouchStates();VerifyGale();VerifyTideRankPips();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
+  else{VerifyTouchStates();VerifyGale();VerifyTideRankPips();VerifyCounterCue();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
  }
 }

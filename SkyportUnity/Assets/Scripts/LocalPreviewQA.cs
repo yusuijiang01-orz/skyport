@@ -322,6 +322,16 @@ public partial class Pass {
    if(scenario.StartsWith("mine-run-",StringComparison.Ordinal)){
     ContinuousMineRunQA(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
+   if(scenario=="crawler-counter-confirm"){
+    var m=quarryEnemies[0];
+    PreviewAssert(attackRequest>0&&counterTarget==m&&CounterReady(Vector2.zero),"actual attack GUI did not queue counter");
+    V start=hero.position;freeze=0;Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(act==Act.Combo&&counterTime==0&&!CounterReady(Vector2.zero)&&Flat(hero.position-start).magnitude>.35f,"counter did not consume window and approach target");
+    for(int i=0;i<25&&m.hp==3;i++)Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(m.hp==1&&m.lastDamage==2&&hp==100,"counter melee did not deal actual exposed damage hp="+m.hp+" damage="+m.lastDamage);
+    Debug.Log("CRAWLER_COUNTER_GUI_PASS damage=2 hp=100 travel="+Flat(hero.position-start).magnitude);
+    Follow();TickImpactVfx(.04f);freeze=.9f;Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario=="gale-touch-confirm"){
     PreviewAssert(qaGaleTouchTarget!=null&&MineFocused&&galeSkill.Requested,"actual skill GUI action did not reach input buffer");
     GaleQAContact(qaGaleTouchTarget,false);qaGaleTouchTarget=null;
@@ -572,7 +582,17 @@ public partial class Pass {
       if(scenario=="crawler-dodge"){Play(Act.Roll,0);current.t=.20f;Sample(0,1);}
       Threat(target,.28f);PoseCrawler(target,p,.01f,0);
       PreviewAssert(target.windup<=0&&target.crawlerStrike>.17f&&!target.warning.gameObject.activeSelf&&V.Distance(target.aim,committed)<.001f,"actual committed strike didn't resolve");
-      if(scenario=="crawler-dodge")PreviewAssert(hp==100&&target.exposed&&counterTarget==target,"existing perfect dodge and counter window broken");
+      if(scenario=="crawler-dodge"){
+       PreviewAssert(hp==100&&target.exposed&&counterTarget==target&&CounterReady(Vector2.zero),"existing perfect dodge and counter window broken");
+       PreviewAssert(!CounterReady(Vector2.right),"moving input must not advertise counter");
+       var prior=hero.position;hero.position=prior+V.back*8;
+       PreviewAssert(!CounterReady(Vector2.zero),"out-of-range target advertised counter");hero.position=prior;
+       float remaining=counterTime;counterTime=0;
+       PreviewAssert(!CounterReady(Vector2.zero),"expired window advertised counter");counterTime=remaining;
+       life.weaponRank=1;RefreshWeaponVisual();autoFight=false;attackRequest=0;rollRequest=0;jumpRequest=0;
+       foreach(var other in quarryEnemies)other.cool=99;
+       Debug.Log("CRAWLER_COUNTER_READY_PASS range axis expiry");
+      }
       else PreviewAssert(hp==93&&target.recovery>.8f,"normal crawler strike must deal original seven HP; hp="+hp+" recovery="+target.recovery+" immune="+immune);
       Debug.Log("CRAWLER_CONTACT_PASS "+scenario+" hp="+hp);
      }

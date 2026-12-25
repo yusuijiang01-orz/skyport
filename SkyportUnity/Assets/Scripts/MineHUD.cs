@@ -70,6 +70,11 @@ public partial class Pass {
   if(MineControl(l.Roll,TouchRoll,false,cool))RequestRoll(.25f);
   if(MineControl(l.Jump,TouchJump))RequestJump(.28f);
   if(MineControl(l.Attack,TouchAttack,touchHeld))Strike();
+  // A transient gold rim on the existing attack button, not a new hit region.
+  if(CounterReady(Axis())){
+   var a=l.Attack;float r=a.r-3;
+   Box(new Rect(a.x-r,a.y-r,r*2,r*2),new Color(1f,.76f,.36f,.96f),r,4);
+  }
   if(MineControl(l.TideSkill,TouchTideSkill,false,tideCooldown))RequestTideSkill();
   int tideRank=TideSkillRules.Rank(life.tideRank);
   for(int i=0;i<tideRank;i++){

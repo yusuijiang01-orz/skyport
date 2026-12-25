@@ -188,6 +188,13 @@ public partial class Pass{
   if(direction.sqrMagnitude>.0001f)hero.rotation=Quaternion.RotateTowards(hero.rotation,Quaternion.LookRotation(direction),dt*(rollRecovery>0?330:690));
  }
  bool DodgeWindow=>act==Act.Roll&&current.t>=.06f&&current.t<=.46f;
+ // One predicate drives actual counter acquisition and the manual HUD cue.
+ bool CounterReady(Vector2 axis){
+  if(page!=0||Down||Flying||act==Act.Hurt||act==Act.Combo||axis.magnitude>=.3f||
+     counterTime<=0||counterTarget==null||counterTarget.hp<=0||counterTarget.down>0)return false;
+  V toward=counterTarget.obj.position-hero.position;
+  return Abs(toward.y)<=1.55f&&Flat(toward).sqrMagnitude<3.5f*3.5f;
+ }
  int hp=100,hits,chain,impacts;
  float rollRequest,jumpRequest,attackRequest,freeze,immune,stance,airTime;
  bool autoFight=true;
@@ -234,13 +241,11 @@ public partial class Pass{
    Play(Act.Rise,.2f);
   }
   if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
-  if(attackRequest>0&&counterTime>0&&counterTarget!=null&&counterTarget.hp>0&&axis.magnitude<.3f){
-   V toward=counterTarget.obj.position-hero.position;toward.y=0;
-   if(toward.magnitude<3.5f){
-    hero.rotation=Quaternion.LookRotation(toward);
-    TravelBy(toward.normalized*Clamp(toward.magnitude-1,0,1.8f));
-    Play(Act.Guard,.05f);rollRecovery=0;counterTime=0;
-   }
+  if(attackRequest>0&&CounterReady(axis)){
+   V toward=Flat(counterTarget.obj.position-hero.position);
+   if(toward.sqrMagnitude>.0001f)hero.rotation=Quaternion.LookRotation(toward);
+   TravelBy(toward.normalized*Clamp(toward.magnitude-1,0,1.8f));
+   Play(Act.Guard,.05f);rollRecovery=0;counterTime=0;ManualTrace("counter-consumed");
   }
   if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land||act==Act.TideSkill&&tideSkill.Released||act==Act.GaleSkill&&t>=GaleSkillRules.End)){
    // Commit the movement at takeoff. A small joystick release must not reverse the roll.
