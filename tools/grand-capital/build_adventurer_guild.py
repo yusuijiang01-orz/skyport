@@ -332,11 +332,83 @@ for sn in (-1,1):
  m.box(xx,rear-.79,1.38,3.32,.35,2.74,oak[3])
  for z in (.43,1.12,1.82,2.59):
   m.box(xx,rear-1.02,z,3.44,.57,.12,oak[1])
-  for j in range(5):m.box(xx-1.3+j*.59,rear-1.09,z+.20,.32,.27,.29,paper[j%3])
+  for j in range(9):
+   bx=xx-1.4+j*.32;bh=.22+.08*((j+int(z*10))%3)
+   m.box(bx,rear-1.10,z+.07+bh/2,.25,.30,bh,cloth[(j+int(z*10))%4])
+   m.box(bx,rear-1.263,z+.105,.22,.024,.035,gold)
+   m.box(bx,rear-1.263,z+bh+.035,.22,.024,.028,oak[2])
 # Reception counter at back but leave passage until y5.5.
 m.box(cx,6.9,.58,3.55,.83,1.16,oak[3]);m.box(cx,6.9,1.18,3.70,1.0,.12,oak[1])
 for xx in (cx-1.6,cx+1.6):lantern(m,xx,6.92,1.65)
+# Real carving on exterior face of the reception desk.
+for i in range(5):
+ xx=cx+(i-2)*.67;m.box(xx,6.445,.56,.58,.075,.86,oak[1])
+ for q in (-1,1):m.box(xx+q*.255,6.397,.56,.057,.06,.79,oak[3])
+ m.box(xx,6.39,.19,.54,.065,.08,oak[3]);m.box(xx,6.39,.94,.54,.065,.08,oak[3])
+ if i==2:crest(m,xx,6.34,.58,.46)
+ else:
+  m.extrude([(xx-.16,.57),(xx,.73),(xx+.16,.57),(xx,.41)],6.36,6.39,bronze)
+for xx in (cx-1.78,cx+1.78):
+ m.box(xx,6.45,.60,.12,.16,1.18,oak[3])
 done(m,"Guild notice board, casks, open hall tables and reception")
+# Interior art pass, actual mesh detail beyond mere navigable gray box.
+# Columns and visible ceiling joists remain outside current route corridors.
+m=Mesh()
+for j in range(5):
+ yy=front+.9+j*2.72
+ m.box(cx,yy,3.93,right-left-.95,.28,.30,oak[3])
+ m.box(cx,yy-.16,4.04,right-left-.90,.08,.07,oak[2])
+ for q in (-1,1):
+  xx=cx+q*4.0
+  if j not in (1,3):continue
+  m.box(xx,yy,1.99,.23,.25,3.85,oak[0])
+  m.box(xx,yy,.22,.51,.53,.37,lim[2])
+  m.box(xx,yy,3.63,.41,.43,.29,oak[1])
+  for side in (-1,1):beam(m,(xx,yy,3.26),(xx+side*.95,yy,3.83),.11,oak[1])
+for j in range(30 if quality!="far" else 12):
+ xx=left+.50+j*(right-left-1.0)/(30 if quality!="far" else 12)
+ w=(right-left-1.0)/(30 if quality!="far" else 12)
+ m.box(xx+w*.5,(front+rear)/2,4.06,w-.027,rear-front-.72,.08,oak[(j*3)%4])
+# Rear limestone feature wall and gilded wooden crest / hall flag.
+stone_band(m,left+.5,right-.5,rear-.39,.29,3.96)
+m.box(cx,rear-.50,.20,right-left-1.0,.13,.32,lim[1])
+m.box(cx,rear-.50,3.92,right-left-1.0,.18,.21,oak[3])
+for xx in (cx-7.8,cx-3.6,cx+3.6,cx+7.8):
+ m.box(xx,rear-.44,2.10,.23,.24,3.65,oak[0])
+ for z in (.42,3.72):m.box(xx,rear-.49,z,.40,.33,.19,oak[2])
+# Full-scale rear banner on real fabric and layered oak frame.
+banner(m,cx,rear-.58,3.71,1.76,2.08,cloth[0])
+for q in (-1,1):
+ banner(m,cx+q*3.18,rear-.56,3.69,.84,1.50,cloth[1 if q<0 else 2])
+# Back wall framing details and two side-wall matching timber panel bands
+# (not transparent glass; baked visual panel only).
+for x,yaw in ((left+.38,90),(right-.38,-90)):
+ side=Mesh()
+ stone_band(side,-(rear-front)/2+.4,(rear-front)/2-.4,-.02,.25,3.91)
+ side.box(0,-.11,.22,rear-front-.8,.18,.26,lim[1])
+ side.box(0,-.13,3.76,rear-front-.8,.25,.21,oak[3])
+ for sy in (-4.4,.25,4.5):window(side,sy,-.19,1.13,1.08,1.88)
+ m.transformed(side,dx=x,dy=(front+rear)/2,yaw=yaw)
+# Two low-profile ring chandeliers and lantern frames at safe height.
+for yy in (-1.25,4.4):
+ m.rod((cx,yy,4.02),(cx,yy,3.50),.037,iron,6)
+ for i in range(14):
+  a=i*pi/7;b=(i+1)*pi/7;m.rod((cx+.65*cos(a),yy+.65*sin(a),3.54),(cx+.65*cos(b),yy+.65*sin(b),3.54),.045,bronze,6)
+ for i in range(4):
+  a=i*pi/2;xx=cx+.62*cos(a);yyy=yy+.62*sin(a)
+  m.rod((cx,yy,3.86),(xx,yyy,3.54),.023,iron,5);lantern(m,xx,yyy,3.35)
+# Actual thin woven runner and gold border. No height discontinuity.
+runner=material("Guild woven navy floor runner","31516d",.91,noise=.24)
+quad(m,cx-1.62,cx+1.62,-3.75,5.36,.039,runner)
+for q in (-1,1):quad(m,cx+q*1.51-.045,cx+q*1.51+.045,-3.65,5.26,.046,bronze)
+for yy in (-3.66,5.25):quad(m,cx-1.55,cx+1.55,yy-.045,yy+.045,.046,bronze)
+for a in range(4):
+ yy=-2.55+a*2.12;rx=.63;ry=.84
+ pts=[(cx,yy-ry,.047),(cx+rx,yy,.047),(cx,yy+ry,.047),(cx-rx,yy,.047)]
+ for j in range(4):
+  A=Vector(pts[j]);B=Vector(pts[(j+1)%4]);d=(B-A).normalized();offset=Vector((-d.y,d.x,0))*.027
+  m.add([A-offset,B-offset,B+offset,A+offset],[(0,1,2,3)],bright)
+done(m,"Guild interior carved beams, masonry, flags, runner and suspended bronze lamps")
 # Training courtyard, benches, rounded target posts and real dense branching
 # planar foliage. These are visual props only, not functional gameplay.
 m=Mesh()

@@ -1,12 +1,12 @@
 {
   "mode": "near",
-  "author_source_sha256": "623d1cc240cd4fbbea2c497c2d1b49b574821fe52665ee0a108ddb5617e62255",
-  "variant_source_sha256": "cd4868c28211928452c3229261dd7c74c9973f572382fcb4f6c9d7a0295b0e36",
-  "variant_triangles": 55952,
-  "triangle_count": 55934,
+  "author_source_sha256": "1e00d2ffe13cb1040c3f2840c740704915a34756041ebc23be4dc500d402ba17",
+  "variant_source_sha256": "ade48f87728f8615d3f1ec491dc02fcd14994b606530f78020831de187207bb7",
+  "variant_triangles": 69574,
+  "triangle_count": 69536,
   "actual_ground_rays": 597,
   "actual_body_rays": 1755,
-  "mesh_parts": 8,
+  "mesh_parts": 9,
   "modules": {
     "guild-00.bytes": {
       "module": "Flagstone district and training compass inlay",
@@ -59,18 +59,26 @@
     "guild-06.bytes": {
       "module": "Guild notice board, casks, open hall tables and reception",
       "part": 0,
-      "vertices": 7138,
-      "triangles": 3724,
-      "bytes": 244564,
-      "sha256": "82c54075b07f41cb1459f54f999914aba372c1f9c6257853a6d923f925f6a821"
+      "vertices": 12750,
+      "triangles": 6540,
+      "bytes": 435492,
+      "sha256": "d0646ca859c7066555c1ba4cf8ff1f6b16346b8d445daa4fa80ed6b384a62269"
     },
     "guild-07.bytes": {
+      "module": "Guild interior carved beams, masonry, flags, runner and suspend",
+      "part": 0,
+      "vertices": 20764,
+      "triangles": 10786,
+      "bytes": 710836,
+      "sha256": "2a9d7dd2ff0a00ae9ad61f180ff41188d01fb35ae1b4cab37c1939c235927771"
+    },
+    "guild-08.bytes": {
       "module": "Real practice courtyard, target posts, seats and planted oak",
       "part": 0,
       "vertices": 9146,
       "triangles": 4912,
       "bytes": 315044,
-      "sha256": "1ffd64c1bf1be9b12c0266cd2afc9d343b61af05614247102889e612527889b3"
+      "sha256": "9a8eafb6f27c27cdf94be61faca060816a430183ef904ab6a89874ef2e59973d"
     }
   },
   "static_candidate_only": true

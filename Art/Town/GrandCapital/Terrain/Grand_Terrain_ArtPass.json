@@ -1,14 +1,14 @@
 {
   "guild_placement": {
     "source": "AdventurerGuild/Adventurers_District.blend",
-    "source_sha256": "623d1cc240cd4fbbea2c497c2d1b49b574821fe52665ee0a108ddb5617e62255",
+    "source_sha256": "1e00d2ffe13cb1040c3f2840c740704915a34756041ebc23be4dc500d402ba17",
     "origin": [
       104.0,
       -28.0,
       8.02
     ],
-    "source_triangles": 80948,
-    "source_objects": 8,
+    "source_triangles": 97354,
+    "source_objects": 9,
     "local_routes": [
       [
         [
@@ -1002,7 +1002,7 @@
   "route_body_pass": 18369,
   "first_failures": [],
   "runtime_connected": false,
-  "candidate_sha256": "9826927d65e83944121d09167e24464bcbbb0c74f6124cdc8d0c9ebe8b58ca82",
+  "candidate_sha256": "69028dbb222b6a4326d2c5d0f103de5da898d2720b2143f68cca5b6bafb5673e",
   "reopened_proof": {
     "support": 6216,
     "body": 18369,

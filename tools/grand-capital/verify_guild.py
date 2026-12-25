@@ -4,9 +4,9 @@ import pathlib,hashlib,json,struct,math,sys
 p=pathlib.Path(__file__).resolve().parents[2]/"Art/Town/GrandCapital/AdventurerGuild"
 d=json.loads((p/"Adventurers_District.json").read_text());sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
 assert sha(p/"Adventurers_District.blend")==d["blend_sha256"] and not d["runtime_connected"] and d["quality"]=="author"
-assert d["objects"]==8 and len(d["routes"])==4 and d["geometry_triangles"]==80948
+assert d["objects"]==9 and len(d["routes"])==4 and d["geometry_triangles"]==97354
 assert [d["route_ground_rays"],d["route_body_rays"]]==[597,1755]
-for i,(mode,total,raw_tri,parts) in enumerate((("near",55934,55952,8),("far",29926,29944,7))):
+for i,(mode,total,raw_tri,parts) in enumerate((("near",69536,69574,9),("far",39892,39930,8))):
  r=json.loads((p/f"mobile-{mode}.json").read_text())
  assert r["mode"]==mode and r["author_source_sha256"]==d["blend_sha256"] and r["static_candidate_only"]
  assert [r["actual_ground_rays"],r["actual_body_rays"]]==[597,1755] and r["variant_triangles"]==raw_tri
@@ -19,4 +19,4 @@ for i,(mode,total,raw_tri,parts) in enumerate((("near",55934,55952,8),("far",299
    for j in range(nv):
     x,h,y,nx,nz,ny=struct.unpack_from("<6f",raw,12+j*28);assert all(math.isfinite(a) for a in (x,y,h,nx,nz,ny)) and abs(x)<16.3 and -11.1<y<11.5 and -.17<h<15.2 and .9<nx*nx+nz*nz+ny*ny<1.1
    idx=struct.unpack_from("<"+"I"*ni,raw,12+nv*28);assert max(idx)<nv
-print("Adventurers district: same-source near/far 55934/29926 packed triangles; actual 597/1755 route rays each; no Unity connection.")
+print("Adventurers district: same-source near/far 69536/39892 packed triangles; actual 597/1755 route rays each; no Unity connection.")
