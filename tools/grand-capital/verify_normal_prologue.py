@@ -92,7 +92,22 @@ try:
   replay_index=len(logs)
   tap(W-630+309,(H-720)/2+650)
   wait_marker('PROLOGUE_STAGE shop',after=replay_index)
-  tap(W-61,32);wait_marker('PROLOGUE_REPLAY_RETURN',after=replay_index);shot('09-replay-return')
+  # A second real run deliberately leaves the player inside the chase.
+  # Contact must not loop the beating or restart the player's position.
+  tap(W-76,H-37);wait_marker('PROLOGUE_STAGE voyage',after=replay_index)
+  tap(W-76,H-37);wait_marker('PROLOGUE_STAGE confrontation',after=replay_index)
+  wait_marker('PROLOGUE_STAGE chase',after=replay_index,seconds=30)
+  wait_marker('PROLOGUE_ESCAPE_CONTACT 1',after=replay_index,seconds=20)
+  shot('09-first-contact-grace')
+  wait_marker('PROLOGUE_PURSUIT_RELEASED',after=replay_index,seconds=25)
+  page.wait_for_timeout(5500);shot('10-creditors-disengaged')
+  replay_logs=logs[replay_index:]
+  assert sum('PROLOGUE_ESCAPE_CONTACT' in x for x in replay_logs)<=2,replay_logs[-25:]
+  assert not any('PROLOGUE_STAGE caught' in x for x in replay_logs),'Interactive pursuit repeated scripted beating'
+  tap(128,148)
+  wait_marker('PROLOGUE_STAGE welcome',after=replay_index,seconds=45)
+  shot('11-assisted-escape')
+  tap(W/2,H-33);wait_marker('PROLOGUE_REPLAY_RETURN',after=replay_index);shot('12-replay-return')
   assert not errors,errors
   assert not any('SKYPORT_LOCAL_QA_' in x for x in logs),'Normal user must not invoke QA entry points'
   (out/'result.json').write_text(json.dumps({'passed':True,'revision':revision,'release':release,'scenario':'normal touch guest actual prologue, escape, reload, replay, no fixture or economy changes','logs':logs,'errors':errors},ensure_ascii=False,indent=2),encoding='utf8')

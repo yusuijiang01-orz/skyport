@@ -7,7 +7,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  // Intro-only motion is isolated from the economy, quest flags and normal
  // scene checkpoints. Only a genuinely new save gets introPending=true.
- enum PrologueStage { None, Shop, Voyage, Confrontation, Chase, Caught, Welcome }
+ enum PrologueStage { None, Shop, Voyage, Confrontation, Chase, Welcome }
  PrologueStage prologueStage;
  bool PrologueActive=>prologueStage!=PrologueStage.None;
  float prologueElapsed,prologueOldFov,prologueOldFar,prologueOldNear,prologueOldFogDensity;
@@ -25,7 +25,10 @@ public partial class Pass {
  bool prologueInitialHit,prologueCurlReady,prologueBeatLogged,prologueRising;
  int prologueKicks;
  readonly int[] prologuePursuitIndex=new int[2];
- bool prologueCaught,prologueReplay;
+ bool prologueCaught,prologueReplay,prologuePursuitReleased;
+ int prologueCatchCount;
+ float prologueGrace,prologueRetreatTime;
+ readonly float[] prologueBlockedTime=new float[2];
  V prologueReturn;
  Quaternion prologueReturnFacing;float prologueReturnOrbit,prologueSavedTime;
  bool CanReplayPrologue=>!PrologueActive&&!state.prologuePending&&Safe&&!InQuarry&&!CapitalExploring&&roomLayout==null&&!aboard;
@@ -217,26 +220,94 @@ public partial class Pass {
   cam.transform.position=V.Lerp(focus,cam.transform.position,.61f);
   cam.transform.LookAt(focus+View*V.forward*.5f);
  }
- void Pursuit(float dt){
-  if((Flat(hero.position)-Flat(prologueTrail[prologueTrail.Count-1])).sqrMagnitude>.34f*.34f)prologueTrail.Add(At(hero.position.x,hero.position.z));
+ void ReleaseProloguePursuit(string reason){
+  if(prologuePursuitReleased)return;
+  prologuePursuitReleased=true;prologueRetreatTime=0;
+  Debug.Log("PROLOGUE_PURSUIT_RELEASED "+reason);
+ }
+ void AssistPrologueEscape(){
+  if(prologueStage!=PrologueStage.Chase)return;
+  ReleaseProloguePursuit("assist");
+  var bread=Place("bread");
+  if(bread!=null)Navigate(bread);
+ }
+ bool StepPrologueCreditor(Transform p,V goal,float speed,float dt,int i){
+  V d=Flat(goal-p.position);if(d.sqrMagnitude<.0144f)return true;
+  V step=V.ClampMagnitude(d,speed*dt);
+  V next=p.position+step;
+  // Follow the same collision predicate as the player, including axis
+  // sliding when a sampled corner grazes a shop or the dock boundary.
+  bool Move(V q){
+   if(!Free(q.x,q.z)||!ClearPath(p.position,q))return false;
+   p.position=At(q.x,q.z);return true;
+  }
+  bool moved=Move(next);
+  if(!moved){
+   if(Abs(step.x)>.001f)moved=Move(p.position+V.right*step.x);
+   if(Abs(step.z)>.001f)moved=Move(p.position+V.forward*step.z)||moved;
+  }
+  if(moved){
+   p.rotation=Quaternion.RotateTowards(p.rotation,Quaternion.LookRotation(d),240*dt);
+   float swing=Sin(prologueElapsed*11+i)*36;
+   prologueBoots[i,0].localRotation=Quaternion.Euler(swing,0,0);prologueBoots[i,1].localRotation=Quaternion.Euler(-swing,0,0);
+  }
+  return moved;
+ }
+ void RetreatPrologueCreditors(float dt){
+  if(prologueCreditorRoot==null)return;
+  if(prologueTrail.Count==0){ClearPrologueCreditor();return;}
+  prologueRetreatTime+=dt;
   for(int i=0;i<2;i++){
-   if(prologueElapsed<1.5f+i*.65f)continue;
-   var p=prologuePursuers[i];int index=prologuePursuitIndex[i];
-   while(index<prologueTrail.Count-1&&(Flat(p.position)-Flat(prologueTrail[index])).sqrMagnitude<.24f*.24f)index++;
+   var p=prologuePursuers[i];if(p==null)continue;
+   int index=Clamp(prologuePursuitIndex[i],0,prologueTrail.Count-1);
+   while(index>0&&(Flat(p.position)-Flat(prologueTrail[index])).sqrMagnitude<.045f)index--;
    prologuePursuitIndex[i]=index;
-   V d=Flat(prologueTrail[index]-p.position);
-   if(d.magnitude>.05f){
-    V step=V.ClampMagnitude(d,(i==0?3.35f:3.1f)*dt);
-    V next=p.position+step;
-    if(Free(next.x,next.z)&&ClearPath(p.position,next))p.position=At(next.x,next.z);
-    p.rotation=Quaternion.RotateTowards(p.rotation,Quaternion.LookRotation(d),240*dt);
-    float swing=Sin(prologueElapsed*11+i)*36;
-    prologueBoots[i,0].localRotation=Quaternion.Euler(swing,0,0);prologueBoots[i,1].localRotation=Quaternion.Euler(-swing,0,0);
-   }
-   if(V.Distance(Flat(hero.position),Flat(p.position))<1.15f&&!Flying&&act!=Act.Roll){
-    prologueCaught=true;prologueStage=PrologueStage.Caught;prologueElapsed=0;ClearCapitalMotion();
-    ResetConfrontationPose();prologueBeatPosition=At(hero.position.x,hero.position.z);
-    prologueInitialHit=true;Play(Act.Fall,.055f);Debug.Log("PROLOGUE_STAGE caught");return;
+   if(index==0&&(Flat(p.position)-Flat(prologueTrail[0])).sqrMagnitude<.045f){
+    V dock=At(prologueEscapeStart.x+4.0f+i*1.0f,prologueEscapeStart.z);
+    StepPrologueCreditor(p,dock,2.7f,dt,i);
+   }else StepPrologueCreditor(p,prologueTrail[index],2.7f,dt,i);
+  }
+  // Cleanup is guaranteed even if the return route is obstructed. These
+  // cinematic agents must never remain indefinitely in the ordinary harbor.
+  if(prologueRetreatTime>=5.0f)ClearPrologueCreditor();
+ }
+ void Pursuit(float dt){
+  if(prologuePursuitReleased){RetreatPrologueCreditors(dt);return;}
+  if(prologueElapsed>=25f){ReleaseProloguePursuit("timeout");return;}
+  if(prologueTrail.Count==0){ReleaseProloguePursuit("lost_route");return;}
+  if((Flat(hero.position)-Flat(prologueTrail[prologueTrail.Count-1])).sqrMagnitude>.11f*.11f)prologueTrail.Add(At(hero.position.x,hero.position.z));
+  if(prologueGrace>0){
+   prologueGrace=Max(0,prologueGrace-dt);
+   return;
+  }
+  for(int i=0;i<2;i++){
+   if(prologueElapsed<2.8f+i*.65f)continue;
+   var p=prologuePursuers[i];if(p==null){ReleaseProloguePursuit("lost_agent");return;}
+   int index=prologuePursuitIndex[i];
+   while(index<prologueTrail.Count-1&&(Flat(p.position)-Flat(prologueTrail[index])).sqrMagnitude<.025f)index++;
+   prologuePursuitIndex[i]=index;
+   bool moved=StepPrologueCreditor(p,prologueTrail[index],i==0?3.0f:2.7f,dt,i);
+   if(!moved){
+    prologueBlockedTime[i]+=dt;
+    // Rejoin a nearby later breadcrumb only if the entire segment is
+    // walkable; never teleport or walk through the pier/shops.
+    for(int k=index+1;k<Min(prologueTrail.Count,index+12);k++){
+     V q=prologueTrail[k];
+     if(V.Distance(Flat(p.position),Flat(q))<=1.2f&&ClearPath(p.position,q)){
+      prologuePursuitIndex[i]=k;prologueBlockedTime[i]=0;break;
+     }
+    }
+    if(prologueBlockedTime[i]>=1.25f){ReleaseProloguePursuit("blocked_route");return;}
+   }else prologueBlockedTime[i]=0;
+   if(V.Distance(Flat(hero.position),Flat(p.position))<.85f&&!Flying&&act!=Act.Roll){
+    // The opening already contains the scripted beating. Interactive
+    // contact can only stagger briefly in place; never loop the beating
+    // or reset player progress. The second contact ends the pursuit.
+    prologueCaught=true;prologueCatchCount++;prologueGrace=5.5f;velocity=V.zero;
+    Play(Act.Hurt,.07f);blade.gameObject.SetActive(false);
+    Debug.Log("PROLOGUE_ESCAPE_CONTACT "+prologueCatchCount);
+    if(prologueCatchCount>=2)ReleaseProloguePursuit("contact_limit");
+    return;
    }
   }
  }
@@ -309,9 +380,9 @@ public partial class Pass {
   cam.transform.position=prologueBeatPosition+new V(-2.35f,2.70f,-2.3f);
   cam.transform.LookAt(prologueBeatPosition+new V(.30f,.48f,0));cam.fieldOfView=48;
  }
- void StartEscape(bool afterCatch=false){
+ void StartEscape(){
   ClearCapitalMotion();Halt();page=0;orbit=-90;hero.SetPositionAndRotation(prologueEscapeStart,Quaternion.Euler(0,-90,0));
-  ResetProloguePursuit();if(!afterCatch)prologueCaught=false;
+  ResetProloguePursuit();prologueCaught=false;prologueCatchCount=0;prologueGrace=0;prologuePursuitReleased=false;prologueRetreatTime=0;prologueBlockedTime[0]=prologueBlockedTime[1]=0;
   prologueStage=PrologueStage.Chase;prologueElapsed=0;Debug.Log("PROLOGUE_STAGE chase");PrologueChaseFollow();
  }
  void ConfrontationTick(float dt){
@@ -344,11 +415,6 @@ public partial class Pass {
   Sample(dt,1);CameraConfrontation(t);
   if(t>=8.8f)StartEscape();
  }
- void CaughtTick(float dt){
-  if(prologueElapsed<.7f){Sample(dt,1);blade.gameObject.SetActive(false);cam.transform.position=prologueBeatPosition+new V(2.1f,1.8f,3.2f);cam.transform.LookAt(prologueBeatPosition+V.up*.53f);return;}
-  if(prologueElapsed<3.0f){BeatVictim(prologueElapsed-.7f,dt);return;}
-  StartEscape(true);
- }
  void PrologueTick(float dt,bool input=true,Vector2 qaAxis=default){
   if(!PrologueActive)return;if(input)SafeControls();prologueElapsed+=dt;
   switch(prologueStage){
@@ -363,8 +429,6 @@ public partial class Pass {
     if(prologueElapsed>=VoyageSeconds)BeginChase();break;
    case PrologueStage.Confrontation:
     ConfrontationTick(dt);break;
-   case PrologueStage.Caught:
-    CaughtTick(dt);break;
    case PrologueStage.Chase:
     if(input){PrologueMoveInput();Look();}
     time+=dt;Tick(dt,input?Axis():qaAxis,false,false);TownTime();PrologueChaseFollow();
@@ -383,7 +447,7 @@ public partial class Pass {
   if(old!=PrologueStage.None)RestorePrologueLens();
   prologueStage=PrologueStage.None;prologueElapsed=0;time=prologueSavedTime;ClearCapitalMotion();Halt();page=0;inspect=false;fade=0;
   if(prologueReplay){hero.SetPositionAndRotation(prologueReturn,prologueReturnFacing);orbit=prologueReturnOrbit;}
-  else if(old==PrologueStage.Shop||old==PrologueStage.Voyage||old==PrologueStage.Confrontation||old==PrologueStage.Caught||old==PrologueStage.Chase){
+  else if(old==PrologueStage.Shop||old==PrologueStage.Voyage||old==PrologueStage.Confrontation||old==PrologueStage.Chase){
    // Skip always lands in an already walkable original harbor. It does
    // not award goods or money, complete a job, or create a new map.
    var dock=Place("dock");V spawn=At(9,-31);
@@ -441,16 +505,38 @@ public partial class Pass {
    FinishPrologue(true);PreviewAssert(!PrologueActive&&Free(hero.position.x,hero.position.z)&&DockEntranceNear(Place("dock")),"skip must go to original safe harbor");
    Debug.Log("PROLOGUE_SKIP_PASS safe port, no payouts");
   }else if(scenario=="prologue-flow-caught"){
-   PreviewAssert(BeginPrologue(),"catch fixture start");
+   PreviewAssert(BeginPrologue(),"contact fixture start");
    BeginVoyage();BeginChase();StartEscape();
-   for(int i=0;i<500&&prologueStage==PrologueStage.Chase;i++)PrologueTick(.05f,false);
-   PreviewAssert(prologueStage==PrologueStage.Caught&&prologueCaught,"stationary player not caught");
-   for(int i=0;i<35;i++)PrologueTick(.05f,false);
-   PreviewAssert(prologueStage==PrologueStage.Caught&&prologueCurlReady&&prologueKicks>0&&!blade.gameObject.activeSelf,"caught replay did not show unarmed kick pose");
-   Debug.Log("PROLOGUE_CAUGHT_PASS");
+   V original=hero.position;
+   for(int i=0;i<500&&prologueCatchCount==0&&!prologuePursuitReleased;i++)PrologueTick(.05f,false);
+   PreviewAssert(prologueStage==PrologueStage.Chase&&prologueCatchCount==1&&prologueGrace>4.9f&&V.Distance(original,hero.position)<.15f&&!blade.gameObject.activeSelf,"contact still restarts or repeats cinematic");
+   for(int i=0;i<65;i++)PrologueTick(.05f,false);
+   PreviewAssert(prologueCatchCount==1&&prologueStage==PrologueStage.Chase,"grace did not prevent repeated contact");
+   Debug.Log("PROLOGUE_ESCAPE_GRACE_PASS");
   }else if(scenario=="prologue-flow-caught-recovered"){
-   for(int i=0;i<100&&prologueStage==PrologueStage.Caught;i++)PrologueTick(.05f,false);
-   PreviewAssert(prologueStage==PrologueStage.Chase&&Free(hero.position.x,hero.position.z),"caught route retry not safe");FinishPrologue(true);
+   for(int i=0;i<300&&!prologuePursuitReleased;i++)PrologueTick(.05f,false);
+   PreviewAssert(prologueStage==PrologueStage.Chase&&prologuePursuitReleased&&prologueCatchCount<=2,"pursuit never releases");
+   for(int i=0;i<130;i++)PrologueTick(.05f,false);
+   PreviewAssert(prologueCreditorRoot==null&&prologueCatchCount<=2,"pursuer left permanently stuck");
+   AssistPrologueEscape();
+   for(int i=0;i<2000&&prologueStage==PrologueStage.Chase;i++)PrologueTick(.04f,false);
+   PreviewAssert(prologueStage==PrologueStage.Welcome&&Destination(hero.position,Place("bread")),"assisted recovery cannot reach merchant");
+   FinishPrologue(true);Debug.Log("PROLOGUE_RELEASE_AND_ASSIST_PASS");
+  }else if(scenario=="prologue-flow-blocked"){
+   PreviewAssert(BeginPrologue(),"blocked fixture start");
+   BeginVoyage();BeginChase();StartEscape();
+   // An unreachable coordinate represents a failed path/blocked pier
+   // without mutating real town collision geometry. Bounded fallback.
+   prologueTrail.Clear();prologueTrail.Add(new V(900,0,900));
+   for(int i=0;i<2;i++){prologuePursuitIndex[i]=0;prologueBlockedTime[i]=0;}
+   // A deterministic fully blocked current breadcrumb is checked by the
+   // same live pursuit code; place an agent inside a blocked footprint.
+   prologuePursuers[0].position=new V(900,0,895);
+   prologueElapsed=4f;Pursuit(1.3f);
+   PreviewAssert(prologuePursuitReleased,"blocked pier route did not disengage");
+   for(int i=0;i<120;i++)PrologueTick(.05f,false);
+   PreviewAssert(prologueCreditorRoot==null,"blocked agent not cleaned up");
+   FinishPrologue(true);Debug.Log("PROLOGUE_BLOCKED_ROUTE_PASS");
   }else if(scenario=="prologue-flow-replay"){
    var back=hero.position;float view=orbit;state.prologuePending=false;PreviewAssert(CanReplayPrologue&&BeginPrologue(true),"old profile replay not available");FinishPrologue(true);PreviewAssert(!PrologueActive&&V.Distance(hero.position,back)<.02f&&Mathf.Abs(orbit-view)<.01f,"replay changed prior location");Debug.Log("PROLOGUE_REPLAY_PASS original location and balance");
   }
@@ -461,8 +547,9 @@ public partial class Pass {
   float w=W,h=Ht;
   if(prologueStage==PrologueStage.Chase){
    Box(new Rect(20,17,350,100),new Color(.03f,.04f,.06f,.78f),8);
-   Text("白帆码头",35,38,24,cream);Text(prologueCaught?"快跑！不要停下。":"没有武器，快逃！",35,67,18,Color.white);
+   Text("白帆码头",35,38,24,cream);Text(prologuePursuitReleased?"追兵停手，去商铺。":prologueCaught?"安全时间，快离开！":"没有武器，快逃！",35,67,18,Color.white);
    Text("移动摇杆"+"  ·  "+"跳跃 / 闪避",35,92,14,cream);
+   if((prologueCaught||prologuePursuitReleased||prologueElapsed>=9f)&&Btn(20,125,216,46,"前往商铺",true))AssistPrologueEscape();
    var bread=Place("bread");
    if(bread!=null){
     V relative=Quaternion.Inverse(View)*(bread.point-hero.position);
@@ -479,7 +566,6 @@ public partial class Pass {
    float fullW=Screen.width/scale,fullX=-padL/scale;Box(new Rect(fullX,-padT/scale,fullW,padT/scale+55),Color.black,0);Box(new Rect(fullX,h-110,fullW,110+padB/scale),new Color(.02f,.028f,.04f,.90f),0);
    string line=prologueStage==PrologueStage.Shop?(prologueElapsed<6?"那批货物消失后，我失去了一切。":prologueElapsed<13?"债主：开门！今天必须还钱！":"这座城没有我的容身之处了。"):prologueStage==PrologueStage.Voyage?(prologueElapsed<10?"下一艘商船，前往白帆码头。":"远方就是浮空港。也许这里还有机会。"):"商人：你先躲在这里。码头正缺人送货。";
    if(prologueStage==PrologueStage.Confrontation)line=prologueElapsed<2.4f?"债主：就是这个商人！抓住他！":prologueElapsed<6.9f?"债主：欠的钱怎么还？！":"有人来了！快走！";
-   else if(prologueStage==PrologueStage.Caught)line="被追上的商人已经无力还手。";
    Text(line,52,prologueStage==PrologueStage.Welcome?h-86:h-62,24,cream,true,w-104);
    if(prologueStage==PrologueStage.Welcome){
     Text("浮空港",w/2-210,h*.36f,58,cream,true,420);
