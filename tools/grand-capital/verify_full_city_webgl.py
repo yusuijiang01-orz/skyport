@@ -176,6 +176,15 @@ try:
   assert any("TIDE_CHARGE_INTERRUPTION_PASS" in x for x in logs),"actual interrupted windup released or left FX"
   assert sum("CAPITAL_MERCHANT_SOURCE_PALETTE_PASS" in x for x in logs)==3,"exact authored material mapping failed"
   assert any("CAPITAL_MERCHANT_BAKED_RENDER_PASS" in x for x in logs),"actual baked texture not loaded"
+  # One continuous fixture loadout, then actual controller ticks. No direct
+  # damage, teleports, stage switches, or HP resets after mine entry.
+  for scenario in ("mine-run-entry","mine-run-middle","mine-run-boss","mine-run-payout"):
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,180)
+   page.wait_for_timeout(500);page.screenshot(path=str(out/(scenario+".png")))
+  for token in ("MINE_CONTINUOUS_STAGE 1->2","MINE_CONTINUOUS_STAGE 2->3","MINE_CONTINUOUS_ARMOR","MINE_CONTINUOUS_PAYOUT"):
+   assert any(token in x for x in logs),token
+  assert not any("MissingReferenceException" in x for x in logs),"destroyed shadow renderer regression"
   assert not errors,errors
   # Same fixed source-author camera and same light direction. A pixel change
   # proves the runtime shader actually receives occlusion, not only that a

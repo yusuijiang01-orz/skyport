@@ -93,6 +93,9 @@ public partial class Pass{
   }
   if(rank==4)model.Ball(V.forward*.23f,new V(.05f,.055f,.096f),rim);
   blade=model.Finish(WeaponProgression.Name(rank),weaponGrip,toon);
+  // The old mesh renderer is destroyed on upgrade; update the shadow caster
+  // immediately so LateUpdate never uses a stale destroyed renderer.
+  sword=blade.GetComponent<Renderer>();
   renderedWeaponRank=rank;
   blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||Recovering);
  }

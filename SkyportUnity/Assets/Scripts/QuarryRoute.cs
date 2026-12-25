@@ -207,6 +207,7 @@ public partial class Pass {
   Talk("矿工的补给 · 生命恢复 20");
  }
  void MineCamera(){
+  if(naturalMine)SetMineBackdrop(true);
   V focus=hero.position+V.up*.88f,back=View*V.back;
   float distance=4.8f;
   for(float t=.3f;t<=4.8f;t+=.25f){

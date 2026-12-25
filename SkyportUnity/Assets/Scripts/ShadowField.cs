@@ -60,7 +60,7 @@ public partial class Pass{
   moving.SetGlobalVector("_NearRect",rect);
   moving.DrawRenderer(playerSkin,stamp,0,0);
   moving.DrawRenderer(playerSkin,stamp,1,0);
-  if(sword.gameObject.activeSelf)moving.DrawRenderer(sword,stamp,0,0);
+  if(sword!=null&&sword.gameObject.activeSelf)moving.DrawRenderer(sword,stamp,0,0);
   foreach(var npc in people)if((npc.body.position-p).sqrMagnitude<size*size*.43f) moving.DrawRenderer(npc.skin,stamp,0,0);
   foreach(var m in mobs)if(m.down<=0&&(m.obj.position-p).sqrMagnitude<size*size*.43f) moving.DrawRenderer(m.surface,stamp,0,0);
   moving.SetGlobalTexture("_Actors",movingField);

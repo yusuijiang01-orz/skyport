@@ -1,0 +1,104 @@
+#if UNITY_EDITOR || (UNITY_WEBGL && !UNITY_EDITOR && SKYPORT_LOCAL_QA)
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using R=QuarryDuelRules;
+
+// Deterministic continuous controller journey. Unlike isolated combat fixtures,
+// only the initial offline loadout is set. After entering, every movement,
+// damage, animation, gate, armor transition and payout is produced by game logic.
+public partial class Pass {
+ bool qaMineRunActive;
+ float qaMineElapsed,qaMineDistance;
+ bool qaMineArmorVerified;
+ int qaMineLowestHp,qaMineStage,qaMineAttacks,qaMineRolls,qaMineTides,qaMineGales;
+ Vector2Int QAMineCell(V p)=>new Vector2Int(Mathf.RoundToInt((p.x-naturalNav.X0)/naturalNav.Pitch),Mathf.RoundToInt((p.z-naturalNav.Z0)/naturalNav.Pitch));
+ V QAMinePoint(Vector2Int p)=>new V(naturalNav.X0+p.x*naturalNav.Pitch,0,naturalNav.Z0+p.y*naturalNav.Pitch);
+ bool QAMineCellOK(Vector2Int p){var v=QAMinePoint(p);return p.x>=0&&p.y>=0&&p.x<naturalNav.Width&&p.y<naturalNav.Depth&&MineWalkable(v.x,v.z,QuarryClear);}
+ // Use the actual navigation surface and current gate state; never move the
+ // character directly. Replan when targets, gates or collision change.
+ V QAMineWaypoint(V destination,float within){
+  V origin=MinePosition;Vector2Int start=QAMineCell(origin);
+  var queue=new Queue<Vector2Int>();var parent=new Dictionary<Vector2Int,Vector2Int>();
+  queue.Enqueue(start);parent[start]=start;
+  Vector2Int found=start;float best=V.Distance(origin,destination);
+  var dirs=new[]{Vector2Int.right,Vector2Int.left,Vector2Int.up,Vector2Int.down};
+  while(queue.Count>0){
+   var at=queue.Dequeue();var point=QAMinePoint(at);float d=V.Distance(point,destination);
+   if(d<best){best=d;found=at;}
+   if(d<=within){found=at;break;}
+   foreach(var dir in dirs){var next=at+dir;if(parent.ContainsKey(next)||!QAMineCellOK(next))continue;parent[next]=at;queue.Enqueue(next);}
+  }
+  if(found==start)return destination;
+  var chain=new List<Vector2Int>();while(found!=start){chain.Add(found);found=parent[found];}
+  // Look ahead only along a collision-valid straight segment. This prevents
+  // the controller from oscillating at adjacent 20cm grid centers.
+  for(int i=Math.Max(0,chain.Count-8);i<chain.Count;i++){
+   var p=QAMinePoint(chain[i]);int count=Math.Max(1,Mathf.CeilToInt(V.Distance(origin,p)/.08f));bool safe=true;
+   for(int j=1;j<=count;j++){var test=V.Lerp(origin,p,j/(float)count);if(!MineWalkable(test.x,test.z,QuarryClear)){safe=false;break;}}
+   if(safe)return p;
+  }
+  return QAMinePoint(chain[chain.Count-1]);
+ }
+ Vector2 QAMineAxis(V local){var d=local-MinePosition;d.y=0;if(d.magnitude<.045f)return Vector2.zero;var v=Quaternion.Inverse(View)*d.normalized;float amount=d.magnitude<.55f?.5f:1f;return new Vector2(v.x,v.z)*amount;}
+ void QAMineFrame(Vector2 axis,bool attack){
+  const float dt=1f/40;V before=hero.position;int oldStage=quarryStage;int armorStep=step;bool combatFrozen=freeze>0;
+  Tick(dt,axis,attack,true);if(!combatFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);
+  qaMineElapsed+=dt;qaMineLowestHp=Math.Min(qaMineLowestHp,hp);
+  if(InQuarry){float dist=V.Distance(Flat(hero.position),Flat(before));PreviewAssert(dist<.65f,"discontinuous movement "+dist);qaMineDistance+=dist;
+   PreviewAssert(naturalNav.Surface(MinePosition.x,MinePosition.z),"controller left walkable cave floor at "+MinePosition+" from "+Flat(before-MineOrigin)+" stage="+quarryStage+" act="+act);}
+  PreviewAssert(hp>0&&InQuarry,"mine run failed without payout; stage "+oldStage+" elapsed "+qaMineElapsed+" lowest "+qaMineLowestHp);
+  if(oldStage==3&&armorStep==0&&step>0){qaMineArmorVerified=true;Debug.Log("MINE_CONTINUOUS_ARMOR cracks="+guardianCracks+" pillar="+guardianPillar+" hp="+hp);}
+  if(oldStage!=quarryStage){Debug.Log("MINE_CONTINUOUS_STAGE "+oldStage+"->"+quarryStage+" hp="+hp+" local="+MinePosition+" elapsed="+qaMineElapsed+" distance="+qaMineDistance);}
+ }
+ void ContinuousMineRunQA(string scenario){
+  if(scenario=="mine-run-entry"){
+   PreviewAssert(!qaMineRunActive,"mine journey already active");if(InQuarry)ExitQuarry("QA reset before entry");if(CapitalExploring)LeaveCapital();
+   state=new Save();state.cash=9;life.weaponRank=1;RefreshWeaponVisual();PreviewAssert(sword!=null&&sword==blade.GetComponent<Renderer>(),"weapon shadow caster not refreshed");hp=100;page=0;freeze=0;lift=0;velocity=V.zero;orbit=0;Halt();Play(Act.Idle,0);Sample(0,1);
+   EnterQuarry();PreviewAssert(InQuarry&&naturalMine&&quarryStage==1&&Array.TrueForAll(quarryEnemies,m=>m.crawlerRig!=null),"real continuous mine or crawler missing");
+   qaMineRunActive=true;qaMineArmorVerified=false;PreviewAssert(mineBackdropActive&&!legacyCloudline.enabled,"underground wallpaper visible");qaMineElapsed=qaMineDistance=0;qaMineLowestHp=hp;qaMineStage=1;qaMineAttacks=qaMineRolls=qaMineTides=qaMineGales=0;Follow();fade=0;
+   Debug.Log("MINE_CONTINUOUS_ENTRY local="+MinePosition+" rank="+life.weaponRank);return;
+  }
+  PreviewAssert(qaMineRunActive&&InQuarry,"mine journey missing");
+  int goal=scenario=="mine-run-middle"?2:scenario=="mine-run-boss"?3:scenario=="mine-run-payout"?4:0;
+  PreviewAssert(goal>0&&goal==qaMineStage+1,"invalid continuous checkpoint order");
+  V waypoint=MinePosition;int replan=0;float since=qaMineElapsed;
+  while(qaMineElapsed-since<150&&quarryStage<goal){
+   if(QuarryClear&&quarryStage==3){
+    PreviewAssert(goal==4&&step>0&&qaMineArmorVerified,"armored boss not legitimately defeated");int old=life.quarryClears;int ore=life.ore;float cash=state.cash;
+    QuarryAdvance();PreviewAssert(!InQuarry&&life.quarryClears==old+1&&life.ore==ore+8&&Mathf.Abs(state.cash-cash-12)<.001f&&life.weaponRank==1&&!CanEnterQuarry&&!mineBackdropActive&&legacyCloudline.enabled,"wrong payout or cooldown");
+    qaMineRunActive=false;qaMineStage=4;Follow();fade=0;Debug.Log("MINE_CONTINUOUS_PAYOUT hp="+hp+" lowest="+qaMineLowestHp+" elapsed="+qaMineElapsed+" distance="+qaMineDistance+" cash="+state.cash+" ore="+life.ore+" attacks="+qaMineAttacks+" rolls="+qaMineRolls+" tide="+qaMineTides+" gale="+qaMineGales);return;
+   }
+   Mob enemy=null;float nearest=999;
+   foreach(var m in quarryEnemies)if(m.hp>0){float dist=V.Distance(Flat(m.obj.position),Flat(hero.position));if(dist<nearest){nearest=dist;enemy=m;}}
+   Vector2 axis=Vector2.zero;bool attack=false;
+   if(enemy==null){
+    if(QuarryClear){var dest=new V(0,0,(quarryStage==1?MineSecondEntry:MineThirdEntry)+.35f);if(replan--<=0){waypoint=QAMineWaypoint(dest,.07f);replan=8;}axis=QAMineAxis(waypoint);}
+   }else{
+    V dest=Flat(enemy.obj.position-MineOrigin);V toward=dest-MinePosition;float facing=V.Dot(hero.forward,toward.normalized);
+    bool beast=QuarryDuel;float range=beast?2.2f:1.75f;
+    // Avoid locked timed hazards using ordinary dodge input; don't modify
+    // cooldown or immunity. When possible walk away from the charge line.
+    bool rock=rockTime>0&&rockTime<.31f&&quarryStage==2&&V.Distance(Flat(rockTarget),Flat(TrialPosition))<1.65f;
+    bool warning=enemy.windup>0&&enemy.windup<.26f&&V.Distance(Flat(enemy.aim),Flat(hero.position))<2f;
+    if(beast&&(guardianMove==R.Move.ChargeWarning&&guardianTimer<.40f||guardianMove==R.Move.SlamWarning&&guardianTimer<.28f||guardianMove==R.Move.SweepWarning&&guardianTimer<.28f))warning=true;
+    if((rock||warning)&&cool<=0&&act!=Act.Roll){
+     V side=new V(-toward.z,0,toward.x).normalized;var a=MinePosition+side*2f;var b=MinePosition-side*2f;
+     if(!MineWalkable(a.x,a.z,QuarryClear))a=MineWalkable(b.x,b.z,QuarryClear)?b:MinePosition-toward.normalized*2;
+     axis=QAMineAxis(a);RequestRoll(.18f);qaMineRolls++;
+    }else if((beast&&step==0&&guardianMove==R.Move.Recovery||!beast||step>0)&&nearest<3.5f&&facing>.76f&&Ready&&tideCooldown<=0&&(!beast||step>0)){
+     RequestTideSkill();qaMineTides++;
+    }else if((!beast||step>0)&&nearest<3.25f&&nearest>1.3f&&facing>.78f&&Ready&&galeCooldown<=0){
+     RequestGaleSkill();qaMineGales++;
+    }else if(nearest<=range&&facing>-.1f){attack=true;if(Ready)qaMineAttacks++;}
+    else if(nearest<=range){axis=QAMineAxis(dest);}
+    else {if(replan--<=0){waypoint=QAMineWaypoint(dest,range*.75f);replan=8;}axis=QAMineAxis(waypoint);}
+   }
+   QAMineFrame(axis,attack);
+  }
+  PreviewAssert(quarryStage==goal,"mine run checkpoint timed out stage="+quarryStage+" local="+MinePosition+" hp="+hp+" remaining="+string.Join(",",Array.ConvertAll(quarryEnemies,m=>m.hp))+" armor="+step+" cracks="+guardianCracks+" elapsed="+qaMineElapsed);
+  qaMineStage=goal;PreviewAssert(goal==2?quarryEnemies[2].bossRig!=null&&!quarryEnemies[2].bossRig.beast:quarryEnemies[0].bossRig!=null&&quarryEnemies[0].bossRig.beast,"real boss rig unavailable");Follow();fade=0;
+ }
+}
+#endif

@@ -67,11 +67,11 @@ public partial class Pass {
    if(name=="mine"){
     life.quarryReady=0;V before=hero.position;
     PreviewAssert(CapitalEnterMine()&&InQuarry&&naturalMine&&Math.Abs(cam.fieldOfView-originalFov)<.01f&&sun.shadows==LightShadows.None,"continuous mine entrance or camera restore failed");
-    PreviewAssert(!capitalSkyActive&&legacyCloudline.enabled&&cam.clearFlags!=CameraClearFlags.Skybox&&Shader.GetGlobalFloat("_HarbourDusk")>.99f,"mine did not recover original environment");
+    PreviewAssert(!capitalSkyActive&&!legacyCloudline.enabled&&mineBackdropActive&&cam.clearFlags==CameraClearFlags.SolidColor&&Shader.GetGlobalFloat("_HarbourDusk")>.99f,"mine did not isolate underground backdrop");
     PreviewAssert(Shader.GetGlobalFloat("_CapitalLampNight")==0&&capitalLampActiveCount==0,"capital lamp spill leaked into mine");
     ExitQuarry("独立预览测试");
     PreviewAssert(CapitalExploring&&V.Distance(hero.position,before)<.10f&&Math.Abs(cam.fieldOfView-CapitalWideFov)<.01f&&sun.shadows!=LightShadows.None,"mine return or skyline camera restore failed");
-    PreviewAssert(capitalSkyActive&&capitalNight>.99f&&Shader.GetGlobalFloat("_HarbourDusk")>.99f,"mine return did not restore synchronized capital night");
+    PreviewAssert(capitalSkyActive&&!mineBackdropActive&&!legacyCloudline.enabled&&capitalNight>.99f&&Shader.GetGlobalFloat("_HarbourDusk")>.99f,"mine return did not restore synchronized capital night");
    }
    var back=(V[])route.points.Clone();Array.Reverse(back);PreviewWalkCapital(back);
   }
@@ -137,6 +137,9 @@ public partial class Pass {
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
+   if(scenario.StartsWith("mine-run-",StringComparison.Ordinal)){
+    ContinuousMineRunQA(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario=="gale-touch-confirm"){
     PreviewAssert(qaGaleTouchTarget!=null&&MineFocused&&galeSkill.Requested,"actual skill GUI action did not reach input buffer");
     GaleQAContact(qaGaleTouchTarget,false);qaGaleTouchTarget=null;

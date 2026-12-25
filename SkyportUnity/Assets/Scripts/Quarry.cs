@@ -26,6 +26,7 @@ public partial class Pass {
   LoadQuarryRoom(1);
   ProgressionEvidence("mine-entered");
   if(capitalActive)CapitalMineVisibility(true);
+  if(naturalMine)SetMineBackdrop(true);
  }
  void LoadQuarryRoom(int stage){
   bool walkIn=trial==0&&quarryStage>0;
@@ -126,7 +127,7 @@ public partial class Pass {
   else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}
   quarryRoot=null;
   hero.SetPositionAndRotation(quarryReturn,quarryFacing);orbit=quarryYaw;
-  velocity=V.zero;lift=0;page=0;CapitalMineVisibility(false);Talk(text);
+  velocity=V.zero;lift=0;page=0;SetMineBackdrop(false);CapitalMineVisibility(false);Talk(text);
  }
  void QuarryHUD(){
   float w=W,h=Ht;

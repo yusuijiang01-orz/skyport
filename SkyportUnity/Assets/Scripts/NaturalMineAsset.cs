@@ -11,6 +11,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  bool naturalMine;
  NaturalMineNav naturalNav;
+ bool mineBackdropActive;Color minePreviousBackground;
  readonly List<Material> naturalMineMaterials=new();
  static string MineString(BinaryReader r){
   int n=r.ReadUInt16();if(n>512)throw new InvalidDataException("mesh string");
@@ -60,11 +61,48 @@ public partial class Pass {
    }
    if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException("trailing mesh bytes");
    naturalNav=map;naturalMine=true;
+   BuildMineRockEnclosure(model,shader,map);
    return true;
   }catch(Exception e){
    Debug.LogWarning("Natural mine unavailable; use existing route: "+e.Message);
    if(model!=null)DestroyMineObject(model);
    ReleaseNaturalMineMaterials();naturalMine=false;naturalNav=null;return false;
+  }
+ }
+ // The authored cave is open at its far mesh boundaries. From normal low
+ // camera angles the old camera-attached mountain wallpaper leaked through
+ // as daylight. Extend the same textured slate behind the playable boundary;
+ // these irregular surfaces never enter the navigation grid.
+ void BuildMineRockEnclosure(Transform parent,Shader shader,NaturalMineNav map){
+  var material=new Material(shader);naturalMineMaterials.Add(material);material.mainTexture=Resources.Load<Texture2D>("NaturalMine/slate-base");
+  material.SetColor("_Tint",new Color(.51f,.62f,.76f));material.SetColor("_EmissionTint",Color.black);
+  float xmin=map.X0-1.45f,xmax=map.X0+(map.Width-1)*map.Pitch+1.45f,zmin=map.Z0-1.45f,zmax=map.Z0+(map.Depth-1)*map.Pitch+1.45f;
+  var verts=new List<V>();var uv=new List<Vector2>();var colors=new List<Color>();var ids=new List<int>();
+  void Panel(V a,V b,V outward,int seed){
+   const int cols=24,rows=12;int offset=verts.Count;
+   for(int j=0;j<=rows;j++)for(int i=0;i<=cols;i++){
+    float u=i/(float)cols,v=j/(float)rows;float k=Mathf.Sin((i+seed)*12.71f+j*18.97f),l=Mathf.Cos((i-seed)*9.43f-j*6.28f);
+    var p=V.Lerp(a,b,u)+V.up*(-1.3f+12.7f*v)+outward*(.32f*k+.24f*l);
+    verts.Add(p);uv.Add(new Vector2(V.Distance(a,b)*u*.21f,3.1f*v));float c=.30f+.17f*(k*.5f+.5f)+.11f*(l*.5f+.5f);colors.Add(new Color(c*.78f,c*.91f,c));
+   }
+   for(int j=0;j<rows;j++)for(int i=0;i<cols;i++){
+    int x=offset+j*(cols+1)+i,y=x+cols+1;
+    ids.Add(x);ids.Add(y);ids.Add(x+1);ids.Add(x+1);ids.Add(y);ids.Add(y+1);
+   }
+  }
+  Panel(new V(xmin,0,zmax),new V(xmax,0,zmax),V.forward,71);Panel(new V(xmax,0,zmin),new V(xmin,0,zmin),V.back,11);
+  Panel(new V(xmin,0,zmin),new V(xmin,0,zmax),V.left,37);Panel(new V(xmax,0,zmax),new V(xmax,0,zmin),V.right,23);
+  var t=Node("Deep slate · cave boundary",parent,V.zero);var mesh=new Mesh{name="Deep slate cave boundary"};mesh.SetVertices(verts);mesh.SetUVs(0,uv);mesh.SetColors(colors);mesh.SetTriangles(ids,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+  t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;var renderer=t.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=material;renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;
+ }
+ void SetMineBackdrop(bool inside){
+  if(inside){
+   if(!mineBackdropActive){minePreviousBackground=cam.backgroundColor;mineBackdropActive=true;}
+   if(legacyCloudline!=null)legacyCloudline.enabled=false;
+   cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.025f,.043f,.068f,1);
+  }else if(mineBackdropActive){
+   mineBackdropActive=false;cam.backgroundColor=minePreviousBackground;
+   if(legacyCloudline!=null)legacyCloudline.enabled=!capitalSkyActive;
   }
  }
  void ReleaseNaturalMineMaterials(){foreach(var m in naturalMineMaterials)if(m!=null)Destroy(m);naturalMineMaterials.Clear();}
