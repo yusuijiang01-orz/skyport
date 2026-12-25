@@ -32,6 +32,7 @@ public partial class Pass{
   float dusk=fullCity?0:SmoothStep(0,1,(-Cos(cycle*PI*2)-.1f)*1.6f);
   Shader.SetGlobalFloat("_HarbourDusk",dusk);
   Shader.SetGlobalFloat("_CapitalSkyNight",0);Shader.SetGlobalFloat("_CapitalSkyTwilight",0);
+  ClearCapitalLamps();
   RenderSettings.fogColor=Color.Lerp(Hex(0x94bfd6),Hex(0x494e82),dusk);
  }
  void ApplyCapitalLighting(bool fullCity,bool disableShadows=false){

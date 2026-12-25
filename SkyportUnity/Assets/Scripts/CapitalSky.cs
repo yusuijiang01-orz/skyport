@@ -52,6 +52,7 @@ public partial class Pass {
   sun.transform.rotation=Quaternion.LookRotation(-luminary,V.up);
   sun.color=Color.Lerp(Color.Lerp(Color.white,Hex(0xffc197),capitalTwilight*.8f),Hex(0xc1d4ff),capitalNight);
   sun.intensity=Lerp(1,.28f,capitalNight);
+  UpdateCapitalLamps();
  }
  // Two bounded, continuous 3D alpine ranges, built around the actual city
  // coordinate system. They are non-playable scenery, no change to navigation.

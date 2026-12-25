@@ -127,6 +127,22 @@ try:
   tree_metrics={"same_camera_mean_channel_difference":sum(diff)/len(diff),"region":box_tree}
   assert tree_metrics["same_camera_mean_channel_difference"]>3,tree_metrics
   print("ACTUAL SOURCE TREE COMPARISON",tree_metrics,flush=True)
+  assert any("CAPITAL_LAMPS_READY 16 exact avenue crystals and 3 original merchant warm lamps" in x for x in logs)
+  assert any("CAPITAL_LAMP_TRANSITIONS_PASS" in x for x in logs)
+  lamp_metrics={}
+  for group in ("avenue","merchant"):
+   for mode in ("off","on"):
+    scenario="capital-lamps-"+group+"-"+mode
+    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
+    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+    page.wait_for_timeout(600);page.screenshot(path=str(out/(scenario+".png")))
+   off=Image.open(out/("capital-lamps-"+group+"-off.png")).convert("L")
+   on=Image.open(out/("capital-lamps-"+group+"-on.png")).convert("L")
+   box=(int(width*.16),int(height*.16),int(width*.84),int(height*.94))
+   gain=[b-a for a,b in zip(off.crop(box).tobytes(),on.crop(box).tobytes())]
+   lamp_metrics[group]={"mean_luma_gain":sum(gain)/len(gain),"pixels_brighter_by_12":sum(v>=12 for v in gain)/len(gain),"region":box}
+   assert lamp_metrics[group]["mean_luma_gain"]>.5 and lamp_metrics[group]["pixels_brighter_by_12"]>.01,lamp_metrics[group]
+  print("ACTUAL CAPITAL NIGHT LIGHT POOLS",lamp_metrics,flush=True)
   # Observe original boss mesh in same isolated browser, not only offline desktop.
   for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-skill"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
@@ -153,7 +169,7 @@ try:
   bake_metrics={"mean_absolute_channel_difference":sum(diffs)/len(diffs),"channels_changed_at_least_12":sum(d>=12 for d in diffs)/len(diffs),"region":box}
   assert bake_metrics["mean_absolute_channel_difference"]>2 and bake_metrics["channels_changed_at_least_12"]>.05,bake_metrics
   print("Actual Cycles atlas pixel difference",bake_metrics,flush=True)
-  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"tree_metrics":tree_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
+  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"tree_metrics":tree_metrics,"lamp_metrics":lamp_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
   browser.close()
   print("FULL MOBILE WEBGL QA PASSED",flush=True)
 except Exception as e:

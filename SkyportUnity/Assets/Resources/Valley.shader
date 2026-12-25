@@ -6,6 +6,7 @@ SubShader {
  CGPROGRAM
  #pragma surface surf Sunlit vertex:vert noshadow noforwardadd nolightmap noambient novertexlights
  #pragma target 3.0
+ #include "CapitalLocalLights.cginc"
  sampler2D _QuayStone,_QuayWood;
  sampler2D _MainTex, _Hills, _Actors;
  float4 _HillsRect,_NearRect,_SunOffset;
@@ -17,7 +18,7 @@ SubShader {
   return dot(saturate((heights-height)*90),half4(.25,.25,.25,.25));
  }
  float _Mode, _Flash, _HarbourDusk;
- struct Input {float2 uv_MainTex;float4 color:COLOR;float3 worldPos;};
+ struct Input {float2 uv_MainTex;float4 color:COLOR;float3 worldPos;float3 worldNormal;};
  void vert(inout appdata_full v){
   if(_Mode==1) v.vertex.x+=v.texcoord.y*.067*(sin(_Time.y*2.9+v.vertex.x+v.vertex.z*.67)+.45*sin(_Time.y*5+v.vertex.z*2.4));
   if(_Mode==2) v.vertex.x+=.045*sin(_Time.y*1.8+v.vertex.x+v.vertex.z);
@@ -49,6 +50,7 @@ SubShader {
   fixed4 tex=tex2D(_MainTex,IN.uv_MainTex);
   if(_Mode==2)clip(tex.a-.46);
   o.Albedo=IN.color.rgb*tex.rgb;
+  if(_Mode==3)o.Emission=o.Albedo*CapitalLocalFill(IN.worldPos,normalize(IN.worldNormal));
   float3 w=IN.worldPos;
   float2 sun=w.xz+w.y*_SunOffset.xy;
   float2 uv=(sun-_HillsRect.xy)*_HillsRect.zw+.5;

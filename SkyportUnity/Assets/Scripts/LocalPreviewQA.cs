@@ -51,6 +51,7 @@ public partial class Pass {
   PreviewAssert(Shader.GetGlobalFloat("_HarbourDusk")>.99f,"old harbour dusk not preserved");
   PreviewAssert(EnterCapital()&&capitalFullActive&&capitalMobileFull&&capitalFullManifest.allLandmarks==8&&Math.Abs(cam.fieldOfView-CapitalWideFov)<.01f&&sun.shadows!=LightShadows.None,"complete mobile city did not load");
   PreviewAssert(capitalSkyActive&&!legacyCloudline.enabled&&cam.clearFlags==CameraClearFlags.Skybox&&capitalNight>.99f&&Shader.GetGlobalFloat("_HarbourDusk")>.99f&&RenderSettings.fogColor==Form.Hex(0x253856),"capital synchronized night and world sky missing");
+  PreviewAssert(capitalLampFile!=null&&capitalLampActiveCount>0&&Shader.GetGlobalFloat("_CapitalLampNight")>.99f,"capital night lamps missing");
   TownTime();PreviewAssert(capitalNight>.99f&&Shader.GetGlobalFloat("_HarbourDusk")>.99f&&time==this.data.daySeconds*.5f,"capital synchronized night or actual clock changed");
   // Actual movement via existing controller on baked, connected routes.
   foreach(string name in new[]{"merchant aisle","guild reception","cathedral interior","mine"}){
@@ -63,6 +64,7 @@ public partial class Pass {
     life.quarryReady=0;V before=hero.position;
     PreviewAssert(CapitalEnterMine()&&InQuarry&&naturalMine&&Math.Abs(cam.fieldOfView-originalFov)<.01f&&sun.shadows==LightShadows.None,"continuous mine entrance or camera restore failed");
     PreviewAssert(!capitalSkyActive&&legacyCloudline.enabled&&cam.clearFlags!=CameraClearFlags.Skybox&&Shader.GetGlobalFloat("_HarbourDusk")>.99f,"mine did not recover original environment");
+    PreviewAssert(Shader.GetGlobalFloat("_CapitalLampNight")==0&&capitalLampActiveCount==0,"capital lamp spill leaked into mine");
     ExitQuarry("独立预览测试");
     PreviewAssert(CapitalExploring&&V.Distance(hero.position,before)<.10f&&Math.Abs(cam.fieldOfView-CapitalWideFov)<.01f&&sun.shadows!=LightShadows.None,"mine return or skyline camera restore failed");
     PreviewAssert(capitalSkyActive&&capitalNight>.99f&&Shader.GetGlobalFloat("_HarbourDusk")>.99f,"mine return did not restore synchronized capital night");
@@ -74,6 +76,8 @@ public partial class Pass {
   PreviewAssert(EnterCapital()&&capitalMobileFull,"full city second entry failed");
   PreviewAssert(capitalSkyActive&&capitalNight>.99f,"second city entry lost synchronized night");
   time=0;TownTime();PreviewAssert(capitalNight==0&&Shader.GetGlobalFloat("_HarbourDusk")==0,"noon is not daylight");
+  PreviewAssert(Shader.GetGlobalFloat("_CapitalLampNight")==0&&capitalLampActiveCount==0&&!capitalLampGlow.enabled,"capital noon lights remain on");
+  Debug.Log("CAPITAL_LAMP_TRANSITIONS_PASS actual night, mine clear, daylight off");
   Debug.Log("CAPITAL_SKY_TRANSITIONS_PASS harbour and city midnight, mine, return, city noon; clock intact");
   var plaza=Array.Find(data.routes,r=>r.name=="central plaza");PreviewWalkCapital(plaza.points);
   hero.rotation=Quaternion.identity;orbit=0;Follow();fade=0; // arrival toast has expired on this completed route
@@ -115,6 +119,34 @@ public partial class Pass {
    }
    if(qaTreeLegacyRoot!=null)ClearQATreeLegacy();
    if(capitalTreeRoot!=null)capitalTreeRoot.gameObject.SetActive(true);
+   if(scenario.StartsWith("capital-lamps-",StringComparison.Ordinal)){
+    if(InQuarry)ExitQuarry("Lamp QA");
+    if(!CapitalExploring){location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);PreviewAssert(EnterCapital()&&capitalFullActive,"capital lamp entry failed");}
+    bool warm=scenario.Contains("merchant"),enabled=scenario.EndsWith("-on",StringComparison.Ordinal);
+    if(warm){
+     var routes=JsonUtility.FromJson<FullWebPaths>(Resources.Load<TextAsset>("GrandCapitalFull/QAPaths").text).routes;
+     var route=Array.Find(routes,r=>r.name=="merchant aisle");
+     var target=route.points[route.points.Length-1];hero.SetPositionAndRotation(CapitalOrigin+target,Quaternion.identity);
+    }else{
+     PreviewAssert(capitalGrid.TryHeight(7.8f,-104,out float y),"lamp comparison floor unavailable");
+     hero.SetPositionAndRotation(CapitalOrigin+new V(7.8f,y,-104),Quaternion.identity);
+    }
+    time=data.daySeconds*.5f;capitalLampSelected=false;TownTime();fade=0;orbit=0;Follow();cam.fieldOfView=CapitalWideFov;
+    PreviewAssert(capitalLampFile!=null&&capitalLampFile.lamps.Length==19&&capitalLampActiveCount>0&&capitalLampActiveCount<=4&&capitalLampGlow!=null&&Shader.GetGlobalFloat("_CapitalLampNight")>.99f,"actual night lamp activation failed");
+    if(warm){
+     PreviewAssert(capitalNearIndex==6&&capitalMerchantBakedMaterial!=null,"actual merchant near bake missing at night");
+     var merchant=CapitalOrigin+new V(-59,8.02f,14);
+     cam.transform.position=merchant+new V(6,3,-15.2f);cam.transform.LookAt(merchant+new V(-1.2f,4.8f,-2));
+     cam.fieldOfView=2*Mathf.Atan((36f/52)/cam.aspect)*Mathf.Rad2Deg;
+    }else{
+     cam.transform.position=CapitalOrigin+new V(1,3.3f,-112);
+     cam.transform.LookAt(CapitalOrigin+new V(9.6f,2.6f,-101));
+    }
+    if(!enabled){Shader.SetGlobalFloat("_CapitalLampNight",0);capitalLampGlow.enabled=false;}
+    PreviewAssert(Shader.GetGlobalFloat("_CapitalLampNight")== (enabled?1:0)&&capitalLampGlow.enabled==enabled,"same time lamp control");
+    Debug.Log("CAPITAL_LAMP_FRAME "+scenario+" actual night, "+capitalLampActiveCount+" bounded local fixtures");
+    Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario.StartsWith("capital-sky-",StringComparison.Ordinal)){
     if(InQuarry)ExitQuarry("Sky QA");
     if(!CapitalExploring){location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);PreviewAssert(EnterCapital()&&capitalFullActive,"capital sky entry failed");}

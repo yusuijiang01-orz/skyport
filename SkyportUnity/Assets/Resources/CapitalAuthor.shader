@@ -14,6 +14,7 @@ Shader "Port/CapitalAuthor" {
  #include "UnityCG.cginc"
  #include "Lighting.cginc"
  #include "AutoLight.cginc"
+ #include "CapitalLocalLights.cginc"
  struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; float2 material:TEXCOORD0; float2 detail:TEXCOORD1; float2 baked:TEXCOORD2; };
  struct v2f { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float3 world:TEXCOORD1; fixed4 color:COLOR; UNITY_FOG_COORDS(2) SHADOW_COORDS(3) float4 appearance:TEXCOORD4; float2 baked:TEXCOORD5; };
  float _Mode,_AuthoredMerchant,_BakedMerchant; sampler2D _MerchantBake;
@@ -30,7 +31,7 @@ Shader "Port/CapitalAuthor" {
  // on normally baked pixels, and prevents duplicate direct lighting.
  if(_BakedMerchant>.5){
   fixed3 baked=tex2D(_MerchantBake,i.baked).rgb;
-  if(max(baked.r,max(baked.g,baked.b))>.015){fixed4 bakedColor=fixed4(baked*WorldTint(),1);UNITY_APPLY_FOG(i.fogCoord,bakedColor);return bakedColor;}
+  if(max(baked.r,max(baked.g,baked.b))>.015){fixed4 bakedColor=fixed4(baked*WorldTint()+i.color.rgb*CapitalLocalFill(i.world,normalize(i.normal))+CapitalSourceEmission(i.color.rgb,i.appearance.w,i.world),1);UNITY_APPLY_FOG(i.fogCoord,bakedColor);return bakedColor;}
  }
  float3 n=normalize(i.normal); float up=saturate(n.y*.5+.5);
  float3 sun=normalize(_WorldSpaceLightPos0.xyz); float l=saturate(dot(n,sun));
@@ -77,7 +78,7 @@ Shader "Port/CapitalAuthor" {
   fixed3 baked=tex2D(_MerchantBake,i.baked).rgb;
   c.rgb=lerp(c.rgb,baked,smoothstep(.002,.015,max(baked.r,max(baked.g,baked.b))));
  }
- c.rgb*=WorldTint();
+ c.rgb=c.rgb*WorldTint()+i.color.rgb*CapitalLocalFill(i.world,n)+CapitalSourceEmission(i.color.rgb,i.appearance.w,i.world);
  UNITY_APPLY_FOG(i.fogCoord,c); return c;
  }
  ENDCG
