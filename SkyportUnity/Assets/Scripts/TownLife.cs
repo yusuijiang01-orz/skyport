@@ -116,7 +116,7 @@ public partial class Pass {
  void TownJob(){
   if(state.parcel){state.parcel=false;state.cash+=data.deliveryPay;state.count++;Talk("面包房收到了面粉，工钱 +"+data.deliveryPay+" 金币");}
   else{state.parcel=true;Talk("把面粉送往广场南侧的面包房");}
-  Persist();
+  Persist();ProgressionEvidence(state.parcel?"parcel-accepted":"parcel-delivered");
  }
  void TownHUD(float w,float h){
   if(InQuarry){QuarryHUD();return;}
@@ -177,15 +177,15 @@ public partial class Pass {
     if(Btn(w/2-140,h-275,280,50,CanEnterQuarry?"登船 · 救援货船":"航线冷却 "+Seconds(life.quarryReady)+" 秒")&&CanEnterQuarry){
      trial=2;dockJourney=true;EnterQuarry();return;
     }
-    if(!state.parcel&&Action("接单 · 运送面粉")){TownJob();pin=Place("bread");}
-    else if(state.parcel&&Action("指引到面包房"))pin=Place("bread");
+    if(!state.parcel&&Action("接单 · 运送面粉")){TownJob();Navigate(Place("bread"));}
+    else if(state.parcel&&Action("指引到面包房"))Navigate(Place("bread"));
     return;
    }
    if(nearest.id=="bread"&&state.parcel){
     if(Action("交付面粉  +"+data.deliveryPay)){TownJob();pin=null;}return;
    }
    if(nearest.id!="guild"){
-    if(Action(nearest.name)){location=nearest;page=nearest.id=="desk"?1:nearest.id=="bank"?2:5;}
+    if(Action(nearest.name)){location=nearest;page=nearest.id=="desk"?1:nearest.id=="bank"?2:5;ProgressionEvidence("open-"+nearest.id);}
     return;
    }
   }

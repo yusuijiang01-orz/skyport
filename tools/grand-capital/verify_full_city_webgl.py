@@ -148,6 +148,17 @@ try:
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
    page.wait_for_timeout(700);page.screenshot(path=str(out/(scenario+".png")))
+  for scenario in ("progression-gear","progression-gear-check","tide-upgraded"):
+   if scenario=="progression-gear-check":
+    # Actual gear shop button, not a QA call assigning the upgraded rank.
+    page.mouse.click(width//2,round(height/2-85*scale))
+    page.wait_for_timeout(300)
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+   page.wait_for_timeout(600);page.screenshot(path=str(out/(scenario+".png")))
+  assert any("PROGRESSION_GEAR_UI_PASS" in x for x in logs)
+  assert any("PROGRESSION_COMBAT_UPGRADED_PASS" in x for x in logs)
+  assert any("PROGRESSION_COMBAT_BASE_PASS" in x for x in logs)
   assert any("CRAWLER_GAIT_PASS" in x for x in logs)
   assert any("CRAWLER_CONTACT_PASS crawler-strike hp=93" in x for x in logs)
   assert any("CRAWLER_CONTACT_PASS crawler-dodge hp=100" in x for x in logs)

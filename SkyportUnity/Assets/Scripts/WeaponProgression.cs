@@ -9,7 +9,11 @@ public static class WeaponProgression {
  public static int Rank(int rank)=>rank<0||rank>MaxRank?0:rank;
  public static string Name(int rank)=>names[Rank(rank)];
  public static int NextCost(int rank)=>rank>=0&&rank<MaxRank?prices[rank]:0;
- public static bool CanUpgrade(int rank,float coins)=>rank>=0&&rank<MaxRank&&coins>=NextCost(rank);
+ public static bool CanUpgrade(int rank,float coins)=>rank>=0&&rank<MaxRank&&!float.IsInfinity(coins)&&coins>=NextCost(rank);
+ public static bool TryUpgrade(ref int rank,ref float coins){
+  if(!CanUpgrade(rank,coins))return false;
+  coins-=NextCost(rank);rank++;return true;
+ }
  public static int Bonus(int rank,int impact){
   rank=Rank(rank);return rank/2+((rank&1)==1&&impact==3?1:0);
  }

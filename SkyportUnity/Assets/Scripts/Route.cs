@@ -108,7 +108,7 @@ public partial class Pass {
   walking=pin=v;Talk("自动前往 "+v.name+" · 移动摇杆可中止");
  }
  void Halt(bool arrived=false){
-  if(arrived&&walking!=null)Talk(capitalGuideRequested?"已抵达码头 · 点击前往主城":"已到达 "+walking.name);
+  if(arrived&&walking!=null){Talk(capitalGuideRequested?"已抵达码头 · 点击前往主城":"已到达 "+walking.name);ProgressionEvidence("arrive-"+walking.id);}
   capitalGuideRequested=false;walking=pin=null;velocity=V.zero;
  }
  V AutoDelta(float maxStep){

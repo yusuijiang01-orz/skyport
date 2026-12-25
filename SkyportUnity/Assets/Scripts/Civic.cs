@@ -132,6 +132,11 @@ public partial class Pass {
   life.nextSale=Now+interval-(Now-life.nextSale)%interval;
   Talk("店铺营业  +"+Coins(gain)+" 金");Persist();
  }
+ // Only isolated QA builds emit evidence markers; shared accounts are excluded.
+ [System.Diagnostics.Conditional("SKYPORT_LOCAL_QA")]
+ void ProgressionEvidence(string step){
+  if(!shared)Debug.Log("PROGRESSION_QA "+step+" cash="+Coins(state.cash)+" jobs="+state.count+" parcel="+state.parcel+" weapon="+life.weaponRank+" tide="+life.tideRank);
+ }
  void Commerce(){
 
   float x=(W-610)/2,y=(Ht-528)/2;
@@ -194,17 +199,18 @@ public partial class Pass {
    case "gear":
     int rank=WeaponProgression.Rank(life.weaponRank),price=WeaponProgression.NextCost(rank);
     int skill=TideSkillRules.Rank(life.tideRank),tuition=TideSkillRules.TrainingCost(life.tideRank);
-    int normal=WeaponProgression.Bonus(rank,1),heavy=WeaponProgression.Bonus(rank,3);
-    Text(WeaponProgression.Name(rank)+" "+rank+" 阶  ·  普通 +"+normal+"  ·  终结 +"+heavy,x+27,y+91,18,cream,false,555);
-    Text("潮刃 "+skill+" 阶  ·  "+TideSkillRules.RankCooldown(skill).ToString("0.0")+" 秒  ·  "+TideSkillRules.RankRange(skill).ToString("0.0")+" m",x+27,y+117,18,mint,false,555);
+    int normal=WeaponProgression.Damage(rank,1,1),heavy=WeaponProgression.Damage(rank,3,1),wave=TideSkillRules.Damage(rank,false,false);
+    int next=Min(rank+1,WeaponProgression.MaxRank);
+    Text(WeaponProgression.Name(rank)+" "+rank+" 阶  ·  普攻 "+normal+"  ·  终结 "+heavy+"  ·  潮刃 "+wave,x+27,y+91,18,cream,false,555);
+    string preview=price==0?"武器已满阶":"下阶伤害  "+normal+"→"+WeaponProgression.Damage(next,1,1)+"  ·  "+heavy+"→"+WeaponProgression.Damage(next,3,1)+"  ·  "+wave+"→"+TideSkillRules.Damage(next,false,false);
+    Text(preview,x+27,y+117,18,mint,false,555);
     if(Do(0,price==0?"武器已满阶":WeaponProgression.Name(rank+1)+"  ·  "+price+" 金 · 升阶")&&price>0){
-     if(WeaponProgression.CanUpgrade(rank,state.cash)&&Spend(price)){
-      life.weaponRank=rank+1;RefreshWeaponVisual();
-      Finish("已装备 "+WeaponProgression.Name(life.weaponRank)+" · 攻击强化");
+     if(WeaponProgression.TryUpgrade(ref life.weaponRank,ref state.cash)){
+      RefreshWeaponVisual();Finish("已装备 "+WeaponProgression.Name(life.weaponRank)+" · 攻击强化");ProgressionEvidence("weapon-upgraded");
      }else Talk("还需 "+Coins(Max(0,price-state.cash))+" 金 · 码头或农场可赚钱");
     }
-    if(Do(1,tuition==0?"潮刃已满阶":"潮刃强化 "+(skill+1)+" 阶  ·  "+tuition+" 金  ·  "+TideSkillRules.RankCooldown(skill+1).ToString("0.0")+" 秒  ·  "+TideSkillRules.RankRange(skill+1).ToString("0.0")+" m")&&tuition>0){
-     if(TideSkillRules.TryTrain(ref life.tideRank,ref state.cash))Finish("潮刃升阶 · 冷却与范围强化");
+    if(Do(1,tuition==0?"潮刃已满阶":"潮刃 "+skill+"→"+(skill+1)+" 阶  ·  "+tuition+" 金  ·  "+TideSkillRules.RankCooldown(skill).ToString("0.0")+"→"+TideSkillRules.RankCooldown(skill+1).ToString("0.0")+" 秒  ·  "+TideSkillRules.RankRange(skill).ToString("0.0")+"→"+TideSkillRules.RankRange(skill+1).ToString("0.0")+" m")&&tuition>0){
+     if(TideSkillRules.TryTrain(ref life.tideRank,ref state.cash)){Finish("潮刃升阶 · 冷却与范围强化");ProgressionEvidence("skill-trained");}
      else Talk("金币不足，白帆码头可以接单");
     }
     if(Do(2,"出售一件装备货物  +8 金")){if(life.gear>0){life.gear--;state.cash+=8;Finish("装备货物已售出");}else Talk("没有装备货物 · 你的武器不会出售");}

@@ -23,6 +23,8 @@ public partial class Pass{
  readonly Rect autoRect=new Rect(28,295,158,64);
  readonly Rect journeyRect=new Rect(22,283,276,52);
  readonly Rect capitalGuideRect=new Rect(22,337,276,48);
+ bool DeliveryRouteVisible=>hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&walking==null&&state.parcel&&!state.delivery;
+ bool GrowthAffordable=>WeaponProgression.CanUpgrade(life.weaponRank,state.cash)||TideSkillRules.TrainingCost(life.tideRank)>0&&state.cash>=TideSkillRules.TrainingCost(life.tideRank);
  bool JourneyChoices=>hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&walking==null&&pin==null&&!state.parcel&&!state.delivery&&life.quarryClears<2&&life.weaponRank<2;
  bool touchHeld;
  int attackFinger=-1;
@@ -163,16 +165,17 @@ public partial class Pass{
   if(JourneyChoices){
    title=life.weaponRank>0?"试剑旅程":"冒险与生活";
    int price=WeaponProgression.NextCost(life.weaponRank);
-   note=WeaponProgression.CanUpgrade(life.weaponRank,state.cash)?"用收入升级武器，再入矿洞":life.weaponRank>0?"去矿洞检验新武器":"选择赚钱或探索，不强制任务";
+   note=GrowthAffordable?"用收入强化装备，再入矿洞":life.weaponRank>0?"去矿洞检验新武器":"选择赚钱或探索，不强制任务";
   }
   Box(new Rect(22,207,276,70),new Color(.02f,.079f,.12f,.78f),12);
   Box(new Rect(24,219,4,46),mint,2);
   Text(title,41,229,20,cream);Text(note,41,256,16,Color.white);
   if(JourneyChoices){
-   bool ready=WeaponProgression.CanUpgrade(life.weaponRank,state.cash);
-   if(Btn(22,283,133,45,ready?"武器升阶":"码头接单",ready))Navigate(Place(ready?"gear":"dock"));
+   bool ready=GrowthAffordable;
+   if(Btn(22,283,133,45,ready?"装备成长":"码头接单",ready))Navigate(Place(ready?"gear":"dock"));
    if(Btn(165,283,133,45,"矿洞冒险",!ready))Navigate(Place("mine"));
   }
+  if(DeliveryRouteVisible&&Btn(22,283,276,45,"前往面包房  >",true))Navigate(Place("bread"));
   // Independent, always discoverable main-city destination, not gated by
   // early quests/equipment. The existing safe walking route leads to the dock.
   if(CapitalGuideVisible&&Btn(capitalGuideRect.x,capitalGuideRect.y,capitalGuideRect.width,capitalGuideRect.height,"主城路线  >",true)){GuideCapital();return;}

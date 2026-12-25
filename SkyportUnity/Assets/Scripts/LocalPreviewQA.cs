@@ -1,4 +1,4 @@
-#if UNITY_WEBGL && !UNITY_EDITOR && SKYPORT_LOCAL_QA
+#if UNITY_EDITOR || (UNITY_WEBGL && !UNITY_EDITOR && SKYPORT_LOCAL_QA)
 using UnityEngine;
 using System;
 using System.Runtime.InteropServices;
@@ -9,7 +9,11 @@ using V=UnityEngine.Vector3;
 // no writes via Persist. Stages are selected for inspection, not claimed as
 // a human playthrough. The separate combat test calls actual game logic.
 public partial class Pass {
+ #if UNITY_EDITOR
+ static int SkyportLocalQAAllowed()=>Array.IndexOf(Environment.GetCommandLineArgs(),"-skyportFastPreview")>=0?1:0;
+ #else
  [DllImport("__Internal")] static extern int SkyportLocalQAAllowed();
+ #endif
  [Serializable] class FullWebPaths { public FullWebRoute[] routes; }
  [Serializable] class FullWebRoute { public string name; public V[] points; }
  Transform qaTreeLegacyRoot;
@@ -314,12 +318,13 @@ public partial class Pass {
      else{GuardianTick(boss,.9f);GuardianTick(boss,.34f);}
      Follow();
     }
-   }else if(scenario=="tide-skill"||scenario=="tide-trained"||scenario=="tide-charge"||scenario=="tide-interrupted"){
+   }else if(scenario=="tide-skill"||scenario=="tide-trained"||scenario=="tide-charge"||scenario=="tide-interrupted"||scenario=="tide-upgraded"){
     // Actual engine test: set up an isolated mine victim, then route a real
     // skill request through the existing hero action/animation graph. This is
     // a controlled acceptance scene, not a claim of an ordinary playthrough.
     bool trained=scenario=="tide-trained";
     if(trained)PreviewAssert(life.tideRank==1&&life.weaponRank==1&&Math.Abs(state.cash-45)<.001f,"training purchase did not persist in guest state");
+    else if(scenario=="tide-upgraded")PreviewAssert(life.tideRank==0&&life.weaponRank==1&&Math.Abs(state.cash-(data.startCash+2*data.deliveryPay-20))<.001f,"actual rank-one purchase not retained before cast");
     else{life.weaponRank=0;life.tideRank=0;}
     life.quarryReady=0;RefreshWeaponVisual();trial=0;EnterQuarry();
     PreviewAssert(naturalMine&&InQuarry&&quarryEnemies.Length>=2,"mine unavailable for skill");
@@ -348,8 +353,23 @@ public partial class Pass {
      for(int n=0;n<90&&target.hp==initial;n++)Tick(1/60f,Vector2.zero,false,true);
      PreviewAssert(target.hp==Math.Max(0,initial-TideSkillRules.Damage(life.weaponRank,target.exposed,false))&&tideSkill.Released,"actual skill damage/time failed");
      PreviewAssert(tideRenderer!=null&&tideRenderer.enabled,"actual blade wave was not rendered");
+     if(scenario=="tide-upgraded"){
+      PreviewAssert(initial==3&&target.hp==0&&target.lastDamage==3,"earned first sword should kill ordinary crawler with one wave");
+      Debug.Log("PROGRESSION_COMBAT_UPGRADED_PASS initial=3 remaining=0 damage=3");
+     }else if(scenario=="tide-skill"){
+      PreviewAssert(initial==3&&target.hp==1&&target.lastDamage==2,"baseline sword should leave one HP");
+      Debug.Log("PROGRESSION_COMBAT_BASE_PASS initial=3 remaining=1 damage=2");
+     }
     }
     Follow();TickImpactVfx(.04f);freeze=.9f; // Hold the real requested frame for screenshot.
+   }else if(scenario=="progression-gear"){
+    // Deterministic isolated gear fixture; normal guest income is separately
+    // tested without invoking this QA command, through actual town actions.
+    state.cash=data.startCash+2*data.deliveryPay;life.weaponRank=0;life.tideRank=0;RefreshWeaponVisual();
+    location=Place("gear");hero.position=At(location.x+1.8f,location.z);page=5;Follow();
+   }else if(scenario=="progression-gear-check"){
+    PreviewAssert(life.weaponRank==1&&renderedWeaponRank==1&&Math.Abs(state.cash-(data.startCash+2*data.deliveryPay-20))<.001f,"actual UI purchase not exact");
+    location=Place("gear");page=5;Debug.Log("PROGRESSION_GEAR_UI_PASS");
    }else if(scenario=="gear"){
     state.cash=100;life.weaponRank=0;life.tideRank=0;RefreshWeaponVisual();
     location=Place("gear");PreviewAssert(location!=null,"equipment store missing");
@@ -363,7 +383,11 @@ public partial class Pass {
     PreviewAssert(life.tideRank==1&&life.weaponRank==1&&Math.Abs(state.cash-45)<.001f,"skill training was not purchased through UI");
     location=Place("gear");page=5;
    }else if(scenario=="duel-test"){
+#if UNITY_EDITOR
+    throw new InvalidOperationException("duel-test is reserved for the actual WebGL acceptance build");
+#else
     QuarryQA();
+#endif
    }else throw new InvalidOperationException("unknown scenario");
    Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);
   }catch(Exception e){Debug.LogError("SKYPORT_LOCAL_QA_FAIL "+scenario+" "+e.Message);}

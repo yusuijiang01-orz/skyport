@@ -197,6 +197,10 @@ public partial class Pass {
   Assert(WeaponProgression.Damage(2,1,1)==2&&WeaponProgression.Damage(3,3,1)==3&&WeaponProgression.Damage(4,1,1)==3,"stronger weapons improve real hit damage");
   Assert(WeaponProgression.Damage(4,3,0)==0&&WeaponProgression.Damage(999,3,1)==1,"upgrade cannot turn blocked damage into hit");
   Assert(WeaponProgression.Damage(3,3,Rules.Damage(true,3))==5,"weapon bonus stacks after exposed core, not before armor check");
+  int gearRank=0;float balance=5+2*12;
+  Assert(WeaponProgression.TryUpgrade(ref gearRank,ref balance)&&gearRank==1&&balance==9,"two job wages fund first upgrade with nine coins remaining");
+  Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref balance)&&gearRank==1&&balance==9,"insufficient second upgrade is atomic");
+  float endless=float.PositiveInfinity;Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref endless)&&gearRank==1,"invalid balance never equips");
  }
  static void RulesTests(){
   Assert(Rules.Disk(1.45f,0,0,0,Rules.RockRadius),"radius edge included");

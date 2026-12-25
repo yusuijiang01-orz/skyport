@@ -43,6 +43,9 @@ public partial class Pass:MonoBehaviour{
 #if UNITY_STANDALONE || UNITY_EDITOR
   bool fullCapitalQA=Array.IndexOf(Environment.GetCommandLineArgs(),"-capitalFullQA")>=0;checking|=fullCapitalQA;
 #endif
+#if UNITY_EDITOR
+  bool fastPreview=SkyportLocalQAAllowed()!=0;checking|=fastPreview;
+#endif
 #if UNITY_WEBGL && !UNITY_EDITOR && SKYPORT_LOCAL_QA
   checking|=SkyportLocalQAAllowed()!=0;
 #endif
@@ -69,6 +72,9 @@ public partial class Pass:MonoBehaviour{
   hero.position=At(0,-53);TownTime();Follow();
 #if UNITY_STANDALONE || UNITY_EDITOR
   if(fullCapitalQA){StartCoroutine(CapitalFullDesktopQA());return;}
+#endif
+#if UNITY_EDITOR
+  if(fastPreview){Debug.Log("SKYPORT_FAST_PREVIEW_READY");return;}
 #endif
 #if UNITY_STANDALONE
   if(tour){StartCoroutine(TownQA());return;}

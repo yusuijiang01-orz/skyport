@@ -24,6 +24,7 @@ public partial class Pass {
   CancelGarden();CancelFishing();Halt();
   if(trial==0){ResetTideSkill(true);quarryManualSaved=true;quarryOldAuto=autoFight;autoFight=false;BuildMineRoute();}
   LoadQuarryRoom(1);
+  ProgressionEvidence("mine-entered");
   if(capitalActive)CapitalMineVisibility(true);
  }
  void LoadQuarryRoom(int stage){
