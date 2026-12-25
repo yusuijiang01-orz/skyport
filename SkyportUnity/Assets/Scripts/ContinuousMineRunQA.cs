@@ -44,7 +44,14 @@ public partial class Pass {
  Vector2 QAMineAxis(V local){var d=local-MinePosition;d.y=0;if(d.magnitude<.045f)return Vector2.zero;var v=Quaternion.Inverse(View)*d.normalized;float amount=d.magnitude<.55f?.5f:1f;return new Vector2(v.x,v.z)*amount;}
  void QAMineFrame(Vector2 axis,bool attack){
   const float dt=1f/40;V before=hero.position;int oldStage=quarryStage;int armorStep=step;bool combatFrozen=freeze>0;
+  var timingAct=act;int timingImpacts=impacts;bool timingDodge=DodgeWindow;bool timingReady=Ready;
+  int timingEnemyHp=0;foreach(var enemy in quarryEnemies)timingEnemyHp+=Math.Max(0,enemy.hp);
+  int timingHeroHp=hp;bool timingRollRequested=rollRequest>0;
   Tick(dt,axis,attack,true);if(!combatFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);
+  int afterEnemyHp=0;foreach(var enemy in quarryEnemies)afterEnemyHp+=Math.Max(0,enemy.hp);
+  if(timingAct!=act||timingImpacts!=impacts||timingDodge!=DodgeWindow||timingReady!=Ready||combatFrozen!=(freeze>0)||timingEnemyHp!=afterEnemyHp||timingHeroHp!=hp||timingRollRequested){
+   Debug.Log(FormattableString.Invariant($"COMBAT_TIMING stage={oldStage} t={qaMineElapsed+dt:F3} prev={timingAct} act={act} clip={current.t:F3} impact={impacts} attack={(attack?1:0)} rollRequest={(timingRollRequested?1:0)} dodge={(DodgeWindow?1:0)} ready={(Ready?1:0)} frozen={(freeze>0?1:0)} damage={timingEnemyHp-afterEnemyHp} playerDamage={timingHeroHp-hp}"));
+  }
   qaMineElapsed+=dt;qaMineLowestHp=Math.Min(qaMineLowestHp,hp);
   if(InQuarry){float dist=V.Distance(Flat(hero.position),Flat(before));PreviewAssert(dist<.65f,"discontinuous movement "+dist);qaMineDistance+=dist;
    PreviewAssert(naturalNav.Surface(MinePosition.x,MinePosition.z),"controller left walkable cave floor at "+MinePosition+" from "+Flat(before-MineOrigin)+" stage="+quarryStage+" act="+act);}
