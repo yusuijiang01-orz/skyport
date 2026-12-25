@@ -182,7 +182,7 @@ try:
    page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,180)
    page.wait_for_timeout(500);page.screenshot(path=str(out/(scenario+".png")))
-  for token in ("MINE_CONTINUOUS_STAGE 1->2","MINE_CONTINUOUS_STAGE 2->3","MINE_CONTINUOUS_ARMOR","MINE_CONTINUOUS_PAYOUT","MINE_NATIVE_SUPPLY_PASS","MINE_NATIVE_SUPPORT_PASS","MINE_SUPPORT_LAMP_BREAK_PASS controlled actual charge"):
+  for token in ("MINE_CONTINUOUS_STAGE 1->2","MINE_CONTINUOUS_STAGE 2->3","MINE_CONTINUOUS_ARMOR","MINE_CONTINUOUS_PAYOUT","MINE_NATIVE_SUPPLY_PASS","MINE_CRYSTAL_OPTICAL_PASS groups=4","MINE_NATIVE_SUPPORT_PASS","MINE_SUPPORT_LAMP_BREAK_PASS controlled actual charge"):
    assert any(token in x for x in logs),token
   assert not any("MissingReferenceException" in x for x in logs),"destroyed shadow renderer regression"
   assert not errors,errors

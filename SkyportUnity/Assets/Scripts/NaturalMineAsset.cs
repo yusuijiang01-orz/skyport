@@ -68,6 +68,7 @@ public partial class Pass {
     filter.sharedMesh=mesh;
     var mat=new Material(shader);naturalMineMaterials.Add(mat);
     mat.SetColor("_Tint",tintColor);mat.SetColor("_EmissionTint",emission);
+    mat.SetFloat("_CrystalMode",name.StartsWith("Crystal_cyan_facet_",StringComparison.Ordinal)?1:0);
     if(!string.IsNullOrEmpty(texture)){
      var refined=texture=="slate"?Resources.Load<Texture2D>("NaturalMine/slate-detail-base"):null;
      var tex=refined!=null?refined:Resources.Load<Texture2D>("NaturalMine/"+texture+"-base");
