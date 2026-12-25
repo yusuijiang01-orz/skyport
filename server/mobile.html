@@ -67,11 +67,13 @@ window.setMioWidth=width=>{cap=width;requestAnimationFrame(resizeGame)}
 window.addEventListener('resize',resizeGame)
 resizeGame()
 const fail=e=>{label.textContent='加载失败，请重新加载';document.querySelector('#retryLoad').hidden=false;console.error(e)}
-const asset=ext=>'/Build/MioWeb.'+ext+'?v=__REV__'
+const assetHashes=__ASSET_HASHES__
+const asset=ext=>'/Build/MioWeb.'+ext+'?h='+assetHashes[ext]
+const assetCache=url=>{const u=new URL(url,location.href),ext=u.pathname.replace('/Build/MioWeb.','');return u.origin===location.origin&&u.pathname==='/Build/MioWeb.'+ext&&assetHashes[ext]&&u.search==='?h='+assetHashes[ext]?'immutable':'no-store'}
 let s=document.createElement('script');s.src=asset('loader.js');s.onerror=fail
 const patch=fetch('/town.json',{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(3500):undefined})
  .then(r=>r.ok?r.json():null).catch(()=>null)
-s.onload=async()=>{window.townPatch=await patch;return createUnityInstance(canvas,{dataUrl:asset('data'),frameworkUrl:asset('framework.js'),codeUrl:asset('wasm'),companyName:'Skyport',productName:'Skyport Valley',productVersion:'0.6',matchWebGLToCanvasSize:false,autoSyncPersistentDataPath:true},v=>{bar.value=v;label.textContent=v>.89?'正在进入海滨镇…':'正在加载  '+Math.floor(v*100)+'%'}).then(x=>{window.instance=x;resizeGame();document.querySelector('main').hidden=true;canvas.focus()}).catch(fail)}
+s.onload=async()=>{window.townPatch=await patch;return createUnityInstance(canvas,{dataUrl:asset('data'),frameworkUrl:asset('framework.js'),codeUrl:asset('wasm'),cacheControl:assetCache,companyName:'Skyport',productName:'Skyport Valley',productVersion:'0.6',matchWebGLToCanvasSize:false,autoSyncPersistentDataPath:true},v=>{bar.value=v;label.textContent=v>.89?'正在进入海滨镇…':'正在加载  '+Math.floor(v*100)+'%'}).then(x=>{window.instance=x;resizeGame();document.querySelector('main').hidden=true;canvas.focus()}).catch(fail)}
 let sound,buses,noise,beat=0,nextNote=0,zone=0
 const channels=['music','sea','effects']
 function volume(name){
