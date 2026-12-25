@@ -217,7 +217,12 @@ public partial class Pass {
    V p=MinePosition+back*t;
    if(naturalMine?!naturalNav.Surface(p.x,p.z,.05f):!RouteRules.FloorAt(p.x,p.z)){distance=Max(1.45f,t-.2f);break;}
   }
-  cam.transform.position=focus+back*distance+V.up*(naturalMine?(distance<2.6f?1.85f:1.45f):(distance<2.6f?2.65f:2.5f));
+  // A jump must not drag the third-person eye into the low timber ceiling.
+  // Follow part of the lift with the aim, but keep the eye close to its ground height.
+  float jumpLift=naturalMine?Mathf.Max(0,lift):0f;
+  V eyeFocus=focus-V.up*(jumpLift*.88f);
+  focus-=V.up*(jumpLift*.62f);
+  cam.transform.position=eyeFocus+back*distance+V.up*(naturalMine?(distance<2.6f?1.85f:1.45f):(distance<2.6f?2.65f:2.5f));
   cam.transform.LookAt(focus);
  }
  string MineRouteHint(){
