@@ -24,15 +24,16 @@ namespace UnityEngine {
  public struct Rect{public Rect(float x,float y,float w,float h){}}
  public class Shader{public bool isSupported=true;}
  public class Material{public Material(){}public Material(Material m){}public Material(Shader s){}public void SetFloat(string s,float f){}}
- public class TextAsset{public byte[] bytes;}
+ public class TextAsset{public byte[] bytes;public string text=>System.Text.Encoding.UTF8.GetString(bytes);} public static class JsonUtility{public static T FromJson<T>(string s)=>System.Text.Json.JsonSerializer.Deserialize<T>(s,new System.Text.Json.JsonSerializerOptions{IncludeFields=true});}
  public static class Resources{
   public static string Root;public static bool Fail,NoShader;
-  public static T Load<T>(string path) where T:class{if(Fail)return null;if(typeof(T)==typeof(Shader))return new Shader{isSupported=!NoShader} as T;return new TextAsset{bytes=File.ReadAllBytes(Path.Combine(Root,"SkyportUnity/Assets/Resources",path+".bytes"))} as T;}
+  public static T Load<T>(string path) where T:class{if(Fail||path=="GrandCapitalFull/Manifest")return null;if(typeof(T)==typeof(Shader))return new Shader{isSupported=!NoShader} as T;return new TextAsset{bytes=File.ReadAllBytes(Path.Combine(Root,"SkyportUnity/Assets/Resources",path+".bytes"))} as T;}
+  public static void UnloadAsset(object a){}
  }
- public static class Debug{public static void Log(string s){} public static void LogWarning(string s)=>Console.WriteLine(s);}
+ public static class Debug{public static void Log(string s){} public static void LogWarning(string s)=>Console.WriteLine(s);public static void LogError(string s)=>Console.WriteLine(s);}
  public static class RenderSettings{public static float fogDensity=.022f;}
  public static class Mathf{
-  public static float Max(float a,float b)=>Math.Max(a,b);
+  public static float Max(float a,float b)=>Math.Max(a,b);public static float Sqrt(float a)=>MathF.Sqrt(a);
   public static float Clamp(float a,float b,float c)=>Math.Clamp(a,b,c);
   public static int RoundToInt(float a)=>(int)Math.Round(a);
  }

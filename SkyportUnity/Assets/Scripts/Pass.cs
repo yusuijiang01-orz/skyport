@@ -40,6 +40,9 @@ public partial class Pass:MonoBehaviour{
   LoadPatch();
   bool tour=Array.IndexOf(Environment.GetCommandLineArgs(),"-townQA")>=0;
   checking|=tour;
+#if UNITY_STANDALONE || UNITY_EDITOR
+  bool fullCapitalQA=Array.IndexOf(Environment.GetCommandLineArgs(),"-capitalFullQA")>=0;checking|=fullCapitalQA;
+#endif
 #if UNITY_WEBGL && !UNITY_EDITOR && SKYPORT_LOCAL_QA
   checking|=SkyportLocalQAAllowed()!=0;
 #endif
@@ -64,6 +67,9 @@ public partial class Pass:MonoBehaviour{
   if(farmMigrated||starterGranted)Persist();
   World();Hero();SetupUI();Swarm();InitLight();MarketStart();
   hero.position=At(0,-53);TownTime();Follow();
+#if UNITY_STANDALONE || UNITY_EDITOR
+  if(fullCapitalQA){StartCoroutine(CapitalFullDesktopQA());return;}
+#endif
 #if UNITY_STANDALONE
   if(tour){StartCoroutine(TownQA());return;}
 #endif

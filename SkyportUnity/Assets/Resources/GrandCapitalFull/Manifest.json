@@ -1,0 +1,1919 @@
+{
+  "schema": 1,
+  "sourceSHA": "69028dbb222b6a4326d2c5d0f103de5da898d2720b2143f68cca5b6bafb5673e",
+  "triangles": 1029779,
+  "meshParts": 97,
+  "parts": [
+    {
+      "file": "Part_0000",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 30647,
+      "triangles": 14907,
+      "rawBytes": 1037012,
+      "packedBytes": 333651,
+      "sha256": "e5e162b3fc5cb4404278e6a90fcc1fcce55ba519d30fa33520b0fa0d5924b0f6"
+    },
+    {
+      "file": "Part_0001",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 30424,
+      "triangles": 15212,
+      "rawBytes": 1034428,
+      "packedBytes": 199796,
+      "sha256": "7da4bd6f5d5ad7bc61997429048761024403bbbc9f972e408a3743adfe70a83c"
+    },
+    {
+      "file": "Part_0002",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 24892,
+      "triangles": 13236,
+      "rawBytes": 855820,
+      "packedBytes": 198212,
+      "sha256": "e9551ac8a508c223525efe9d7c9773911d94eec34675d6d7be04f671bf843737"
+    },
+    {
+      "file": "Part_0003",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 30808,
+      "triangles": 16000,
+      "rawBytes": 1054636,
+      "packedBytes": 304169,
+      "sha256": "4255e46587ef356f0a1792d9dbacbe5364cb9d4e9cb992983efb03599f6ce3f4"
+    },
+    {
+      "file": "Part_0004",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 16378,
+      "triangles": 8768,
+      "rawBytes": 563812,
+      "packedBytes": 265260,
+      "sha256": "bd08ea591b7be9d0ba9f219c5c2e37f7d76aab9e731a10e5ebfda999e63102ee"
+    },
+    {
+      "file": "Part_0005",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 30810,
+      "triangles": 16000,
+      "rawBytes": 1054692,
+      "packedBytes": 305230,
+      "sha256": "443996701e125a81ef63de77571dd05ad22b3bcdafd7fecd951498e2a310c4c3"
+    },
+    {
+      "file": "Part_0006",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 13130,
+      "triangles": 7052,
+      "rawBytes": 452276,
+      "packedBytes": 213531,
+      "sha256": "cff57fa0b6bb25ee55742cded101c369b3986de43bb4915a7fa045b869005a4f"
+    },
+    {
+      "file": "Part_0007",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 30494,
+      "triangles": 16000,
+      "rawBytes": 1045844,
+      "packedBytes": 338936,
+      "sha256": "6c124a7b63b52eb1376f42629f2f136095262499210b7b945f1feb697d8a5d87"
+    },
+    {
+      "file": "Part_0008",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 18374,
+      "triangles": 9828,
+      "rawBytes": 632420,
+      "packedBytes": 267400,
+      "sha256": "6abfbb39ec83f3ca571dd71d054c0e22225f784d793b5d6e3ed065578bb5f5d2"
+    },
+    {
+      "file": "Part_0009",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 12570,
+      "triangles": 6716,
+      "rawBytes": 432564,
+      "packedBytes": 162302,
+      "sha256": "8ec752d3424ed304482872edcfb3eb5ff4fa847a11a2a4bedd11c706f122486c"
+    },
+    {
+      "file": "Part_0010",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 30494,
+      "triangles": 16000,
+      "rawBytes": 1045844,
+      "packedBytes": 339762,
+      "sha256": "de21e184019c79af1b5ce0fedb6e594f8d98b10a6c4c8b23095b9f3365fd4c5f"
+    },
+    {
+      "file": "Part_0011",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 12028,
+      "triangles": 6316,
+      "rawBytes": 412588,
+      "packedBytes": 149864,
+      "sha256": "cca201c18db3cb4c8d0aa3fd2b8341c7c8279fd88dcf96569004a1cb9bea8367"
+    },
+    {
+      "file": "Part_0012",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 30036,
+      "triangles": 15708,
+      "rawBytes": 1029516,
+      "packedBytes": 362769,
+      "sha256": "76a89f854f2e74b9066df0dc1e6524960e912aa949d42af6536eaada0bd0dd30"
+    },
+    {
+      "file": "Part_0013",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 27764,
+      "triangles": 14532,
+      "rawBytes": 951788,
+      "packedBytes": 334073,
+      "sha256": "62faf76df4b8c5140dab16ae539b5a733563dbd2ab1371bd7351b138954c6e30"
+    },
+    {
+      "file": "Part_0014",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 15226,
+      "triangles": 7956,
+      "rawBytes": 521812,
+      "packedBytes": 178060,
+      "sha256": "1ee12e11d4849a1659a67dc87147e485199e05a43c97ded115fc710416157007"
+    },
+    {
+      "file": "Part_0015",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 24440,
+      "triangles": 12768,
+      "rawBytes": 837548,
+      "packedBytes": 285920,
+      "sha256": "4b5d334a77af3b783024cc9bfb1ae7f5160276ea7a0fed28cbb47e8b348c2659"
+    },
+    {
+      "file": "Part_0016",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 25846,
+      "triangles": 13524,
+      "rawBytes": 885988,
+      "packedBytes": 310389,
+      "sha256": "34903aa52795d62695d408a19da7544c18d4ec70f646dd3997d47c12f10a5745"
+    },
+    {
+      "file": "Part_0017",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 24900,
+      "triangles": 13132,
+      "rawBytes": 854796,
+      "packedBytes": 271245,
+      "sha256": "636d35618171944e42c0b7e3155c4aae91d9c4851d63ad2e9f50defd441ee204"
+    },
+    {
+      "file": "Part_0018",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 21806,
+      "triangles": 11552,
+      "rawBytes": 749204,
+      "packedBytes": 283184,
+      "sha256": "f11ad3047a4d956a739d45ca4a8270abd29b1ca1f36fa60ebc9246ae84772cda"
+    },
+    {
+      "file": "Part_0019",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 21806,
+      "triangles": 11552,
+      "rawBytes": 749204,
+      "packedBytes": 283181,
+      "sha256": "4346c8ffce923cb43842b2a997a4bb12e0f01fa8e682628a0d7b8a483052457b"
+    },
+    {
+      "file": "Part_0020",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 26356,
+      "triangles": 13768,
+      "rawBytes": 903196,
+      "packedBytes": 263665,
+      "sha256": "06e78b795ddf8b109743833262e73990dc662d74be294accafa9fcfae242e7f7"
+    },
+    {
+      "file": "Part_0021",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 23230,
+      "triangles": 12288,
+      "rawBytes": 797908,
+      "packedBytes": 202727,
+      "sha256": "a7b90dca9321646235298871f5fbf786932a3940710f70078513ac7c7987951f"
+    },
+    {
+      "file": "Part_0022",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 29344,
+      "triangles": 16000,
+      "rawBytes": 1013644,
+      "packedBytes": 452399,
+      "sha256": "a36b0624f7ac9b5725c5f2c427be80e2ab17d188f2340fa5852f354d343cfc9c"
+    },
+    {
+      "file": "Part_0023",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 14166,
+      "triangles": 7710,
+      "rawBytes": 489180,
+      "packedBytes": 214712,
+      "sha256": "82918fc5b3511a1b8759b43f70b28b00f8b43fcfeffdcf3679c29ec14735fec9"
+    },
+    {
+      "file": "Part_0024",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 29224,
+      "triangles": 16000,
+      "rawBytes": 1010284,
+      "packedBytes": 398143,
+      "sha256": "2fa3c2bb2a42e903f6938a739a6d1809611dccf68d8277f39af4291f25b7d0f8"
+    },
+    {
+      "file": "Part_0025",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 29268,
+      "triangles": 16000,
+      "rawBytes": 1011516,
+      "packedBytes": 414566,
+      "sha256": "551c5ddc6a86c45ab2851dd5e48748763ec572736b2301a2bd1368220dd75ca5"
+    },
+    {
+      "file": "Part_0026",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 26918,
+      "triangles": 14722,
+      "rawBytes": 930380,
+      "packedBytes": 356170,
+      "sha256": "3bff0d932843aedc57edabd25cefa73488b1b3902294189a74514367cb0c1d89"
+    },
+    {
+      "file": "Part_0027",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 6624,
+      "triangles": 3312,
+      "rawBytes": 225228,
+      "packedBytes": 42901,
+      "sha256": "e8c5c92aeb6353faca0602503efedb9bcfd636573569e000331d5dd712cc903a"
+    },
+    {
+      "file": "Part_0028",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 34488,
+      "triangles": 16000,
+      "rawBytes": 1157676,
+      "packedBytes": 429182,
+      "sha256": "e7abf69f00232e7a1b08396bb7e66ca6c1b9e226ceda403c6cca828483a45577"
+    },
+    {
+      "file": "Part_0029",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 31422,
+      "triangles": 16000,
+      "rawBytes": 1071828,
+      "packedBytes": 395514,
+      "sha256": "52b62b40ad4fc2028169e83e83dcc419f1f625bcf7f138f75274707eabd9635b"
+    },
+    {
+      "file": "Part_0030",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 30556,
+      "triangles": 16000,
+      "rawBytes": 1047580,
+      "packedBytes": 355765,
+      "sha256": "63af7d3ee4f9a4689cdc51633b1ca42868a99fefc146bfe0cbb8ec0dd4ecab51"
+    },
+    {
+      "file": "Part_0031",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 368,
+      "triangles": 178,
+      "rawBytes": 12452,
+      "packedBytes": 4041,
+      "sha256": "9ca15ab763f1db3ad892e1f6a21bf25be8c33826b2c3bfac164b6c206bbc0fce"
+    },
+    {
+      "file": "Part_0032",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 34488,
+      "triangles": 16000,
+      "rawBytes": 1157676,
+      "packedBytes": 426630,
+      "sha256": "aba88892af5e95328be8020914448b0a80e82999e91f5baaaba70739613d6954"
+    },
+    {
+      "file": "Part_0033",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 31406,
+      "triangles": 16000,
+      "rawBytes": 1071380,
+      "packedBytes": 394857,
+      "sha256": "282e9044c0176336fdc07d3dab7a98c4e2134003360fb6f87d0c2a61d43359ed"
+    },
+    {
+      "file": "Part_0034",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 30564,
+      "triangles": 16000,
+      "rawBytes": 1047804,
+      "packedBytes": 353713,
+      "sha256": "624dbd81246c742180a0494c7d68ebef2d73a1412b551d4558620afd9ca2db59"
+    },
+    {
+      "file": "Part_0035",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 368,
+      "triangles": 178,
+      "rawBytes": 12452,
+      "packedBytes": 4011,
+      "sha256": "85559bb71937518b59e2f762aa1289f92a88d381b54aa8a351bb19236ce49ac3"
+    },
+    {
+      "file": "Part_0036",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 32790,
+      "triangles": 16000,
+      "rawBytes": 1110132,
+      "packedBytes": 358338,
+      "sha256": "5ad5cc16854a4ae00f4789ab1832df07af15ff54ff375b5cd51d9f0085fd465c"
+    },
+    {
+      "file": "Part_0037",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 12070,
+      "triangles": 6244,
+      "rawBytes": 412900,
+      "packedBytes": 128858,
+      "sha256": "9be2c3fd54dc0a3b5ba0ba895a52727125d2586571c91f0ee5e2b0b3df2d1a9c"
+    },
+    {
+      "file": "Part_0038",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 34790,
+      "triangles": 16000,
+      "rawBytes": 1166132,
+      "packedBytes": 423807,
+      "sha256": "2cf20c6f135d7c3e98a29656cdcfcbf6cec0944c8f11e67dd3be95366cb66f8e"
+    },
+    {
+      "file": "Part_0039",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 31088,
+      "triangles": 16000,
+      "rawBytes": 1062476,
+      "packedBytes": 345108,
+      "sha256": "40a0e0dea77096b26c55a6cf4c79a3668dcb50a6009514c7d412380d690ee3da"
+    },
+    {
+      "file": "Part_0040",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 27696,
+      "triangles": 14474,
+      "rawBytes": 949188,
+      "packedBytes": 233451,
+      "sha256": "c3c58508307aa8f78bd44b535f59df7c6fc4ab5876bedc31c4d0eede819e3011"
+    },
+    {
+      "file": "Part_0041",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 20556,
+      "triangles": 15592,
+      "rawBytes": 762684,
+      "packedBytes": 235269,
+      "sha256": "9107b632f3be8c21be1c3664aeb240383b6aaba07e3008b43551fb67a54917e3"
+    },
+    {
+      "file": "Part_0042",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 8818,
+      "triangles": 12996,
+      "rawBytes": 402868,
+      "packedBytes": 204698,
+      "sha256": "349ab639290d6bcba3f4cabda1eaaea085af40eb204ee0662e1efcecae5fcbaa"
+    },
+    {
+      "file": "Part_0043",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 6936,
+      "triangles": 13616,
+      "rawBytes": 357612,
+      "packedBytes": 209162,
+      "sha256": "df8f99599ec58497b597d9954796aaced5fb329cdad832e83860d9367938613d"
+    },
+    {
+      "file": "Part_0044",
+      "role": "solid",
+      "group": "terrain and civic art",
+      "vertices": 14864,
+      "triangles": 7936,
+      "rawBytes": 511436,
+      "packedBytes": 130642,
+      "sha256": "f92732509325f7af04c02b771bd61047fc151b8f8b0590913824f4982c0ef91e"
+    },
+    {
+      "file": "Part_0045",
+      "role": "magic",
+      "group": "central_portal magic geometry",
+      "vertices": 15872,
+      "triangles": 8492,
+      "rawBytes": 546332,
+      "packedBytes": 193872,
+      "sha256": "006c1c34cc8f4e96e4d593fd664e8d9a14bcbe1bc3a9f5acfb6e013eb18aa11a"
+    },
+    {
+      "file": "Part_0046",
+      "role": "magic",
+      "group": "floating_rune_tower magic geometry",
+      "vertices": 22328,
+      "triangles": 11416,
+      "rawBytes": 762188,
+      "packedBytes": 355276,
+      "sha256": "2ef9491de7bf0e132ca26cc5c9a623fc76cd8bfac9047a01cf3099234bd3787e"
+    },
+    {
+      "file": "Part_0047",
+      "role": "solid",
+      "group": "angel_sanctuary authored building",
+      "vertices": 3720,
+      "triangles": 7284,
+      "rawBytes": 191580,
+      "packedBytes": 109143,
+      "sha256": "278a45779529070cc38c2dcd32d3e5d1d033ae944d460dfda6c7135be79ebeb0"
+    },
+    {
+      "file": "Part_0048",
+      "role": "water",
+      "group": "fountain",
+      "vertices": 4364,
+      "triangles": 11132,
+      "rawBytes": 255788,
+      "packedBytes": 83058,
+      "sha256": "f68c662c98db500bac00b801f98745c4cdd62bd7130d604a998c9dd9b439c6b1"
+    },
+    {
+      "file": "Part_0049",
+      "role": "backdrop",
+      "group": "alpine",
+      "vertices": 8270,
+      "triangles": 16000,
+      "rawBytes": 423572,
+      "packedBytes": 217120,
+      "sha256": "d2f7ec97e8a2770e9a67d19dcbbc19e22ba815182e2f9d098714237aeb0397ec"
+    },
+    {
+      "file": "Part_0050",
+      "role": "backdrop",
+      "group": "alpine",
+      "vertices": 8270,
+      "triangles": 16000,
+      "rawBytes": 423572,
+      "packedBytes": 220606,
+      "sha256": "fc4fbe1c8daa2e2425d383fa78d29db0b238b72fa36c83aee11ecbfc7a640a30"
+    },
+    {
+      "file": "Part_0051",
+      "role": "backdrop",
+      "group": "alpine",
+      "vertices": 8270,
+      "triangles": 16000,
+      "rawBytes": 423572,
+      "packedBytes": 219729,
+      "sha256": "a16962edbf5378093d5177ec4adf0bb7e79e1d6c45b817225dbd92f0053dd97a"
+    },
+    {
+      "file": "Part_0052",
+      "role": "backdrop",
+      "group": "alpine",
+      "vertices": 7608,
+      "triangles": 14444,
+      "rawBytes": 386364,
+      "packedBytes": 181910,
+      "sha256": "941ac3adf60779399a65bd03a3ff8953eec1ce6d1499e4bd52c63505887ce26e"
+    },
+    {
+      "file": "Part_0053",
+      "role": "backdrop",
+      "group": "alpine",
+      "vertices": 11384,
+      "triangles": 15734,
+      "rawBytes": 507572,
+      "packedBytes": 240690,
+      "sha256": "382435f7091d5c3142170b45fc844ec56782c5003fd206ac2bdf99ed25df778d"
+    },
+    {
+      "file": "Part_0054",
+      "role": "backdrop",
+      "group": "alpine",
+      "vertices": 29190,
+      "triangles": 15668,
+      "rawBytes": 1005348,
+      "packedBytes": 525396,
+      "sha256": "07a1fcf2c0216a52498d6363a9eb2781a6a01955d6f2671b712a80610cb31ac6"
+    },
+    {
+      "file": "Part_0055",
+      "role": "backdrop",
+      "group": "alpine",
+      "vertices": 29470,
+      "triangles": 15828,
+      "rawBytes": 1015108,
+      "packedBytes": 529912,
+      "sha256": "f100f29d3ead8251772e86bcb75a5d8c5450a67cb90ef2d6b85ada0d29b2de54"
+    },
+    {
+      "file": "Part_0056",
+      "role": "backdrop",
+      "group": "alpine",
+      "vertices": 29610,
+      "triangles": 15842,
+      "rawBytes": 1019196,
+      "packedBytes": 532392,
+      "sha256": "3872e1a5afbeb7a0d0ddf6d4ec91df8de6511c775f26593bebaf66d8ca77d039"
+    },
+    {
+      "file": "Part_0057",
+      "role": "backdrop",
+      "group": "alpine",
+      "vertices": 29540,
+      "triangles": 15846,
+      "rawBytes": 1017284,
+      "packedBytes": 530307,
+      "sha256": "db2c1af511c15c985418a6d14727bd360d408d6e714f6c76d01f9466efcf2f0f"
+    },
+    {
+      "file": "Part_0058",
+      "role": "backdrop",
+      "group": "alpine",
+      "vertices": 29610,
+      "triangles": 15864,
+      "rawBytes": 1019460,
+      "packedBytes": 532445,
+      "sha256": "979800760370e5412ffac6c4a9d87d50de2ab64cf98fd5345c690dab2bc86e57"
+    },
+    {
+      "file": "Part_0059",
+      "role": "backdrop",
+      "group": "alpine",
+      "vertices": 1750,
+      "triangles": 934,
+      "rawBytes": 60220,
+      "packedBytes": 20100,
+      "sha256": "91e3fa4d36e5174ec722447c542b401d03ffb1eabdba2e631902daed57525522"
+    },
+    {
+      "file": "Part_0060",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 4824,
+      "triangles": 2616,
+      "rawBytes": 166476,
+      "packedBytes": 39476,
+      "sha256": "cb170839202220086d090d4252db7230c6d1a472c3eac49096f6777a6916dc86"
+    },
+    {
+      "file": "Part_0061",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 30720,
+      "triangles": 16020,
+      "rawBytes": 1052412,
+      "packedBytes": 217566,
+      "sha256": "711603cae2b0fb5daf9396599abcf3ce6cd8966b97a66b3680b7d467997c5260"
+    },
+    {
+      "file": "Part_0062",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 864,
+      "triangles": 396,
+      "rawBytes": 28956,
+      "packedBytes": 6042,
+      "sha256": "f7d5a5ad032eebda55087e9c3667ce8da98d7361aeafb9f14aa13d0232f818a5"
+    },
+    {
+      "file": "Part_0063",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 864,
+      "triangles": 396,
+      "rawBytes": 28956,
+      "packedBytes": 6042,
+      "sha256": "08f0fe1f68772dbc43cbd5684bde291a8e52004055573bbf9f71a77e3c85ae20"
+    },
+    {
+      "file": "Part_0064",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 864,
+      "triangles": 396,
+      "rawBytes": 28956,
+      "packedBytes": 6041,
+      "sha256": "fb76358ce2878d3f8b33696839be420c3bfc5c7195e63dac8250352d0bda4af3"
+    },
+    {
+      "file": "Part_0065",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 864,
+      "triangles": 396,
+      "rawBytes": 28956,
+      "packedBytes": 6042,
+      "sha256": "e91cd44fafddbfe525a5e4bde2980bfbe09eb897818180cf33344c5c954a7b47"
+    },
+    {
+      "file": "Part_0066",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 864,
+      "triangles": 396,
+      "rawBytes": 28956,
+      "packedBytes": 6040,
+      "sha256": "040ef3660a038bd6678f54dd6e1a1286dc8ef5165c2ce8f01728626a31ad472d"
+    },
+    {
+      "file": "Part_0067",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 864,
+      "triangles": 396,
+      "rawBytes": 28956,
+      "packedBytes": 6042,
+      "sha256": "c4caf3acb35512d5d3b26324f95d30fe78db06d2822b8fc8387db7248620c0a7"
+    },
+    {
+      "file": "Part_0068",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 864,
+      "triangles": 396,
+      "rawBytes": 28956,
+      "packedBytes": 6043,
+      "sha256": "5f810cc4c8bb2421b88316de7b0c0fd61ba61566e9d6d56ec2eb203ddd451ed7"
+    },
+    {
+      "file": "Part_0069",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 864,
+      "triangles": 396,
+      "rawBytes": 28956,
+      "packedBytes": 6040,
+      "sha256": "c7d4b641211458488271a4cc504c7120233f212be875378285187d2a8e366ca6"
+    },
+    {
+      "file": "Part_0070",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 27931,
+      "triangles": 9324,
+      "rawBytes": 893968,
+      "packedBytes": 268901,
+      "sha256": "bd52fd971c3afb398dcbcff33ebc118679f54100ff3b984e7c7e876b9d03cfdd"
+    },
+    {
+      "file": "Part_0071",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 1079,
+      "triangles": 544,
+      "rawBytes": 36752,
+      "packedBytes": 8044,
+      "sha256": "65ded750d249f36d3f6557938a2864014d2875072c5b998312c5f77607ca7e69"
+    },
+    {
+      "file": "Part_0072",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 5892,
+      "triangles": 2118,
+      "rawBytes": 190404,
+      "packedBytes": 51689,
+      "sha256": "27f65b7f41cb9e3dabfcafc16d966a0781a8e4437f09066da27361c97a4e9197"
+    },
+    {
+      "file": "Part_0073",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 7444,
+      "triangles": 2562,
+      "rawBytes": 239188,
+      "packedBytes": 60661,
+      "sha256": "ec49d7542edded06c8d73e109e395be1a6f93bb683ae1cfda84200814b2e38ba"
+    },
+    {
+      "file": "Part_0074",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 4620,
+      "triangles": 1632,
+      "rawBytes": 148956,
+      "packedBytes": 37566,
+      "sha256": "6c5805a0006648f1b5a2286b89fde1828152f3c5ffe9fb70a6ed8f009ec364b2"
+    },
+    {
+      "file": "Part_0075",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 4634,
+      "triangles": 1630,
+      "rawBytes": 149324,
+      "packedBytes": 38977,
+      "sha256": "8617654c67253d9aaad46c1bec478c69ebf218ccf5edeb498d8185d228a20d24"
+    },
+    {
+      "file": "Part_0076",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 4757,
+      "triangles": 1688,
+      "rawBytes": 153464,
+      "packedBytes": 40933,
+      "sha256": "e90cfa365b6e32c70294093c8221a5968ccde12594703fe498a71c6da1d345db"
+    },
+    {
+      "file": "Part_0077",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 4312,
+      "triangles": 2164,
+      "rawBytes": 146716,
+      "packedBytes": 27944,
+      "sha256": "0e54ba14fa4c84eeecc23d13bd310a66afa254c7e55fd71c5d3b1f4dc865f1d2"
+    },
+    {
+      "file": "Part_0078",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 44088,
+      "triangles": 22812,
+      "rawBytes": 1508220,
+      "packedBytes": 316367,
+      "sha256": "cc50a53814f04da64dbeb611a639955f21830cd52333cf20c6ec73cf08b5a55b"
+    },
+    {
+      "file": "Part_0079",
+      "role": "solid",
+      "group": "merchant",
+      "vertices": 30298,
+      "triangles": 15692,
+      "rawBytes": 1036660,
+      "packedBytes": 207702,
+      "sha256": "9f175ac4145a9a1dc4410307dd57f6fb3ee0ffc4c0a051edd4a5c7001ef3a36a"
+    },
+    {
+      "file": "Part_0080",
+      "role": "solid",
+      "group": "cathedral",
+      "vertices": 600,
+      "triangles": 300,
+      "rawBytes": 20412,
+      "packedBytes": 3679,
+      "sha256": "888589e2a9c81ea3b66866727d50dbe0b96b60b48ac0b1dc72223382bbe647e3"
+    },
+    {
+      "file": "Part_0081",
+      "role": "solid",
+      "group": "cathedral",
+      "vertices": 57998,
+      "triangles": 30776,
+      "rawBytes": 1993268,
+      "packedBytes": 436709,
+      "sha256": "6b26be0c4f5d1e4d5d1755a271f7f541d3ec56379bdc321b4c7b3dd4659c4060"
+    },
+    {
+      "file": "Part_0082",
+      "role": "solid",
+      "group": "cathedral",
+      "vertices": 10068,
+      "triangles": 5320,
+      "rawBytes": 345756,
+      "packedBytes": 80433,
+      "sha256": "d962a3eb66e37958ac7d1a7c5d2c79d8a02084f9214e263b93bee8e251d5fcf6"
+    },
+    {
+      "file": "Part_0083",
+      "role": "solid",
+      "group": "cathedral",
+      "vertices": 58000,
+      "triangles": 30673,
+      "rawBytes": 1992088,
+      "packedBytes": 437361,
+      "sha256": "fa0e6c1934ce1127de8cbab397f685b60abbf684d818d4204a833e9e75313832"
+    },
+    {
+      "file": "Part_0084",
+      "role": "solid",
+      "group": "cathedral",
+      "vertices": 7765,
+      "triangles": 4143,
+      "rawBytes": 267148,
+      "packedBytes": 62982,
+      "sha256": "4c41538e27db9992a5efdfacc6292740ac206c498a88155d159db5aad9bdc3c2"
+    },
+    {
+      "file": "Part_0085",
+      "role": "solid",
+      "group": "cathedral",
+      "vertices": 57998,
+      "triangles": 31010,
+      "rawBytes": 1996076,
+      "packedBytes": 439752,
+      "sha256": "444c66a1cf764ddf4bf1f506c337c61931d11f78b73bbf808d2a4fbef467d92e"
+    },
+    {
+      "file": "Part_0086",
+      "role": "solid",
+      "group": "cathedral",
+      "vertices": 2736,
+      "triangles": 1506,
+      "rawBytes": 94692,
+      "packedBytes": 21957,
+      "sha256": "f08a4d881688430f0e52e0e9798b59ec45aac648a60c7e33f3ff7f4551c0a52e"
+    },
+    {
+      "file": "Part_0087",
+      "role": "solid",
+      "group": "cathedral",
+      "vertices": 58000,
+      "triangles": 30740,
+      "rawBytes": 1992892,
+      "packedBytes": 440215,
+      "sha256": "b20df73db1ca0714f55b1e0be2fde4c6ac328e42b8f5b843c2b5c8740ed51f07"
+    },
+    {
+      "file": "Part_0088",
+      "role": "solid",
+      "group": "cathedral",
+      "vertices": 29186,
+      "triangles": 15192,
+      "rawBytes": 999524,
+      "packedBytes": 224931,
+      "sha256": "ecbddb03ddfc2b58f336a6d1aba837e65ae94d59ce83370383a5f46b81f2eefd"
+    },
+    {
+      "file": "Part_0089",
+      "role": "solid",
+      "group": "guild",
+      "vertices": 266,
+      "triangles": 136,
+      "rawBytes": 9092,
+      "packedBytes": 2131,
+      "sha256": "585f25c0193bdafe38564172d267b40b742247752cec166d9cf0d493c52ea35f"
+    },
+    {
+      "file": "Part_0090",
+      "role": "solid",
+      "group": "guild",
+      "vertices": 5572,
+      "triangles": 2888,
+      "rawBytes": 190684,
+      "packedBytes": 38207,
+      "sha256": "6f615e93550374cf7f5c8e4ebb214d4fae73285be3cf9a88275933bdfb44b4b6"
+    },
+    {
+      "file": "Part_0091",
+      "role": "solid",
+      "group": "guild",
+      "vertices": 7220,
+      "triangles": 3840,
+      "rawBytes": 248252,
+      "packedBytes": 50814,
+      "sha256": "117250b1ee1d1bcac839c8e04cac2a01d4782162974128558a8716dae1818204"
+    },
+    {
+      "file": "Part_0092",
+      "role": "solid",
+      "group": "guild",
+      "vertices": 23798,
+      "triangles": 12846,
+      "rawBytes": 820508,
+      "packedBytes": 166445,
+      "sha256": "68821fe9b31e72f7e7bc534deb95f8ef2e905c1ffb39f60f4f57f8f6169e220b"
+    },
+    {
+      "file": "Part_0093",
+      "role": "solid",
+      "group": "guild",
+      "vertices": 5742,
+      "triangles": 2988,
+      "rawBytes": 196644,
+      "packedBytes": 38439,
+      "sha256": "89bcd8a19d2209bbe79c405de47dd25360204e56185c26bef012a87b22f88309"
+    },
+    {
+      "file": "Part_0094",
+      "role": "solid",
+      "group": "guild",
+      "vertices": 12750,
+      "triangles": 6540,
+      "rawBytes": 435492,
+      "packedBytes": 78909,
+      "sha256": "7a7b5f8c17821541014121ddbe6c7dd1d836e1a9a162583a4f8396e7ff65b83a"
+    },
+    {
+      "file": "Part_0095",
+      "role": "solid",
+      "group": "guild",
+      "vertices": 13540,
+      "triangles": 7150,
+      "rawBytes": 464932,
+      "packedBytes": 99566,
+      "sha256": "ad5d91d7953d4fc30b2c6e96227607427fbf923688b7290f2ca85e40590385b9"
+    },
+    {
+      "file": "Part_0096",
+      "role": "solid",
+      "group": "guild",
+      "vertices": 6462,
+      "triangles": 3504,
+      "rawBytes": 222996,
+      "packedBytes": 57880,
+      "sha256": "2d0615263c06d85da57a5420997adfe7f771ea78ecd44396e984222c2802e7ed"
+    }
+  ],
+  "openCells": 156246,
+  "gridSHA": "b1cc34a465553c8ca2afd5bdae11e749333db06f1f45d7e743554422d6c02f59",
+  "routeReport": {
+    "merchant": {
+      "samples": 593,
+      "blocked": 0,
+      "first": []
+    },
+    "cathedral": {
+      "samples": 379,
+      "blocked": 0,
+      "first": []
+    },
+    "guild": {
+      "samples": 295,
+      "blocked": 0,
+      "first": []
+    },
+    "old_gate_north": {
+      "samples": 227,
+      "blocked": 0,
+      "first": []
+    },
+    "old_mine_front": {
+      "samples": 443,
+      "blocked": 0,
+      "first": []
+    },
+    "old_mine_through": {
+      "samples": 594,
+      "blocked": 0,
+      "first": []
+    },
+    "old_plaza": {
+      "samples": 1001,
+      "blocked": 10,
+      "first": [
+        [
+          50.07,
+          -41.03
+        ],
+        [
+          49.88,
+          -41.0
+        ],
+        [
+          49.68,
+          -40.97
+        ],
+        [
+          49.48,
+          -40.94
+        ],
+        [
+          49.28,
+          -40.92
+        ],
+        [
+          49.08,
+          -40.89
+        ],
+        [
+          48.89,
+          -40.86
+        ],
+        [
+          48.69,
+          -40.83
+        ],
+        [
+          48.49,
+          -40.81
+        ],
+        [
+          48.29,
+          -40.78
+        ]
+      ]
+    },
+    "old_portal": {
+      "samples": 1290,
+      "blocked": 10,
+      "first": [
+        [
+          50.07,
+          -41.03
+        ],
+        [
+          49.88,
+          -41.0
+        ],
+        [
+          49.68,
+          -40.97
+        ],
+        [
+          49.48,
+          -40.94
+        ],
+        [
+          49.28,
+          -40.92
+        ],
+        [
+          49.08,
+          -40.89
+        ],
+        [
+          48.89,
+          -40.86
+        ],
+        [
+          48.69,
+          -40.83
+        ],
+        [
+          48.49,
+          -40.81
+        ],
+        [
+          48.29,
+          -40.78
+        ]
+      ]
+    },
+    "old_rune_tower": {
+      "samples": 861,
+      "blocked": 0,
+      "first": []
+    },
+    "old_guild": {
+      "samples": 789,
+      "blocked": 0,
+      "first": []
+    },
+    "old_academy": {
+      "samples": 1607,
+      "blocked": 10,
+      "first": [
+        [
+          50.07,
+          -41.03
+        ],
+        [
+          49.88,
+          -41.0
+        ],
+        [
+          49.68,
+          -40.97
+        ],
+        [
+          49.48,
+          -40.94
+        ],
+        [
+          49.28,
+          -40.92
+        ],
+        [
+          49.08,
+          -40.89
+        ],
+        [
+          48.89,
+          -40.86
+        ],
+        [
+          48.69,
+          -40.83
+        ],
+        [
+          48.49,
+          -40.81
+        ],
+        [
+          48.29,
+          -40.78
+        ]
+      ]
+    },
+    "old_cathedral": {
+      "samples": 1616,
+      "blocked": 10,
+      "first": [
+        [
+          50.07,
+          -41.03
+        ],
+        [
+          49.88,
+          -41.0
+        ],
+        [
+          49.68,
+          -40.97
+        ],
+        [
+          49.48,
+          -40.94
+        ],
+        [
+          49.28,
+          -40.92
+        ],
+        [
+          49.08,
+          -40.89
+        ],
+        [
+          48.89,
+          -40.86
+        ],
+        [
+          48.69,
+          -40.83
+        ],
+        [
+          48.49,
+          -40.81
+        ],
+        [
+          48.29,
+          -40.78
+        ]
+      ]
+    },
+    "old_sanctuary": {
+      "samples": 2025,
+      "blocked": 10,
+      "first": [
+        [
+          50.07,
+          -41.03
+        ],
+        [
+          49.88,
+          -41.0
+        ],
+        [
+          49.68,
+          -40.97
+        ],
+        [
+          49.48,
+          -40.94
+        ],
+        [
+          49.28,
+          -40.92
+        ],
+        [
+          49.08,
+          -40.89
+        ],
+        [
+          48.89,
+          -40.86
+        ],
+        [
+          48.69,
+          -40.83
+        ],
+        [
+          48.49,
+          -40.81
+        ],
+        [
+          48.29,
+          -40.78
+        ]
+      ]
+    },
+    "old_rune_entry": {
+      "samples": 141,
+      "blocked": 0,
+      "first": []
+    },
+    "old_sanctuary_entry": {
+      "samples": 200,
+      "blocked": 4,
+      "first": [
+        [
+          0.0,
+          99.3
+        ],
+        [
+          0.0,
+          99.5
+        ],
+        [
+          0.0,
+          99.5
+        ],
+        [
+          0.0,
+          99.3
+        ]
+      ]
+    },
+    "old_academy_entry": {
+      "samples": 240,
+      "blocked": 4,
+      "first": [
+        [
+          -84.0,
+          95.8
+        ],
+        [
+          -84.0,
+          96.0
+        ],
+        [
+          -84.0,
+          96.0
+        ],
+        [
+          -84.0,
+          95.8
+        ]
+      ]
+    },
+    "old_direct_stairs": {
+      "samples": 742,
+      "blocked": 0,
+      "first": []
+    }
+  },
+  "allLandmarks": 8,
+  "actualAuthorScene": true,
+  "desktopFullQuality": false,
+  "reachableFromArrival": {
+    "arrival": {
+      "point": [
+        0,
+        -112
+      ],
+      "reachable": true,
+      "height": 0.01
+    },
+    "gate": {
+      "point": [
+        0,
+        -67
+      ],
+      "reachable": true,
+      "height": 0.01
+    },
+    "mine": {
+      "point": [
+        -80,
+        -116
+      ],
+      "reachable": true,
+      "height": 0.01
+    },
+    "central plaza": {
+      "point": [
+        0,
+        0
+      ],
+      "reachable": true,
+      "height": 8.09
+    },
+    "portal return": {
+      "point": [
+        57.5,
+        0
+      ],
+      "reachable": true,
+      "height": 8.01
+    },
+    "rune": {
+      "point": [
+        -105,
+        -2
+      ],
+      "reachable": true,
+      "height": 9.46
+    },
+    "sanctuary": {
+      "point": [
+        0,
+        99
+      ],
+      "reachable": true,
+      "height": 24.1
+    },
+    "academy": {
+      "point": [
+        -84,
+        95.5
+      ],
+      "reachable": true,
+      "height": 23.06
+    },
+    "cathedral interior": {
+      "point": [
+        85,
+        109.5
+      ],
+      "reachable": true,
+      "height": 22.04
+    },
+    "guild reception": {
+      "point": [
+        102,
+        -22.5
+      ],
+      "reachable": true,
+      "height": 8.04
+    },
+    "guild court": {
+      "point": [
+        115.6,
+        -22.75
+      ],
+      "reachable": true,
+      "height": 8.04
+    },
+    "merchant aisle": {
+      "point": [
+        -59,
+        12.25
+      ],
+      "reachable": true,
+      "height": 8.03
+    },
+    "western twin stair": {
+      "point": [
+        -105,
+        72
+      ],
+      "reachable": true,
+      "height": 22.01
+    },
+    "eastern twin stair": {
+      "point": [
+        105,
+        72
+      ],
+      "reachable": true,
+      "height": 22.01
+    }
+  },
+  "connectedCells": 154680,
+  "directTwinStairs": true,
+  "nearGroups": [
+    {
+      "index": 6,
+      "name": "merchant",
+      "parts": [
+        {
+          "file": "Near_6_0000",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 4824,
+          "triangles": 2616,
+          "rawBytes": 166476,
+          "packedBytes": 39476,
+          "sha256": "cb170839202220086d090d4252db7230c6d1a472c3eac49096f6777a6916dc86"
+        },
+        {
+          "file": "Near_6_0001",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 51600,
+          "triangles": 26460,
+          "rawBytes": 1762332,
+          "packedBytes": 348839,
+          "sha256": "df6b02c86337750f1ed557f834ccc6539bef7fefdcbcdd22212f777c7d9c446b"
+        },
+        {
+          "file": "Near_6_0002",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 864,
+          "triangles": 396,
+          "rawBytes": 28956,
+          "packedBytes": 6042,
+          "sha256": "f7d5a5ad032eebda55087e9c3667ce8da98d7361aeafb9f14aa13d0232f818a5"
+        },
+        {
+          "file": "Near_6_0003",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 864,
+          "triangles": 396,
+          "rawBytes": 28956,
+          "packedBytes": 6042,
+          "sha256": "08f0fe1f68772dbc43cbd5684bde291a8e52004055573bbf9f71a77e3c85ae20"
+        },
+        {
+          "file": "Near_6_0004",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 864,
+          "triangles": 396,
+          "rawBytes": 28956,
+          "packedBytes": 6041,
+          "sha256": "fb76358ce2878d3f8b33696839be420c3bfc5c7195e63dac8250352d0bda4af3"
+        },
+        {
+          "file": "Near_6_0005",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 864,
+          "triangles": 396,
+          "rawBytes": 28956,
+          "packedBytes": 6042,
+          "sha256": "e91cd44fafddbfe525a5e4bde2980bfbe09eb897818180cf33344c5c954a7b47"
+        },
+        {
+          "file": "Near_6_0006",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 864,
+          "triangles": 396,
+          "rawBytes": 28956,
+          "packedBytes": 6040,
+          "sha256": "040ef3660a038bd6678f54dd6e1a1286dc8ef5165c2ce8f01728626a31ad472d"
+        },
+        {
+          "file": "Near_6_0007",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 864,
+          "triangles": 396,
+          "rawBytes": 28956,
+          "packedBytes": 6042,
+          "sha256": "c4caf3acb35512d5d3b26324f95d30fe78db06d2822b8fc8387db7248620c0a7"
+        },
+        {
+          "file": "Near_6_0008",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 864,
+          "triangles": 396,
+          "rawBytes": 28956,
+          "packedBytes": 6043,
+          "sha256": "5f810cc4c8bb2421b88316de7b0c0fd61ba61566e9d6d56ec2eb203ddd451ed7"
+        },
+        {
+          "file": "Near_6_0009",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 864,
+          "triangles": 396,
+          "rawBytes": 28956,
+          "packedBytes": 6040,
+          "sha256": "c7d4b641211458488271a4cc504c7120233f212be875378285187d2a8e366ca6"
+        },
+        {
+          "file": "Near_6_0010",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 31216,
+          "triangles": 27424,
+          "rawBytes": 1203148,
+          "packedBytes": 328785,
+          "sha256": "a44b450b60de4575d7cf6fc4a46fa65ad95717fd9fc7f354806521106f0849f3"
+        },
+        {
+          "file": "Near_6_0011",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 1079,
+          "triangles": 544,
+          "rawBytes": 36752,
+          "packedBytes": 8044,
+          "sha256": "65ded750d249f36d3f6557938a2864014d2875072c5b998312c5f77607ca7e69"
+        },
+        {
+          "file": "Near_6_0012",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 8051,
+          "triangles": 4083,
+          "rawBytes": 274436,
+          "packedBytes": 54236,
+          "sha256": "3b24ad43ff64781491ae8f42a29b03b3e693bc46a76248f108193c6f00b2edfd"
+        },
+        {
+          "file": "Near_6_0013",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 11855,
+          "triangles": 4935,
+          "rawBytes": 391172,
+          "packedBytes": 77063,
+          "sha256": "11b5f5cb17bdf12e3b8727146bbf836f1035c9afba8dd6ddf51da2b7c8a744ba"
+        },
+        {
+          "file": "Near_6_0014",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 6563,
+          "triangles": 3147,
+          "rawBytes": 221540,
+          "packedBytes": 42181,
+          "sha256": "c139ac5449b7070039c5f781a0f5c4a4bfc70cccb134bfc47a8f4efd02ee49a6"
+        },
+        {
+          "file": "Near_6_0015",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 6383,
+          "triangles": 3143,
+          "rawBytes": 216452,
+          "packedBytes": 41563,
+          "sha256": "ba119432a75a126fb738d9de580c02029e1d95d5e67be3940fba01fb45daebfb"
+        },
+        {
+          "file": "Near_6_0016",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 6683,
+          "triangles": 3257,
+          "rawBytes": 226220,
+          "packedBytes": 44572,
+          "sha256": "2cbe9dba252d134e0e1362be57710c498161f8e48bacd2cfa35a8ace5bbba1db"
+        },
+        {
+          "file": "Near_6_0017",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 4312,
+          "triangles": 2164,
+          "rawBytes": 146716,
+          "packedBytes": 27944,
+          "sha256": "0e54ba14fa4c84eeecc23d13bd310a66afa254c7e55fd71c5d3b1f4dc865f1d2"
+        },
+        {
+          "file": "Near_6_0018",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 58000,
+          "triangles": 29704,
+          "rawBytes": 1980460,
+          "packedBytes": 399379,
+          "sha256": "8a2d02c80dcf29c9a927fd6dc62db66299800be084d1512281839bf1ada5161a"
+        },
+        {
+          "file": "Near_6_0019",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 8408,
+          "triangles": 4268,
+          "rawBytes": 286652,
+          "packedBytes": 61456,
+          "sha256": "754911a4f1dfb9cf558163cc255605370703d7d1fbda4f83b09cb41af82388e5"
+        },
+        {
+          "file": "Near_6_0020",
+          "role": "solid",
+          "group": "merchant",
+          "vertices": 51898,
+          "triangles": 26492,
+          "rawBytes": 1771060,
+          "packedBytes": 345266,
+          "sha256": "d22535b622a00c0079ee72f5b8a70ec05a9452630a0c47cf2943a92dccc596d7"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "name": "cathedral",
+      "parts": [
+        {
+          "file": "Near_7_0000",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 14952,
+          "triangles": 7476,
+          "rawBytes": 508380,
+          "packedBytes": 81635,
+          "sha256": "19d3998eeb7bd8272c8ace351ca2c0130fb4c0c78d07b1af1e18c80da3628af5"
+        },
+        {
+          "file": "Near_7_0001",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 58000,
+          "triangles": 30930,
+          "rawBytes": 1995172,
+          "packedBytes": 447761,
+          "sha256": "707d89f0f7bdcfb01352e6a62152fce082405b016e8f55ac7d5607bb62fec309"
+        },
+        {
+          "file": "Near_7_0002",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 32072,
+          "triangles": 17118,
+          "rawBytes": 1103444,
+          "packedBytes": 254058,
+          "sha256": "0ff4f7c72f036ce6ccf36c1907d08496c530e56f3d3fbd44f904f8ed8ef73cc9"
+        },
+        {
+          "file": "Near_7_0003",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 21216,
+          "triangles": 10608,
+          "rawBytes": 721356,
+          "packedBytes": 116122,
+          "sha256": "2267b1648f4fb0edd9473888a46d241e2d3a8c912b6b722483b57e01b169de8c"
+        },
+        {
+          "file": "Near_7_0004",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 2176,
+          "triangles": 1088,
+          "rawBytes": 73996,
+          "packedBytes": 23204,
+          "sha256": "9793131a16fcbed008af4d73640f58f7f34f84d969f65cab564b4b5f89c59e8e"
+        },
+        {
+          "file": "Near_7_0005",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 57999,
+          "triangles": 30926,
+          "rawBytes": 1995096,
+          "packedBytes": 449037,
+          "sha256": "ac8760626422561796996dd27bfb95e334ac9b02ce0ad5fa8f876b52cf4fd928"
+        },
+        {
+          "file": "Near_7_0006",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 29769,
+          "triangles": 15842,
+          "rawBytes": 1023648,
+          "packedBytes": 235185,
+          "sha256": "94b9cfbf1b2b03304ad7a9b998ec19b4a8c35b2f74072ead4eedbcbe8e06a098"
+        },
+        {
+          "file": "Near_7_0007",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 18720,
+          "triangles": 9360,
+          "rawBytes": 636492,
+          "packedBytes": 101632,
+          "sha256": "ae4e7b2f32a787b50a0e28ed4134233c4b5a193d1fb42607570e4ad85ebf8881"
+        },
+        {
+          "file": "Near_7_0008",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 2176,
+          "triangles": 1088,
+          "rawBytes": 73996,
+          "packedBytes": 23188,
+          "sha256": "8bc3a4a5decdf956ac300d5b401ab177f4aa137e681dfceab10caa7588c3f7e8"
+        },
+        {
+          "file": "Near_7_0009",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 58000,
+          "triangles": 30986,
+          "rawBytes": 1995844,
+          "packedBytes": 451180,
+          "sha256": "a790e8688ab8e4c0aff9b4009520c842c707a691eb0e9cb25ea541820a5db8c3"
+        },
+        {
+          "file": "Near_7_0010",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 18658,
+          "triangles": 10170,
+          "rawBytes": 644476,
+          "packedBytes": 147774,
+          "sha256": "31a1739ea1b62c4ca9710f1420d4fee865da784ef94b70675550e6964e074964"
+        },
+        {
+          "file": "Near_7_0011",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 12384,
+          "triangles": 6192,
+          "rawBytes": 421068,
+          "packedBytes": 67811,
+          "sha256": "588ad022eb6b256cc04fd185a72bde34fbb2fa22a7b922ffcc66721cb88b44b1"
+        },
+        {
+          "file": "Near_7_0012",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 58000,
+          "triangles": 30862,
+          "rawBytes": 1994356,
+          "packedBytes": 454271,
+          "sha256": "00df4122c63e558e5fae99b6a92af0494b30c1f44e3dbfd71440fcc4c8c6842b"
+        },
+        {
+          "file": "Near_7_0013",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 58000,
+          "triangles": 30640,
+          "rawBytes": 1991692,
+          "packedBytes": 463025,
+          "sha256": "b1144c04e4cb5378901c4e3a112aabc9d7ac440e8fb07e1ed3fda84aeed57105"
+        },
+        {
+          "file": "Near_7_0014",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 2772,
+          "triangles": 1386,
+          "rawBytes": 94260,
+          "packedBytes": 21098,
+          "sha256": "45b73610d14e70fbc5c076751ab81a1707cdb93636a20c736d0e1ec35cbabc40"
+        },
+        {
+          "file": "Near_7_0015",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 58000,
+          "triangles": 29032,
+          "rawBytes": 1972396,
+          "packedBytes": 329994,
+          "sha256": "dc54751244e2747ed8f262f47c47422d29e6f8de29c34f5cd1613fca75d0f3dd"
+        },
+        {
+          "file": "Near_7_0016",
+          "role": "solid",
+          "group": "cathedral",
+          "vertices": 6880,
+          "triangles": 3440,
+          "rawBytes": 233932,
+          "packedBytes": 69790,
+          "sha256": "7c14f433635808ccd438c40371a0dbfa3fd81c8f7bfb02609933e4488adfd5c8"
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "name": "guild",
+      "parts": [
+        {
+          "file": "Near_8_0000",
+          "role": "solid",
+          "group": "guild",
+          "vertices": 4970,
+          "triangles": 2488,
+          "rawBytes": 169028,
+          "packedBytes": 28220,
+          "sha256": "1483c490f1590a085da1df35adddf14aab55164718bf12c3e2b9a901f1dfe543"
+        },
+        {
+          "file": "Near_8_0001",
+          "role": "solid",
+          "group": "guild",
+          "vertices": 5572,
+          "triangles": 2888,
+          "rawBytes": 190684,
+          "packedBytes": 38207,
+          "sha256": "6f615e93550374cf7f5c8e4ebb214d4fae73285be3cf9a88275933bdfb44b4b6"
+        },
+        {
+          "file": "Near_8_0002",
+          "role": "solid",
+          "group": "guild",
+          "vertices": 17626,
+          "triangles": 9072,
+          "rawBytes": 602404,
+          "packedBytes": 116975,
+          "sha256": "bc89ae42a60ab0ae8b1e7f94e788a6d2e9ee3e1e12537d14d957ba007f00e96a"
+        },
+        {
+          "file": "Near_8_0003",
+          "role": "solid",
+          "group": "guild",
+          "vertices": 32122,
+          "triangles": 17070,
+          "rawBytes": 1104268,
+          "packedBytes": 221980,
+          "sha256": "18e400dfbe210989eee183d10eddd1822d93bc2b748720feb6e41aeafae8ff94"
+        },
+        {
+          "file": "Near_8_0004",
+          "role": "solid",
+          "group": "guild",
+          "vertices": 7462,
+          "triangles": 3876,
+          "rawBytes": 255460,
+          "packedBytes": 50512,
+          "sha256": "b965a2ef3c19871914db276662811ab3931c3f17a535a5027dcc581c24cdf92d"
+        },
+        {
+          "file": "Near_8_0005",
+          "role": "solid",
+          "group": "guild",
+          "vertices": 23792,
+          "triangles": 11904,
+          "rawBytes": 809036,
+          "packedBytes": 142790,
+          "sha256": "71167b84c9a956df3cb77ce7c14c1068f4f697c01cf266818bc00be5fae9b04b"
+        },
+        {
+          "file": "Near_8_0006",
+          "role": "solid",
+          "group": "guild",
+          "vertices": 12750,
+          "triangles": 6540,
+          "rawBytes": 435492,
+          "packedBytes": 78909,
+          "sha256": "7a7b5f8c17821541014121ddbe6c7dd1d836e1a9a162583a4f8396e7ff65b83a"
+        },
+        {
+          "file": "Near_8_0007",
+          "role": "solid",
+          "group": "guild",
+          "vertices": 20764,
+          "triangles": 10786,
+          "rawBytes": 710836,
+          "packedBytes": 145647,
+          "sha256": "538538a2de1cec25a8bed60228da5e31d0cecd8a2fa2ad2c750d594a201beb92"
+        },
+        {
+          "file": "Near_8_0008",
+          "role": "solid",
+          "group": "guild",
+          "vertices": 9146,
+          "triangles": 4912,
+          "rawBytes": 315044,
+          "packedBytes": 84945,
+          "sha256": "d1b67dffa8ebe2e9b05020b9b0579d71a6701a160bf21173efda580db64b074d"
+        }
+      ]
+    }
+  ],
+  "mobileCandidate": true,
+  "mobileUsesBaseline": true,
+  "legacyFarTriangles": 184400,
+  "totalSceneTriangles": 1214179
+}

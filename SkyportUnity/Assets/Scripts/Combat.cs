@@ -187,7 +187,7 @@ public partial class Pass{
    V a=cam.WorldToScreenPoint(m.obj.position+V.up*(m.bossRig!=null?1.18f:m.kind==1?.48f:.58f));
    if(a.z<=0)continue;
    float x=MapTouch(a).x,y=MapTouch(a).y;
-   Color c=killed?cream:m.lastDamage==0?Hex(0x96efff):m.lastImpact==3?gold:mint;c.a=1-t*t;
+   Color c=killed?cream:m.lastDamage==0?Form.Hex(0x96efff):m.lastImpact==3?gold:mint;c.a=1-t*t;
    Text(killed?"击破":m.lastDamage==0?"裂甲":"-"+m.lastDamage,x-65,y-94-t*76,killed?34:m.lastImpact==3?35:29,c,true,130);
    for(int i=0;i<(killed?16:9);i++){
     float theta=i*2.4f,r=(27+118*t)*(1+.22f*Sin(i*5)),s=(killed?14:9)*(1-t);

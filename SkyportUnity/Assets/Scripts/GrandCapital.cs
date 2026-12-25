@@ -17,10 +17,14 @@ public partial class Pass {
  bool CapitalExploring=>capitalActive&&!InQuarry;
  Transform capitalRoot;
  Material capitalMaterial,capitalGlowMaterial;
+ Material capitalFullBackdrop,capitalFullWater,capitalFullMagic;
+ bool capitalFullActive,capitalMobileFull;
+ GrandCapitalFullData.Manifest capitalFullManifest;
+ List<GameObject>[] capitalFullFarGroups;
  GrandCapitalGrid capitalGrid;
  readonly List<Mesh> capitalMeshes=new(),capitalNearMeshes=new();
  readonly List<GameObject> capitalFarObjects=new();
- readonly bool[] capitalNearFailed=new bool[GrandCapitalDetail.Files.Length];
+ readonly bool[] capitalNearFailed=new bool[9];
  Transform capitalNearRoot;
  int capitalNearIndex=-1;
  readonly Mob[] capitalEnemies=System.Array.Empty<Mob>();
@@ -28,8 +32,66 @@ public partial class Pass {
  Quaternion capitalReturnFacing;
  float capitalReturnYaw,capitalOldFar,capitalOldFog;
  bool capitalOldAuto;
+ bool LoadCapitalFull(){
+  var manifest=GrandCapitalFullData.LoadManifest();
+  if(manifest==null)return false;
+  Transform root=null;
+  try{
+   var shader=Resources.Load<Shader>("CapitalAuthor");
+   if(shader==null||!shader.isSupported)throw new InvalidOperationException("full capital visual shader missing");
+   capitalMaterial=new Material(shader);capitalMaterial.SetFloat("_Mode",0);
+   capitalFullBackdrop=new Material(shader);capitalFullBackdrop.SetFloat("_Mode",1);
+   capitalFullWater=new Material(shader);capitalFullWater.SetFloat("_Mode",2);
+   var magicShader=Resources.Load<Shader>("ImpactSpark");
+   capitalFullMagic=magicShader!=null&&magicShader.isSupported?new Material(magicShader):new Material(shader);
+   capitalGrid=GrandCapitalFullData.LoadGrid(manifest);
+   root=Node("Grand Capital · Complete authored city",transform,V.zero);root.position=CapitalOrigin;root.gameObject.SetActive(false);
+   capitalFullManifest=manifest;capitalMobileFull=manifest.mobileCandidate;
+   if(capitalMobileFull){
+    capitalFullFarGroups=new List<GameObject>[9];for(int i=0;i<9;i++)capitalFullFarGroups[i]=new List<GameObject>();
+    var baseAsset=Resources.Load<TextAsset>("GrandCapital/Capital");
+    if(baseAsset==null)throw new InvalidOperationException("mobile original landmark assets absent");
+    var legacy=GrandCapitalData.Parse(baseAsset.bytes);int count=0;
+    for(int g=0;g<6;g++){
+     if(g==4)continue; // source author's enlarged angel geometry is included instead
+     int start=GrandCapitalDetail.FarStart[g],end=start+GrandCapitalDetail.FarCount[g];
+     for(int i=start;i<end;i++){
+      var p=legacy.Parts[i];count+=p.Indices.Length/3;
+      var obj=BuildCapitalPart(p,root,capitalMaterial,capitalMeshes);
+      capitalFarObjects.Add(obj);capitalFullFarGroups[g].Add(obj);
+     }
+    }
+    Resources.UnloadAsset(baseAsset);
+    if(count!=manifest.legacyFarTriangles)throw new InvalidOperationException("mobile original geometry sum mismatch");
+   }
+   Array.Clear(capitalNearFailed,0,capitalNearFailed.Length);
+   foreach(var part in manifest.parts){
+    var data=GrandCapitalFullData.LoadPart(part);
+    var mat=part.role=="magic"?capitalFullMagic:part.role=="water"?capitalFullWater:part.role=="backdrop"?capitalFullBackdrop:capitalMaterial;
+    var obj=BuildCapitalPart(data,root,mat,capitalMeshes);capitalFarObjects.Add(obj);
+    if(capitalMobileFull){int g=part.group=="merchant"?6:part.group=="cathedral"?7:part.group=="guild"?8:-1;if(g>=0)capitalFullFarGroups[g].Add(obj);}
+   }
+   capitalRoot=root;capitalFullActive=true;
+   Debug.Log("CAPITAL_FULL_AUTHOR_READY "+manifest.allLandmarks+" landmarks "+(capitalMobileFull?manifest.totalSceneTriangles:manifest.triangles)+" triangles "+capitalMeshes.Count+" parts "+capitalGrid.OpenCount+" walkable cells");
+   return true;
+  }catch(Exception e){
+   if(root!=null)Destroy(root.gameObject);
+   foreach(var m in capitalMeshes)if(m!=null)Destroy(m);
+   capitalMeshes.Clear();capitalFarObjects.Clear();ReleaseCapitalFullMaterials();
+   if(capitalMaterial!=null)Destroy(capitalMaterial);capitalMaterial=null;capitalGrid=null;capitalRoot=null;
+   Debug.LogError("CAPITAL_FULL_AUTHOR_FAILED "+e);return false;
+  }
+ }
+ void ReleaseCapitalFullMaterials(){
+  if(capitalFullBackdrop!=null)Destroy(capitalFullBackdrop);
+  if(capitalFullWater!=null)Destroy(capitalFullWater);
+  if(capitalFullMagic!=null)Destroy(capitalFullMagic);
+  capitalFullBackdrop=capitalFullWater=capitalFullMagic=null;capitalFullActive=capitalMobileFull=false;capitalFullManifest=null;capitalFullFarGroups=null;
+ }
+
  bool LoadCapital(){
   if(capitalRoot!=null&&capitalGrid!=null)return true;
+  if(Resources.Load<TextAsset>("GrandCapitalFull/Manifest")!=null)return LoadCapitalFull();
   Transform root=null;
   try{
    var bytes=Resources.Load<TextAsset>("GrandCapital/Capital");
@@ -65,6 +127,7 @@ public partial class Pass {
   return obj.gameObject;
  }
  void SetCapitalFarVisible(int group,bool enabled){
+  if(capitalMobileFull){if(group>=0&&group<9&&capitalFullFarGroups!=null)foreach(var ob in capitalFullFarGroups[group])if(ob!=null)ob.SetActive(enabled);return;}
   if(group<0||group>=GrandCapitalDetail.Files.Length)return;
   for(int i=0;i<GrandCapitalDetail.FarCount[group];i++){
    int index=GrandCapitalDetail.FarStart[group]+i;
@@ -79,14 +142,21 @@ public partial class Pass {
   if(capitalGlowMaterial!=null)Destroy(capitalGlowMaterial);capitalGlowMaterial=null;
  }
  bool LoadCapitalNear(int detail){
-  if(detail<0||detail>=GrandCapitalDetail.Files.Length||capitalNearFailed[detail]||capitalRoot==null)return false;
+  if(detail<0||detail>=(capitalMobileFull?9:GrandCapitalDetail.Files.Length)||capitalNearFailed[detail]||capitalRoot==null)return false;
   Transform root=null;
   try{
-   var bytes=Resources.Load<TextAsset>("GrandCapital/"+GrandCapitalDetail.Files[detail]);
-   if(bytes==null)throw new InvalidOperationException("near resource missing");
-   var parts=GrandCapitalData.ParseNear(bytes.bytes,detail);
+   GrandCapitalData.Part[] parts;
+   if(capitalMobileFull&&detail>=6){
+    var info=capitalFullManifest.nearGroups[detail-6];
+    parts=new GrandCapitalData.Part[info.parts.Length];
+    for(int i=0;i<parts.Length;i++)parts[i]=GrandCapitalFullData.LoadPart(info.parts[i]);
+   }else{
+    var bytes=Resources.Load<TextAsset>("GrandCapital/"+GrandCapitalDetail.Files[detail]);
+    if(bytes==null)throw new InvalidOperationException("near resource missing");
+    parts=GrandCapitalData.ParseNear(bytes.bytes,detail);Resources.UnloadAsset(bytes);
+   }
    root=Node("Capital close detail "+detail,capitalRoot,V.zero);root.gameObject.SetActive(false);
-   if(detail==1||detail==3){
+   if(!capitalMobileFull&&(detail==1||detail==3)){
     var shader=Resources.Load<Shader>("ImpactSpark");
     if(shader!=null&&shader.isSupported)capitalGlowMaterial=new Material(shader);
     else Debug.LogWarning("CAPITAL_LANDMARK_FX_UNAVAILABLE");
@@ -95,7 +165,7 @@ public partial class Pass {
     bool effect=(detail==1&&i==7)||(detail==3&&i==6);
     // Preserve the architecture if transparency is unavailable; never show
     // opaque magic ribbons as stone or collide with the absent visual FX.
-    if(effect&&capitalGlowMaterial==null)continue;
+    if(effect&&(capitalMobileFull||capitalGlowMaterial==null))continue;
     BuildCapitalPart(parts[i],root,effect?capitalGlowMaterial:capitalMaterial,capitalNearMeshes);
    }
    capitalNearIndex=detail;capitalNearRoot=root;SetCapitalFarVisible(detail,false);root.gameObject.SetActive(true);
@@ -107,8 +177,25 @@ public partial class Pass {
    capitalNearFailed[detail]=true;Debug.LogWarning("CAPITAL_NEAR_FAILED "+detail+" "+e.Message);return false;
   }
  }
+ static readonly float[] fullDetailX={0,68,-80,-105,0,-84,-59,85,104};
+ static readonly float[] fullDetailZ={-78,0,-101,0,99,91,14,96,-28};
+ static readonly float[] fullDetailRadius={36,34,34,32,0,35,30,38,29};
+ int SelectMobileCityDetail(float x,float z,int current){
+  int best=-1;float distance=float.MaxValue;
+  for(int i=0;i<9;i++){
+   if(i==4||capitalNearFailed[i])continue;
+   float d=Sqrt((x-fullDetailX[i])*(x-fullDetailX[i])+(z-fullDetailZ[i])*(z-fullDetailZ[i]));
+   if(d<fullDetailRadius[i]&&d<distance){distance=d;best=i;}
+  }
+  if(current>=0&&current<9&&current!=4&&!capitalNearFailed[current]){
+   float d=Sqrt((x-fullDetailX[current])*(x-fullDetailX[current])+(z-fullDetailZ[current])*(z-fullDetailZ[current]));
+   if(d<=fullDetailRadius[current]+7&&(best<0||d<=distance+5))return current;
+  }
+  return best;
+ }
  void CapitalUpdateNear(){
-  var p=hero.position-CapitalOrigin;int want=GrandCapitalDetail.Select(p.x,p.z,capitalNearIndex);
+  if(capitalFullActive&&!capitalMobileFull)return;
+  var p=hero.position-CapitalOrigin;int want=capitalMobileFull?SelectMobileCityDetail(p.x,p.z,capitalNearIndex):GrandCapitalDetail.Select(p.x,p.z,capitalNearIndex);
   if(want>=0&&capitalNearFailed[want])want=-1;
   if(want==capitalNearIndex)return;
   ReleaseCapitalNear();
@@ -123,7 +210,7 @@ public partial class Pass {
   CancelGarden();CancelFishing();Halt();pin=null;aboard=false;autoFight=false;inspect=false;
   ClearCapitalMotion();capitalActive=true;capitalRoot.gameObject.SetActive(true);
   hero.SetPositionAndRotation(CapitalOrigin+new V(CapitalArrival.x,y,CapitalArrival.z),Quaternion.identity);
-  orbit=0;cam.farClipPlane=320;RenderSettings.fogDensity=.009f;
+  orbit=0;cam.farClipPlane=capitalFullActive?1100:320;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
   Follow();Talk("已抵达主城");return true;
  }
  void ClearCapitalMotion(){
@@ -139,14 +226,14 @@ public partial class Pass {
   ReleaseCapitalNear();
   if(capitalRoot!=null){capitalRoot.gameObject.SetActive(false);Destroy(capitalRoot.gameObject);}
   foreach(var m in capitalMeshes)if(m!=null)Destroy(m);
-  capitalMeshes.Clear();capitalFarObjects.Clear();if(capitalMaterial!=null)Destroy(capitalMaterial);capitalMaterial=null;capitalRoot=null;capitalGrid=null;page=0;
+  capitalMeshes.Clear();capitalFarObjects.Clear();ReleaseCapitalFullMaterials();if(capitalMaterial!=null)Destroy(capitalMaterial);capitalMaterial=null;capitalRoot=null;capitalGrid=null;page=0;
   Follow();Talk("已返回白帆码头");return true;
  }
  void CapitalMineVisibility(bool insideMine){
   if(!capitalActive||capitalRoot==null)return;
   capitalRoot.gameObject.SetActive(!insideMine);
-  cam.farClipPlane=insideMine?capitalOldFar:320;
-  RenderSettings.fogDensity=insideMine?capitalOldFog:.009f;
+  cam.farClipPlane=insideMine?capitalOldFar:(capitalFullActive?1100:320);
+  RenderSettings.fogDensity=insideMine?capitalOldFog:(capitalFullActive?.0019f:.009f);
  }
  bool CapitalNear(V point,float radius){
   V local=hero.position-CapitalOrigin-point;local.y=0;

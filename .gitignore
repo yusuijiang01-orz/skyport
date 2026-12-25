@@ -22,3 +22,15 @@ MioWeb/
 
 /tests/capital-travel/bin/
 /tests/capital-travel/obj/
+
+# Local artist/desktop scratch and tested build outputs (not source)
+DesktopFullAuthorResources/
+DesktopFullAuthorResources.meta
+MobileLOD/
+LocalPreviewBuild/
+LocalPreviewQA/
+MobilePreviewQA/
+MobileRelease/
+baseline-economy.txt
+__pycache__/
+tests/capital-travel/CapitalTravel.LocalNet10.csproj

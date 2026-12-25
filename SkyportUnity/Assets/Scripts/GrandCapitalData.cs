@@ -19,7 +19,7 @@ public sealed class GrandCapitalData {
  static void Check(bool yes,string error){if(!yes)throw new InvalidDataException(error);}
  static byte[] Exact(BinaryReader r,int n){var b=r.ReadBytes(n);if(b.Length!=n)throw new EndOfStreamException();return b;}
  static bool Finite(float f)=>!float.IsNaN(f)&&!float.IsInfinity(f);
- static Part ReadPart(byte[] bytes){
+ static Part ReadPart(byte[] bytes,bool full=false){
   using var r=new BinaryReader(new MemoryStream(bytes,false));
   Check(r.ReadUInt32()==0x31464b53,"capital SKF1");
   int nv=r.ReadInt32(),ni=r.ReadInt32();
@@ -27,7 +27,7 @@ public sealed class GrandCapitalData {
   var part=new Part{Positions=new float[3*nv],Normals=new float[3*nv],Colors=new byte[4*nv],Indices=new int[ni]};
   for(int i=0;i<nv;i++){
    float x=r.ReadSingle(),y=r.ReadSingle(),z=r.ReadSingle(),a=r.ReadSingle(),b=r.ReadSingle(),c=r.ReadSingle();
-   Check(Finite(x)&&Finite(y)&&Finite(z)&&Math.Abs(x)<=142&&Math.Abs(z)<=136&&y>=-35&&y<=95,"capital mesh envelope");
+   Check(Finite(x)&&Finite(y)&&Finite(z)&&(full?(Math.Abs(x)<=3000&&Math.Abs(z)<=3000&&y>=-500&&y<=1000):(Math.Abs(x)<=142&&Math.Abs(z)<=136&&y>=-35&&y<=95)),"capital mesh envelope");
    float len=a*a+b*b+c*c;Check(Finite(len)&&len>=.89f&&len<=1.11f,"capital normal");
    int j=i*3;part.Positions[j]=x;part.Positions[j+1]=y;part.Positions[j+2]=z;
    part.Normals[j]=a;part.Normals[j+1]=b;part.Normals[j+2]=c;
@@ -45,6 +45,14 @@ public sealed class GrandCapitalData {
    while(true){int n=zipped.Read(buffer,0,buffer.Length);if(n<=0)break;Check(raw.Length+n<=rawLimit,"capital expansion limit");raw.Write(buffer,0,n);}
    raw.Position=0;return raw;
   }catch{raw.Dispose();throw;}
+ }
+ public static Part ParseFullPart(byte[] compressed,int vertices,int triangles,int rawBytes){
+  Check(vertices>=3&&vertices<65535&&triangles>=1&&triangles<=48000&&rawBytes==12+28*vertices+12*triangles,"capital full part manifest");
+  using var raw=Expand(compressed,2300000,2300000);
+  Check(raw.Length==rawBytes,"capital full part expanded length");
+  var part=ReadPart(raw.ToArray(),true);
+  Check(part.Count==vertices&&part.Indices.Length==triangles*3,"capital full part dimensions");
+  return part;
  }
  public static Part[] ParseNear(byte[] compressed,int group){
   Check(group>=0&&group<6,"capital detail group");
