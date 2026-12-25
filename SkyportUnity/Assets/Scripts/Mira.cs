@@ -9,7 +9,7 @@ public partial class Pass{
  Transform hero,blade,weaponGrip;
  int renderedWeaponRank=-1;
  Color ivory=Hex(0xfff7e8),silver=Hex(0xe7e6f3),slate=Hex(0x20203b),teal=Hex(0x226484),skin=Hex(0xffd4c5);
- enum Act{Idle,Walk,Run,Sprint,Jump,Air,Land,Roll,Hurt,Fall,Rise,Knock,Guard,Combo,Recover1,Recover2,TideSkill,GaleSkill}
+ enum Act{Idle,Walk,Run,Sprint,Jump,Air,Land,Roll,Hurt,Fall,Rise,Knock,Guard,Combo,Recover1,Recover2,TideSkill,GaleSkill,CounterStep}
  class TrackData{
   public AnimationClipPlayable handle;
   public AnimationCurve travel;
@@ -38,11 +38,12 @@ public partial class Pass{
   mixer=AnimationMixerPlayable.Create(rig,clips.Length);
   AnimationPlayableOutput.Create(rig,"Mio",animator).SetSourcePlayable(mixer);
   for(int i=0;i<clips.Length;i++){
-   bool tide=(Act)i==Act.TideSkill,gale=(Act)i==Act.GaleSkill;string path="Mio/"+(tide?Act.Combo:gale?Act.Guard:(Act)i);
+   bool tide=(Act)i==Act.TideSkill,gale=(Act)i==Act.GaleSkill,counter=(Act)i==Act.CounterStep;
+   string path="Mio/"+(tide?Act.Combo:gale?Act.Guard:counter?Act.Run:(Act)i);
    var asset=Resources.Load<AnimationClip>(path);
    var p=AnimationClipPlayable.Create(rig,asset);
    p.SetSpeed(0);
-   clips[i]=new TrackData{handle=p,length=tide?TideSkillRules.Duration:gale?GaleSkillRules.Duration:asset.length,offset=tide?TideSkillRules.AnimationOffset:gale?.10f:0,travel=Resources.Load<Travel>(path+"Travel").z,loop=!tide&&!gale&&asset.isLooping};
+   clips[i]=new TrackData{handle=p,length=tide?TideSkillRules.Duration:gale?GaleSkillRules.Duration:counter?CounterStepDuration:asset.length,offset=tide?TideSkillRules.AnimationOffset:gale?.10f:counter?.12f:0,travel=Resources.Load<Travel>(path+"Travel").z,loop=!tide&&!gale&&!counter&&asset.isLooping};
    rig.Connect(p,0,mixer,i);
   }
   clips[0].weight=1;
@@ -97,7 +98,7 @@ public partial class Pass{
   // immediately so LateUpdate never uses a stale destroyed renderer.
   sword=blade.GetComponent<Renderer>();
   renderedWeaponRank=rank;
-  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||Recovering);
+  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep||Recovering);
  }
  class Strand{
   public Transform bone;public Quaternion rest;
@@ -154,10 +155,10 @@ public partial class Pass{
    if(c.weight<=0&&!active)continue;
    c.t+=dt*(active?rate:1);
    if(c.loop)c.t%=c.length;else c.t=Min(c.t,c.length);
-   c.handle.SetTime(i==(int)Act.TideSkill?TideSkillRules.AnimationTime(c.t):i==(int)Act.GaleSkill?c.offset:c.offset+c.t);
+   c.handle.SetTime(i==(int)Act.TideSkill?TideSkillRules.AnimationTime(c.t):i==(int)Act.GaleSkill?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
   }
-  rig.Evaluate(0);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);FollowHair(dt);
-  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||Recovering);
+  rig.Evaluate(0);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);FollowHair(dt);
+  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep||Recovering);
  }
  Vector2 Axis(){
   if(page!=0)return Vector2.zero;
@@ -190,10 +191,41 @@ public partial class Pass{
  bool DodgeWindow=>act==Act.Roll&&current.t>=.06f&&current.t<=.46f;
  // One predicate drives actual counter acquisition and the manual HUD cue.
  bool CounterReady(Vector2 axis){
-  if(page!=0||Down||Flying||act==Act.Hurt||act==Act.Combo||axis.magnitude>=.3f||
+  if(page!=0||Down||Flying||act==Act.Hurt||act==Act.Combo||act==Act.CounterStep||axis.magnitude>=.3f||
      counterTime<=0||counterTarget==null||counterTarget.hp<=0||counterTarget.down>0)return false;
   V toward=counterTarget.obj.position-hero.position;
-  return Abs(toward.y)<=1.55f&&Flat(toward).sqrMagnitude<3.5f*3.5f;
+    float distance=Flat(toward).magnitude;
+  if(Abs(toward.y)>1.55f||distance>=3.5f)return false;
+  // Do not advertise a counter through a closed mine gate or solid rock.
+  return !ContinuousMine||distance<=.20f||TideWallLimit(hero.position,Flat(toward)/distance,distance-.10f)>=distance-.20f;
+ }
+ const float CounterStepDuration=.18f;
+ V counterDirection,counterOrigin;float counterLimit;int counterChain;
+ static float CounterProgress(float t)=>SmoothStep(0,1,Clamp01(t/CounterStepDuration));
+ void BeginCounter(Vector2 axis){
+  V toward=Flat(counterTarget.obj.position-hero.position);
+  counterDirection=toward.sqrMagnitude>.0001f?toward.normalized:hero.forward;
+  counterOrigin=hero.position;counterLimit=Clamp(toward.magnitude-1,0,1.8f);
+  hero.rotation=Quaternion.LookRotation(counterDirection);velocity=V.zero;rollRecovery=0;counterTime=0;attackRequest=0;counterChain=1;stance=4;impacts=0;
+  ManualTrace("counter-consumed");
+  if(counterLimit>.04f)Play(Act.CounterStep,.065f);
+  else{Play(Act.Combo,.065f);chain=counterChain;}
+ }
+ // Run supplies a real half-stride; the sword arm is separately authored as a
+ // drawn-back preparation rather than the run's ordinary swinging hand.
+ void PoseCounterStep(float t,float weight){
+  if(weight<.001f||galeUpper==null||galeFore==null||galeHand==null||galeSpine==null)return;
+  float amount=Clamp01(weight*SmoothStep(0,1,Clamp01(t/.055f)));
+  V forward=hero.forward,right=hero.right,up=hero.up;
+  galeSpine.rotation=Quaternion.AngleAxis(12*amount,right)*galeSpine.rotation;
+  V shoulder=galeUpper.position;float reach=V.Distance(shoulder,galeFore.position)+V.Distance(galeFore.position,galeHand.position);
+  V pull=shoulder-forward*reach*.25f+right*reach*.56f-up*reach*.55f;
+  SolveGaleLimb(galeUpper,galeFore,galeHand,V.Lerp(galeHand.position,pull,amount),right-up*.45f);
+  if(weaponGrip!=null){
+   V bladeDir=(-forward+right*.40f+up*.18f).normalized;
+   var orient=Quaternion.FromToRotation(weaponGrip.forward,bladeDir)*galeHand.rotation;
+   galeHand.rotation=Quaternion.Slerp(galeHand.rotation,orient,amount);
+  }
  }
  int hp=100,hits,chain,impacts;
  float rollRequest,jumpRequest,attackRequest,freeze,immune,stance,airTime;
@@ -201,6 +233,7 @@ public partial class Pass{
  V velocity,rollDir; float rollRecovery;
  void Strike(){
   if(act==Act.Combo)chain=Min(3,chain+1);
+  else if(act==Act.CounterStep)counterChain=Min(3,counterChain+1);
   else attackRequest=.23f;
  }
  void Injure(bool knock,int damage=7){
@@ -212,7 +245,7 @@ public partial class Pass{
  }
  void Tick(float dt,Vector2 axis,bool attackHeld,bool simulate){
   tideSkill.Cool(dt);galeSkill.Cool(dt);if(page!=0&&act==Act.TideSkill){ResetTideSkill(false);Play(Act.Idle,.08f);}
-  if(page!=0&&act==Act.GaleSkill)Play(Act.Idle,.08f);
+  if(page!=0&&(act==Act.GaleSkill||act==Act.CounterStep))Play(Act.Idle,.08f);
   rollRecovery=Max(0,rollRecovery-dt);cool-=dt;hurt-=dt;immune-=dt;stance-=dt;
   if(axis.magnitude>.1f||page!=0||rollRequest>0||jumpRequest>0||attackRequest>0||attackHeld||tideSkill.Requested||galeSkill.Requested)inspect=false;
   if(walking!=null&&(axis.magnitude>.1f||jumpRequest>0||attackRequest>0||attackHeld||rollRequest>0||tideSkill.Requested||galeSkill.Requested||Down))Halt();
@@ -223,6 +256,10 @@ public partial class Pass{
   bool pressing=(attackHeld&&(act!=Act.Combo||current.t>.16f))||autoFight&&target!=null&&safeJump<=0;
   V direction=View*new V(axis.x,0,axis.y);
   float t=current.t;
+  if(act==Act.CounterStep&&t>=current.length){
+   Play(Act.Combo,.065f);chain=counterChain;impacts=0;attackRequest=0;stance=4;
+   t=0;
+  }
   if((act==Act.TideSkill||act==Act.GaleSkill)&&t>=current.length)Play(Act.Guard,.11f);
   if(act==Act.Combo){
    if(pressing)chain=3;
@@ -241,12 +278,7 @@ public partial class Pass{
    Play(Act.Rise,.2f);
   }
   if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
-  if(attackRequest>0&&CounterReady(axis)){
-   V toward=Flat(counterTarget.obj.position-hero.position);
-   if(toward.sqrMagnitude>.0001f)hero.rotation=Quaternion.LookRotation(toward);
-   TravelBy(toward.normalized*Clamp(toward.magnitude-1,0,1.8f));
-   Play(Act.Guard,.05f);rollRecovery=0;counterTime=0;ManualTrace("counter-consumed");
-  }
+  if(attackRequest>0&&CounterReady(axis))BeginCounter(axis);
   if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land||act==Act.TideSkill&&tideSkill.Released||act==Act.GaleSkill&&t>=GaleSkillRules.End)){
    // Commit the movement at takeoff. A small joystick release must not reverse the roll.
    V requested=direction.magnitude>.32f?direction.normalized:velocity.sqrMagnitude>1?velocity.normalized:hero.forward;
@@ -287,6 +319,7 @@ public partial class Pass{
   else if(act==Act.Roll){hero.rotation=Quaternion.RotateTowards(hero.rotation,Quaternion.LookRotation(rollDir),dt*380);rate=1.53f;}
   else if(act==Act.TideSkill){Face(tideDirection,dt);rate=1f;}
   else if(act==Act.GaleSkill){Face(galeDirection,dt);rate=1f;}
+  else if(act==Act.CounterStep){Face(counterDirection,dt);rate=1f;}
   else if(act==Act.Combo){
    float frame=30*current.t;
    rate=Min(Abs(frame-7.5f),Min(Abs(frame-21.5f),Abs(frame-48)))<1.3f?.82f:1.14f;
@@ -307,6 +340,12 @@ public partial class Pass{
   }
   float before=current.t;
   Sample(dt,rate);
+  if(act==Act.CounterStep){
+   // Consume only this frame's travel. Blocked distance cannot accumulate and
+   // be released later as a teleport. Existing MineTravel owns collision.
+   float travel=counterLimit*(CounterProgress(current.t)-CounterProgress(before));
+   if(travel>0)TravelBy(counterDirection*travel);
+  }
   if(act==Act.Roll||act==Act.Combo||act==Act.TideSkill||act==Act.Knock||act==Act.Fall||Recovering){
    float from=act==Act.TideSkill?TideSkillRules.AnimationTime(before):current.offset+before;
    float to=act==Act.TideSkill?TideSkillRules.AnimationTime(current.t):current.offset+current.t;

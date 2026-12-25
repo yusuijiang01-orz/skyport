@@ -209,6 +209,11 @@ try:
   # Real GUI attack click while the controlled perfect-dodge fixture is live.
   page.mouse.click(round(width-104*scale),round(height-102*scale))
   page.wait_for_timeout(300)
+  page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)","crawler-counter-step")
+  wait_marker("SKYPORT_LOCAL_QA_OK crawler-counter-step",120)
+  page.wait_for_timeout(500)
+  page.screenshot(path=str(out/"crawler-counter-step.png"))
+  assert any("CRAWLER_COUNTER_STEP_PASS" in x for x in logs)
   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)","crawler-counter-confirm")
   wait_marker("SKYPORT_LOCAL_QA_OK crawler-counter-confirm",120)
   page.wait_for_timeout(500)

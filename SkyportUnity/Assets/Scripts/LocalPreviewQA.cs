@@ -322,12 +322,27 @@ public partial class Pass {
    if(scenario.StartsWith("mine-run-",StringComparison.Ordinal)){
     ContinuousMineRunQA(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
-   if(scenario=="crawler-counter-confirm"){
+   if(scenario=="crawler-counter-step"){
     var m=quarryEnemies[0];
     PreviewAssert(attackRequest>0&&counterTarget==m&&CounterReady(Vector2.zero),"actual attack GUI did not queue counter");
     V start=hero.position;freeze=0;Tick(.025f,Vector2.zero,false,true);
-    PreviewAssert(act==Act.Combo&&counterTime==0&&!CounterReady(Vector2.zero)&&Flat(hero.position-start).magnitude>.35f,"counter did not consume window and approach target");
-    for(int i=0;i<25&&m.hp==3;i++)Tick(.025f,Vector2.zero,false,true);
+    float first=Flat(hero.position-start).magnitude;
+    PreviewAssert(act==Act.CounterStep&&counterTime==0&&!CounterReady(Vector2.zero)&&first>0&&first<.18f&&m.hp==3,"counter first frame must step, not teleport or deal damage: "+first);
+    float previous=first;
+    for(int i=0;i<3;i++){
+     Tick(.025f,Vector2.zero,false,true);
+     float now=Flat(hero.position-start).magnitude;
+     PreviewAssert(now>previous&&now-previous<.45f&&m.hp==3,"counter approach must be continuous before sword contact");previous=now;
+    }
+    PreviewAssert(act==Act.CounterStep&&previous<counterLimit&&previous>.25f,"counter has no intermediate pose");
+    Debug.Log("CRAWLER_COUNTER_STEP_PASS first="+first+" mid="+previous+" limit="+counterLimit);
+    Follow();freeze=.9f;Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="crawler-counter-confirm"){
+    var m=quarryEnemies[0];
+    PreviewAssert(act==Act.CounterStep&&counterTime==0&&m.hp==3,"counter approach fixture unavailable");
+    V start=counterOrigin;freeze=0;
+    for(int i=0;i<35&&m.hp==3;i++)Tick(.025f,Vector2.zero,false,true);
     PreviewAssert(m.hp==1&&m.lastDamage==2&&hp==100,"counter melee did not deal actual exposed damage hp="+m.hp+" damage="+m.lastDamage);
     Debug.Log("CRAWLER_COUNTER_GUI_PASS damage=2 hp=100 travel="+Flat(hero.position-start).magnitude);
     Follow();TickImpactVfx(.04f);freeze=.9f;Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
@@ -589,6 +604,11 @@ public partial class Pass {
        PreviewAssert(!CounterReady(Vector2.zero),"out-of-range target advertised counter");hero.position=prior;
        float remaining=counterTime;counterTime=0;
        PreviewAssert(!CounterReady(Vector2.zero),"expired window advertised counter");counterTime=remaining;
+       float gate=NaturalMineNav.GateOne;V oldTarget=target.obj.position;
+       hero.position=MineOrigin+new V(0,MineFloor(0,gate-.30f),gate-.30f);
+       target.obj.position=MineOrigin+new V(0,MineFloor(0,gate+1.1f),gate+1.1f);
+       PreviewAssert(!CounterReady(Vector2.zero),"closed gate must not advertise counter");
+       hero.position=prior;target.obj.position=oldTarget;
        life.weaponRank=1;RefreshWeaponVisual();autoFight=false;attackRequest=0;rollRequest=0;jumpRequest=0;
        foreach(var other in quarryEnemies)other.cool=99;
        Debug.Log("CRAWLER_COUNTER_READY_PASS range axis expiry");
