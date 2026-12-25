@@ -1,6 +1,6 @@
 # Static release patches
 
-This is the first stage of Skyport patch publishing: a versioned archive contains only changed files and a strict base/target SHA-256 manifest. Apply reconstructs a **new static staging tree**, never edits the running site or player database. Before an approved switch, re-check the entire tree matches the exact tested release. The existing production supervisor and public asset-version verification/rollback remain required.
+This is the first stage of Skyport patch publishing: a versioned archive contains only changed files and a strict base/target SHA-256 manifest. Version 2 optionally stores content-defined binary deltas for large modified files; unchanged byte ranges are referenced by verified offsets into the exact base. It falls back to full-file payloads if compressed savings are marginal. The reader remains compatible with v1 full-file archives and mixed-format merges. Apply reconstructs a **new static staging tree**, never edits the running site or player database. Before an approved switch, re-check the entire tree matches the exact tested release. The existing production supervisor and public asset-version verification/rollback remain required.
 
 From the checked-out repo:
 - python tools/release/webgl_patch.py create OLD_MIOWEB NEW_MIOWEB OLD_REV NEW_REV patch.zip
@@ -8,7 +8,7 @@ From the checked-out repo:
 - python tools/release/webgl_patch.py merge OLDER_MIOWEB merged.zip patch1.zip patch2.zip
 - python tools/release/test_webgl_patch.py
 
-Once a patch chain has accumulated, merge it against a verified complete base, test applying the merged patch, and keep retained full snapshots for rollback. This is file-level integrity and delta packaging, not a browser byte-diff updater. Unity still produces monolithic data and WASM containers; they must be replaced whole when changed. Per-content-hash client caching and later independently versioned asset bundles are the next stages; do not describe unchanged browser downloads as eliminated until tested with actual client requests.
+Once a patch chain has accumulated, merge it against a verified complete base, test applying the merged patch, and keep retained full snapshots for rollback. This is verified server-side binary delta packaging, not a browser byte-diff updater. Unity still produces monolithic data and WASM containers; the deployment reconstructs them byte-for-byte in staging, and browsers may still download complete changed containers. On the real f56dedcc4abc → 5edbff96d374 build pair, the v2 archive was 9,904,161 bytes versus 66,230,023 bytes for v1 (85.0% smaller); data used delta, loader and wasm used full payloads. Both archives reconstructed the identical full tested tree. This is an observed result for one build pair, not a guaranteed savings rate. Per-content-hash client caching and later independently versioned asset bundles are the next stages; do not describe unchanged browser downloads as eliminated until tested with actual client requests.
 
 ## Authorized deployment checkpoint
 
