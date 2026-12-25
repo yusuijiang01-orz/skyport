@@ -59,7 +59,9 @@ try:
   tap(W-76,H-37)
   wait_marker('PROLOGUE_STAGE voyage');shot('02-cargo-airship',1500)
   shot('03-capital-arrival',10800)
-  tap(W-76,H-37);wait_marker('PROLOGUE_STAGE chase')
+  tap(W-76,H-37);wait_marker('PROLOGUE_STAGE confrontation');shot('03b-confrontation',1000)
+  wait_marker('PROLOGUE_HIT weapon_hidden');wait_marker('PROLOGUE_BEAT unarmed curled defense');shot('03c-unarmed-caught',800)
+  wait_marker('PROLOGUE_STAGE chase')
   shot('04-creditors',180)
   # Genuine touch joystick: diagonal toward the merchant. The Editor
   # walkability audit established (-3.75,-40) from (13.5,-31) as direct.

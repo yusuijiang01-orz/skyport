@@ -7,7 +7,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  // Intro-only motion is isolated from the economy, quest flags and normal
  // scene checkpoints. Only a genuinely new save gets introPending=true.
- enum PrologueStage { None, Shop, Voyage, Chase, Welcome }
+ enum PrologueStage { None, Shop, Voyage, Confrontation, Chase, Caught, Welcome }
  PrologueStage prologueStage;
  bool PrologueActive=>prologueStage!=PrologueStage.None;
  float prologueElapsed,prologueOldFov,prologueOldFar,prologueOldNear,prologueOldFogDensity;
@@ -18,7 +18,12 @@ public partial class Pass {
  Transform prologueCreditorRoot;
  readonly List<V> prologueTrail=new();
  readonly Transform[] prologuePursuers=new Transform[2];
- readonly Transform[,] prologueBoots=new Transform[2,2];
+ readonly Transform[,] prologueBoots=new Transform[2,2],prologueArms=new Transform[2,2];
+ readonly V[] prologueThreatStarts=new V[2];
+ V prologueBeatPosition;
+ Transform prologueHead,prologueHandL;
+ bool prologueInitialHit,prologueCurlReady,prologueBeatLogged,prologueRising;
+ int prologueKicks;
  readonly int[] prologuePursuitIndex=new int[2];
  bool prologueCaught,prologueReplay;
  V prologueReturn;
@@ -85,25 +90,63 @@ public partial class Pass {
   cam.transform.LookAt(focus);cam.fieldOfView=Lerp(49,54,camera);
  }
  void MakePrologueCreditor(int i,V p){
-  var f=new Form();Color coat=Hex(0x3e3443),fur=i==0?Hex(0x9d7771):Hex(0x6a6f81),trim=Hex(0xb89362);
-  f.Ball(V.up*.53f,new V(.33f,.45f,.29f),coat);
-  f.Ball(V.up*1.02f,new V(.36f,.34f,.32f),fur);
+  // Two original humanoid collectors in weathered heavy travelling coats:
+  // broad shoulders, long coat, boots and articulated arms. Their silhouette
+  // is deliberately distinct from the harbor's small friendly cat couriers.
+  var f=new Form();Color coat=i==0?Hex(0x34404d):Hex(0x4b3640),skin=i==0?Hex(0xd0a78c):Hex(0xb9917d),dark=Hex(0x252530),trim=Hex(0x9a7951);
+  f.Loft(coat,(.65f,.30f,.19f,0),(.79f,.245f,.18f,0),(.93f,.27f,.19f,0),(1.19f,.325f,.21f,.01f),(1.34f,.26f,.16f,0),(1.40f,.12f,.12f,0));
   for(int s=-1;s<=1;s+=2){
-   f.Pipe(new V(s*.22f,1.18f,0),new V(s*.29f,1.49f,0),.15f,.02f,fur,8);
-   f.Ball(new V(s*.13f,1.06f,.29f),new V(.042f,.06f,.03f),Hex(0x252234),8);
-   f.Ball(new V(s*.07f,.93f,.31f),new V(.09f,.065f,.053f),Hex(0xc3b3a5),8);
-   f.Ball(new V(s*.34f,.55f,0),new V(.10f,.19f,.12f),coat,8);
+   // Split coat tails, raised shoulder stitching and turned lapels.
+   V a=new V(s*.16f,.70f,-.07f),b=new V(s*.26f,.42f,-.12f);
+   f.Beam(a,b,.25f,coat*.85f,.16f);
+   f.Ball(new V(s*.26f,1.25f,0),new V(.145f,.125f,.17f),coat,12);
+   f.Beam(new V(s*.11f,1.38f,.13f),new V(s*.18f,1.12f,.205f),.085f,dark,.06f);
+   f.Beam(new V(s*.17f,1.12f,.205f),new V(s*.06f,.97f,.20f),.055f,trim*.7f);
   }
-  f.Ball(new V(0,.97f,.36f),V.one*.036f,Hex(0x3d292d),6);
-  f.PropPipe(V.up*1.28f,V.up*1.43f,.39f,.28f,coat,14);
-  f.Block(new V(0,.72f,.29f),new V(.49f,.11f,.052f),trim);
-  f.Block(new V(.13f,.68f,.32f),new V(.115f,.15f,.028f),Hex(0xb54b39),Quaternion.Euler(0,0,45));
-  var root=f.Finish("Creditor agent "+i,prologueCreditorRoot,prologueShipMaterial);root.position=p;root.localScale=V.one*1.22f;
+  f.PropPipe(V.up*.91f,V.up*.99f,.273f,.277f,dark,16);
+  f.Block(new V(0,.95f,.202f),new V(.15f,.09f,.055f),trim);
+  f.Block(new V(0,.95f,.234f),new V(.088f,.046f,.019f),dark);
+  for(int j=0;j<4;j++)f.RoundProp(new V(.039f,1.04f+j*.073f,.214f),V.one*.023f,trim,8);
+  f.PropPipe(V.up*1.34f,V.up*1.49f,.087f,.083f,skin,12);
+  f.Ball(new V(0,1.60f,.006f),new V(.132f,.188f,.128f),skin,16);
+  f.Ball(new V(0,1.54f,.043f),new V(.117f,.112f,.104f),skin*.95f,14);
+  for(int s=-1;s<=1;s+=2){
+   f.Ball(new V(s*.13f,1.60f,.01f),new V(.031f,.052f,.023f),skin,10);
+   f.Ball(new V(s*.047f,1.63f,.117f),new V(.023f,.015f,.013f),Hex(0xe5dad0),8);
+   f.Ball(new V(s*.045f,1.63f,.129f),V.one*.011f,dark,8);
+   f.Block(new V(s*.049f,1.65f,.119f),new V(.051f,.017f,.019f),dark,Quaternion.Euler(0,0,-s*15));
+  }
+  f.RoundProp(new V(0,1.605f,.126f),new V(.026f,.048f,.038f),skin,8);
+  f.Block(new V(0,1.543f,.132f),new V(.061f,.013f,.017f),Hex(0x805653));
+  // Dark close hat on one, raised enclosing hood on the other.
+  if(i==0){
+   f.Ball(new V(0,1.745f,-.01f),new V(.156f,.089f,.152f),dark,16);
+   f.PropPipe(V.up*1.722f,V.up*1.745f,.18f,.172f,coat,16);
+   f.RoundProp(new V(0,1.726f,.097f),new V(.174f,.026f,.095f),coat,12);
+  }else{
+   f.Ball(new V(0,1.66f,-.035f),new V(.159f,.207f,.145f),dark,16);
+   // The visible face is preserved in front of the hood rim.
+   f.Ball(new V(0,1.60f,.071f),new V(.114f,.158f,.101f),skin,16);
+   f.Beam(new V(-.117f,1.59f,.11f),new V(-.074f,1.40f,.10f),.043f,coat);
+   f.Beam(new V(.117f,1.59f,.11f),new V(.074f,1.40f,.10f),.043f,coat);
+   f.Block(new V(0,1.415f,.1f),new V(.23f,.09f,.12f),coat);
+  }
+  // A debt-collection badge, not a weapon.
+  f.Block(new V(.17f,1.20f,.18f),new V(.094f,.122f,.035f),trim,Quaternion.Euler(0,0,12));
+  f.Block(new V(.17f,1.20f,.203f),new V(.055f,.069f,.013f),Hex(0x9f473e));
+  var root=f.Finish("Creditor agent "+i,prologueCreditorRoot,prologueShipMaterial);root.position=p;root.localScale=V.one*1.06f;
   prologuePursuers[i]=root;
   for(int k=0;k<2;k++){
-   var leg=new Form();leg.Ball(new V(0,-.17f,.045f),new V(.11f,.135f,.16f),Hex(0x29232f),8);
-   leg.Pipe(V.zero,V.down*.20f,.09f,.095f,coat,8);
-   var b=leg.Finish("Coat boot",root,prologueShipMaterial);b.localPosition=new V((k==0?-1:1)*.15f,.31f,0);prologueBoots[i,k]=b;
+   var leg=new Form();leg.Pipe(V.zero,V.down*.32f,.108f,.081f,dark,10);leg.Pipe(V.down*.30f,V.down*.60f,.076f,.07f,coat*.76f,10);
+   leg.Ball(new V(0,-.64f,.075f),new V(.097f,.079f,.169f),dark,12);
+   leg.Block(new V(0,-.705f,.07f),new V(.18f,.035f,.28f),dark);
+   leg.PropPipe(V.down*.42f,V.down*.46f,.087f,.087f,trim*.56f,10);
+   var b=leg.Finish("Coat boot",root,prologueShipMaterial);b.localPosition=new V((k==0?-1:1)*.125f,.73f,0);prologueBoots[i,k]=b;
+   var arm=new Form();arm.Pipe(V.zero,V.down*.25f,.105f,.077f,coat,10);
+   arm.Pipe(V.down*.23f,V.down*.51f,.077f,.053f,coat*.91f,10);
+   arm.Ball(new V(0,-.53f,.025f),new V(.066f,.079f,.059f),skin,10);
+   arm.PropPipe(V.down*.44f,V.down*.48f,.067f,.067f,trim*.62f,10);
+   var joint=arm.Finish("Creditor arm",root,prologueShipMaterial);joint.localPosition=new V((k==0?-1:1)*.30f,1.27f,0);prologueArms[i,k]=joint;
   }
  }
  void ClearPrologueCreditor(){
@@ -121,10 +164,11 @@ public partial class Pass {
   ClearCapitalMotion();Halt();page=0;fade=0;orbit=-90;
   prologueEscapeStart=At(13.5f,-31);
   if(!Free(prologueEscapeStart.x,prologueEscapeStart.z))prologueEscapeStart=At(9,-31);
-  hero.SetPositionAndRotation(prologueEscapeStart,Quaternion.Euler(0,-90,0));
-  prologueStage=PrologueStage.Chase;prologueElapsed=0;prologueCaught=false;Debug.Log("PROLOGUE_STAGE chase");
-  ResetProloguePursuit();
-  PrologueChaseFollow();TownTime();
+  hero.SetPositionAndRotation(prologueEscapeStart,Quaternion.Euler(0,90,0));
+  prologueStage=PrologueStage.Confrontation;prologueElapsed=0;prologueCaught=false;
+  ResetProloguePursuit();ResetConfrontationPose();
+  prologueThreatStarts[0]=prologuePursuers[0].position;prologueThreatStarts[1]=prologuePursuers[1].position;
+  Debug.Log("PROLOGUE_STAGE confrontation");CameraConfrontation(0);TownTime();
  }
  void ResetProloguePursuit(){
   ClearPrologueCreditor();
@@ -189,8 +233,121 @@ public partial class Pass {
     float swing=Sin(prologueElapsed*11+i)*36;
     prologueBoots[i,0].localRotation=Quaternion.Euler(swing,0,0);prologueBoots[i,1].localRotation=Quaternion.Euler(-swing,0,0);
    }
-   if(V.Distance(Flat(hero.position),Flat(p.position))<1.15f&&!Flying&&act!=Act.Roll){prologueCaught=true;hero.SetPositionAndRotation(prologueEscapeStart,Quaternion.Euler(0,-90,0));ClearCapitalMotion();orbit=-90;prologueElapsed=0;ResetProloguePursuit();return;}
+   if(V.Distance(Flat(hero.position),Flat(p.position))<1.15f&&!Flying&&act!=Act.Roll){
+    prologueCaught=true;prologueStage=PrologueStage.Caught;prologueElapsed=0;ClearCapitalMotion();
+    ResetConfrontationPose();prologueBeatPosition=At(hero.position.x,hero.position.z);
+    prologueInitialHit=true;Play(Act.Fall,.055f);Debug.Log("PROLOGUE_STAGE caught");return;
+   }
   }
+ }
+ // Scripted but real animation on the existing skinned hero. No weapon,
+ // player health loss, inventory edits or gameplay damage in this scene.
+ void ResetConfrontationPose(){
+  prologueInitialHit=prologueCurlReady=prologueBeatLogged=prologueRising=false;prologueKicks=0;
+  var bones=hero.GetComponentsInChildren<Transform>(true);
+  prologueHead=System.Array.Find(bones,b=>b.name=="Head");
+  prologueHandL=System.Array.Find(bones,b=>b.name=="Hand.L");
+ }
+ void CameraConfrontation(float t){
+  V origin=prologueEscapeStart;
+  float u=SmoothStep(0,1,Clamp01((t-1.4f)/2.5f));
+  V eye=V.Lerp(new V(1.8f,2.05f,4.25f),new V(2.15f,1.65f,3.1f),u);
+  V target=V.Lerp(new V(2.0f,1.02f,0),new V(.38f,.57f,0),u);
+  cam.transform.position=origin+eye;cam.transform.LookAt(origin+target);cam.fieldOfView=Lerp(49,44,u);
+ }
+ void KickPose(int i,float phase){
+  var p=prologuePursuers[i];float a=Sin(Clamp01(phase)*PI);
+  prologueBoots[i,0].localRotation=Quaternion.Euler(-85*a,0,7*a);
+  prologueBoots[i,1].localRotation=Quaternion.Euler(17*a,0,-4*a);
+  prologueArms[i,0].localRotation=Quaternion.Euler(-18*a,0,-12*a);
+  prologueArms[i,1].localRotation=Quaternion.Euler(21*a,0,15*a);
+  p.rotation=Quaternion.LookRotation(Flat(prologueBeatPosition-p.position).normalized)*Quaternion.Euler(9*a,0,0);
+ }
+ void ArrangeBeatActors(){
+  for(int i=0;i<2;i++){
+   // Positions are on the walkable dock, on either side of the fallen
+   // merchant, so both legs and the curled pose are in the actual shot.
+   var q=prologueBeatPosition+(i==0?new V(1.0f,0,-.22f):new V(.17f,0,1.0f));
+   if(!Free(q.x,q.z)){q=prologueBeatPosition+(i==0?V.right:V.back)*.75f;}
+   if(Free(q.x,q.z))prologuePursuers[i].position=At(q.x,q.z);
+   var d=Flat(prologueBeatPosition-prologuePursuers[i].position);
+   if(d.sqrMagnitude>.01f)prologuePursuers[i].rotation=Quaternion.LookRotation(d.normalized);
+  }
+ }
+ void CurlVictim(float tremble){
+  if(galeHip==null||galeSpine==null||galeChest==null||prologueHead==null||prologueHandL==null)return;
+  V f=hero.forward,r=hero.right,up=V.up;
+  // Fold the existing skeleton onto its side; solve both actual knees
+  // and elbows, rather than turning an upright character into a plank.
+  var roll=Quaternion.AngleAxis(95+2*tremble,f);
+  galeHip.rotation=roll*galeHip.rotation;
+  galeHip.position=hero.position+up*(.195f+.012f*tremble);
+  galeSpine.rotation=Quaternion.AngleAxis(29,up)*galeSpine.rotation;
+  galeChest.rotation=Quaternion.AngleAxis(20,up)*galeChest.rotation;
+  V hip=galeHip.position;
+  V fl=hip+r*.05f+f*.15f-up*.10f,fr=hip+r*.12f+f*.20f-up*.055f;
+  SolveGaleLimb(galeThighL,galeShinL,galeFootL,fl,f);
+  SolveGaleLimb(galeThighR,galeShinR,galeFootR,fr,f);
+  V h=prologueHead.position;
+  SolveGaleLimb(galeLeftUpper,galeLeftFore,prologueHandL,h+f*.11f+up*.025f,f+up*.15f);
+  SolveGaleLimb(galeUpper,galeFore,galeHand,h+f*.10f+up*.11f,-r+up*.2f);
+  blade.gameObject.SetActive(false);
+ }
+ void BeatVictim(float t,float dt){
+  if(!prologueCurlReady){prologueCurlReady=true;Play(Act.Idle,0);ArrangeBeatActors();}
+  hero.position=prologueBeatPosition;hero.rotation=Quaternion.Euler(0,90,0);
+  Sample(dt,1);
+  // Alternating kicks, each with a distinct wind-up, contact and return.
+  // This is non-graphic narrative animation, never live combat damage.
+  float phase0=Repeat(t,.94f)/.42f,phase1=Repeat(t-.47f,.94f)/.42f;
+  float a0=phase0<=1?Sin(phase0*PI):0,a1=t>.47f&&phase1<=1?Sin(phase1*PI):0;
+  KickPose(0,phase0<=1?phase0:1);KickPose(1,t>.47f&&phase1<=1?phase1:1);
+  CurlVictim(Max(a0,a1));
+  int kicks=FloorToInt((t+.22f)/.47f);
+  if(kicks>prologueKicks){prologueKicks=kicks;Cue(5);}
+  if(!prologueBeatLogged){prologueBeatLogged=true;Debug.Log("PROLOGUE_BEAT unarmed curled defense");}
+  cam.transform.position=prologueBeatPosition+new V(-2.35f,2.70f,-2.3f);
+  cam.transform.LookAt(prologueBeatPosition+new V(.30f,.48f,0));cam.fieldOfView=48;
+ }
+ void StartEscape(bool afterCatch=false){
+  ClearCapitalMotion();Halt();page=0;orbit=-90;hero.SetPositionAndRotation(prologueEscapeStart,Quaternion.Euler(0,-90,0));
+  ResetProloguePursuit();if(!afterCatch)prologueCaught=false;
+  prologueStage=PrologueStage.Chase;prologueElapsed=0;Debug.Log("PROLOGUE_STAGE chase");PrologueChaseFollow();
+ }
+ void ConfrontationTick(float dt){
+  float t=prologueElapsed;V origin=prologueEscapeStart;
+  if(t<2.4f){
+   hero.SetPositionAndRotation(origin,Quaternion.Euler(0,90,0));Sample(dt,1);
+   for(int i=0;i<2;i++){
+    var a=prologuePursuers[i];float u=SmoothStep(0,1,Clamp01((t-(i==0?.6f:1.0f))/(i==0?1.4f:1.55f)));
+    V end=origin+new V(i==0?1.05f:1.7f,0,i==0?-.12f:.36f);a.position=V.Lerp(prologueThreatStarts[i],end,u);
+    a.rotation=Quaternion.Euler(0,-90,0);
+    float swing=Sin(t*12+i)*35*(1-u);
+    prologueBoots[i,0].localRotation=Quaternion.Euler(swing,0,0);prologueBoots[i,1].localRotation=Quaternion.Euler(-swing,0,0);
+   }
+   prologueArms[0,0].localRotation=Quaternion.Euler(-95*SmoothStep(0,1,(t-1.7f)/.5f),0,0);
+   CameraConfrontation(t);return;
+  }
+  if(t<3.45f){
+   if(!prologueInitialHit){prologueInitialHit=true;Play(Act.Fall,.055f);Cue(5);Debug.Log("PROLOGUE_HIT weapon_hidden");}
+   float u=SmoothStep(0,1,(t-2.4f)/.8f);
+   prologueBeatPosition=At(origin.x-.55f,origin.z);
+   hero.position=V.Lerp(origin,prologueBeatPosition,u);hero.rotation=Quaternion.Euler(0,90,0);
+   Sample(dt,1);blade.gameObject.SetActive(false);CameraConfrontation(t);return;
+  }
+  if(t<6.9f){BeatVictim(t-3.45f,dt);return;}
+  if(!prologueRising){
+   prologueRising=true;Play(Act.Rise,.1f);
+   foreach(var p in prologuePursuers)p.rotation=Quaternion.Euler(0,-90,0);
+   for(int i=0;i<2;i++)for(int k=0;k<2;k++){prologueBoots[i,k].localRotation=Quaternion.identity;prologueArms[i,k].localRotation=Quaternion.identity;}
+  }
+  Sample(dt,1);CameraConfrontation(t);
+  if(t>=8.8f)StartEscape();
+ }
+ void CaughtTick(float dt){
+  if(prologueElapsed<.7f){Sample(dt,1);blade.gameObject.SetActive(false);cam.transform.position=prologueBeatPosition+new V(2.1f,1.8f,3.2f);cam.transform.LookAt(prologueBeatPosition+V.up*.53f);return;}
+  if(prologueElapsed<3.0f){BeatVictim(prologueElapsed-.7f,dt);return;}
+  StartEscape(true);
  }
  void PrologueTick(float dt,bool input=true,Vector2 qaAxis=default){
   if(!PrologueActive)return;if(input)SafeControls();prologueElapsed+=dt;
@@ -204,6 +361,10 @@ public partial class Pass {
    case PrologueStage.Voyage:
     if(act!=Act.Idle)Play(Act.Idle,.11f);Sample(dt,1);CameraVoyage(prologueElapsed);
     if(prologueElapsed>=VoyageSeconds)BeginChase();break;
+   case PrologueStage.Confrontation:
+    ConfrontationTick(dt);break;
+   case PrologueStage.Caught:
+    CaughtTick(dt);break;
    case PrologueStage.Chase:
     if(input){PrologueMoveInput();Look();}
     time+=dt;Tick(dt,input?Axis():qaAxis,false,false);TownTime();PrologueChaseFollow();
@@ -222,7 +383,7 @@ public partial class Pass {
   if(old!=PrologueStage.None)RestorePrologueLens();
   prologueStage=PrologueStage.None;prologueElapsed=0;time=prologueSavedTime;ClearCapitalMotion();Halt();page=0;inspect=false;fade=0;
   if(prologueReplay){hero.SetPositionAndRotation(prologueReturn,prologueReturnFacing);orbit=prologueReturnOrbit;}
-  else if(old==PrologueStage.Shop||old==PrologueStage.Voyage||old==PrologueStage.Chase){
+  else if(old==PrologueStage.Shop||old==PrologueStage.Voyage||old==PrologueStage.Confrontation||old==PrologueStage.Caught||old==PrologueStage.Chase){
    // Skip always lands in an already walkable original harbor. It does
    // not award goods or money, complete a job, or create a new map.
    var dock=Place("dock");V spawn=At(9,-31);
@@ -245,8 +406,19 @@ public partial class Pass {
    PreviewAssert(prologueStage==PrologueStage.Voyage&&CapitalExploring,"shop to actual city voyage");
    for(int i=0;i<240;i++)PrologueTick(.06f,false);
    PreviewAssert(prologueStage==PrologueStage.Voyage,"actual voyage camera");
-  }else if(scenario=="prologue-flow-chase"){
+  }else if(scenario=="prologue-flow-confrontation"){
    for(int i=0;i<600&&prologueStage==PrologueStage.Voyage;i++)PrologueTick(.06f,false);
+   PreviewAssert(prologueStage==PrologueStage.Confrontation,"port confrontation not reached");
+   for(int i=0;i<30;i++)PrologueTick(.05f,false);
+   PreviewAssert(!blade.gameObject.activeSelf,"new merchant has a weapon before creditors");
+  }else if(scenario=="prologue-flow-beaten"){
+   if(prologueStage==PrologueStage.Voyage){for(int i=0;i<600&&prologueStage==PrologueStage.Voyage;i++)PrologueTick(.06f,false);}
+   for(int i=0;i<120&&prologueElapsed<4.65f;i++)PrologueTick(.05f,false);
+   PreviewAssert(prologueStage==PrologueStage.Confrontation&&prologueInitialHit&&prologueCurlReady&&prologueKicks>=2&&!blade.gameObject.activeSelf&&hp==100,"unarmed fall and kick animation not executed");
+   PreviewAssert(galeHip.position.y-hero.position.y<.30f&&prologueHead.position.y-hero.position.y<.35f&&V.Distance(galeHand.position,prologueHead.position)<.30f,"victim curl pose invalid");
+   Debug.Log(System.FormattableString.Invariant($"PROLOGUE_CURL_AND_KICKS_PASS contacts={prologueKicks} hip={galeHip.position.y-hero.position.y:F3} head={prologueHead.position.y-hero.position.y:F3} chest={galeChest.position.y-hero.position.y:F3}"));
+  }else if(scenario=="prologue-flow-chase"){
+   for(int i=0;i<600&&(prologueStage==PrologueStage.Voyage||prologueStage==PrologueStage.Confrontation);i++)PrologueTick(.06f,false);
    PreviewAssert(prologueStage==PrologueStage.Chase&&!CapitalExploring&&prologuePursuers[0]!=null&&Free(hero.position.x,hero.position.z),"actual port chase entry");
    PreviewAssert(Plan(hero.position,Place("bread")),"safe route to merchant blocked");
    Debug.Log("PROLOGUE_CHASE_ROUTE_READY "+way.Count+" waypoints from "+hero.position+" via "+string.Join(" / ",way));
@@ -268,6 +440,17 @@ public partial class Pass {
    PreviewAssert(!PrologueActive&&BeginPrologue(),"restart skip fixture");
    FinishPrologue(true);PreviewAssert(!PrologueActive&&Free(hero.position.x,hero.position.z)&&DockEntranceNear(Place("dock")),"skip must go to original safe harbor");
    Debug.Log("PROLOGUE_SKIP_PASS safe port, no payouts");
+  }else if(scenario=="prologue-flow-caught"){
+   PreviewAssert(BeginPrologue(),"catch fixture start");
+   BeginVoyage();BeginChase();StartEscape();
+   for(int i=0;i<500&&prologueStage==PrologueStage.Chase;i++)PrologueTick(.05f,false);
+   PreviewAssert(prologueStage==PrologueStage.Caught&&prologueCaught,"stationary player not caught");
+   for(int i=0;i<35;i++)PrologueTick(.05f,false);
+   PreviewAssert(prologueStage==PrologueStage.Caught&&prologueCurlReady&&prologueKicks>0&&!blade.gameObject.activeSelf,"caught replay did not show unarmed kick pose");
+   Debug.Log("PROLOGUE_CAUGHT_PASS");
+  }else if(scenario=="prologue-flow-caught-recovered"){
+   for(int i=0;i<100&&prologueStage==PrologueStage.Caught;i++)PrologueTick(.05f,false);
+   PreviewAssert(prologueStage==PrologueStage.Chase&&Free(hero.position.x,hero.position.z),"caught route retry not safe");FinishPrologue(true);
   }else if(scenario=="prologue-flow-replay"){
    var back=hero.position;float view=orbit;state.prologuePending=false;PreviewAssert(CanReplayPrologue&&BeginPrologue(true),"old profile replay not available");FinishPrologue(true);PreviewAssert(!PrologueActive&&V.Distance(hero.position,back)<.02f&&Mathf.Abs(orbit-view)<.01f,"replay changed prior location");Debug.Log("PROLOGUE_REPLAY_PASS original location and balance");
   }
@@ -278,7 +461,7 @@ public partial class Pass {
   float w=W,h=Ht;
   if(prologueStage==PrologueStage.Chase){
    Box(new Rect(20,17,350,100),new Color(.03f,.04f,.06f,.78f),8);
-   Text("白帆码头",35,38,24,cream);Text(prologueCaught?"快跑！不要停下。":"甩开债主，前往商铺。",35,67,18,Color.white);
+   Text("白帆码头",35,38,24,cream);Text(prologueCaught?"快跑！不要停下。":"没有武器，快逃！",35,67,18,Color.white);
    Text("移动摇杆"+"  ·  "+"跳跃 / 闪避",35,92,14,cream);
    var bread=Place("bread");
    if(bread!=null){
@@ -295,11 +478,13 @@ public partial class Pass {
   }else{
    float fullW=Screen.width/scale,fullX=-padL/scale;Box(new Rect(fullX,-padT/scale,fullW,padT/scale+55),Color.black,0);Box(new Rect(fullX,h-110,fullW,110+padB/scale),new Color(.02f,.028f,.04f,.90f),0);
    string line=prologueStage==PrologueStage.Shop?(prologueElapsed<6?"那批货物消失后，我失去了一切。":prologueElapsed<13?"债主：开门！今天必须还钱！":"这座城没有我的容身之处了。"):prologueStage==PrologueStage.Voyage?(prologueElapsed<10?"下一艘商船，前往白帆码头。":"远方就是浮空港。也许这里还有机会。"):"商人：你先躲在这里。码头正缺人送货。";
+   if(prologueStage==PrologueStage.Confrontation)line=prologueElapsed<2.4f?"债主：就是这个商人！抓住他！":prologueElapsed<6.9f?"债主：欠的钱怎么还？！":"有人来了！快走！";
+   else if(prologueStage==PrologueStage.Caught)line="被追上的商人已经无力还手。";
    Text(line,52,prologueStage==PrologueStage.Welcome?h-86:h-62,24,cream,true,w-104);
    if(prologueStage==PrologueStage.Welcome){
     Text("浮空港",w/2-210,h*.36f,58,cream,true,420);
     if(Btn(w/2-110,h-53,220,40,"开始旅程",true))FinishPrologue(true);
-   }else if(Btn(w-128,h-56,104,38,"继续")){if(prologueStage==PrologueStage.Shop)BeginVoyage();else BeginChase();}
+   }else if((prologueStage==PrologueStage.Shop||prologueStage==PrologueStage.Voyage)&&Btn(w-128,h-56,104,38,"继续")){if(prologueStage==PrologueStage.Shop)BeginVoyage();else BeginChase();}
   }
   if(Btn(w-110,12,98,39,"跳过"))FinishPrologue(true);
  }
