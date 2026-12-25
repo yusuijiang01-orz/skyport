@@ -164,6 +164,23 @@ try:
   paving_metrics={"mean_channel_difference":sum(dp)/len(dp),"region":region_paving}
   assert paving_metrics["mean_channel_difference"]>2,paving_metrics
   print("ACTUAL CIVIC STONE COMPARISON",paving_metrics,flush=True)
+  for scenario in ("capital-masonry-original","capital-masonry-refined","capital-masonry-cathedral-original","capital-masonry-cathedral-refined"):
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+   page.wait_for_timeout(650);page.screenshot(path=str(out/(scenario+".png")))
+  def masonry_region(prefix,box):
+   r=tuple(int(v*s) for v,s in zip(box,(width,height,width,height)))
+   a,b=[Image.open(out/(prefix+"-"+mode+".png")).convert("RGB").crop(r) for mode in ("original","refined")]
+   ar,br=a.tobytes(),b.tobytes();n=len(ar)//3
+   rgb=lambda x:[sum(x[i::3])/n for i in range(3)]
+   old,new=rgb(ar),rgb(br)
+   return {"mean_channel_difference":sum(abs(x-y) for x,y in zip(ar,br))/len(ar),"original_rgb":old,"refined_rgb":new,"region":r}
+  masonry_metrics={"wall":masonry_region("capital-masonry",(.37,.32,.53,.59)),"cathedral_glass":masonry_region("capital-masonry-cathedral",(.48,.19,.57,.34)),"sky_control":masonry_region("capital-masonry-cathedral",(.86,.02,.96,.20))}
+  wall=masonry_metrics["wall"];glass=masonry_metrics["cathedral_glass"]
+  assert wall["mean_channel_difference"]>3 and (wall["original_rgb"][2]-wall["original_rgb"][0])-(wall["refined_rgb"][2]-wall["refined_rgb"][0])>4,masonry_metrics
+  assert glass["mean_channel_difference"]>3 and glass["refined_rgb"][2]>glass["original_rgb"][2]+3,masonry_metrics
+  assert masonry_metrics["sky_control"]["mean_channel_difference"]<2,masonry_metrics
+  print("ACTUAL AUTHORED FACADE MATERIAL COMPARISON",masonry_metrics,flush=True)
   page.evaluate("window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA','checkpoint-restore')")
   wait_marker("SKYPORT_LOCAL_QA_OK checkpoint-restore",120)
   assert any("CHECKPOINT_RESTORE_EDITOR_PASS harbor capital exact" in x for x in logs)
@@ -272,7 +289,7 @@ try:
   bake_metrics={"mean_absolute_channel_difference":sum(diffs)/len(diffs),"channels_changed_at_least_12":sum(d>=12 for d in diffs)/len(diffs),"region":box}
   assert bake_metrics["mean_absolute_channel_difference"]>2 and bake_metrics["channels_changed_at_least_12"]>.05,bake_metrics
   print("Actual Cycles atlas pixel difference",bake_metrics,flush=True)
-  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"tree_metrics":tree_metrics,"garden_metrics":garden_metrics,"lampbody_metrics":lampbody_metrics,"lamp_metrics":lamp_metrics,"paving_metrics":paving_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
+  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"tree_metrics":tree_metrics,"garden_metrics":garden_metrics,"lampbody_metrics":lampbody_metrics,"lamp_metrics":lamp_metrics,"paving_metrics":paving_metrics,"masonry_metrics":masonry_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
   browser.close()
   print("FULL MOBILE WEBGL QA PASSED",flush=True)
 except Exception as e:

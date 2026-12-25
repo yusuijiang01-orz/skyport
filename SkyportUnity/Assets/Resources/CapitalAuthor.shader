@@ -1,5 +1,5 @@
 Shader "Port/CapitalAuthor" {
- Properties { _Mode("Author material role",Float)=0 _CarvedLamp("Native lamp finish",Float)=0 _CivicPaving("Civic stone relief",Float)=1 _AuthoredMerchant("Original merchant material palette",Float)=0 _BakedMerchant("Original Cycles atlas",Float)=0 _MerchantBake("Author material and light bake",2D)="white"{} }
+ Properties { _Mode("Author material role",Float)=0 _CarvedLamp("Native lamp finish",Float)=0 _CivicPaving("Civic stone relief",Float)=1 _MasonryFinish("Authored limestone finish",Float)=1 _AuthoredMerchant("Original merchant material palette",Float)=0 _BakedMerchant("Original Cycles atlas",Float)=0 _MerchantBake("Author material and light bake",2D)="white"{} }
  SubShader {
  Tags { "RenderType"="Opaque" "Queue"="Geometry" }
  Cull Off
@@ -17,7 +17,7 @@ Shader "Port/CapitalAuthor" {
  #include "CapitalLocalLights.cginc"
  struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; float2 material:TEXCOORD0; float2 detail:TEXCOORD1; float2 baked:TEXCOORD2; };
  struct v2f { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float3 world:TEXCOORD1; fixed4 color:COLOR; UNITY_FOG_COORDS(2) SHADOW_COORDS(3) float4 appearance:TEXCOORD4; float2 baked:TEXCOORD5; };
- float _Mode,_AuthoredMerchant,_BakedMerchant,_CarvedLamp,_CivicPaving; sampler2D _MerchantBake;
+ float _Mode,_AuthoredMerchant,_BakedMerchant,_CarvedLamp,_CivicPaving,_MasonryFinish; sampler2D _MerchantBake;
  float _CapitalSkyNight,_CapitalSkyTwilight;
  float3 WorldTint(){
   return lerp(float3(1,1,1),float3(.43,.50,.74),_CapitalSkyNight)*lerp(float3(1,1,1),float3(1,.86,.72),_CapitalSkyTwilight*.42);
@@ -41,6 +41,31 @@ Shader "Port/CapitalAuthor" {
   d=min(d,dot(c-float3(181,188,185)/255,c-float3(181,188,185)/255));
   d=min(d,dot(c-float3(193,195,182)/255,c-float3(193,195,182)/255));
   return 1-step(.00012,d);
+ }
+ // Match actual shared and Cathedral limestone colors, not unrelated ground or glazing.
+ // Vertex colors originate as 8-bit RGB; a single packed RGB comparison
+ // avoids repeated vector distances across the city's static meshes.
+ float AuthoredPaletteCode(float3 c){return dot(floor(saturate(c)*255+.5),float3(65536,256,1));}
+ float AuthoredLimestone(float3 c){
+  float id=AuthoredPaletteCode(c);
+  return (id==14343643.0||id==13357781.0||id==15066588.0||id==13949403.0||id==14475746.0||id==14605777.0||id==15263193.0||id==13488072.0||id==13685969.0||id==15000281.0||id==14277072.0||id==15394010.0)?1:0;
+ }
+ // Actual cathedral and sanctuary stained-glass / recessed cobalt palettes.
+ float AuthoredGlazing(float3 c){
+  float id=AuthoredPaletteCode(c);
+  return (id==1854081.0||id==3304094.0||id==4751008.0||id==3690616.0||id==4493215.0||id==11898696.0||id==7969973.0||id==3431296.0||id==4289436.0||id==5147829.0||id==2902896.0||id==6461365.0||id==1523302.0)?1:0;
+ }
+ // Large scale mineral tones, subdued fine pores. Filter the fine layers
+ // on distant facades to avoid introducing new flickering lines.
+ float3 LimestoneFinish(float3 world,float3 n,float3 color,float dist){
+  float3 w=pow(abs(n),4);w/=max(.001,w.x+w.y+w.z);
+  float2 yz=world.yz,xz=world.xz,xy=world.xy;
+  float cloud=dot(w,float3(noise(yz*.74),noise(xz*.74),noise(xy*.74)));
+  float bands=dot(w,float3(noise(yz*float2(.65,2.5)),noise(xz*1.25),noise(xy*float2(2.5,.65))));
+  float pores=dot(w,float3(noise(yz*10.5),noise(xz*10.5),noise(xy*10.5)));
+  float fine=(1-smoothstep(15,48,dist))*(1-smoothstep(.12,.55,length(fwidth(world))*10.5));
+  float3 mineral=lerp(float3(.94,.93,.91),float3(1.045,1.035,1.005),cloud);
+  return color*mineral*(.96+.08*bands)*(1+(pores-.5)*.085*fine);
  }
  // Material role in vertex output: for nonmerchant surfaces only, store the
  // exact palette classification in appearance.z (unused by that branch).
@@ -66,7 +91,7 @@ Shader "Port/CapitalAuthor" {
   return lerp(color,result,keep);
  }
 
- v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.normal=UnityObjectToWorldNormal(v.normal); o.color=v.color; o.appearance=float4(v.material,v.detail); if(_Mode==0&&_AuthoredMerchant<.5&&_CarvedLamp<.5&&_CivicPaving>.5) o.appearance.z=CivicPaver(v.color.rgb)*step(.90,normalize(o.normal).y); o.baked=v.baked; UNITY_TRANSFER_FOG(o,o.pos); TRANSFER_SHADOW(o); return o; }
+ v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.normal=UnityObjectToWorldNormal(v.normal); o.color=v.color; o.appearance=float4(v.material,v.detail); if(_Mode==0&&_AuthoredMerchant<.5&&_CarvedLamp<.5){o.appearance.z=_CivicPaving>.5?CivicPaver(v.color.rgb)*step(.90,normalize(o.normal).y):0;o.appearance.x=_MasonryFinish>.5?AuthoredLimestone(v.color.rgb):0;o.appearance.y=_MasonryFinish>.5?AuthoredGlazing(v.color.rgb):0;} o.baked=v.baked; UNITY_TRANSFER_FOG(o,o.pos); TRANSFER_SHADOW(o); return o; }
  fixed4 frag(v2f i):SV_Target {
  // Static combined lightmap is already display-mapped and physically lit.
  // A uniform texture branch avoids running the expensive procedural fallback
@@ -78,6 +103,9 @@ Shader "Port/CapitalAuthor" {
  float3 n=normalize(i.normal); float up=saturate(n.y*.5+.5);
  float3 sun=normalize(_WorldSpaceLightPos0.xyz); float l=saturate(dot(n,sun));
  float3 ambient=lerp(float3(.25,.31,.39),float3(.43,.51,.59),up);
+ float masonry=_Mode==0&&_AuthoredMerchant<.5&&_CarvedLamp<.5&&_MasonryFinish>.5?step(.88,i.appearance.x):0;
+ // Stone in shadow should retain its warm, chalky albedo rather than blue steel.
+ ambient=lerp(ambient,lerp(float3(.42,.435,.455),float3(.565,.565,.545),up),masonry);
  if(_AuthoredMerchant>.5){
   // Baked short-range actual geometry ambient occlusion, stored in an
   // otherwise unused alpha channel. Legacy far alpha=1 remains valid.
@@ -85,6 +113,7 @@ Shader "Port/CapitalAuthor" {
  }
  half visibility=SHADOW_ATTENUATION(i);
  float3 key=_AuthoredMerchant>.5?float3(.83,.76,.66):float3(.99,.83,.63);
+ key=lerp(key,float3(.83,.77,.69),masonry);
  float3 lit=ambient+key*l*lerp(.13,1,visibility);
  // Preserve vertex palette, add subtle scale-appropriate stone/wood grain.
  // No claim that authored PBR textures or metallic maps are yet exported.
@@ -104,6 +133,16 @@ Shader "Port/CapitalAuthor" {
   detail*=1+grassWeight*((noise(grainP*10.5)-.5)*.28+(mottled-.5)*.15);
  }
  float3 finish=0;
+ if(_Mode==0&&_AuthoredMerchant<.5&&_CarvedLamp<.5&&_MasonryFinish>.5&&i.appearance.y>.88){
+  // Honor the existing leaded panes and original palette. Add restrained
+  // sky-angle reflection and an interior warm/cool gradient, not neon glow.
+  float3 view=normalize(_WorldSpaceCameraPos-i.world);
+  float rim=pow(1-abs(dot(n,view)),3);
+  float3 h=normalize(sun+view);float sheen=pow(saturate(dot(n,h)),42)*l*visibility;
+  float variation=.85+.15*noise(i.world.xz*.45+i.world.y*.2);
+  finish+=i.color.rgb*(.23+.16*rim)*variation+float3(.40,.57,.77)*(.09*rim+.20*sheen);
+  detail=lerp(detail,1,.64);
+ }
  if(_AuthoredMerchant>.5){
   // Source-authored material properties exported by palette (not heuristic colors).
   // Blender procedural noise is approximated in world space; tone-map direct
@@ -140,6 +179,7 @@ Shader "Port/CapitalAuthor" {
  if(_Mode==1){detail=1;lit=lerp(float3(.58,.65,.73),float3(.90,.94,1),up); }
  if(_Mode==2){detail=.89+.16*sin(i.world.x*12+i.world.z*9+_Time.y*2);lit=float3(.78,.93,1.05);}
  float3 baseColor=i.color.rgb;
+ if(masonry>.5){baseColor=LimestoneFinish(i.world,n,baseColor,distance(_WorldSpaceCameraPos,i.world));detail=lerp(detail,1,.48); }
  if(_Mode==0&&_AuthoredMerchant<.5&&_CarvedLamp<.5&&_CivicPaving>.5&&i.appearance.z>.75)baseColor=CivicStoneFinish(i.world.xz,baseColor,sun,distance(_WorldSpaceCameraPos,i.world));
  fixed4 c=fixed4(baseColor*lit*detail+finish,1);
  if(_BakedMerchant>.5){

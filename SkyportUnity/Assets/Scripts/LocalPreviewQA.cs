@@ -86,6 +86,18 @@ public partial class Pass {
   cam.transform.position=CapitalOrigin+new V(5.8f,2.12f,-111.4f);cam.transform.LookAt(CapitalOrigin+new V(9.4f,.48f,-101));cam.fieldOfView=51;
   Debug.Log("CAPITAL_PAVING_FRAME "+(legacy?"original":"refined")+" near="+cam.nearClipPlane);
  }
+ void PreviewMasonryCompare(bool legacy,bool cathedral=false){
+  PreviewTreeCompare(false);PreviewAssert(capitalMaterial!=null,"masonry material not loaded");
+  capitalMaterial.SetFloat("_MasonryFinish",legacy?0:1);capitalMaterial.SetFloat("_CivicPaving",1);cam.nearClipPlane=CapitalNearPlane;
+  if(cathedral){
+   PreviewAssert(capitalGrid.TryHeight(85,75,out float y),"cathedral approach unavailable");
+   hero.SetPositionAndRotation(CapitalOrigin+new V(85,y,75),Quaternion.identity);orbit=0;CapitalUpdateNear();
+   cam.transform.position=CapitalOrigin+new V(79.2f,y+4.1f,64.8f);cam.transform.LookAt(CapitalOrigin+new V(85,y+17.5f,88));cam.fieldOfView=68;
+  } else {
+   CapitalUpdateNear();cam.transform.position=CapitalOrigin+new V(7.8f,2.7f,-111.3f);cam.transform.LookAt(CapitalOrigin+new V(18.0f,4.8f,-89.0f));cam.fieldOfView=51;
+  }
+  Debug.Log("CAPITAL_MASONRY_FRAME "+(legacy?"original":"refined"));
+ }
  void PreviewCheckpointRestore(){
   if(InQuarry)ExitQuarry("location QA");if(CapitalExploring)LeaveCapital();
   var original=state.checkpoint;float before=state.cash;
@@ -301,9 +313,10 @@ public partial class Pass {
    if(scenario=="capital-garden-original"||scenario=="capital-garden-refined"){PreviewGardenCompare(scenario=="capital-garden-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="capital-lampbody-original"||scenario=="capital-lampbody-refined"){PreviewLampBodyCompare(scenario=="capital-lampbody-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="capital-paving-original"||scenario=="capital-paving-refined"){PreviewPavingCompare(scenario=="capital-paving-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
+   if(scenario.StartsWith("capital-masonry-",StringComparison.Ordinal)){PreviewMasonryCompare(scenario.EndsWith("-original",StringComparison.Ordinal),scenario.Contains("cathedral"));Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="checkpoint-restore"){PreviewCheckpointRestore();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(qaTreeLegacyRoot!=null)ClearQATreeLegacy();
-   if(CapitalExploring&&capitalMaterial!=null){capitalMaterial.SetFloat("_CivicPaving",1);if(capitalFullActive)cam.nearClipPlane=CapitalNearPlane;}
+   if(CapitalExploring&&capitalMaterial!=null){capitalMaterial.SetFloat("_CivicPaving",1);capitalMaterial.SetFloat("_MasonryFinish",1);if(capitalFullActive)cam.nearClipPlane=CapitalNearPlane;}
    if(capitalTreeRoot!=null)capitalTreeRoot.gameObject.SetActive(true);if(capitalGardenRoot!=null)capitalGardenRoot.gameObject.SetActive(true);if(capitalLampBodyRoot!=null)capitalLampBodyRoot.gameObject.SetActive(true);
    if(scenario.StartsWith("capital-lamps-",StringComparison.Ordinal)){
     if(InQuarry)ExitQuarry("Lamp QA");
