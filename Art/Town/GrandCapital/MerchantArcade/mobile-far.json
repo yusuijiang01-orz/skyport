@@ -1,0 +1,171 @@
+{
+  "mode": "far",
+  "source_blend_sha256": "5e28509b3b9b485d353982b262cc70d6f0867f065436a057ee205e045fb23af0",
+  "actual_ground_rays": 1206,
+  "actual_body_rays": 3573,
+  "mesh_parts": 20,
+  "triangle_count": 81946,
+  "modules": {
+    "merchant-00.bytes": {
+      "module": "Crafted signs, timber benches and stone planters",
+      "module_part": 0,
+      "triangles": 2616,
+      "vertices": 4824,
+      "bytes": 166476,
+      "sha256": "ca12095d22eeecea681e1f4b7bd8d0594c565bf9018bfc7aadfa30210225beaa"
+    },
+    "merchant-01.bytes": {
+      "module": "Eastern artisan house and octagonal corner tower",
+      "module_part": 0,
+      "triangles": 16020,
+      "vertices": 30720,
+      "bytes": 1052412,
+      "sha256": "16f57554ef27872360e212fd500751ef28703bbf4bd728dbefe408eaace0e31f"
+    },
+    "merchant-02.bytes": {
+      "module": "Linked Approved brass lantern module 0",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "ff0237eb4995bb0d75cf1c4650ab49f0c972ad3ba27500e2409fe9b8d3ba4c04"
+    },
+    "merchant-03.bytes": {
+      "module": "Linked Approved brass lantern module 1",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "7faaa1deec95dedff3f5165127288b1e660a9e5df6ddcfa807f2c46f93eb76f7"
+    },
+    "merchant-04.bytes": {
+      "module": "Linked Approved brass lantern module 2",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "2f84785c171b4145dc7a539af29e055414cb5c2f89e09db03f087af6a057a0e9"
+    },
+    "merchant-05.bytes": {
+      "module": "Linked Approved brass lantern module 3",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "aa141ee17f8cc4cb9cbb14ae288fb477e00e59562b40fd9f55b0734a1e7a1542"
+    },
+    "merchant-06.bytes": {
+      "module": "Linked Approved brass lantern module 4",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "ad5bbeab5e0864ff3be7a14b19b3a4ef0813580ace5b541bbfa559382e1287a0"
+    },
+    "merchant-07.bytes": {
+      "module": "Linked Approved brass lantern module 5",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "75231961961e1b5512c686777875751667f2994d375e3d59ce21282e969033bb"
+    },
+    "merchant-08.bytes": {
+      "module": "Linked Approved brass lantern module 6",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "4c6385177b7c72877ecc7bef0043881df5ed9d1c781cc7769e597ccfc4e54cc0"
+    },
+    "merchant-09.bytes": {
+      "module": "Linked Approved brass lantern module 7",
+      "module_part": 0,
+      "triangles": 396,
+      "vertices": 864,
+      "bytes": 28956,
+      "sha256": "ba1a35e230790c34c308d2e3d0cb2f7e80b7f6143368f35815d096a8c9460c08"
+    },
+    "merchant-10.bytes": {
+      "module": "Linked Original compass fountain, author sample",
+      "module_part": 0,
+      "triangles": 9324,
+      "vertices": 27931,
+      "bytes": 893968,
+      "sha256": "22b8b881c9882278fb118adfadd58937852995d91023b3d6836f61d5df749b68"
+    },
+    "merchant-11.bytes": {
+      "module": "Linked Original guild compass sign",
+      "module_part": 0,
+      "triangles": 544,
+      "vertices": 1079,
+      "bytes": 36752,
+      "sha256": "3bf6381aa65f97132b53ecd70cf7d7ec636cdac33a18f43a43bf69d3c3055ae3"
+    },
+    "merchant-12.bytes": {
+      "module": "Linked Original venue 1",
+      "module_part": 0,
+      "triangles": 2118,
+      "vertices": 5892,
+      "bytes": 190404,
+      "sha256": "5aeff9519f00ee3084f561659b11cf9705831b72382e26247c06666d79121106"
+    },
+    "merchant-13.bytes": {
+      "module": "Linked Original venue 2",
+      "module_part": 0,
+      "triangles": 2562,
+      "vertices": 7444,
+      "bytes": 239188,
+      "sha256": "e040eed7ba630227048ea22118e30d66bcd01096f513bb19ee5c4adc6ded70d2"
+    },
+    "merchant-14.bytes": {
+      "module": "Linked Original venue 3",
+      "module_part": 0,
+      "triangles": 1632,
+      "vertices": 4620,
+      "bytes": 148956,
+      "sha256": "8729743e15cf8aa12c1386a5cc7613bdf49ee401a4c66591f7ce2fc4d656f526"
+    },
+    "merchant-15.bytes": {
+      "module": "Linked Original venue 4",
+      "module_part": 0,
+      "triangles": 1630,
+      "vertices": 4634,
+      "bytes": 149324,
+      "sha256": "c2768b76609eea139ff8bb56d9fe2ef582572a0ac9d062989dc6f0cb2307cbc1"
+    },
+    "merchant-16.bytes": {
+      "module": "Linked Original venue 5",
+      "module_part": 0,
+      "triangles": 1688,
+      "vertices": 4757,
+      "bytes": 153464,
+      "sha256": "8bf08c8b49b81397a2b8c61d93927597d09a579283869a893624198336259c7c"
+    },
+    "merchant-17.bytes": {
+      "module": "Marble and worn paving, arcade foundation",
+      "module_part": 0,
+      "triangles": 2140,
+      "vertices": 4264,
+      "bytes": 145084,
+      "sha256": "1f6cc4f41c2065f42b8f26ca5a11ae7c5a6ddfff56dcad7a1cc3b7e72a6d1c77"
+    },
+    "merchant-18.bytes": {
+      "module": "Open royal auction hall, carved arcades and clerestory",
+      "module_part": 0,
+      "triangles": 22812,
+      "vertices": 44088,
+      "bytes": 1508220,
+      "sha256": "96b5890ac5bedb7bf9daf5e4e57864dc6d799a3c50aa3fe8c12ce4a174c2e6fd"
+    },
+    "merchant-19.bytes": {
+      "module": "West stone and carved timber merchant house",
+      "module_part": 0,
+      "triangles": 15692,
+      "vertices": 30298,
+      "bytes": 1036660,
+      "sha256": "9b846f4c63a3d17a9a13131d8d608e72249fcba9bc0e4b7a196ae6ea6e5d1730"
+    }
+  },
+  "static_candidate_only": true
+}

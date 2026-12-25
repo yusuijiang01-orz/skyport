@@ -1,0 +1,72 @@
+{
+  "asset": "Royal merchant arcade",
+  "footprint_m": [
+    48,
+    26
+  ],
+  "original_sources_sha256": {
+    "Art/Town/MarketStalls/Market_Stalls.blend": "e5090cd4ba326a15584b95d961fcb2cbefaabb8950db8a46ce47a4f75eb760fe",
+    "Art/Town/CompassFountain/Compass_Fountain.blend": "6b22855a4572b8de23a430e7f1c6210d91a2f2efc2c6800dcee87c8a6dacd042",
+    "Art/Town/ModularHarbor/Harbor_Modules.blend": "5f28e3428440d86408cade835fb6d02cdbf407180dd16f5fbe3ad2fc9a306736"
+  },
+  "actual_source_instances": 15,
+  "original_linked_triangles": 49741,
+  "new_authored_triangles": 193368,
+  "route_ground_rays": 1206,
+  "route_body_rays": 3573,
+  "routes": [
+    [
+      [
+        -20,
+        -8.35
+      ],
+      [
+        20,
+        -8.35
+      ]
+    ],
+    [
+      [
+        0,
+        -8.35
+      ],
+      [
+        0,
+        -1.75
+      ]
+    ],
+    [
+      [
+        -5.6,
+        -1.75
+      ],
+      [
+        5.6,
+        -1.75
+      ]
+    ],
+    [
+      [
+        -4.35,
+        -8.35
+      ],
+      [
+        -4.35,
+        -1.75
+      ]
+    ],
+    [
+      [
+        4.35,
+        -8.35
+      ],
+      [
+        4.35,
+        -1.75
+      ]
+    ]
+  ],
+  "runtime_connected": false,
+  "preview_only_camera": true,
+  "blend_sha256": "5e28509b3b9b485d353982b262cc70d6f0867f065436a057ee205e045fb23af0"
+}

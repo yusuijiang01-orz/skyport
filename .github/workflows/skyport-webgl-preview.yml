@@ -65,6 +65,8 @@ jobs:
         run: python3 tools/grand-capital/verify_angel_sanctuary.py
       - name: Verify sixth magic academy model and native LOD proof
         run: python3 tools/grand-capital/verify_magic_academy.py
+      - name: Verify detailed royal merchant arcade and native LOD proof
+        run: python3 tools/grand-capital/verify_merchant_arcade.py
       - name: Verify assembled grand capital terrain and route evidence
         run: python3 tools/grand-capital/verify_grand_terrain.py
       - name: Verify capital runtime bundle
