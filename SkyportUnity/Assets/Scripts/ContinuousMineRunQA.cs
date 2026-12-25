@@ -73,6 +73,16 @@ public partial class Pass {
    Debug.Log("MINE_CONTINUOUS_ENTRY local="+MinePosition+" rank="+life.weaponRank);return;
   }
   PreviewAssert(qaMineRunActive&&InQuarry,"mine journey missing");
+  if(scenario=="mine-run-ground-original"||scenario=="mine-run-ground-refined"){
+   bool legacy=scenario.EndsWith("-original",StringComparison.Ordinal);
+   var floor=naturalMineMaterials.Find(m=>m!=null&&m.mainTexture!=null&&(m.mainTexture.name=="earth-base"||m.mainTexture.name=="earth-detail-base"));
+   PreviewAssert(floor!=null&&qaMineStage==1,"weathered floor missing");
+   PreviewAssert(floor.GetFloat("_GroundMode")==(legacy?1:0),"ground material not in expected starting mode");
+   floor.mainTexture=Resources.Load<Texture2D>(legacy?"NaturalMine/earth-base":"NaturalMine/earth-detail-base");
+   PreviewAssert(floor.mainTexture!=null,"ground texture missing");
+   floor.SetFloat("_GroundMode",legacy?0:1);
+   Debug.Log("MINE_GROUND_FRAME "+scenario+" material="+floor.mainTexture.name+" position="+MinePosition+" camera="+cam.transform.position);return;
+  }
   int goal=scenario=="mine-run-middle"?2:scenario=="mine-run-boss"?3:scenario=="mine-run-payout"?4:0;
   PreviewAssert(goal>0&&goal==qaMineStage+1,"invalid continuous checkpoint order");
   V waypoint=MinePosition;int replan=0;float since=qaMineElapsed;

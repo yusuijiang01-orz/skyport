@@ -4,6 +4,7 @@ Shader "Skyport/NaturalMineLit" {
   _Tint("Tint",Color)=(1,1,1,1)
   _EmissionTint("Emission",Color)=(0,0,0,1)
   _CrystalMode("Crystal optical detail",Float)=0
+  _GroundMode("Weathered mine floor",Float)=0
   _MineLampA("Support lamp A",Vector)=(0,0,0,0)
   _MineLampB("Support lamp B",Vector)=(0,0,0,0)
  }
@@ -18,7 +19,7 @@ Shader "Skyport/NaturalMineLit" {
    #include "UnityCG.cginc"
    sampler2D _MainTex;
    float4 _MainTex_ST,_Tint,_EmissionTint,_MineLampA,_MineLampB;
-   half _CrystalMode;
+   half _CrystalMode,_GroundMode;
    struct appdata{float4 vertex:POSITION;float3 normal:NORMAL;float2 uv:TEXCOORD0;float4 color:COLOR;};
    struct v2f{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;half3 light:COLOR;float distanceFog:TEXCOORD1;float3 world:TEXCOORD2;half3 normal:TEXCOORD3;};
    v2f vert(appdata v){
@@ -33,7 +34,17 @@ Shader "Skyport/NaturalMineLit" {
    fixed4 frag(v2f i):SV_Target{
     half3 albedo=tex2D(_MainTex,i.uv).rgb*_Tint.rgb;
     half3 n=normalize(i.normal);half warm=Lamp(_MineLampA,i.world,n)+Lamp(_MineLampB,i.world,n);
-    half3 c=albedo*(max(i.light,half3(.12,.14,.19))+half3(1,.53,.23)*warm)+_EmissionTint.rgb;
+    half3 irradiance=max(i.light,half3(.12,.14,.19));
+    // Only dirt receives this soft reflected-light lift. Keep original
+    // vertex light variation, and avoid making stones blue or uniformly flat.
+    if(_GroundMode>.5){
+     half l=dot(irradiance,half3(.26,.48,.26));
+     irradiance=lerp(irradiance,half3(l,l,l),.58);
+     irradiance=max(irradiance,half3(.34,.35,.37));
+     half damp=sin(i.world.x*1.28+sin(i.world.z*.82))*sin(i.world.z*1.63-i.world.x*.55);
+     albedo*=.96+.12*damp;
+    }
+    half3 c=albedo*(irradiance+half3(1,.53,.23)*warm)+_EmissionTint.rgb;
     // Opaque, mobile-friendly approximation: existing facets remain real
     // geometry, while growth bands, internal density and view-dependent
     // reflections are continuous in world coordinates across material seams.

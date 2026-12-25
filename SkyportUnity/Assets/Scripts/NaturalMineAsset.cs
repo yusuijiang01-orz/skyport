@@ -70,10 +70,11 @@ public partial class Pass {
     mat.SetColor("_Tint",tintColor);mat.SetColor("_EmissionTint",emission);
     mat.SetFloat("_CrystalMode",name.StartsWith("Crystal_cyan_facet_",StringComparison.Ordinal)?1:0);
     if(!string.IsNullOrEmpty(texture)){
-     var refined=texture=="slate"?Resources.Load<Texture2D>("NaturalMine/slate-detail-base"):null;
+     var refined=texture=="slate"?Resources.Load<Texture2D>("NaturalMine/slate-detail-base"):texture=="earth"?Resources.Load<Texture2D>("NaturalMine/earth-detail-base"):null;
      var tex=refined!=null?refined:Resources.Load<Texture2D>("NaturalMine/"+texture+"-base");
      if(tex==null)throw new InvalidDataException("mine texture missing: "+texture);
      mat.mainTexture=tex;
+     if(texture=="earth"&&refined!=null)mat.SetFloat("_GroundMode",1);
     }
     var renderer=t.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mat;
     renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;

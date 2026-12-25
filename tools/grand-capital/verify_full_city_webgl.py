@@ -282,10 +282,23 @@ try:
   assert any("CAPITAL_MERCHANT_BAKED_RENDER_PASS" in x for x in logs),"actual baked texture not loaded"
   # One continuous fixture loadout, then actual controller ticks. No direct
   # damage, teleports, stage switches, or HP resets after mine entry.
-  for scenario in ("mine-run-entry","mine-run-middle","mine-prop-supply","mine-run-boss","mine-prop-support","mine-run-payout"):
+  for scenario in ("mine-run-entry","mine-run-ground-original","mine-run-ground-refined","mine-run-middle","mine-prop-supply","mine-run-boss","mine-prop-support","mine-run-payout"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,180)
    page.wait_for_timeout(500);page.screenshot(path=str(out/(scenario+".png")))
+  # The QA switches only floor texture/mode without advancing the scene.
+  # The reference crop is deliberately clear of character, rails and HUD.
+  ground_frames=[x for x in logs if "MINE_GROUND_FRAME" in x]
+  assert len(ground_frames)==2 and ground_frames[0].split(" position=")[-1]==ground_frames[1].split(" position=")[-1],ground_frames
+  ground_metrics={}
+  if view=="844x390":
+   from PIL import ImageChops, ImageStat
+   original=Image.open(out/"mine-run-ground-original.png").convert("RGB")
+   refined=Image.open(out/"mine-run-ground-refined.png").convert("RGB")
+   a,b=(im.crop((120,265,370,376)).convert("L") for im in (original,refined))
+   ground_metrics={"old_luma":ImageStat.Stat(a).mean[0],"new_luma":ImageStat.Stat(b).mean[0],"old_detail":ImageStat.Stat(a).stddev[0],"new_detail":ImageStat.Stat(b).stddev[0],"rock_control_difference":sum(ImageStat.Stat(ImageChops.difference(original.crop((740,58,830,135)),refined.crop((740,58,830,135)))).mean)/3}
+   assert 4<ground_metrics["new_luma"]-ground_metrics["old_luma"]<35 and ground_metrics["new_detail"]>ground_metrics["old_detail"]*1.5 and ground_metrics["rock_control_difference"]<1,ground_metrics
+   print("ACTUAL MINE GROUND COMPARISON",ground_metrics,flush=True)
   # Real commerce continuation after the continuous fixture. No post-payout
   # state injection or teleport. Actual HUD taps select the original route;
   # checking mode freezes Update, so the QA ticks the collision-checked walker.
@@ -336,7 +349,7 @@ try:
   bake_metrics={"mean_absolute_channel_difference":sum(diffs)/len(diffs),"channels_changed_at_least_12":sum(d>=12 for d in diffs)/len(diffs),"region":box}
   assert bake_metrics["mean_absolute_channel_difference"]>2 and bake_metrics["channels_changed_at_least_12"]>.05,bake_metrics
   print("Actual Cycles atlas pixel difference",bake_metrics,flush=True)
-  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"tree_metrics":tree_metrics,"garden_metrics":garden_metrics,"lampbody_metrics":lampbody_metrics,"lamp_metrics":lamp_metrics,"paving_metrics":paving_metrics,"masonry_metrics":masonry_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
+  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"tree_metrics":tree_metrics,"garden_metrics":garden_metrics,"lampbody_metrics":lampbody_metrics,"lamp_metrics":lamp_metrics,"paving_metrics":paving_metrics,"masonry_metrics":masonry_metrics,"ground_metrics":ground_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
   browser.close()
   print("FULL MOBILE WEBGL QA PASSED",flush=True)
 except Exception as e:
