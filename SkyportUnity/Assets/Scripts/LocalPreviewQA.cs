@@ -98,6 +98,36 @@ public partial class Pass {
   }
   Debug.Log("CAPITAL_MASONRY_FRAME "+(legacy?"original":"refined"));
  }
+ System.Collections.IEnumerator PreviewEdgeBenchmark(string scenario){
+  // Freeze world simulation and keep tier, resolution, lights and camera equal.
+  PreviewMasonryCompare(false,true);SetTier(1);time=0;TownTime();fade=0;cam.allowMSAA=true;
+  int mode=scenario.EndsWith("-msaa2",StringComparison.Ordinal)?2:scenario.EndsWith("-msaa4",StringComparison.Ordinal)?4:0;
+  QualitySettings.antiAliasing=mode;
+  for(int k=0;k<24;k++)yield return null;
+  var frames=new System.Collections.Generic.List<double>();double t=Time.realtimeSinceStartupAsDouble,start=t;
+  while(frames.Count<120&&Time.realtimeSinceStartupAsDouble-start<7){yield return null;double now=Time.realtimeSinceStartupAsDouble;frames.Add((now-t)*1000);t=now;}
+  frames.Sort();PreviewAssert(frames.Count>=20,"insufficient actual render frames");
+  Debug.Log(FormattableString.Invariant($"CAPITAL_EDGE_BENCH {scenario} samples={frames.Count} median_ms={frames[frames.Count/2]:F3} p95_ms={frames[Math.Min(frames.Count-1,(int)(frames.Count*.95))]:F3} aa={QualitySettings.antiAliasing} size={Screen.width}x{Screen.height}"));
+  Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);
+ }
+ void PreviewEdgePolicy(){
+  PreviewMasonryCompare(false,true);SetTier(1);
+  PreviewAssert(QualitySettings.antiAliasing==2&&cam.allowMSAA,"balanced capital MSAA missing");
+  for(int i=0;i<4;i++)CapitalEdgeSample(30,true);
+  PreviewAssert(QualitySettings.antiAliasing==2,"premature edge fallback");
+  CapitalEdgeSample(60,true);for(int i=0;i<4;i++)CapitalEdgeSample(30,true);
+  PreviewAssert(QualitySettings.antiAliasing==2,"healthy frame did not reset edge fallback");
+  CapitalEdgeSample(30,false);for(int i=0;i<4;i++)CapitalEdgeSample(30,true);
+  PreviewAssert(QualitySettings.antiAliasing==2,"unfocused sample counted");
+  CapitalEdgeSample(30,true);PreviewAssert(QualitySettings.antiAliasing==0&&!cam.allowMSAA,"sustained slow edge fallback missing");
+  for(int i=0;i<12;i++)CapitalEdgeSample(60,true);
+  PreviewAssert(QualitySettings.antiAliasing==0,"edge fallback oscillates");
+  SetTier(2);PreviewAssert(QualitySettings.antiAliasing==4&&cam.allowMSAA,"high AA regressed");
+  SetTier(0);PreviewAssert(QualitySettings.antiAliasing==0&&!cam.allowMSAA,"low AA regressed");
+  SetTier(1);PreviewAssert(QualitySettings.antiAliasing==2&&cam.allowMSAA,"explicit tier reset failed");
+  PreviewAssert(LeaveCapital()&&QualitySettings.antiAliasing==0&&!cam.allowMSAA,"harbor AA not restored");
+  Debug.Log("CAPITAL_EDGE_POLICY_PASS balanced2 high4 low0 fallback5 focus reset no oscillation harbor0");
+ }
  void PreviewCheckpointRestore(){
   if(InQuarry)ExitQuarry("location QA");if(CapitalExploring)LeaveCapital();
   var original=state.checkpoint;float before=state.cash;
@@ -314,6 +344,8 @@ public partial class Pass {
    if(scenario=="capital-lampbody-original"||scenario=="capital-lampbody-refined"){PreviewLampBodyCompare(scenario=="capital-lampbody-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="capital-paving-original"||scenario=="capital-paving-refined"){PreviewPavingCompare(scenario=="capital-paving-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario.StartsWith("capital-masonry-",StringComparison.Ordinal)){PreviewMasonryCompare(scenario.EndsWith("-original",StringComparison.Ordinal),scenario.Contains("cathedral"));Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
+   if(scenario=="capital-edge-policy"){PreviewEdgePolicy();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
+   if(scenario.StartsWith("capital-edge-",StringComparison.Ordinal)){StartCoroutine(PreviewEdgeBenchmark(scenario));return;}
    if(scenario=="checkpoint-restore"){PreviewCheckpointRestore();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(qaTreeLegacyRoot!=null)ClearQATreeLegacy();
    if(CapitalExploring&&capitalMaterial!=null){capitalMaterial.SetFloat("_CivicPaving",1);capitalMaterial.SetFloat("_MasonryFinish",1);if(capitalFullActive)cam.nearClipPlane=CapitalNearPlane;}

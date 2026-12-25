@@ -181,6 +181,9 @@ try:
   assert glass["mean_channel_difference"]>3 and glass["refined_rgb"][2]>glass["original_rgb"][2]+3,masonry_metrics
   assert masonry_metrics["sky_control"]["mean_channel_difference"]<2,masonry_metrics
   print("ACTUAL AUTHORED FACADE MATERIAL COMPARISON",masonry_metrics,flush=True)
+  page.evaluate("window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA','capital-edge-policy')")
+  wait_marker("SKYPORT_LOCAL_QA_OK capital-edge-policy",120)
+  assert any("CAPITAL_EDGE_POLICY_PASS balanced2 high4 low0 fallback5" in x for x in logs)
   page.evaluate("window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA','checkpoint-restore')")
   wait_marker("SKYPORT_LOCAL_QA_OK checkpoint-restore",120)
   assert any("CHECKPOINT_RESTORE_EDITOR_PASS harbor capital exact" in x for x in logs)

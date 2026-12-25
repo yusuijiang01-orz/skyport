@@ -74,6 +74,7 @@ public partial class Pass{
  }
  void AdjustPixels(){
  #if UNITY_WEBGL && !UNITY_EDITOR
+  CapitalEdgeMeter();
   if(tier!=0||Time.time<5||page!=0||!Application.isFocused)return;
   slow=fps<51?slow+1:0;
   fast=fps>=59?fast+1:0;

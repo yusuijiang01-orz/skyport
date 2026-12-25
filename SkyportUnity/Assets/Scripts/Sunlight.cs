@@ -7,6 +7,7 @@ public partial class Pass{
  readonly Renderer[] bands=new Renderer[7];
  readonly string[] tiers={"流畅","均衡","高清"};
  int tier;
+ int capitalAaSlowSamples; float capitalAaWarmUntil;
  Transform[] shade;
  #if UNITY_WEBGL && !UNITY_EDITOR
  [System.Runtime.InteropServices.DllImport("__Internal")] static extern void MioResolution(int width);
@@ -35,6 +36,24 @@ public partial class Pass{
   ClearCapitalLamps();
   RenderSettings.fogColor=Color.Lerp(Hex(0x94bfd6),Hex(0x494e82),dusk);
  }
+ // Keep the already proven quality mapping local to the complete capital.
+ // Balance uses 2x, high retains 4x, low and all legacy maps remain off.
+ void ApplyCapitalEdgeQuality(bool fullCity){
+  int samples=fullCity?(tier==2?4:tier==1?2:0):0;
+  QualitySettings.antiAliasing=samples;cam.allowMSAA=samples>0;
+  capitalAaSlowSamples=0;capitalAaWarmUntil=Time.unscaledTime+4;
+ }
+ // Five consecutive sustained slow HUD meter samples, not a loading spike.
+ // Do not oscillate: once dropped, retain the fallback for this city visit
+ // or until the player explicitly changes the quality tier.
+ void CapitalEdgeSample(int frameRate,bool eligible){
+  if(!eligible||tier!=1||QualitySettings.antiAliasing!=2){capitalAaSlowSamples=0;return;}
+  capitalAaSlowSamples=frameRate<42?capitalAaSlowSamples+1:0;
+  if(capitalAaSlowSamples>=5){QualitySettings.antiAliasing=0;cam.allowMSAA=false;capitalAaSlowSamples=0;}
+ }
+ void CapitalEdgeMeter(){
+  CapitalEdgeSample(fps,CapitalExploring&&capitalFullActive&&page==0&&!walletOpen&&Application.isFocused&&Time.unscaledTime>=capitalAaWarmUntil);
+ }
  void ApplyCapitalLighting(bool fullCity,bool disableShadows=false){
   SetCapitalSky(fullCity);
   if(!fullCity||!capitalSkyActive){
@@ -47,7 +66,7 @@ public partial class Pass{
   QualitySettings.shadowResolution=shadows&&tier==2?ShadowResolution.High:ShadowResolution.Medium;
   QualitySettings.shadowDistance=shadows?(tier==2?52:36):22;
   QualitySettings.shadowCascades=shadows&&tier==2?2:0;
-  QualitySettings.antiAliasing=fullCity&&tier==2?4:0;
+  ApplyCapitalEdgeQuality(fullCity);
   sun.shadows=shadows?(tier==2?LightShadows.Soft:LightShadows.Hard):LightShadows.None;
   sun.shadowStrength=fullCity?.80f:.73f;
  }
