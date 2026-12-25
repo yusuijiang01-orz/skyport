@@ -9,7 +9,11 @@ if(!$plan.passed -or !$plan.mobile_viewport -or $plan.verified_denials -ne 8 -or
 $currently=(Invoke-WebRequest -Uri 'http://127.0.0.1:18779/' -Method Head -TimeoutSec 15 -UseBasicParsing).Headers['X-Skyport'];if($currently -ne $ExpectedPrior){throw 'Running revision differs'}
 $owner=(Get-NetTCPConnection -LocalPort 18779 -State Listen | Select-Object -First 1 -ExpandProperty OwningProcess);$proc=Get-CimInstance Win32_Process -Filter "ProcessId=$owner"
 if($proc.Name -ne 'node.exe' -or $proc.CommandLine -notmatch 'mobile\.mjs'){throw 'Unexpected production service'}
-$module=Join-Path $site 'test-preview.mjs';$wrapper=Join-Path $site 'mobile.mjs';$public=Join-Path $site 'test-preview';if((Test-Path -LiteralPath $module) -or (Test-Path -LiteralPath $public)){throw 'Preview path already exists; inspect rather than overwrite'}
+$module=Join-Path $site 'test-preview.mjs';$wrapper=Join-Path $site 'mobile.mjs';$public=Join-Path $site 'test-preview';if(Test-Path -LiteralPath $module){throw 'Preview module already exists; inspect rather than overwrite'}
+if(Test-Path -LiteralPath $public){
+ if((Resolve-Path -LiteralPath $public).Path -ne $public -or (Test-Path -LiteralPath (Join-Path $public 'public-enabled.json'))){throw 'Existing preview folder not a disabled staging folder'}
+ foreach($entry in Get-ChildItem -LiteralPath $public -Force){if($entry.Name -ne 'latest.json' -and $entry.Name -ne $plan.game_only_manifest.run){throw 'Unexpected existing preview staging content'}}
+}
 if((Get-FileHash -LiteralPath $wrapper).Hash.ToLower() -ne $plan.oldSources.'mobile.mjs'){throw 'Existing wrapper changed'}
 foreach($n in @('mobile.mjs','test-preview.mjs')){if((Get-FileHash -LiteralPath (Join-Path $stage ('server\'+$n))).Hash.ToLower() -ne $plan.newSources.$n){throw 'QA source mismatch'}}
 function Assert-RawAssets {foreach($f in $plan.rawAssets.PSObject.Properties){if((Get-FileHash -LiteralPath (Join-Path $site ('MioWeb\Build\'+$f.Name))).Hash.ToLower() -ne $f.Value){throw "Game asset changed unexpectedly: $($f.Name)"}}}
@@ -20,7 +24,7 @@ function Restart-Site([string]$label){
 }
 $installed=$false
 try{
- New-Item -ItemType Directory -Path $public | Out-Null
+ if(!(Test-Path -LiteralPath $public)){New-Item -ItemType Directory -Path $public | Out-Null}
  '{"game_frames_only":true,"version":1}' | Set-Content -LiteralPath (Join-Path $public 'public-enabled.json') -Encoding ASCII
  & python (Join-Path $stage 'tools\playtest\publish_test_preview.py');if($LASTEXITCODE -ne 0){throw 'Could not publish sanitized frames'}
  # Stage both source files, atomically replace the old wrapper, and add ONLY the test route module.
@@ -29,7 +33,7 @@ try{
  [System.IO.File]::Move($modulePending,$module);[System.IO.File]::Replace($pending,$wrapper,(Join-Path $backup 'mobile.mjs.swap-old'));$installed=$true
  Assert-RawAssets;Restart-Site 'release'
  foreach($base in @('http://127.0.0.1:18779/','https://zero.lovenom.eu.org/')){
-  $home=Invoke-WebRequest -Uri $base -TimeoutSec 30 -UseBasicParsing;if($home.StatusCode -ne 200 -or $home.Headers['X-Skyport'] -ne $plan.expectedNew){throw "New homepage mismatch at $base"}
+  $pageHome=Invoke-WebRequest -Uri $base -TimeoutSec 30 -UseBasicParsing;if($pageHome.StatusCode -ne 200 -or $pageHome.Headers['X-Skyport'] -ne $plan.expectedNew){throw "New homepage mismatch at $base"}
   foreach($asset in $plan.servedHashes.PSObject.Properties){$h=Invoke-WebRequest -Uri ($base+'Build/MioWeb.'+$asset.Name+'?h='+$asset.Value) -Method Head -TimeoutSec 30 -UseBasicParsing;if($h.Headers['X-Skyport-Content'] -ne $asset.Value -or $h.Headers['Cache-Control'] -notmatch 'immutable'){throw 'Core content hash/cache changed'}}
   $page=Invoke-WebRequest -Uri ($base+'test') -TimeoutSec 30 -UseBasicParsing;if($page.StatusCode -ne 200 -or $page.Content -notmatch 'test/latest.json' -or $page.Headers['Cache-Control'] -notmatch 'no-store'){throw 'Public viewer unavailable'}
   $j=Invoke-WebRequest -Uri ($base+'test/latest.json') -TimeoutSec 30 -UseBasicParsing;$manifest=$j.Content|ConvertFrom-Json;if($manifest.run -notmatch '^run-\d{8}-\d{6}$' -or $manifest.frames.Count -lt 1){throw 'Invalid public manifest'}
