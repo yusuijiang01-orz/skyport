@@ -11,6 +11,7 @@ using UnityEngine;
 public static class SkyportFastPreview {
  const string Active="SkyportFastPreviewActive";
  static bool ready,done;
+ static double holdUntil;
  static string marker,error;
  static SkyportFastPreview(){
   if(Array.IndexOf(Environment.GetCommandLineArgs(),"-skyportFastPreview")<0)return;
@@ -47,7 +48,12 @@ public static class SkyportFastPreview {
   if(condition.StartsWith("SKYPORT_LOCAL_QA_FAIL ",StringComparison.Ordinal))error=condition;
  }
  static void Tick(){
-  if(done||!SessionState.GetBool(Active,false))return;
+  if(!SessionState.GetBool(Active,false))return;
+  if(holdUntil>0){
+   if(EditorApplication.timeSinceStartup>=holdUntil)Finish(0,"SKYPORT_FAST_PREVIEW_HOLD_DONE");
+   return;
+  }
+  if(done)return;
   if(DateTime.TryParse(SessionState.GetString(Active+"Start",""),out var start)&&DateTime.UtcNow-start.ToUniversalTime()>TimeSpan.FromSeconds(150)){Finish(1,"Editor preview timed out");return;}
   if(!ready||!EditorApplication.isPlaying)return;
   done=true;
@@ -68,7 +74,10 @@ public static class SkyportFastPreview {
     Debug.Log("SKYPORT_FAST_FRAME "+name);
    }
    File.WriteAllText(Path.Combine(dir,"result.txt"),"PASS "+DateTime.UtcNow.ToString("O"));
-   Finish(0,"SKYPORT_FAST_PREVIEW_PASS "+dir);
+   Debug.Log("SKYPORT_FAST_PREVIEW_PASS "+dir);
+   if(int.TryParse(Environment.GetEnvironmentVariable("SKYPORT_FAST_HOLD_SECONDS"),out int seconds)&&seconds>0){
+    holdUntil=EditorApplication.timeSinceStartup+Math.Min(seconds,120);done=false;
+   }else Finish(0,"SKYPORT_FAST_PREVIEW_DONE");
   }catch(Exception e){Finish(1,e.ToString());}
  }
  static void RenderFrame(Camera cam,string path){
