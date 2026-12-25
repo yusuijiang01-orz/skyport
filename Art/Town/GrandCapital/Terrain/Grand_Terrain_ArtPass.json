@@ -1,4 +1,92 @@
 {
+  "guild_placement": {
+    "source": "AdventurerGuild/Adventurers_District.blend",
+    "source_sha256": "623d1cc240cd4fbbea2c497c2d1b49b574821fe52665ee0a108ddb5617e62255",
+    "origin": [
+      104.0,
+      -28.0,
+      8.02
+    ],
+    "source_triangles": 80948,
+    "source_objects": 8,
+    "local_routes": [
+      [
+        [
+          0,
+          -10.5
+        ],
+        [
+          -2.0,
+          -7.9
+        ]
+      ],
+      [
+        [
+          -2.0,
+          -7.9
+        ],
+        [
+          -2.0,
+          5.55
+        ]
+      ],
+      [
+        [
+          -2.0,
+          0.4
+        ],
+        [
+          7.8,
+          0.4
+        ]
+      ],
+      [
+        [
+          11.6,
+          -10.8
+        ],
+        [
+          11.6,
+          5.25
+        ]
+      ]
+    ],
+    "source_ground": 597,
+    "source_body": 1755,
+    "connector": [
+      [
+        104,
+        -40
+      ],
+      [
+        104,
+        -38.5
+      ]
+    ],
+    "training_connector": [
+      [
+        104,
+        -40
+      ],
+      [
+        115.6,
+        -40
+      ],
+      [
+        115.6,
+        -38.8
+      ]
+    ],
+    "runtime_connected": false,
+    "merged_proof": {
+      "interior_support": 597,
+      "interior_body": 1755,
+      "approach_support": 30,
+      "approach_body": 81,
+      "side_court_support": 183,
+      "side_court_body": 531
+    }
+  },
   "cathedral_placement": {
     "source": "Cathedral/Eastern_Cathedral.blend",
     "source_sha256": "1c2299eacc78c4be7a9dcd81796f25ee79cabcafe3b357701f7627d63227c197",
@@ -914,7 +1002,7 @@
   "route_body_pass": 18369,
   "first_failures": [],
   "runtime_connected": false,
-  "candidate_sha256": "0c0a72f52e9c1fb73e334e84c78cf31cb0327cbf010420b4a271dea97d3be373",
+  "candidate_sha256": "9826927d65e83944121d09167e24464bcbbb0c74f6124cdc8d0c9ebe8b58ca82",
   "reopened_proof": {
     "support": 6216,
     "body": 18369,
@@ -946,6 +1034,14 @@
       "interior_body": 2799,
       "approach_support": 60,
       "approach_body": 171
+    },
+    "guild_reopened_proof": {
+      "interior_support": 597,
+      "interior_body": 1755,
+      "approach_support": 30,
+      "approach_body": 81,
+      "side_court_support": 183,
+      "side_court_body": 531
     },
     "native_runtime": false
   }

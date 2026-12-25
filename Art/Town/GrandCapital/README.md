@@ -55,3 +55,6 @@ python3 tools/grand-capital/verify_plan_and_portal.py
 
 ## 东区教堂第七座作者资产（尚未进入运行包）
 [Cathedral/README.md](Cathedral/README.md)：双塔尖顶、蓝瓦、玫瑰花窗、金属雕花、开放礼拜堂入口；实际作者场景链接及原生候选 LOD 验证通过。七座已具作者模型，运行源码仍为原六座，不计作游戏实机验收；冒险者行会尚未建模，整城商业级美术仍未通过。
+
+## 冒险者行会第八座作者资产
+[AdventurerGuild/README.md](AdventurerGuild/README.md)：真实木石梁架、双层行会、公告栏、开放入口及一层接待厅、真实侧庭练习假人模型。8/8 个作者地标已在同一真实主城作者场景，近/远候选模型与3,177项整城组合路径通过；没有接入公会任务/练习玩法。原 Unity 候选仍为6/8。

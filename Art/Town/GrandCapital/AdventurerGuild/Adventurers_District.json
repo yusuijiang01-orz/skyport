@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "name": "Adventurers district",
+  "quality": "author",
+  "author_source_sha256": null,
+  "blend_sha256": "623d1cc240cd4fbbea2c497c2d1b49b574821fe52665ee0a108ddb5617e62255",
+  "geometry_triangles": 80948,
+  "objects": 8,
+  "routes": [
+    [
+      [
+        0,
+        -10.5
+      ],
+      [
+        -2.0,
+        -7.9
+      ]
+    ],
+    [
+      [
+        -2.0,
+        -7.9
+      ],
+      [
+        -2.0,
+        5.55
+      ]
+    ],
+    [
+      [
+        -2.0,
+        0.4
+      ],
+      [
+        7.8,
+        0.4
+      ]
+    ],
+    [
+      [
+        11.6,
+        -10.8
+      ],
+      [
+        11.6,
+        5.25
+      ]
+    ]
+  ],
+  "route_ground_rays": 597,
+  "route_body_rays": 1755,
+  "runtime_connected": false
+}

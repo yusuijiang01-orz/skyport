@@ -1,0 +1,77 @@
+{
+  "mode": "near",
+  "author_source_sha256": "623d1cc240cd4fbbea2c497c2d1b49b574821fe52665ee0a108ddb5617e62255",
+  "variant_source_sha256": "cd4868c28211928452c3229261dd7c74c9973f572382fcb4f6c9d7a0295b0e36",
+  "variant_triangles": 55952,
+  "triangle_count": 55934,
+  "actual_ground_rays": 597,
+  "actual_body_rays": 1755,
+  "mesh_parts": 8,
+  "modules": {
+    "guild-00.bytes": {
+      "module": "Flagstone district and training compass inlay",
+      "part": 0,
+      "vertices": 4970,
+      "triangles": 2488,
+      "bytes": 169028,
+      "sha256": "845ce99cb520a0ba2e6bf38f808c6916c102241f6bf2424e370fe700617d2437"
+    },
+    "guild-01.bytes": {
+      "module": "True two-storey timber and stone shell, main arch open",
+      "part": 0,
+      "vertices": 5572,
+      "triangles": 2888,
+      "bytes": 190684,
+      "sha256": "b6bcf053351fb5555578dbb271fc0e9cea2bdd0e77d933dbabed172abf32347b"
+    },
+    "guild-02.bytes": {
+      "module": "Individual blue cut limestone and side window mesh",
+      "part": 0,
+      "vertices": 17626,
+      "triangles": 9072,
+      "bytes": 602404,
+      "sha256": "f5f068ec9272e20c57f294bb71d839052a8712d542942d91a1da00271439bf39"
+    },
+    "guild-03.bytes": {
+      "module": "Carved oak framing, leaded glazing, balcony, arch and guild fla",
+      "part": 0,
+      "vertices": 32122,
+      "triangles": 17070,
+      "bytes": 1104268,
+      "sha256": "6f9b2a1acdc837c5bb92c9c72b72741a375c287103b00b35dff60df2ec163724"
+    },
+    "guild-04.bytes": {
+      "module": "Weatherproof intersecting roof core and exposed timber eaves",
+      "part": 0,
+      "vertices": 7462,
+      "triangles": 3876,
+      "bytes": 255460,
+      "sha256": "2ec023deef569b9c0a5176ae213dec57380307bfca2c90756b7ea3eb5285746c"
+    },
+    "guild-05.bytes": {
+      "module": "Individual overlapping hand laid slate roof pieces",
+      "part": 0,
+      "vertices": 23792,
+      "triangles": 11904,
+      "bytes": 809036,
+      "sha256": "ba30c5182f6b3f41b5f258b2467493e1646362a34b9db02bb23e7f17477f5dd5"
+    },
+    "guild-06.bytes": {
+      "module": "Guild notice board, casks, open hall tables and reception",
+      "part": 0,
+      "vertices": 7138,
+      "triangles": 3724,
+      "bytes": 244564,
+      "sha256": "82c54075b07f41cb1459f54f999914aba372c1f9c6257853a6d923f925f6a821"
+    },
+    "guild-07.bytes": {
+      "module": "Real practice courtyard, target posts, seats and planted oak",
+      "part": 0,
+      "vertices": 9146,
+      "triangles": 4912,
+      "bytes": 315044,
+      "sha256": "1ffd64c1bf1be9b12c0266cd2afc9d343b61af05614247102889e612527889b3"
+    }
+  },
+  "static_candidate_only": true
+}

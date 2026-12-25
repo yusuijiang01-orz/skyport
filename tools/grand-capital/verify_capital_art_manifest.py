@@ -21,4 +21,8 @@ c=d["cathedral_placement"];assert sha(root/c["source"])==c["source_sha256"] and 
 cd=json.loads((root/c["source"]).with_suffix(".json").read_text())
 assert c["origin"]==[85.,96.,22.01] and c["source_triangles"]==cd["geometry_triangles"] and c["source_objects"]==11
 assert c["merged_proof"]==v["cathedral_reopened_proof"]=={"interior_support":942,"interior_body":2799,"approach_support":60,"approach_body":171}
-print("Capital author candidate: SHA-bound original terrain, merchant, eleven relative libraries and independent reopened route evidence; no Unity runtime claim.")
+g=d["guild_placement"];assert sha(root/g["source"])==g["source_sha256"] and not g["runtime_connected"]
+gd=json.loads((root/g["source"]).with_suffix(".json").read_text())
+assert g["origin"]==[104.,-28.,8.02] and g["source_triangles"]==gd["geometry_triangles"]==80948 and g["source_objects"]==8
+assert g["merged_proof"]==v["guild_reopened_proof"]=={"interior_support":597,"interior_body":1755,"approach_support":30,"approach_body":81,"side_court_support":183,"side_court_body":531}
+print("Capital author candidate: SHA-bound original terrain, merchant, twelve relative libraries and independent reopened route evidence; no Unity runtime claim.")

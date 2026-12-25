@@ -14,6 +14,7 @@ from architecture_mesh import *
 from capital_routes import PLATFORMS,RAMPS,STAIRS,segments,terrain_height
 from capital_merchant_placement import place as place_merchant,overlaps as merchant_overlap,routes_proof as merchant_proof,MERCHANT_GROUP,CONNECTOR
 from capital_cathedral_placement import place as place_cathedral,proof as cathedral_proof,GROUP as CATHEDRAL_GROUP
+from capital_guild_placement import place as place_guild,proof as guild_proof,GROUP as GUILD_GROUP
 sc=bpy.context.scene
 args=sys.argv[sys.argv.index("--")+1:];out,preview=map(lambda p:pathlib.Path(p).resolve(),args[:2]);draft="draft" in args[2:]
 out.parent.mkdir(parents=True,exist_ok=True);preview.parent.mkdir(parents=True,exist_ok=True)
@@ -271,6 +272,7 @@ if m.v:finish(m,"Carved limestone and blue roof urban pavilions",land)
 # low-detail decorative villa and planting that intersect its exact envelope.
 merchant=place_merchant(root,sc)
 cathedral=place_cathedral(root,sc)
+guild=place_guild(root,sc)
 # Flush wayfinding strips on the actual eastern forecourt; leave passage open.
 cm=Mesh()
 for x in (83.1,86.9):quad(cm,x-.055,x+.055,74.9,77.75,22.065,warm)
@@ -297,14 +299,15 @@ sc.render.engine="CYCLES";sc.cycles.samples=32;sc.cycles.use_denoising=False;sc.
 sc.view_settings.view_transform="AgX";sc.view_settings.look="AgX - Medium High Contrast";sc.render.image_settings.file_format="PNG"
 # Geometry proofs against actual evaluated source and all new gameplay geometry.
 bpy.context.view_layer.update();deps=bpy.context.evaluated_depsgraph_get()
-cathedral_names={q.name for q in bpy.data.collections[CATHEDRAL_GROUP].objects};merchant_names={q.name for q in bpy.data.collections[MERCHANT_GROUP].objects};landmark_names={q.name for q in linked.objects};game_names={game.name}|{q.name for q in game.children_recursive}
+guild_names={q.name for q in bpy.data.collections[GUILD_GROUP].objects};cathedral_names={q.name for q in bpy.data.collections[CATHEDRAL_GROUP].objects};merchant_names={q.name for q in bpy.data.collections[MERCHANT_GROUP].objects};landmark_names={q.name for q in linked.objects};game_names={game.name}|{q.name for q in game.children_recursive}
 vs=[];fs=[];counts=defaultdict(int);owners=[]
 for inst in deps.object_instances:
  ob=inst.object
  if ob.type!="MESH":continue
  if inst.is_instance:
   if not inst.parent:continue
-  if inst.parent.original.name in cathedral_names:cat="cathedral"
+  if inst.parent.original.name in guild_names:cat="guild"
+  elif inst.parent.original.name in cathedral_names:cat="cathedral"
   elif inst.parent.original.name in merchant_names:cat="merchant"
   elif inst.parent.original.name in landmark_names:cat="landmarks"
   else:continue
@@ -338,8 +341,10 @@ assert not fail,fail
 merchant["merged_proof"]=merchant_proof(bvh,merchant,owners)
 assert counts["cathedral"]==cathedral["source_triangles"]
 cathedral["merged_proof"]=cathedral_proof(bvh,cathedral)
+assert counts["guild"]==guild["source_triangles"]
+guild["merged_proof"]=guild_proof(bvh,guild)
 assert (floor,body)==(6216,18369)
-report={"cathedral_placement":cathedral,"merchant_placement":merchant,"source_sha256":source_hash,"new_geometry_triangles":counts["new"],"existing_terrain_triangles":counts["terrain"],"existing_linked_triangles":counts["landmarks"],"garden_count":len(spots),"large_parterres":[list(q) for q in garden_islands],"decorative_villas":villas,"exposed_retaining_tiers":tier_manifest,"original_sculpture_candidate_scale":factor,"original_sculpture_modules":statue_count,"royal_twin_stairs":[[-105,40,72,8,22,56],[105,40,72,8,22,56]],"route_support_pass":floor,"route_body_pass":body,"first_failures":fail,"runtime_connected":False}
+report={"guild_placement":guild,"cathedral_placement":cathedral,"merchant_placement":merchant,"source_sha256":source_hash,"new_geometry_triangles":counts["new"],"existing_terrain_triangles":counts["terrain"],"existing_linked_triangles":counts["landmarks"],"garden_count":len(spots),"large_parterres":[list(q) for q in garden_islands],"decorative_villas":villas,"exposed_retaining_tiers":tier_manifest,"original_sculpture_candidate_scale":factor,"original_sculpture_modules":statue_count,"royal_twin_stairs":[[-105,40,72,8,22,56],[105,40,72,8,22,56]],"route_support_pass":floor,"route_body_pass":body,"first_failures":fail,"runtime_connected":False}
 print("ART_PASS",json.dumps(report),flush=True)
 # Every direct asset link must be portable with the repository; directly
 # linked MerchantArcade starts absolute when loaded, remap explicitly.
