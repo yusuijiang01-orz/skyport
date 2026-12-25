@@ -86,7 +86,7 @@ public partial class Pass {
  void FinishCapitalTrees(){}
  void ReleaseCapitalTrees(){}
  void Talk(string s){message=s;}
- void CancelGarden(){}void CancelFishing(){}void Halt(){}void ResetTideSkill(bool b){}
+ void CancelGarden(){}void CancelFishing(){}void Halt(){}void ResetTideSkill(bool b){}void ResetGaleSkill(bool b){}
  void Play(Act a,float t){}void Sample(float dt,float rate){}
  void EnterQuarry(){mineReturn=hero.position;InQuarry=true;CapitalMineVisibility(true);}
  void StubExitMine(){InQuarry=false;hero.position=mineReturn;CapitalMineVisibility(false);}

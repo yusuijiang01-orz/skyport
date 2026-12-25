@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using static Form;
 using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
 
 // Native resource loader: independent of FBX and optional glTF packages.
 // Source geometry is converted offline into immutable binary mesh and terrain assets.
@@ -26,6 +27,19 @@ public partial class Pass {
   try{
    var map=NaturalMineNav.Parse(nav.bytes);
    model=Node("Natural Mine · native asset",mineRouteRoot,V.zero);
+   LoadNaturalMineMesh(raw,model,shader);
+   naturalNav=map;naturalMine=true;
+   BuildMineRockEnclosure(model,shader,map);
+   return true;
+  }catch(Exception e){
+   Debug.LogWarning("Natural mine unavailable; use existing route: "+e.Message);
+   if(model!=null)DestroyMineObject(model);
+   ReleaseNaturalMineMaterials();naturalMine=false;naturalNav=null;return false;
+  }
+ }
+ // Shared native static mesh reader: the authored terrain and the small removable
+ // props use the same bounded, texture-aware format, with individually owned meshes.
+ void LoadNaturalMineMesh(TextAsset raw,Transform model,Shader shader){
    using var r=new BinaryReader(new MemoryStream(raw.bytes,false));
    if(r.ReadUInt32()!=0x314d4b53)throw new InvalidDataException("SKM1");
    int count=r.ReadInt32();if(count<1||count>64)throw new InvalidDataException("mesh group count");
@@ -41,6 +55,9 @@ public partial class Pass {
      normals[i]=new V(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
      uv[i]=new Vector2(r.ReadSingle(),r.ReadSingle());
      baked[i]=new Color(r.ReadSingle(),r.ReadSingle(),r.ReadSingle(),1);
+     // Keep the crystal light readable without turning the entire rock surface
+     // into saturated cobalt. Retain the authored local irradiance and shadows.
+     if(texture=="slate"){float l=baked[i].r*.26f+baked[i].g*.48f+baked[i].b*.26f;baked[i]=Color.Lerp(baked[i],new Color(l,l,l,1),.38f)*.91f;}
     }
     var indices=new int[ni];for(int i=0;i<ni;i++){
      int at=r.ReadInt32();if(at<0||at>=nv)throw new InvalidDataException("mesh index");indices[i]=at;
@@ -52,7 +69,8 @@ public partial class Pass {
     var mat=new Material(shader);naturalMineMaterials.Add(mat);
     mat.SetColor("_Tint",tintColor);mat.SetColor("_EmissionTint",emission);
     if(!string.IsNullOrEmpty(texture)){
-     var tex=Resources.Load<Texture2D>("NaturalMine/"+texture+"-base");
+     var refined=texture=="slate"?Resources.Load<Texture2D>("NaturalMine/slate-detail-base"):null;
+     var tex=refined!=null?refined:Resources.Load<Texture2D>("NaturalMine/"+texture+"-base");
      if(tex==null)throw new InvalidDataException("mine texture missing: "+texture);
      mat.mainTexture=tex;
     }
@@ -60,30 +78,44 @@ public partial class Pass {
     renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;
    }
    if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException("trailing mesh bytes");
-   naturalNav=map;naturalMine=true;
-   BuildMineRockEnclosure(model,shader,map);
-   return true;
-  }catch(Exception e){
-   Debug.LogWarning("Natural mine unavailable; use existing route: "+e.Message);
-   if(model!=null)DestroyMineObject(model);
-   ReleaseNaturalMineMaterials();naturalMine=false;naturalNav=null;return false;
+ }
+ Transform LoadNaturalMineProp(string resource,Transform parent){
+  if(!naturalMine)return null;
+  var raw=Resources.Load<TextAsset>("NaturalMine/"+resource+"-prop");
+  var shader=Resources.Load<Shader>("NaturalMine/NaturalMineLit");
+  if(raw==null||shader==null||!shader.isSupported)return null;
+  var root=Node("Native mine "+resource,parent,V.zero);int old=naturalMineMaterials.Count;
+  try{LoadNaturalMineMesh(raw,root,shader);return root;}
+  catch(Exception e){Debug.LogWarning("Mine prop unavailable: "+resource+" "+e.Message);DestroyMineObject(root);
+   for(int i=naturalMineMaterials.Count-1;i>=old;i--){Destroy(naturalMineMaterials[i]);naturalMineMaterials.RemoveAt(i);}return null;}
+ }
+ // Two bounded warm pools from the emissive glass fitted to the breakable
+ // timber posts. No realtime shadow maps or lights; the same existing shader
+ // receives a small surface-normal aware contribution and it stops on break.
+ void UpdateMineSupportLighting(){
+  V4 Lamp(int i){
+   if(!naturalMine||quarryStage!=3||nodes==null||nodes.Length<=i||nodes[i]==null||!nodes[i].gameObject.activeSelf||!nodes[i].name.StartsWith("Native mine support"))return V4.zero;
+   var p=nodes[i].position+V.up*1.86f;return new V4(p.x,p.y,p.z,1);
   }
+  var a=Lamp(0);var b=Lamp(1);
+  foreach(var m in naturalMineMaterials){if(m==null)continue;m.SetVector("_MineLampA",a);m.SetVector("_MineLampB",b);}
  }
  // The authored cave is open at its far mesh boundaries. From normal low
  // camera angles the old camera-attached mountain wallpaper leaked through
  // as daylight. Extend the same textured slate behind the playable boundary;
  // these irregular surfaces never enter the navigation grid.
  void BuildMineRockEnclosure(Transform parent,Shader shader,NaturalMineNav map){
-  var material=new Material(shader);naturalMineMaterials.Add(material);material.mainTexture=Resources.Load<Texture2D>("NaturalMine/slate-base");
-  material.SetColor("_Tint",new Color(.51f,.62f,.76f));material.SetColor("_EmissionTint",Color.black);
+  var material=new Material(shader);naturalMineMaterials.Add(material);material.mainTexture=Resources.Load<Texture2D>("NaturalMine/slate-detail-base")??Resources.Load<Texture2D>("NaturalMine/slate-base");
+  material.SetColor("_Tint",new Color(.68f,.74f,.85f));material.SetColor("_EmissionTint",Color.black);
   float xmin=map.X0-1.45f,xmax=map.X0+(map.Width-1)*map.Pitch+1.45f,zmin=map.Z0-1.45f,zmax=map.Z0+(map.Depth-1)*map.Pitch+1.45f;
   var verts=new List<V>();var uv=new List<Vector2>();var colors=new List<Color>();var ids=new List<int>();
   void Panel(V a,V b,V outward,int seed){
    const int cols=24,rows=12;int offset=verts.Count;
    for(int j=0;j<=rows;j++)for(int i=0;i<=cols;i++){
     float u=i/(float)cols,v=j/(float)rows;float k=Mathf.Sin((i+seed)*12.71f+j*18.97f),l=Mathf.Cos((i-seed)*9.43f-j*6.28f);
-    var p=V.Lerp(a,b,u)+V.up*(-1.3f+12.7f*v)+outward*(.32f*k+.24f*l);
-    verts.Add(p);uv.Add(new Vector2(V.Distance(a,b)*u*.21f,3.1f*v));float c=.30f+.17f*(k*.5f+.5f)+.11f*(l*.5f+.5f);colors.Add(new Color(c*.78f,c*.91f,c));
+    float strata=.68f+.64f*Mathf.Sin(u*Mathf.PI*5+v*Mathf.PI*1.3f)*Mathf.Sin(u*Mathf.PI*5+v*Mathf.PI*1.3f);
+    var p=V.Lerp(a,b,u)+V.up*(-1.3f+12.7f*v)+outward*(strata+.18f*k+.22f*l);
+    verts.Add(p);uv.Add(new Vector2(V.Distance(a,b)*u*.21f,3.1f*v));float c=.38f+.20f*(k*.5f+.5f)+.14f*(l*.5f+.5f);colors.Add(new Color(c*.78f,c*.91f,c));
    }
    for(int j=0;j<rows;j++)for(int i=0;i<cols;i++){
     int x=offset+j*(cols+1)+i,y=x+cols+1;

@@ -87,6 +87,8 @@ jobs:
         run: python3 tools/grand-capital/pack_capital_lamps.py
       - name: Test actual capital native grid and entry controller
         run: dotnet run --project tests/capital-travel/CapitalTravel.Tests.csproj
+      - name: Verify detailed removable mine props and geometry envelopes
+        run: python3 tools/natural-mine/verify_props.py
       - name: Verify both original Boss meshes and binding data
         run: python3 tools/boss-rig/verify_rig.py
       - name: Verify native Simplified Chinese UI glyph coverage

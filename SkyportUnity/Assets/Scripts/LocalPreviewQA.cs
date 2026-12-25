@@ -137,6 +137,26 @@ public partial class Pass {
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
+   if(scenario=="mine-prop-break"){
+    // Separate controlled encounter; does not purport to be the continuous run.
+    PreviewAssert(!InQuarry&&!qaMineRunActive,"finish continuous mine before support-break fixture");
+    life.quarryReady=0;trial=0;hp=100;EnterQuarry();LoadQuarryRoom(3);
+    PreviewAssert(naturalMine&&nodes[0].name=="Native mine support","support break fixture failed to load");
+    var boss=quarryEnemies[0];V d=Flat(nodes[0].position-boss.center).normalized;
+    hero.position=nodes[0].position+d*.25f;GuardianTick(boss,.9f);
+    PreviewAssert(guardianPillar==0&&guardianMove==QuarryDuelRules.Move.ChargeWarning,"actual pillar charge target");
+    hero.position=QuarryCenter+V.right*4+V.back*4;GuardianTick(boss,1.2f);
+    for(int tick=0;tick<45&&step==0;tick++)GuardianTick(boss,.05f);
+    PreviewAssert(step==1&&boss.exposed&&!nodes[0].gameObject.activeSelf,"actual pillar break failed");
+    PreviewAssert(naturalMineMaterials[0].GetVector("_MineLampA").w==0&&naturalMineMaterials[0].GetVector("_MineLampB").w==1,"broken light must extinguish only itself");
+    Follow();fade=0;Debug.Log("MINE_SUPPORT_LAMP_BREAK_PASS controlled actual charge");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="mine-prop-supply"||scenario=="mine-prop-support"){
+    bool support=scenario=="mine-prop-support";PreviewAssert(InQuarry&&naturalMine&&quarryStage==(support?3:2),"mine prop closeup stage");
+    var prop=support?nodes[0]:mineCache;PreviewAssert(prop!=null&&prop.gameObject.activeSelf&&prop.name.StartsWith("Native mine"),"mine prop closeup fallback");
+    V p=prop.position;cam.transform.position=p+(support?new V(1.48f,1.50f,-3.7f):new V(.83f,.88f,-1.35f));cam.transform.LookAt(p+V.up*(support?1.35f:.37f));
+    Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario.StartsWith("mine-run-",StringComparison.Ordinal)){
     ContinuousMineRunQA(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }

@@ -22,8 +22,10 @@ namespace UnityEngine {
   public static Vector3 Cross(Vector3 a,Vector3 b)=>new(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
   public static Vector3 MoveTowards(Vector3 a,Vector3 b,float max)=>(b-a).magnitude<=max?b:a+(b-a).normalized*max;
   public static float Distance(Vector3 a,Vector3 b)=>(a-b).magnitude;
+  public static Vector3 Lerp(Vector3 a,Vector3 b,float t)=>a+(b-a)*Mathf.Clamp01(t);
   public static Vector3 ClampMagnitude(Vector3 a,float max)=>a.magnitude>max?a.normalized*max:a;
  }
+ public struct Vector4{public float x,y,z,w;public Vector4(float x,float y,float z,float w){this.x=x;this.y=y;this.z=z;this.w=w;}public static Vector4 zero=>new();}
  public struct Vector2{public Vector2(float x,float y){}}
  public struct Vector2Int {public int x,y;public Vector2Int(int x,int y){this.x=x;this.y=y;}}
  public struct Quaternion {
@@ -35,16 +37,16 @@ namespace UnityEngine {
   public static V operator*(Quaternion q,V v){float a=q.yaw*Mathf.PI/180;return new V(v.x*Mathf.Cos(a)+v.z*Mathf.Sin(a),v.y,-v.x*Mathf.Sin(a)+v.z*Mathf.Cos(a));}
  }
  public struct Color32{public Color32(byte r,byte g,byte b,byte a){} public static implicit operator Color32(Color c)=>new();}
- public struct Color{public Color(float r,float g,float b,float a=1){}}
+ public struct Color{public float r,g,b,a;public Color(float r,float g,float b,float a=1){this.r=r;this.g=g;this.b=b;this.a=a;}public static Color black=>new(0,0,0);public static Color Lerp(Color a,Color b,float t)=>new(Mathf.Lerp(a.r,b.r,t),Mathf.Lerp(a.g,b.g,t),Mathf.Lerp(a.b,b.b,t),Mathf.Lerp(a.a,b.a,t));public static Color operator*(Color a,float t)=>new(a.r*t,a.g*t,a.b*t,a.a*t);}
  public struct Rect{public Rect(float x,float y,float w,float h){}}
  public class Shader {public bool isSupported=true;}
- public class Texture2D {}
+ public class Texture2D {public string name;}
  public class TextAsset {public byte[] bytes;}
  public struct Matrix4x4{public static Matrix4x4 operator*(Matrix4x4 a,Matrix4x4 b)=>new();}
  public struct BoneWeight{public int boneIndex0;public float weight0;}
  public struct Bounds{public Bounds(V center,V size){}}
  public enum SkinQuality{Bone1}
- public class Material{public string name;public void SetFloat(string n,float v){}public Material(){}public Material(Shader s){}public Texture2D mainTexture;public void SetColor(string n,Color c){}}
+ public class Material{public string name;public void SetFloat(string n,float v){}public Material(){}public Material(Shader s){}public Texture2D mainTexture;public void SetColor(string n,Color c){} readonly System.Collections.Generic.Dictionary<string,Vector4> vec=new();public void SetVector(string n,Vector4 v)=>vec[n]=v;public Vector4 GetVector(string n)=>vec.TryGetValue(n,out var v)?v:Vector4.zero;}
  public static class Debug{public static void LogWarning(string s)=>Console.WriteLine(s);public static void LogError(string s)=>Console.WriteLine(s);}
  public static class Resources{
   public static bool NaturalEnabled;
@@ -53,7 +55,7 @@ namespace UnityEngine {
    var root=System.IO.Path.Combine(Environment.CurrentDirectory,"SkyportUnity","Assets","Resources",path);
    if(typeof(T)==typeof(TextAsset)&&System.IO.File.Exists(root+".bytes"))return new TextAsset{bytes=System.IO.File.ReadAllBytes(root+".bytes")} as T;
    if(typeof(T)==typeof(Shader)&&System.IO.File.Exists(root+".shader"))return new Shader() as T;
-   if(typeof(T)==typeof(Texture2D)&&System.IO.File.Exists(root+".png"))return new Texture2D() as T;
+   if(typeof(T)==typeof(Texture2D)&&System.IO.File.Exists(root+".png"))return new Texture2D{name=System.IO.Path.GetFileName(root)} as T;
    return null;
   }
  }
@@ -61,7 +63,7 @@ namespace UnityEngine {
   public string name;public Rendering.IndexFormat indexFormat;public V[] vertices,normals;public Color[] colors;public Color32[] colors32;public Vector2[] uv;public int[] triangles;
   public BoneWeight[] boneWeights;public Matrix4x4[] bindposes;public int subMeshCount;
   public void SetTriangles(int[] indices,int submesh,bool bounds){}
-  public void RecalculateBounds(){} public void MarkDynamic(){}
+  public void RecalculateBounds(){} public void MarkDynamic(){}public void RecalculateNormals(){}public void SetVertices(System.Collections.Generic.List<V> v)=>vertices=v.ToArray();public void SetUVs(int channel,System.Collections.Generic.List<Vector2> v)=>uv=v.ToArray();public void SetColors(System.Collections.Generic.List<Color> v)=>colors=v.ToArray();public void SetTriangles(System.Collections.Generic.List<int> v,int submesh)=>triangles=v.ToArray();
  }
  public class MeshFilter {public Mesh sharedMesh=new();}
  public static class Time{public static float deltaTime=.05f;}
@@ -80,7 +82,8 @@ namespace UnityEngine {
   public static float Cos(float a)=>(float)Math.Cos(a);
  }
  public class GameObject {public bool activeSelf=true;public void SetActive(bool a)=>activeSelf=a;public T AddComponent<T>() where T:new()=>new T();}
- public class Camera{public Transform transform=new();}
+ public enum CameraClearFlags {Skybox,SolidColor}
+ public class Camera{public Transform transform=new();public Color backgroundColor;public CameraClearFlags clearFlags;}
  public class Renderer {public Rendering.ShadowCastingMode shadowCastingMode;public bool receiveShadows;}
  public class MeshRenderer:Renderer{public Material sharedMaterial;public bool enabled;}
  public class SkinnedMeshRenderer:Renderer{public Mesh sharedMesh;public Transform[] bones;public Transform rootBone;public Material[] sharedMaterials;public SkinQuality quality;public Bounds localBounds;public bool updateWhenOffscreen;}
@@ -88,7 +91,7 @@ namespace UnityEngine {
   readonly Renderer renderer=new();
   readonly MeshFilter meshFilter=new();
   readonly Transform parent;
-  public Transform(Transform p=null){parent=p;}
+  public string name="";public Transform(Transform p=null){parent=p;}
   public Matrix4x4 worldToLocalMatrix,localToWorldMatrix;public V localPosition,localScale=V.one;
   public V position {get=>parent==null?localPosition:parent.position+localPosition;set=>localPosition=parent==null?value:value-parent.position;}
   public Quaternion rotation,localRotation;public V forward=>rotation*V.forward;public V InverseTransformPoint(V p)=>p-position;
@@ -102,11 +105,11 @@ namespace UnityEngine {
 public class Form {
  public System.Collections.Generic.List<V> pts=new();
  public static Color Hex(int rgb)=>new();
- public static Transform Node(string name,Transform parent,V p)=>new(parent){localPosition=p};
+ public static Transform Node(string name,Transform parent,V p)=>new(parent){name=name,localPosition=p};
  public void Quad(V a,V b,V c,V d,Color co){}
  public void Block(V p,V s,Color c,Quaternion q=default){}
  public void Beam(V a,V b,float w,Color c){}
  public void RoundProp(V p,V s,Color c,int n,float rough=0,Quaternion q=default){}
  public void PropPipe(V a,V b,float ra,float rb,Color c,int n){}
- public Transform Finish(string name,Transform parent,Material m)=>new(parent);
+ public Transform Finish(string name,Transform parent,Material m)=>new(parent){name=name};
 }

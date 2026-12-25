@@ -228,6 +228,7 @@ public partial class Pass {
        Check(V.Distance(m.center,start)<1,"charge moves across frames instead of teleport");
        for(int frame=0;frame<45&&step==0;frame++)GuardianTick(m,.05f);
        Check(step==1&&m.exposed&&!nodes[0].gameObject.activeSelf,"pillar collision exposes core");
+       if(naturalMine){Check(naturalMineMaterials[0].GetVector("_MineLampA").w==0&&naturalMineMaterials[0].GetVector("_MineLampB").w==1,"broken support lamp extinguishes only itself");Debug.Log("MINE_SUPPORT_LAMP_BREAK_PASS");}
       }
       hero.SetPositionAndRotation(m.obj.position+V.back,Quaternion.identity);
       for(int hit=0;hit<m.maxHp&&m.hp>0;hit++){swingId++;impacts=1;Sweep();}

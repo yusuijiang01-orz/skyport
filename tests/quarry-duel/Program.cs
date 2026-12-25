@@ -15,7 +15,7 @@ public partial class Pass {
  Mob[] quarryEnemies;
  V QuarryCenter=>MineRoomCenter(quarryStage);
  Transform transform=new();
- Camera cam=new();
+ Camera cam=new();MeshRenderer legacyCloudline=new(){enabled=true};bool capitalSkyActive;
  Quaternion View=>Quaternion.Euler(0,0,0);
  float lift;
  void QuarryAdvance(){int next=MineForwardStage(quarryStage,QuarryClear,MinePosition.z);if(next!=quarryStage){quarryStage=next;QuarryClear=false;}}
@@ -93,7 +93,7 @@ public partial class Pass {
  static void NaturalTests(){
   Resources.NaturalEnabled=true;
   var p=new Pass(1);p.BuildMineRoute();
-  Assert(p.naturalMine&&p.naturalNav!=null&&p.naturalMineMaterials.Count==16,"native mesh, texture and nav resources parse");
+  Assert(p.naturalMine&&p.naturalNav!=null&&p.naturalMineMaterials.Count==24&&p.mineCache.name=="Native mine supply","native mesh, texture and nav resources parse");
   var n=p.naturalNav;
   bool Reach(float ax,float az,float bx,float bz,int stage,bool clear){
    (int,int) Cell(float x,float z)=>((int)Math.Round((x-n.X0)/n.Pitch),(int)Math.Round((z-n.Z0)/n.Pitch));
@@ -142,6 +142,7 @@ public partial class Pass {
   Assert(p.guardianPillar==0,"natural arena supports reachable pillar break");
   p.Place(V.right*2+V.back*2);p.AdvanceTo(boss,Rules.Move.Recovery);
   Assert(p.step==1&&boss.exposed,"natural guardian charge and armor break work");
+  Assert(p.nodes[0].name=="Native mine support"&&!p.nodes[0].gameObject.activeSelf&&p.naturalMineMaterials[0].GetVector("_MineLampA").w==0&&p.naturalMineMaterials[0].GetVector("_MineLampB").w==1,"authored support lamp matches actual break state");
   Resources.NaturalEnabled=false;
  }
  static void BeastCombo(){

@@ -98,6 +98,8 @@ public partial class Pass {
    QAMineFrame(axis,attack);
   }
   PreviewAssert(quarryStage==goal,"mine run checkpoint timed out stage="+quarryStage+" local="+MinePosition+" hp="+hp+" remaining="+string.Join(",",Array.ConvertAll(quarryEnemies,m=>m.hp))+" armor="+step+" cracks="+guardianCracks+" elapsed="+qaMineElapsed);
+  if(goal==2){PreviewAssert(mineCache!=null&&mineCache.name=="Native mine supply"&&mineCache.GetComponentsInChildren<MeshRenderer>().Length>=6,"authored supply prop fallback");PreviewAssert(naturalMineMaterials.Exists(m=>m!=null&&m.mainTexture!=null&&m.mainTexture.name=="slate-detail-base"),"refined rock texture fallback");Debug.Log("MINE_NATIVE_SUPPLY_PASS");}
+  if(goal==3){PreviewAssert(nodes[0].name=="Native mine support"&&nodes[1].name=="Native mine support"&&nodes[0].GetComponentsInChildren<MeshRenderer>().Length>=8,"authored support prop fallback");PreviewAssert(naturalMineMaterials[0].GetVector("_MineLampA").w==1&&naturalMineMaterials[0].GetVector("_MineLampB").w==1,"support lamp activation");Debug.Log("MINE_NATIVE_SUPPORT_PASS");}
   qaMineStage=goal;PreviewAssert(goal==2?quarryEnemies[2].bossRig!=null&&!quarryEnemies[2].bossRig.beast:quarryEnemies[0].bossRig!=null&&quarryEnemies[0].bossRig.beast,"real boss rig unavailable");Follow();fade=0;
  }
 }

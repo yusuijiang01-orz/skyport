@@ -105,11 +105,14 @@ public partial class Pass {
   }
   firstGate=naturalMine?MineGate(0,NaturalMineNav.GateOne+.12f,10):MineGate(0,5.45f);
   secondGate=naturalMine?MineGate(0,NaturalMineNav.GateTwo+.12f,10):MineGate(5,28.45f);
+  mineCache=LoadNaturalMineProp("supply",mineRouteRoot);
+  if(mineCache==null){
   var c=new Form();
   c.Block(new V(0,.34f,0),new V(.7f,.58f,.52f),Hex(0xb0804e));
   c.Block(new V(0,.65f,0),new V(.76f,.13f,.57f),Hex(0xe0b77b));
   c.Block(new V(0,.38f,-.28f),new V(.19f,.18f,.05f),Hex(0x63d5bc));
   mineCache=c.Finish("废弃矿工补给箱",mineRouteRoot,toon);
+  }
   mineCache.localPosition=new V(MineCacheX,MineFloor(MineCacheX,MineCacheZ),MineCacheZ);
   var warn=new Form();
   warn.Block(V.zero,new V(2.7f,.035f,1.9f),Hex(0x9c4b38));

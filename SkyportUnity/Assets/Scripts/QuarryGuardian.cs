@@ -157,13 +157,18 @@ public partial class Pass {
   guardianWarn=null;step=0;
   quarryEnemies=new[]{BuildGuardian()};
   for(int i=0;i<2;i++){
+   nodes[i]=LoadNaturalMineProp("support",quarryRoot);
+   if(nodes[i]==null){
    var f=new Form();
    f.Block(new V(0,.12f,0),new V(1.05f,.24f,1.05f),Hex(0x5e4d41));
    f.PropPipe(V.up*.25f,V.up*2.45f,.39f,.30f,Hex(0xd19a57),8);
    f.Block(V.up*1.23f,new V(.87f,.19f,.87f),Hex(0xffdf8a));
    f.Block(V.up*2.46f,new V(.96f,.20f,.96f),Hex(0x8f6949));
-   nodes[i]=f.Finish("可撞毁的矿井支柱",quarryRoot,toon);nodes[i].localPosition=new V((i==0?-1:1)*(naturalMine?2.7f:3),0,-1.25f);if(naturalMine)nodes[i].position=NaturalEncounterPoint(nodes[i].position);
+   nodes[i]=f.Finish("可撞毁的矿井支柱",quarryRoot,toon);
+   }
+   nodes[i].localPosition=new V((i==0?-1:1)*(naturalMine?2.7f:3),0,-1.25f);if(naturalMine)nodes[i].position=NaturalEncounterPoint(nodes[i].position);
   }
+  UpdateMineSupportLighting();
   Talk("矿晶巨兽 · 引冲锋撞柱，击破晶甲");
  }
  void GuardianPhase(Rules.Move move,float duration){guardianMove=move;guardianTimer=guardianDuration=duration;}
@@ -263,7 +268,7 @@ public partial class Pass {
     if((next-guardianEnd).sqrMagnitude<.0001f){
      ClearMarker(ref guardianWarn);
      if(guardianPillar>=0&&nodes[guardianPillar].gameObject.activeSelf){
-      nodes[guardianPillar].gameObject.SetActive(false);
+      nodes[guardianPillar].gameObject.SetActive(false);UpdateMineSupportLighting();
       kick=.115f;freeze=.06f;ExposeGuardian(boss,true);
      }else{
       boss.exposed=step>0&&boss.exposed;
