@@ -120,9 +120,38 @@ try:
    evidence={'manual_taps':len(touches),'first':first,'third':third,'real_damage_events':damage,'combo_to_roll':first_dodge,'combo_to_tide':tide,'tide_to_roll':dodge,'interrupted_attempts':rejected,'trace':trace(manual_start)}
    (out/'manual-combat.json').write_text(json.dumps(evidence,indent=2),encoding='utf8')
    print('NORMAL MANUAL COMBAT TOUCH PASS',json.dumps({k:v for k,v in evidence.items() if k!='trace'}),flush=True)
+   # Normal guest jump and attack use only the actual touch controls.
+   if os.environ.get('SKYPORT_QA_AIR')=='1':
+    start_air=len(logs)
+    tap(W-91,H-264);jump=wait_trace('play-Jump',start_air,seconds=2)
+    page.wait_for_timeout(210);attack()
+    strike=wait_trace('play-AirStrike',start_air,seconds=2)
+    contact=wait_trace('air-contact',start_air,seconds=2)
+    page.screenshot(path=str(out/'08e-air-strike.png'))
+    # Additional taps must not create another aerial hit in this jump.
+    attack();attack();land=wait_trace('air-land',start_air,seconds=2)
+    assert 860<=int(land['value'])<=940 and len([e for e in trace(start_air) if e['event']=='air-contact'])==1,trace(start_air)
+    assert strike['auto']=='0' and contact['action']=='AirStrike'
+    air_evidence={'jump':jump,'strike':strike,'contact':contact,'land':land,'damage':[e for e in trace(start_air) if e['event']=='air-damage'],'trace':trace(start_air)}
+    (out/'air-combat.json').write_text(json.dumps(air_evidence,indent=2),encoding='utf8')
+    print('NORMAL AIR COMBAT TOUCH PASS',json.dumps({k:v for k,v in air_evidence.items() if k!='trace'}),flush=True)
+    page.wait_for_timeout(850)
   # A true normal-query mobile touch of the second ability after the
   # earned first sword. No scene-selection or gameplay QA commands.
-  tap(W-260,H-365);expect('gale-cast',start+2*pay-20,2,False,1);shot('08b-earned-wind-step')
+  if os.environ.get('SKYPORT_QA_AIR')=='1' and os.environ.get('SKYPORT_QA_MANUAL')=='1':
+   # A live crawler can hit during landing recovery. Wait for a real
+   # actionable state, then retry via normal defensive input if interrupted.
+   gale_start=len(logs);gale_cast=None
+   for attempt in range(3):
+    tap(W-260,H-365)
+    try:
+     gale_cast=wait_trace('play-GaleSkill',gale_start,seconds=2)
+     break
+    except AssertionError:
+     roll();page.wait_for_timeout(850)
+   assert gale_cast is not None,trace(gale_start)
+  else:tap(W-260,H-365)
+  expect('gale-cast',start+2*pay-20,2,False,1);shot('08b-earned-wind-step')
 
   # Reload the same guest during the instance. A safe exterior mine checkpoint,
   # rather than the starter house or a live fight, must resume. Opening the

@@ -220,6 +220,17 @@ try:
   page.screenshot(path=str(out/"crawler-counter-confirm.png"))
   assert any("CRAWLER_COUNTER_READY_PASS" in x for x in logs)
   assert any("CRAWLER_COUNTER_GUI_PASS damage=2 hp=100" in x for x in logs)
+  for scenario in ("crawler-air-miss","crawler-air-wall","beast-air-armor","crawler-air-setup"):
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+  for scenario,button in (("crawler-air-rise",(width-91*scale,height-264*scale)),("crawler-air-swing",(width-104*scale,height-102*scale)),("crawler-air-contact",None),("crawler-air-land",None)):
+   if button:
+    page.mouse.click(*map(round,button));page.wait_for_timeout(300)
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+   page.wait_for_timeout(500);page.screenshot(path=str(out/(scenario+".png")))
+  for token in ("CRAWLER_AIR_NO_HIT_PASS crawler-air-miss","CRAWLER_AIR_NO_HIT_PASS crawler-air-wall","AIR_ARMOR_PASS","CRAWLER_AIR_GUI_PASS","CRAWLER_AIR_LAND_PASS"):
+   assert any(token in x for x in logs),token
   for scenario in ("progression-gear","progression-gear-check","tide-upgraded"):
    if scenario=="progression-gear-check":
     # Actual gear shop button, not a QA call assigning the upgraded rank.

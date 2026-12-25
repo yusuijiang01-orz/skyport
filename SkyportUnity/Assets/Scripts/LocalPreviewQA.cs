@@ -322,6 +322,32 @@ public partial class Pass {
    if(scenario.StartsWith("mine-run-",StringComparison.Ordinal)){
     ContinuousMineRunQA(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
+   if(scenario=="crawler-air-rise"){
+    var m=quarryEnemies[0];PreviewAssert(jumpRequest>0&&m.hp==3,"real jump GUI did not queue");
+    for(int i=0;i<10;i++)Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(Flying&&lift>.50f&&airTime>.24f&&m.hp==3,"actual jump rise");
+    Follow();fade=0;Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="crawler-air-swing"){
+    var m=quarryEnemies[0];PreviewAssert(attackRequest>0&&Flying,"real attack GUI did not queue in air");
+    for(int i=0;i<4;i++)Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(act==Act.AirStrike&&airStrikeUsed&&!airStrikeHit&&m.hp==3&&lift>.8f,"aerial windup must precede damage");
+    Follow();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="crawler-air-contact"){
+    var m=quarryEnemies[0];PreviewAssert(act==Act.AirStrike&&m.hp==3,"aerial fixture lost");
+    Tick(.025f,Vector2.zero,false,true);
+    PreviewAssert(act==Act.AirStrike&&airStrikeHit&&m.hp==2&&m.lastDamage==1&&hp==100&&lift>.85f&&freeze<=0&&glint.enabled,"actual airborne strike failed hp="+m.hp+" lift="+lift+" dist="+Flat(m.obj.position-hero.position).magnitude+" facing="+V.Dot(hero.forward,Flat(m.obj.position-hero.position).normalized));
+    PreviewAssert(weaponGrip.forward.y<-.60f,"blade not directed toward grounded target at contact "+weaponGrip.forward.y);
+    Follow();TickImpactVfx(.025f);
+    Debug.Log("CRAWLER_AIR_GUI_PASS damage=1 lift="+lift+" airTime="+airTime+" bladeY="+weaponGrip.forward.y);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="crawler-air-land"){
+    var m=quarryEnemies[0];
+    while(Flying&&airTime<1f){Strike();Tick(.025f,Vector2.zero,false,true);}
+    PreviewAssert(act==Act.Land&&lift==0&&airTime>=.86f&&airTime<.89f&&m.hp==2,"air spam or landing duration changed "+airTime+" hp="+m.hp);
+    Follow();Debug.Log("CRAWLER_AIR_LAND_PASS airTime="+airTime);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario=="crawler-counter-step"){
     var m=quarryEnemies[0];
     PreviewAssert(attackRequest>0&&counterTarget==m&&CounterReady(Vector2.zero),"actual attack GUI did not queue counter");
@@ -563,7 +589,26 @@ public partial class Pass {
     target.obj.rotation=Quaternion.LookRotation(away);
     Play(Act.Guard,0);Sample(0,1);
     target.cool=99;
-    if(scenario=="crawler-gait"){
+    if(scenario=="crawler-air-setup"||scenario=="crawler-air-miss"||scenario=="crawler-air-wall"){
+     life.weaponRank=1;RefreshWeaponVisual();autoFight=false;attackRequest=0;rollRequest=0;jumpRequest=0;
+     foreach(var other in quarryEnemies){other.cool=99;other.recovery=3;}
+     if(scenario=="crawler-air-wall"){
+      float z=NaturalMineNav.GateOne;hero.SetPositionAndRotation(MineOrigin+new V(0,MineFloor(0,z-.30f),z-.30f),Quaternion.identity);
+      target.center=target.obj.position=MineOrigin+new V(0,MineFloor(0,z+1.0f),z+1.0f);
+     }else{
+      // Start in the tighter aerial melee reach; the original counter fixture
+      // is deliberately outside this range. Negative facing test uses same spot.
+      V near=NaturalEncounterPoint(p+new V(.35f,0,-1.23f));
+      V facing=Flat(p-near);
+      hero.SetPositionAndRotation(near,Quaternion.LookRotation(scenario=="crawler-air-miss"?-facing:facing));
+     }
+     if(scenario!="crawler-air-setup"){
+      RequestJump(.23f);for(int i=0;i<10;i++)Tick(.025f,Vector2.zero,false,true);
+      Strike();for(int i=0;i<8;i++)Tick(.025f,Vector2.zero,false,true);
+      PreviewAssert(airStrikeHit&&target.hp==3&&target.last!=swingId,"aerial miss/wall damaged target");
+      Debug.Log("CRAWLER_AIR_NO_HIT_PASS "+scenario);
+     }
+    }else if(scenario=="crawler-gait"){
      var r=target.crawlerRig;r.Reset();var joint=r.joints["leg_L0_upper"];
      var original=joint.localRotation;PoseCrawler(target,p-V.right*.10f,.06f,0);
      PreviewAssert(Quaternion.Angle(original,joint.localRotation)>3,"actual limb did not articulate");
@@ -624,7 +669,7 @@ public partial class Pass {
      cam.transform.position=p+new V(1.75f,1.45f,-2.45f);cam.transform.LookAt(p+V.up*.40f);
     }
     Debug.Log("CRAWLER_NATIVE_FRAME "+scenario);
-   }else if(scenario=="dwarf"||scenario=="beast"||scenario=="beast-impact"){
+   }else if(scenario=="dwarf"||scenario=="beast"||scenario=="beast-impact"||scenario=="beast-air-armor"){
     life.quarryReady=0;trial=0;EnterQuarry();
     PreviewAssert(naturalMine&&InQuarry,"natural mine fallback detected");
     int stage=scenario=="dwarf"?2:3;LoadQuarryRoom(stage);
@@ -637,7 +682,13 @@ public partial class Pass {
     V target=NaturalEncounterPoint(boss.center+V.back*(stage==2?2.1f:2.8f));
     hero.SetPositionAndRotation(target,Quaternion.identity);
     Play(Act.Guard,0);Sample(0,1);
-    if(scenario=="beast-impact"){
+    if(scenario=="beast-air-armor"){
+     hero.SetPositionAndRotation(NaturalEncounterPoint(boss.center+V.back*1.35f),Quaternion.identity);autoFight=false;life.weaponRank=1;RefreshWeaponVisual();
+     RequestJump(.23f);for(int i=0;i<10;i++)Tick(.025f,Vector2.zero,false,true);
+     Strike();for(int i=0;i<8;i++)Tick(.025f,Vector2.zero,false,true);
+     PreviewAssert(airStrikeHit&&boss.last==swingId&&boss.hp==boss.maxHp&&step==0&&guardianCracks==0,"aerial strike bypassed armor or failed to contact");Follow();TickImpactVfx(.025f);
+     Debug.Log("AIR_ARMOR_PASS");
+    }else if(scenario=="beast-impact"){
      hero.SetPositionAndRotation(NaturalEncounterPoint(boss.center+V.back*1.10f),Quaternion.identity);
      Play(Act.Combo,0);current.t=7.5f/30f;Sample(0,1);
      impacts=1;swingId++;Sweep();

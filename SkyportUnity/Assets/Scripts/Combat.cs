@@ -146,15 +146,16 @@ public partial class Pass{
   }
   return best;
  }
- void Sweep(){
+ void Sweep(bool aerial=false){
   bool sounded=false;
   foreach(var m in ActiveEnemies){
    if(m.hp<=0||m.down>0||m.last==swingId)continue;
    V d=m.obj.position-hero.position;
    if(Abs(d.y)>1.55f)continue;
    d.y=0;
-   float range=(impacts==3?2.34f:2.12f)+(m.bossRig!=null&&m.bossRig.beast?.32f:0);
+   float range=(aerial?1.95f:impacts==3?2.34f:2.12f)+(m.bossRig!=null&&m.bossRig.beast?.32f:0);
    if(d.sqrMagnitude>range*range||d.sqrMagnitude>.01f&&V.Dot(hero.forward,d.normalized)<(impacts==3?.35f:.09f))continue;
+   if(aerial&&ContinuousMine&&d.magnitude>.20f&&TideWallLimit(hero.position,d.normalized,d.magnitude-.1f)<d.magnitude-.20f)continue;
    if(trial==4&&m.maxHp>5&&step==0&&crabMove==CrabMove.Stuck){
     m.last=swingId;
     if(++shellHits>=3)BreakShell(m);
@@ -181,10 +182,10 @@ public partial class Pass{
     m.stun=m.vy=0;m.shove=V.zero;
    }
    Tint(m,1);
-   kick=impacts==3?.067f:.036f;freeze=impacts==3?.082f:.042f;
+   kick=impacts==3?.067f:.036f;if(!aerial)freeze=impacts==3?.082f:.042f;
    int baseDamage=QuarryGuardian(m)?QuarryDuelRules.Damage(m.exposed,impacts):m.exposed?2:1;
    int damage=WeaponProgression.Damage(life.weaponRank,impacts,baseDamage);
-   m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);ManualTrace("melee-damage",m.lastDamage);
+   m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);ManualTrace(aerial?"air-damage":"melee-damage",m.lastDamage);
    if(m.hp==0){
     if(m.warning!=null)m.warning.gameObject.SetActive(false);
     m.death=.68f;m.anchor=m.obj.position;m.shove=d.normalized*.84f;
