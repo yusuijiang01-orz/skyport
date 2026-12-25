@@ -139,12 +139,14 @@ public partial class Pass {
     if(count!=manifest.legacyFarTriangles)throw new InvalidOperationException("mobile original geometry sum mismatch");
    }
    Array.Clear(capitalNearFailed,0,capitalNearFailed.Length);
+   LoadCapitalTrees(manifest,root);
    foreach(var part in manifest.parts){
-    var data=GrandCapitalFullData.LoadPart(part);
+    var data=FilterCapitalTrees(part,GrandCapitalFullData.LoadPart(part));
     var mat=part.role=="magic"?capitalFullMagic:part.role=="water"?capitalFullWater:part.role=="backdrop"?capitalFullBackdrop:part.group=="merchant"&&capitalMerchantMaterial!=null?capitalMerchantMaterial:capitalMaterial;
     var obj=BuildCapitalPart(data,root,mat,capitalMeshes);capitalFarObjects.Add(obj);
     if(capitalMobileFull){int g=part.group=="merchant"?6:part.group=="cathedral"?7:part.group=="guild"?8:-1;if(g>=0)capitalFullFarGroups[g].Add(obj);}
    }
+   FinishCapitalTrees();
    capitalRoot=root;capitalFullActive=true;
    Debug.Log("CAPITAL_FULL_AUTHOR_READY "+manifest.allLandmarks+" landmarks "+(capitalMobileFull?manifest.totalSceneTriangles:manifest.triangles)+" triangles "+capitalMeshes.Count+" parts "+capitalGrid.OpenCount+" walkable cells");
    return true;
@@ -157,6 +159,7 @@ public partial class Pass {
   }
  }
  void ReleaseCapitalFullMaterials(){
+  ReleaseCapitalTrees();
   ReleaseMerchantBake();
   if(capitalFullBackdrop!=null)Destroy(capitalFullBackdrop);
   if(capitalFullWater!=null)Destroy(capitalFullWater);

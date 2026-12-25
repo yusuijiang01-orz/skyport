@@ -115,6 +115,18 @@ try:
    # A real bright celestial disk in the center of the actual engine camera.
    assert max(disk.getdata())>100,(celestial,max(disk.getdata()))
   print("ACTUAL WORLD SKY PIXELS",dusk_metrics,flush=True)
+  assert any("CAPITAL_TREE_MASK_PASS 118748" in x for x in logs),"exact source tree faces not replaced"
+  for scenario in ("capital-tree-original","capital-tree-refined"):
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+   page.wait_for_timeout(650);page.screenshot(path=str(out/(scenario+".png")))
+  original=Image.open(out/"capital-tree-original.png").convert("RGB")
+  refined=Image.open(out/"capital-tree-refined.png").convert("RGB")
+  box_tree=(int(width*.28),int(height*.04),int(width*.73),int(height*.75))
+  diff=[abs(a-b) for a,b in zip(original.crop(box_tree).tobytes(),refined.crop(box_tree).tobytes())]
+  tree_metrics={"same_camera_mean_channel_difference":sum(diff)/len(diff),"region":box_tree}
+  assert tree_metrics["same_camera_mean_channel_difference"]>3,tree_metrics
+  print("ACTUAL SOURCE TREE COMPARISON",tree_metrics,flush=True)
   # Observe original boss mesh in same isolated browser, not only offline desktop.
   for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-skill"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
@@ -141,7 +153,7 @@ try:
   bake_metrics={"mean_absolute_channel_difference":sum(diffs)/len(diffs),"channels_changed_at_least_12":sum(d>=12 for d in diffs)/len(diffs),"region":box}
   assert bake_metrics["mean_absolute_channel_difference"]>2 and bake_metrics["channels_changed_at_least_12"]>.05,bake_metrics
   print("Actual Cycles atlas pixel difference",bake_metrics,flush=True)
-  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
+  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"tree_metrics":tree_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
   browser.close()
   print("FULL MOBILE WEBGL QA PASSED",flush=True)
 except Exception as e:

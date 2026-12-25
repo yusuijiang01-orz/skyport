@@ -12,6 +12,35 @@ public partial class Pass {
  [DllImport("__Internal")] static extern int SkyportLocalQAAllowed();
  [Serializable] class FullWebPaths { public FullWebRoute[] routes; }
  [Serializable] class FullWebRoute { public string name; public V[] points; }
+ Transform qaTreeLegacyRoot;
+ readonly System.Collections.Generic.List<Mesh> qaTreeLegacyMeshes=new();
+ void ClearQATreeLegacy(){
+  if(qaTreeLegacyRoot!=null){qaTreeLegacyRoot.gameObject.SetActive(false);Destroy(qaTreeLegacyRoot.gameObject);}
+  foreach(var m in qaTreeLegacyMeshes)Destroy(m);qaTreeLegacyMeshes.Clear();qaTreeLegacyRoot=null;
+ }
+ void PreviewTreeCompare(bool legacy){
+  if(InQuarry)ExitQuarry("Tree QA");
+  if(!CapitalExploring){location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);PreviewAssert(EnterCapital()&&capitalFullActive,"tree comparison city entry");}
+  PreviewAssert(capitalTreeInfo!=null&&capitalTreeInfo.treeCount==143&&capitalTreeRemoved==118748&&capitalTreeChunkCount>10&&capitalTreeRoot!=null,"source tree replacement missing");
+  ClearQATreeLegacy();capitalTreeRoot.gameObject.SetActive(!legacy);
+  if(legacy){
+   // Re-render only the exact original authored tree faces, no synthetic
+   // comparison or alternate camera. No production code can invoke this.
+   qaTreeLegacyRoot=Form.Node("QA original tree surfaces",capitalRoot,V.zero);
+   foreach(var mask in capitalTreeInfo.parts){
+    var q=Array.Find(capitalFullManifest.parts,x=>x.file==mask.baseFile);var part=GrandCapitalFullData.LoadPart(q);
+    int[] old=part.Indices;part.Indices=new int[mask.removed.Length*3];int k=0;
+    foreach(int f in mask.removed){int i=f*3;part.Indices[k++]=old[i];part.Indices[k++]=old[i+1];part.Indices[k++]=old[i+2];}
+    BuildCapitalPart(part,qaTreeLegacyRoot,capitalMaterial,qaTreeLegacyMeshes);
+   }
+  }
+  time=0;TownTime();fade=0;
+  PreviewAssert(capitalGrid.TryHeight(9,-105,out float floor),"tree near player floor unavailable");
+  hero.SetPositionAndRotation(CapitalOrigin+new V(9,floor,-105),Quaternion.Euler(0,90,0));orbit=90;Follow();
+  cam.transform.position=CapitalOrigin+new V(5,3.2f,-113);cam.transform.LookAt(CapitalOrigin+new V(15,3.2f,-105));
+  cam.fieldOfView=48;
+  Debug.Log("CAPITAL_TREE_FRAME "+(legacy?"original":"replacement")+" anchors="+capitalTreeInfo.treeCount+" chunks="+capitalTreeChunkCount);
+ }
  void PreviewFullCityMobile(){
   var asset=Resources.Load<TextAsset>("GrandCapitalFull/QAPaths");PreviewAssert(asset!=null,"full city QA paths missing");
   var data=JsonUtility.FromJson<FullWebPaths>(asset.text);
@@ -81,6 +110,11 @@ public partial class Pass {
     PreviewAssert(CapitalExploring&&capitalFullActive&&capitalMobileFull,"dock GUI click did not enter original capital");
     Debug.Log("CAPITAL_GUIDE_ACTUAL_ENTRY_PASS");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
+   if(scenario=="capital-tree-original"||scenario=="capital-tree-refined"){
+    PreviewTreeCompare(scenario=="capital-tree-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(qaTreeLegacyRoot!=null)ClearQATreeLegacy();
+   if(capitalTreeRoot!=null)capitalTreeRoot.gameObject.SetActive(true);
    if(scenario.StartsWith("capital-sky-",StringComparison.Ordinal)){
     if(InQuarry)ExitQuarry("Sky QA");
     if(!CapitalExploring){location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);PreviewAssert(EnterCapital()&&capitalFullActive,"capital sky entry failed");}
@@ -88,9 +122,9 @@ public partial class Pass {
     PreviewAssert(capitalGrid.TryHeight(0,-104,out float sy),"sky comparison floor unavailable");
     hero.SetPositionAndRotation(CapitalOrigin+new V(0,sy,-104),Quaternion.identity);
     bool night=scenario=="capital-sky-night"||scenario=="capital-sky-moon";
-    float phase=scenario=="capital-sky-sun"?.18f:scenario=="capital-sky-moon"?.68f:night?.5f:0;
+    float phase=scenario=="capital-sky-sun"?.82f:scenario=="capital-sky-moon"?.32f:night?.5f:0;
     time=data.daySeconds*phase;TownTime();fade=0;orbit=scenario=="capital-sky-west"?270:90;
-    Follow();PreviewAssert(Math.Abs(cycle-phase)<.0001f&&V.Dot(capitalSunDir,capitalMoonDir)<-.999f,"celestial direction or clock mismatch");
+    cam.fieldOfView=CapitalWideFov;Follow();PreviewAssert(Math.Abs(cycle-phase)<.0001f&&V.Dot(capitalSunDir,capitalMoonDir)<-.999f,"celestial direction or clock mismatch");
     PreviewAssert(night?capitalNight>.98f:capitalNight<.15f,"night/day environment state mismatch");
     if(scenario=="capital-sky-sun"||scenario=="capital-sky-moon"){
      var d=scenario=="capital-sky-sun"?capitalSunDir:capitalMoonDir;var flat=new V(d.x,0,d.z);

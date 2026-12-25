@@ -81,6 +81,10 @@ public partial class Pass {
  string message,Click;V mineReturn;
  int destroyed;
  void ApplyCapitalLighting(bool enabled,bool disableShadows=false){}
+ void LoadCapitalTrees(GrandCapitalFullData.Manifest m,Transform t){}
+ GrandCapitalData.Part FilterCapitalTrees(GrandCapitalFullData.MeshPart q,GrandCapitalData.Part p)=>p;
+ void FinishCapitalTrees(){}
+ void ReleaseCapitalTrees(){}
  void Talk(string s){message=s;}
  void CancelGarden(){}void CancelFishing(){}void Halt(){}void ResetTideSkill(bool b){}
  void Play(Act a,float t){}void Sample(float dt,float rate){}

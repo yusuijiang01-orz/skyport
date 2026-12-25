@@ -77,7 +77,7 @@ public partial class Pass {
      float rock=PerlinNoise(x*.038f+44,z*.038f+9),gully=PerlinNoise(x*.09f+17,z*.09f+16);
      Color foot=Color.Lerp(Hex(0x496b68),Hex(0x6e8c8e),rock);
      Color stone=Color.Lerp(Hex(0x526a87),Hex(0x9eadbc),gully);
-     float snow=SmoothStep(0,1,InverseLerp(baseHeight*.54f+rock*18,baseHeight*.79f+rock*12,height));
+     float snow=SmoothStep(0,1,InverseLerp(baseHeight*.42f+rock*17,baseHeight*.69f+rock*12,height));
      Color c=Color.Lerp(foot,stone,SmoothStep(0,1,InverseLerp(18,baseHeight*.58f,height)));
      c=Color.Lerp(c,Color.Lerp(Hex(0xb6d1e9),Hex(0xf3f7fc),rock),snow);cols[idx]=c;
      if(j<rad&&i<az){int b=idx+az+1;ids[k++]=idx;ids[k++]=idx+1;ids[k++]=b;ids[k++]=idx+1;ids[k++]=b+1;ids[k++]=b;}

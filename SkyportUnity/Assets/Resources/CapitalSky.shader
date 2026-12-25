@@ -38,9 +38,9 @@ Shader "Port/CapitalSky" {
   // Soft procedural cloud layers evaluated in world directions; wind follows
   // the continuing game clock, never camera rotation. No repeated photo strip.
   float2 cloudP=d.xz/max(.15,y+.20)*2.4+float2(_CapitalSkyClock*.064,_CapitalSkyClock*.027);
-  float f=.58*noise(cloudP)+.28*noise(cloudP*2.13+13.1)+.14*noise(cloudP*4.31-8.4);
-  float cloud=smoothstep(.57,.72,f)*smoothstep(.015,.17,y)*.82;
-  float3 cloudCol=lerp(float3(.98,.965,.93),float3(.11,.16,.25),n);
+  float f=.50*noise(cloudP)+.27*noise(cloudP*2.13+13.1)+.15*noise(cloudP*4.31-8.4)+.08*noise(cloudP*8.41+29.3);
+  float cloud=smoothstep(.53,.72,f)*smoothstep(.015,.17,y)*.86;
+  float cloudShade=smoothstep(.54,.81,f);float3 cloudCol=lerp(lerp(float3(.67,.78,.87),float3(.99,.98,.95),cloudShade),float3(.11,.16,.25),n);
   cloudCol=lerp(cloudCol,float3(.96,.57,.35),tw*horizonGlow*.55);
   col=lerp(col,cloudCol,cloud);
   // A 1.7-degree visible sun and a softly cratered moon are independent,

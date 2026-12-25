@@ -81,6 +81,8 @@ jobs:
         run: python3 tools/grand-capital/verify_merchant_material_palette.py
       - name: Verify exact author Cycles lightmap and UV seam geometry
         run: python3 tools/grand-capital/verify_merchant_lightmap.py
+      - name: Verify exact capital tree anchors and face replacement masks
+        run: python3 tools/grand-capital/pack_capital_tree_replacement.py
       - name: Test actual capital native grid and entry controller
         run: dotnet run --project tests/capital-travel/CapitalTravel.Tests.csproj
       - name: Verify both original Boss meshes and binding data
