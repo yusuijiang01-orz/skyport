@@ -44,6 +44,11 @@ def render(scenes,separate_desktop=False,mirror_window=False,hold_seconds=0):
  manifest={'run':run,'completed_at':dt.datetime.now(dt.timezone.utc).isoformat(),'seconds':round(time.monotonic()-started,1),'frames':frames,'mode':'actual editor camera, offline isolated QA, no HUD or WebGL compilation','separate_desktop':desktop}
  temp=out/(run+'.tmp.json');temp.write_text(json.dumps(manifest,ensure_ascii=False),encoding='utf8');os.replace(temp,out/'latest.json')
  print('FAST_PREVIEW_PASS',json.dumps(manifest,ensure_ascii=False),flush=True)
+ # Opt-in on the user's host; only validated game captures, never desktop mirror.
+ try:
+  from publish_test_preview import publish_latest,PUBLIC
+  if (PUBLIC/'public-enabled.json').is_file():publish_latest()
+ except Exception as e:print('GAME_ONLY_PREVIEW_WARNING',str(e),flush=True)
 class Handler(SimpleHTTPRequestHandler):
  def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(out),**kwargs)
  def do_GET(self):

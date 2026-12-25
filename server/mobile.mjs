@@ -1,4 +1,5 @@
 import {api} from './harbor.mjs'
+import {testPreview} from './test-preview.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import {gzipSync} from 'node:zlib'
@@ -33,6 +34,7 @@ const html=Buffer.from(fs.readFileSync('mobile.html','utf8').replaceAll('__REV__
 files.set('/',{type:'text/html; charset=utf-8',body:html,gz:gzipSync(html)})
 http.createServer((req,res)=>{
  const path=req.url.split('?')[0],f=files.get(path==='/index.html'?'/':path)
+ if(testPreview(req,res,path))return
  if(path.startsWith('/api/'))return api(req,res,path)
  if(path==='/town.json'&&['HEAD','GET'].includes(req.method)){
   try{
