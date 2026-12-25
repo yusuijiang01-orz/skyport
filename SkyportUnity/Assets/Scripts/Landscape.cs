@@ -55,7 +55,7 @@ public partial class Pass{
   float skyVB=.0465f-.6065f*skyY/38,skyVT=.0465f+.6065f*skyY/38;
   sky.Quad(new V(-skyX,-skyY,78),new V(-skyX,skyY,78),new V(skyX,skyY,78),new V(skyX,-skyY,78),Color.white);
   sky.uv[0]=new Vector2(skyUL,skyVB);sky.uv[1]=new Vector2(skyUL,skyVT);sky.uv[2]=new Vector2(skyUR,skyVT);sky.uv[3]=new Vector2(skyUR,skyVB);
-  var sr=sky.Finish("Cloudline",cam.transform,horizon).GetComponent<MeshRenderer>();sr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+  var sr=sky.Finish("Cloudline",cam.transform,horizon).GetComponent<MeshRenderer>();sr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;legacyCloudline=sr;
   horizon.mainTexture.wrapMode=TextureWrapMode.Clamp;
   Ground();
   Structures();

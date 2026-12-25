@@ -92,22 +92,29 @@ try:
    assert any(token in s for s in logs),token
   page.wait_for_timeout(1500)
   page.screenshot(path=str(out/"mobile-capital-hud.png"),animations="disabled")
-  assert any("CAPITAL_DAYLIGHT_TRANSITIONS_PASS" in x for x in logs),"legacy day/night transition regression"
-  for scenario in ("capital-dusk-legacy","capital-dusk-fixed"):
+  assert any("CAPITAL_SKY_TRANSITIONS_PASS" in x for x in logs),"sky transition regression"
+  assert any("CAPITAL_ALPINE_WORLD_READY" in x for x in logs),"world alpine ranges missing"
+  for scenario in ("capital-sky-east","capital-sky-west","capital-sky-night","capital-sky-sun","capital-sky-moon"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
-   page.wait_for_timeout(700);page.screenshot(path=str(out/(scenario+".png")))
-  assert any("CAPITAL_DUSK_FRAME capital-dusk-legacy dusk=1 clock=0.5" in x for x in logs)
-  assert any("CAPITAL_DUSK_FRAME capital-dusk-fixed dusk=0 clock=0.5" in x for x in logs)
-  before=Image.open(out/"capital-dusk-legacy.png").convert("RGB");after=Image.open(out/"capital-dusk-fixed.png").convert("RGB")
-  # Actual visual check at identical in-game clock and camera. The old
-  # shader dampens red/green on the sky. The fix must restore both.
-  sky=(int(width*.34),int(height*.12),int(width*.66),int(height*.28))
-  old_sky=before.crop(sky).getdata();new_sky=after.crop(sky).getdata()
-  sky_rg=sum((b[0]+b[1])-(a[0]+a[1]) for a,b in zip(old_sky,new_sky))/(2*len(old_sky))
-  dusk_metrics={"sky_red_green_gain":sky_rg,"sky_region":sky,"identical_clock":.5,"legacy_dusk":1,"fixed_dusk":0}
-  assert sky_rg>12,dusk_metrics
-  print("ACTUAL CAPITAL DAYLIGHT PIXELS",dusk_metrics,flush=True)
+   page.wait_for_timeout(600);page.screenshot(path=str(out/(scenario+".png")))
+  # Same place, same clock, different actual world heading.
+  east=Image.open(out/"capital-sky-east.png").convert("RGB");west=Image.open(out/"capital-sky-west.png").convert("RGB")
+  night=Image.open(out/"capital-sky-night.png").convert("RGB")
+  region=(int(width*.20),int(height*.08),int(width*.80),int(height*.47))
+  uv=(int(width*.35),int(height*.15),int(width*.65),int(height*.25))
+  rot=[abs(a-b) for a,b in zip(east.crop(region).tobytes(),west.crop(region).tobytes())]
+  tod=[a-b for a,b in zip(east.crop(uv).convert("L").tobytes(),night.crop(uv).convert("L").tobytes())]
+  # Measurable sky change and actual city daytime/nighttime, not camera-local wallpaper.
+  dusk_metrics={"heading_mean_channel_change":sum(rot)/len(rot),"same_heading_day_night_luma_change":sum(tod)/len(tod),"color_region":region,"sky_region":uv}
+  assert dusk_metrics["heading_mean_channel_change"]>5 and dusk_metrics["same_heading_day_night_luma_change"]>15,dusk_metrics
+  for celestial in ("sun","moon"):
+   frame=Image.open(out/("capital-sky-"+celestial+".png")).convert("RGB")
+   cx,cy=width//2,height//2
+   disk=frame.crop((cx-6,cy-6,cx+6,cy+6)).convert("L")
+   # A real bright celestial disk in the center of the actual engine camera.
+   assert max(disk.getdata())>100,(celestial,max(disk.getdata()))
+  print("ACTUAL WORLD SKY PIXELS",dusk_metrics,flush=True)
   # Observe original boss mesh in same isolated browser, not only offline desktop.
   for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-skill"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)

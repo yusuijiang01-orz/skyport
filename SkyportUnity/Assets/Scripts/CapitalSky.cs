@@ -1,0 +1,95 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Form;
+using V=UnityEngine.Vector3;
+
+// An environment in world space, rather than the original photograph attached
+// to the camera. The capital lighting follows the existing simulation clock.
+// The current combined Cycles atlas is modulated in shader, not re-baked each frame.
+public partial class Pass {
+ Renderer legacyCloudline;
+ Material capitalSkyMaterial,capitalMountainMaterial;
+ Transform capitalAlpineRoot;
+ bool capitalSkyActive,capitalSkyAttempted;
+ Material capitalPreviousSkybox;
+ CameraClearFlags capitalPreviousClear;
+ V capitalSunDir,capitalMoonDir;
+ float capitalNight,capitalTwilight;
+ void SetCapitalSky(bool active){
+  if(active&&!capitalSkyActive){
+   if(!capitalSkyAttempted){capitalSkyAttempted=true;var sh=Resources.Load<Shader>("CapitalSky");if(sh!=null&&sh.isSupported)capitalSkyMaterial=new Material(sh);}
+   if(capitalSkyMaterial==null){Debug.LogWarning("CAPITAL_SKY_FALLBACK");return;}
+   capitalPreviousSkybox=RenderSettings.skybox;capitalPreviousClear=cam.clearFlags;
+   RenderSettings.skybox=capitalSkyMaterial;cam.clearFlags=CameraClearFlags.Skybox;
+   if(legacyCloudline!=null)legacyCloudline.enabled=false;
+   capitalSkyActive=true;
+   if(capitalRoot!=null&&capitalAlpineRoot!=capitalRoot){BuildCapitalAlpineRanges(capitalRoot);capitalAlpineRoot=capitalRoot;}
+  }else if(!active&&capitalSkyActive){
+   RenderSettings.skybox=capitalPreviousSkybox;cam.clearFlags=capitalPreviousClear;
+   if(legacyCloudline!=null)legacyCloudline.enabled=true;
+   capitalSkyActive=false;
+  }
+ }
+ // Noon coincides with the approved authored key light. The sun travels
+ // along a tilted great circle, and the moon is opposite it.
+ void UpdateCapitalSky(){
+  float a=cycle*2*PI;
+  V noon=new V(-.578f,.766f,-.280f).normalized;
+  V east=V.Cross(V.up,noon).normalized;
+  capitalSunDir=(noon*Cos(a)+east*Sin(a)).normalized;
+  capitalMoonDir=-capitalSunDir;
+  float daylight=SmoothStep(0,1,InverseLerp(-.16f,.15f,capitalSunDir.y));
+  capitalNight=1-daylight;
+  capitalTwilight=1-SmoothStep(0,1,InverseLerp(.02f,.32f,Abs(capitalSunDir.y)));
+  Shader.SetGlobalVector("_CapitalSkySun",new Vector4(capitalSunDir.x,capitalSunDir.y,capitalSunDir.z,0));
+  Shader.SetGlobalVector("_CapitalSkyMoon",new Vector4(capitalMoonDir.x,capitalMoonDir.y,capitalMoonDir.z,0));
+  Shader.SetGlobalFloat("_CapitalSkyNight",capitalNight);Shader.SetGlobalFloat("_CapitalSkyTwilight",capitalTwilight);
+  Shader.SetGlobalFloat("_CapitalSkyClock",time/60);
+  Shader.SetGlobalFloat("_HarbourDusk",capitalNight);
+  Color fog=Color.Lerp(Hex(0x94bfd6),Hex(0x253856),capitalNight);
+  RenderSettings.fogColor=Color.Lerp(fog,Hex(0xe6a983),capitalTwilight*.26f);
+  V luminary=capitalNight>.65f?capitalMoonDir:capitalSunDir;
+  sun.transform.rotation=Quaternion.LookRotation(-luminary,V.up);
+  sun.color=Color.Lerp(Color.Lerp(Color.white,Hex(0xffc197),capitalTwilight*.8f),Hex(0xc1d4ff),capitalNight);
+  sun.intensity=Lerp(1,.28f,capitalNight);
+ }
+ // Two bounded, continuous 3D alpine ranges, built around the actual city
+ // coordinate system. They are non-playable scenery, no change to navigation.
+ // Smooth ridges, erosion gullies and varied snowlines are deterministic.
+ void BuildCapitalAlpineRanges(Transform parent){
+  var shader=Resources.Load<Shader>("CapitalMountain");if(shader==null||!shader.isSupported)return;
+  if(capitalMountainMaterial==null)capitalMountainMaterial=new Material(shader);
+  const int az=256,rad=25;
+  for(int ring=0;ring<2;ring++){
+   int count=(az+1)*(rad+1);var verts=new V[count];var cols=new Color[count];var ids=new int[az*rad*6];int k=0;
+   float start=ring==0?232:480,end=ring==0?545:930,baseHeight=ring==0?135:225;
+   for(int j=0;j<=rad;j++){
+    float t=(float)j/rad,r=Lerp(start,end,t);
+    for(int i=0;i<=az;i++){
+     float a=2*PI*(i%az)/az,ax=Cos(a),azv=Sin(a);
+     float x=ax*r,z=azv*r;
+     float macro=.46f+.34f*PerlinNoise(ax*3.8f+ring*21.3f+8,azv*3.8f+13)+.25f*PerlinNoise(ax*11.8f+17,azv*11.8f+ring*79);
+     float ridge=Pow(Clamp01(Sin(t*PI)),1.1f+.55f*PerlinNoise(ax*5+30,azv*5+34));
+     float erode=Abs(PerlinNoise(x*.037f+19,z*.037f+31)-.5f)*2;
+     float detail=PerlinNoise(x*.074f+7,z*.074f+25);
+     float height=-20+ridge*(baseHeight*macro*(.70f+.45f*erode)+(detail-.5f)*22);
+     int idx=j*(az+1)+i;verts[idx]=new V(x,height,z);
+     float rock=PerlinNoise(x*.038f+44,z*.038f+9),gully=PerlinNoise(x*.09f+17,z*.09f+16);
+     Color foot=Color.Lerp(Hex(0x496b68),Hex(0x6e8c8e),rock);
+     Color stone=Color.Lerp(Hex(0x526a87),Hex(0x9eadbc),gully);
+     float snow=SmoothStep(0,1,InverseLerp(baseHeight*.54f+rock*18,baseHeight*.79f+rock*12,height));
+     Color c=Color.Lerp(foot,stone,SmoothStep(0,1,InverseLerp(18,baseHeight*.58f,height)));
+     c=Color.Lerp(c,Color.Lerp(Hex(0xb6d1e9),Hex(0xf3f7fc),rock),snow);cols[idx]=c;
+     if(j<rad&&i<az){int b=idx+az+1;ids[k++]=idx;ids[k++]=idx+1;ids[k++]=b;ids[k++]=idx+1;ids[k++]=b+1;ids[k++]=b;}
+    }
+   }
+   var mesh=new Mesh{name="Skyport world alpine range "+ring};mesh.vertices=verts;mesh.colors=cols;mesh.triangles=ids;mesh.RecalculateNormals();mesh.RecalculateBounds();
+   // Close the duplicated angular seam's normals without changing positions.
+   var normals=mesh.normals;for(int j=0;j<=rad;j++){int l=j*(az+1),r=l+az;V n=(normals[l]+normals[r]).normalized;normals[l]=normals[r]=n;}mesh.normals=normals;
+   Transform node=Node(mesh.name,parent,V.zero);node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+   var mr=node.gameObject.AddComponent<MeshRenderer>();mr.sharedMaterial=capitalMountainMaterial;mr.receiveShadows=false;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   capitalMeshes.Add(mesh);mesh.UploadMeshData(true);
+  }
+  Debug.Log("CAPITAL_ALPINE_WORLD_READY "+(2*az*rad*2)+" triangles, 360 degrees, independent of camera");
+ }
+}

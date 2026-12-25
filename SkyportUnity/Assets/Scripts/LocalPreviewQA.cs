@@ -21,8 +21,8 @@ public partial class Pass {
   time=this.data.daySeconds*.5f;TownTime();
   PreviewAssert(Shader.GetGlobalFloat("_HarbourDusk")>.99f,"old harbour dusk not preserved");
   PreviewAssert(EnterCapital()&&capitalFullActive&&capitalMobileFull&&capitalFullManifest.allLandmarks==8&&Math.Abs(cam.fieldOfView-CapitalWideFov)<.01f&&sun.shadows!=LightShadows.None,"complete mobile city did not load");
-  PreviewAssert(Shader.GetGlobalFloat("_HarbourDusk")==0&&RenderSettings.fogColor==Form.Hex(0x94bfd6),"capital entry kept legacy night tint");
-  TownTime();PreviewAssert(Shader.GetGlobalFloat("_HarbourDusk")==0&&time==this.data.daySeconds*.5f,"capital frame tint or actual clock changed");
+  PreviewAssert(capitalSkyActive&&!legacyCloudline.enabled&&cam.clearFlags==CameraClearFlags.Skybox&&capitalNight>.99f&&Shader.GetGlobalFloat("_HarbourDusk")>.99f&&RenderSettings.fogColor==Form.Hex(0x253856),"capital synchronized night and world sky missing");
+  TownTime();PreviewAssert(capitalNight>.99f&&Shader.GetGlobalFloat("_HarbourDusk")>.99f&&time==this.data.daySeconds*.5f,"capital synchronized night or actual clock changed");
   // Actual movement via existing controller on baked, connected routes.
   foreach(string name in new[]{"merchant aisle","guild reception","cathedral interior","mine"}){
    var route=Array.Find(data.routes,r=>r.name==name);PreviewAssert(route!=null,"actual route missing "+name);
@@ -33,18 +33,19 @@ public partial class Pass {
    if(name=="mine"){
     life.quarryReady=0;V before=hero.position;
     PreviewAssert(CapitalEnterMine()&&InQuarry&&naturalMine&&Math.Abs(cam.fieldOfView-originalFov)<.01f&&sun.shadows==LightShadows.None,"continuous mine entrance or camera restore failed");
-    PreviewAssert(Shader.GetGlobalFloat("_HarbourDusk")>.99f,"mine did not recover original clock tint");
+    PreviewAssert(!capitalSkyActive&&legacyCloudline.enabled&&cam.clearFlags!=CameraClearFlags.Skybox&&Shader.GetGlobalFloat("_HarbourDusk")>.99f,"mine did not recover original environment");
     ExitQuarry("独立预览测试");
     PreviewAssert(CapitalExploring&&V.Distance(hero.position,before)<.10f&&Math.Abs(cam.fieldOfView-CapitalWideFov)<.01f&&sun.shadows!=LightShadows.None,"mine return or skyline camera restore failed");
-    PreviewAssert(Shader.GetGlobalFloat("_HarbourDusk")==0,"mine return did not restore fixed daytime capital");
+    PreviewAssert(capitalSkyActive&&capitalNight>.99f&&Shader.GetGlobalFloat("_HarbourDusk")>.99f,"mine return did not restore synchronized capital night");
    }
    var back=(V[])route.points.Clone();Array.Reverse(back);PreviewWalkCapital(back);
   }
   PreviewAssert(state.cash==cash&&LeaveCapital()&&!capitalActive&&V.Distance(hero.position,old)<.10f&&Math.Abs(cam.fieldOfView-originalFov)<.01f&&sun.shadows==LightShadows.None,"old dock/coins/camera invariant failed");
-  PreviewAssert(Shader.GetGlobalFloat("_HarbourDusk")>.99f&&RenderSettings.fogColor==Form.Hex(0x494e82),"harbour night not restored on leaving capital");
+  PreviewAssert(!capitalSkyActive&&legacyCloudline.enabled&&Shader.GetGlobalFloat("_HarbourDusk")>.99f&&RenderSettings.fogColor==Form.Hex(0x494e82),"harbour night not restored on leaving capital");
   PreviewAssert(EnterCapital()&&capitalMobileFull,"full city second entry failed");
-  PreviewAssert(Shader.GetGlobalFloat("_HarbourDusk")==0,"second city entry kept tint");
-  Debug.Log("CAPITAL_DAYLIGHT_TRANSITIONS_PASS harbour midnight, city daylight, mine, city and harbour return; clock intact");
+  PreviewAssert(capitalSkyActive&&capitalNight>.99f,"second city entry lost synchronized night");
+  time=0;TownTime();PreviewAssert(capitalNight==0&&Shader.GetGlobalFloat("_HarbourDusk")==0,"noon is not daylight");
+  Debug.Log("CAPITAL_SKY_TRANSITIONS_PASS harbour and city midnight, mine, return, city noon; clock intact");
   var plaza=Array.Find(data.routes,r=>r.name=="central plaza");PreviewWalkCapital(plaza.points);
   hero.rotation=Quaternion.identity;orbit=0;Follow();fade=0; // arrival toast has expired on this completed route
   var feet=cam.WorldToViewportPoint(hero.position+V.up*.10f);var shoulders=cam.WorldToViewportPoint(hero.position+V.up*1.35f);
@@ -80,6 +81,25 @@ public partial class Pass {
     PreviewAssert(CapitalExploring&&capitalFullActive&&capitalMobileFull,"dock GUI click did not enter original capital");
     Debug.Log("CAPITAL_GUIDE_ACTUAL_ENTRY_PASS");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
+   if(scenario.StartsWith("capital-sky-",StringComparison.Ordinal)){
+    if(InQuarry)ExitQuarry("Sky QA");
+    if(!CapitalExploring){location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);PreviewAssert(EnterCapital()&&capitalFullActive,"capital sky entry failed");}
+    PreviewAssert(capitalSkyActive&&cam.clearFlags==CameraClearFlags.Skybox&&!legacyCloudline.enabled&&capitalAlpineRoot==capitalRoot,"world sky or alpine geometry missing");
+    PreviewAssert(capitalGrid.TryHeight(0,-104,out float sy),"sky comparison floor unavailable");
+    hero.SetPositionAndRotation(CapitalOrigin+new V(0,sy,-104),Quaternion.identity);
+    bool night=scenario=="capital-sky-night"||scenario=="capital-sky-moon";
+    float phase=scenario=="capital-sky-sun"?.18f:scenario=="capital-sky-moon"?.68f:night?.5f:0;
+    time=data.daySeconds*phase;TownTime();fade=0;orbit=scenario=="capital-sky-west"?270:90;
+    Follow();PreviewAssert(Math.Abs(cycle-phase)<.0001f&&V.Dot(capitalSunDir,capitalMoonDir)<-.999f,"celestial direction or clock mismatch");
+    PreviewAssert(night?capitalNight>.98f:capitalNight<.15f,"night/day environment state mismatch");
+    if(scenario=="capital-sky-sun"||scenario=="capital-sky-moon"){
+     var d=scenario=="capital-sky-sun"?capitalSunDir:capitalMoonDir;var flat=new V(d.x,0,d.z);
+     orbit=Mathf.Atan2(flat.x,flat.z)*Mathf.Rad2Deg;Follow();cam.transform.LookAt(cam.transform.position+d);
+     PreviewAssert(d.y>.1f&&V.Dot(cam.transform.forward,d)>.999f,"celestial disk not in actual camera");
+    }
+    Debug.Log("CAPITAL_SKY_FRAME "+scenario+" clock="+cycle+" night="+capitalNight+" sunY="+capitalSunDir.y+" moonY="+capitalMoonDir.y);
+    Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(InQuarry)ExitQuarry("独立预览测试");
    if(CapitalExploring)LeaveCapital();
    hp=100;lift=0;velocity=V.zero;orbit=0;page=0;inspect=false;hidden=false;freeze=0;Halt();ResetImpactVfx();
@@ -88,22 +108,13 @@ public partial class Pass {
     hero.SetPositionAndRotation(At(0,-53),Quaternion.identity);orbit=0;Follow();fade=0;
     PreviewAssert(CapitalGuideVisible&&Inside&&Place("dock")!=null,"spawn guide not available");
    }else if(scenario=="full-capital"){PreviewFullCityMobile();
-   }else if(scenario=="capital-dusk-legacy"||scenario=="capital-dusk-fixed"){
-    location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);
-    time=data.daySeconds*.5f;TownTime();
-    PreviewAssert(Shader.GetGlobalFloat("_HarbourDusk")>.99f,"harbour dusk missing before entry");
-    PreviewAssert(EnterCapital()&&capitalFullActive&&capitalMobileFull,"city entry failed");
-    hero.rotation=Quaternion.identity;orbit=180;Follow();fade=0;TownTime();
-    PreviewAssert(time==data.daySeconds*.5f&&Shader.GetGlobalFloat("_HarbourDusk")==0&&RenderSettings.fogColor==Form.Hex(0x94bfd6),"fixed daylight or original clock wrong");
-    // QA-only reproduction of the exact old shader tint, no production code path.
-    if(scenario=="capital-dusk-legacy")ApplyWorldDayTint(false);
-    Debug.Log("CAPITAL_DUSK_FRAME "+scenario+" dusk="+Shader.GetGlobalFloat("_HarbourDusk")+" clock="+cycle);
    }else if(scenario=="merchant-shadow-off"||scenario=="merchant-shadow-on"||scenario=="merchant-baked"){
     var qa=Resources.Load<TextAsset>("GrandCapitalFull/QAPaths");PreviewAssert(qa!=null,"no city QA paths");
     var routes=JsonUtility.FromJson<FullWebPaths>(qa.text).routes;
     var route=Array.Find(routes,r=>r.name=="merchant aisle");PreviewAssert(route!=null,"no merchant route");
     location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);
     PreviewAssert(EnterCapital()&&capitalFullActive&&capitalMobileFull,"city entry failed");
+    time=0;TownTime();
     PreviewWalkCapital(route.points);Follow();fade=0;
     PreviewAssert(capitalNearIndex==6&&capitalNearRoot!=null&&capitalMerchantMaterial!=null&&capitalMerchantTotal>100000&&capitalMerchantMatched==capitalMerchantTotal&&capitalMerchantOccluded>=100000&&capitalMerchantBakedMaterial!=null&&capitalMerchantBakeTexture!=null,"merchant near geometry, source material, baked AO or baked lightmap missing");
     Debug.Log("CAPITAL_MERCHANT_SOURCE_PALETTE_PASS "+capitalMerchantMatched+" exact RGB matches, "+capitalMerchantPalette.Count+" palette entries, baked AO="+capitalMerchantOccluded);

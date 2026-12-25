@@ -17,6 +17,10 @@ Shader "Port/CapitalAuthor" {
  struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; float2 material:TEXCOORD0; float2 detail:TEXCOORD1; float2 baked:TEXCOORD2; };
  struct v2f { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float3 world:TEXCOORD1; fixed4 color:COLOR; UNITY_FOG_COORDS(2) SHADOW_COORDS(3) float4 appearance:TEXCOORD4; float2 baked:TEXCOORD5; };
  float _Mode,_AuthoredMerchant,_BakedMerchant; sampler2D _MerchantBake;
+ float _CapitalSkyNight,_CapitalSkyTwilight;
+ float3 WorldTint(){
+  return lerp(float3(1,1,1),float3(.43,.50,.74),_CapitalSkyNight)*lerp(float3(1,1,1),float3(1,.86,.72),_CapitalSkyTwilight*.42);
+ }
  v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.normal=UnityObjectToWorldNormal(v.normal); o.color=v.color; o.appearance=float4(v.material,v.detail); o.baked=v.baked; UNITY_TRANSFER_FOG(o,o.pos); TRANSFER_SHADOW(o); return o; }
  float hash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
  float noise(float2 p){float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);}
@@ -26,7 +30,7 @@ Shader "Port/CapitalAuthor" {
  // on normally baked pixels, and prevents duplicate direct lighting.
  if(_BakedMerchant>.5){
   fixed3 baked=tex2D(_MerchantBake,i.baked).rgb;
-  if(max(baked.r,max(baked.g,baked.b))>.015){fixed4 bakedColor=fixed4(baked,1);UNITY_APPLY_FOG(i.fogCoord,bakedColor);return bakedColor;}
+  if(max(baked.r,max(baked.g,baked.b))>.015){fixed4 bakedColor=fixed4(baked*WorldTint(),1);UNITY_APPLY_FOG(i.fogCoord,bakedColor);return bakedColor;}
  }
  float3 n=normalize(i.normal); float up=saturate(n.y*.5+.5);
  float3 sun=normalize(_WorldSpaceLightPos0.xyz); float l=saturate(dot(n,sun));
@@ -73,6 +77,7 @@ Shader "Port/CapitalAuthor" {
   fixed3 baked=tex2D(_MerchantBake,i.baked).rgb;
   c.rgb=lerp(c.rgb,baked,smoothstep(.002,.015,max(baked.r,max(baked.g,baked.b))));
  }
+ c.rgb*=WorldTint();
  UNITY_APPLY_FOG(i.fogCoord,c); return c;
  }
  ENDCG
