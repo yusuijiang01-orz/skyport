@@ -1,5 +1,5 @@
 Shader "Port/CapitalAuthor" {
- Properties { _Mode("Author material role",Float)=0 _AuthoredMerchant("Original merchant material palette",Float)=0 _BakedMerchant("Original Cycles atlas",Float)=0 _MerchantBake("Author material and light bake",2D)="white"{} }
+ Properties { _Mode("Author material role",Float)=0 _CarvedLamp("Native lamp finish",Float)=0 _AuthoredMerchant("Original merchant material palette",Float)=0 _BakedMerchant("Original Cycles atlas",Float)=0 _MerchantBake("Author material and light bake",2D)="white"{} }
  SubShader {
  Tags { "RenderType"="Opaque" "Queue"="Geometry" }
  Cull Off
@@ -17,7 +17,7 @@ Shader "Port/CapitalAuthor" {
  #include "CapitalLocalLights.cginc"
  struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; float2 material:TEXCOORD0; float2 detail:TEXCOORD1; float2 baked:TEXCOORD2; };
  struct v2f { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float3 world:TEXCOORD1; fixed4 color:COLOR; UNITY_FOG_COORDS(2) SHADOW_COORDS(3) float4 appearance:TEXCOORD4; float2 baked:TEXCOORD5; };
- float _Mode,_AuthoredMerchant,_BakedMerchant; sampler2D _MerchantBake;
+ float _Mode,_AuthoredMerchant,_BakedMerchant,_CarvedLamp; sampler2D _MerchantBake;
  float _CapitalSkyNight,_CapitalSkyTwilight;
  float3 WorldTint(){
   return lerp(float3(1,1,1),float3(.43,.50,.74),_CapitalSkyNight)*lerp(float3(1,1,1),float3(1,.86,.72),_CapitalSkyTwilight*.42);
@@ -78,6 +78,20 @@ Shader "Port/CapitalAuthor" {
   finish=f0*gloss*l*visibility*(1.4-.65*rough)+i.color.rgb*metal*lerp(.14,.32,up);
   finish+=i.color.rgb*clamp(i.appearance.w,0,8)*.16;
   lit*=1-.20*metal;
+ }
+ if(_CarvedLamp>.5){
+  // The lamp mesh has exact fixture-specific colors: only brass/bronze and
+  // azure crystal get view-dependent highlights. Stone remains diffuse.
+  float3 base=i.color.rgb,view=normalize(_WorldSpaceCameraPos-i.world),h=normalize(sun+view);
+  float brass=saturate(1-length(base-float3(196,161,91)/255)*8);
+  brass=max(brass,saturate(1-length(base-float3(229,200,137)/255)*8));
+  brass=max(brass,saturate(1-length(base-float3(152,114,67)/255)*8));
+  float glass=1-step(.022,length(base-float3(78,185,220)/255));
+  float spec=pow(saturate(dot(n,h)),26)*l*visibility;
+  float rim=pow(1-saturate(dot(n,view)),3);
+  finish+=brass*(float3(.95,.70,.31)*(.07+.58*spec)+base*.14*rim);
+  finish+=glass*(float3(.62,.87,1)*(.12+.52*spec+.28*rim));
+  detail=lerp(detail,1,glass);
  }
  // Gentle highlight rolloff, avoiding an overexposed square on mobile.
  lit/=1+.95*max(0,max(lit.r,max(lit.g,lit.b))-1);

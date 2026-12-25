@@ -64,27 +64,29 @@ public partial class Pass {
   }finally{Resources.UnloadAsset(asset);}
  }
  GrandCapitalData.Part FilterCapitalTrees(GrandCapitalFullData.MeshPart q,GrandCapitalData.Part part){
-  TreePartMask tm=null,gm=null;
+  TreePartMask tm=null,gm=null,lm=null;
   if(capitalTreeMasks!=null)capitalTreeMasks.TryGetValue(q.file,out tm);
   if(capitalGardenMasks!=null)capitalGardenMasks.TryGetValue(q.file,out gm);
-  if(tm==null&&gm==null)return part;
+  if(capitalLampBodyMasks!=null)capitalLampBodyMasks.TryGetValue(q.file,out lm);
+  if(tm==null&&gm==null&&lm==null)return part;
   int original=part.Indices.Length/3;
-  if((tm!=null&&original!=tm.originalTriangles)||(gm!=null&&original!=gm.originalTriangles))throw new InvalidOperationException("landscape source index contract");
-  int[] trees=tm!=null?tm.removed:Array.Empty<int>(),flowers=gm!=null?gm.removed:Array.Empty<int>();
-  int[] filtered=new int[part.Indices.Length-(trees.Length+flowers.Length)*3];int k=0,r=0,g=0;
+  if((tm!=null&&original!=tm.originalTriangles)||(gm!=null&&original!=gm.originalTriangles)||(lm!=null&&original!=lm.originalTriangles))throw new InvalidOperationException("landscape source index contract");
+  int[] trees=tm!=null?tm.removed:Array.Empty<int>(),flowers=gm!=null?gm.removed:Array.Empty<int>(),lamps=lm!=null?lm.removed:Array.Empty<int>();
+  int[] filtered=new int[part.Indices.Length-(trees.Length+flowers.Length+lamps.Length)*3];int k=0,r=0,g=0,l=0;
   for(int f=0;f<original;f++){
    if(r<trees.Length&&trees[r]==f){r++;continue;}
    if(g<flowers.Length&&flowers[g]==f){g++;continue;}
+   if(l<lamps.Length&&lamps[l]==f){l++;continue;}
    int at=f*3;filtered[k++]=part.Indices[at];filtered[k++]=part.Indices[at+1];filtered[k++]=part.Indices[at+2];
   }
-  if(k!=filtered.Length||r!=trees.Length||g!=flowers.Length)throw new InvalidOperationException("landscape exact filter");
+  if(k!=filtered.Length||r!=trees.Length||g!=flowers.Length||l!=lamps.Length)throw new InvalidOperationException("landscape exact filter");
   // A compact, exact remap removes the no-longer-referenced old tree verts.
   var remap=new int[part.Count];Array.Fill(remap,-1);int used=0;
   foreach(int v in filtered)if(remap[v]<0)remap[v]=used++;
   var pos=new float[used*3];var norm=new float[used*3];var colors=new byte[used*4];
   for(int i=0;i<remap.Length;i++)if(remap[i]>=0){int n=remap[i];Array.Copy(part.Positions,i*3,pos,n*3,3);Array.Copy(part.Normals,i*3,norm,n*3,3);Array.Copy(part.Colors,i*4,colors,n*4,4);}
   for(int i=0;i<filtered.Length;i++)filtered[i]=remap[filtered[i]];
-  part.Positions=pos;part.Normals=norm;part.Colors=colors;part.Indices=filtered;capitalTreeRemoved+=r;capitalGardenRemoved+=g;return part;
+  part.Positions=pos;part.Normals=norm;part.Colors=colors;part.Indices=filtered;capitalTreeRemoved+=r;capitalGardenRemoved+=g;capitalLampBodyRemoved+=l;return part;
  }
  void FinishCapitalTrees(){if(capitalTreeInfo!=null){if(capitalTreeRemoved!=capitalTreeInfo.removedTriangles)throw new InvalidOperationException("tree exact total");Debug.Log("CAPITAL_TREE_MASK_PASS "+capitalTreeRemoved+" original tree triangles replaced");}}
  void ReleaseCapitalTrees(){

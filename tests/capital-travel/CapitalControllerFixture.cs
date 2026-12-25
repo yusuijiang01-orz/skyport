@@ -90,6 +90,9 @@ public partial class Pass {
  void LoadCapitalGardens(GrandCapitalFullData.Manifest m,Transform t){}
  void FinishCapitalGardens(){}
  void ReleaseCapitalGardens(){}
+ void LoadCapitalLampBodies(GrandCapitalFullData.Manifest m,Transform t){}
+ void FinishCapitalLampBodies(){}
+ void ReleaseCapitalLampBodies(){}
  void Talk(string s){message=s;}
  void CancelGarden(){}void CancelFishing(){}void Halt(){}void ResetTideSkill(bool b){}void ResetGaleSkill(bool b){}
  void Play(Act a,float t){}void Sample(float dt,float rate){}

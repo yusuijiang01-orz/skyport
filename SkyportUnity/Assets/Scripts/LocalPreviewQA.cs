@@ -26,7 +26,7 @@ public partial class Pass {
   if(InQuarry)ExitQuarry("Tree QA");
   if(!CapitalExploring){location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);PreviewAssert(EnterCapital()&&capitalFullActive,"tree comparison city entry");}
   PreviewAssert(capitalTreeInfo!=null&&capitalTreeInfo.treeCount==143&&capitalTreeRemoved==118748&&capitalTreeChunkCount>10&&capitalTreeRoot!=null,"source tree replacement missing");
-  ClearQATreeLegacy();capitalTreeRoot.gameObject.SetActive(!legacy);if(capitalGardenRoot!=null)capitalGardenRoot.gameObject.SetActive(true);
+  ClearQATreeLegacy();capitalTreeRoot.gameObject.SetActive(!legacy);if(capitalGardenRoot!=null)capitalGardenRoot.gameObject.SetActive(true);if(capitalLampBodyRoot!=null)capitalLampBodyRoot.gameObject.SetActive(true);
   if(legacy){
    // Re-render only the exact original authored tree faces, no synthetic
    // comparison or alternate camera. No production code can invoke this.
@@ -60,6 +60,25 @@ public partial class Pass {
   }
   cam.transform.position=CapitalOrigin+new V(11.2f,1.85f,-108.6f);cam.transform.LookAt(CapitalOrigin+new V(15,.85f,-105));cam.fieldOfView=48;
   Debug.Log("CAPITAL_GARDEN_FRAME "+(legacy?"original":"replacement")+" anchors="+capitalGardenInfo.flowerCount+" removed="+capitalGardenRemoved);
+ }
+ void PreviewLampBodyCompare(bool legacy){
+  PreviewTreeCompare(false);
+  PreviewAssert(capitalLampBodyInfo!=null&&capitalLampBodyInfo.lampCount==16&&capitalLampBodyRemoved==3008&&capitalLampBodyRoot!=null&&capitalLampFile!=null,"exact source lamp body replacement missing");
+  foreach(var lamp in capitalLampBodyInfo.lamps){
+   PreviewAssert(Array.Exists(capitalLampFile.lamps,p=>p.kind=="avenue"&&p.x==lamp.x&&p.y==lamp.y&&p.z==lamp.z),"original lamp light center changed");
+  }
+  capitalLampBodyRoot.gameObject.SetActive(!legacy);
+  if(legacy){
+   qaTreeLegacyRoot=Form.Node("QA original avenue lamp geometry",capitalRoot,V.zero);
+   foreach(var mask in capitalLampBodyInfo.parts){
+    var q=Array.Find(capitalFullManifest.parts,x=>x.file==mask.baseFile);var part=GrandCapitalFullData.LoadPart(q);
+    int[] old=part.Indices;part.Indices=new int[mask.removed.Length*3];int k=0;
+    foreach(int f in mask.removed){int i=f*3;part.Indices[k++]=old[i];part.Indices[k++]=old[i+1];part.Indices[k++]=old[i+2];}
+    BuildCapitalPart(part,qaTreeLegacyRoot,capitalMaterial,qaTreeLegacyMeshes);
+   }
+  }
+  cam.transform.position=CapitalOrigin+new V(14.6f,2.6f,-117.7f);cam.transform.LookAt(CapitalOrigin+new V(9.6f,2.4f,-113));cam.fieldOfView=44;
+  Debug.Log("CAPITAL_LAMP_BODY_FRAME "+(legacy?"original":"replacement")+" centers="+capitalLampBodyInfo.lampCount+" removed="+capitalLampBodyRemoved);
  }
  void PreviewFullCityMobile(){
   var asset=Resources.Load<TextAsset>("GrandCapitalFull/QAPaths");PreviewAssert(asset!=null,"full city QA paths missing");
@@ -254,8 +273,9 @@ public partial class Pass {
     PreviewTreeCompare(scenario=="capital-tree-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
    if(scenario=="capital-garden-original"||scenario=="capital-garden-refined"){PreviewGardenCompare(scenario=="capital-garden-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
+   if(scenario=="capital-lampbody-original"||scenario=="capital-lampbody-refined"){PreviewLampBodyCompare(scenario=="capital-lampbody-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(qaTreeLegacyRoot!=null)ClearQATreeLegacy();
-   if(capitalTreeRoot!=null)capitalTreeRoot.gameObject.SetActive(true);if(capitalGardenRoot!=null)capitalGardenRoot.gameObject.SetActive(true);
+   if(capitalTreeRoot!=null)capitalTreeRoot.gameObject.SetActive(true);if(capitalGardenRoot!=null)capitalGardenRoot.gameObject.SetActive(true);if(capitalLampBodyRoot!=null)capitalLampBodyRoot.gameObject.SetActive(true);
    if(scenario.StartsWith("capital-lamps-",StringComparison.Ordinal)){
     if(InQuarry)ExitQuarry("Lamp QA");
     if(!CapitalExploring){location=Place("dock");hero.SetPositionAndRotation(location.point,Quaternion.identity);PreviewAssert(EnterCapital()&&capitalFullActive,"capital lamp entry failed");}

@@ -139,6 +139,18 @@ try:
   garden_metrics={"same_camera_mean_channel_difference":sum(diff_garden)/len(diff_garden),"region":region_garden}
   assert garden_metrics["same_camera_mean_channel_difference"]>1.0,garden_metrics
   print("ACTUAL LIVING GARDEN COMPARISON",garden_metrics,flush=True)
+  assert any("CAPITAL_CARVED_LAMPS_MASK_PASS 3008" in x for x in logs),"exact source lamp body masks absent"
+  for scenario in ("capital-lampbody-original","capital-lampbody-refined"):
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+   page.wait_for_timeout(650);page.screenshot(path=str(out/(scenario+".png")))
+  lamp0=Image.open(out/"capital-lampbody-original.png").convert("RGB")
+  lamp1=Image.open(out/"capital-lampbody-refined.png").convert("RGB")
+  region_lampbody=(int(width*.35),int(height*.025),int(width*.65),int(height*.98))
+  diff_lampbody=[abs(a-b) for a,b in zip(lamp0.crop(region_lampbody).tobytes(),lamp1.crop(region_lampbody).tobytes())]
+  lampbody_metrics={"same_camera_mean_channel_difference":sum(diff_lampbody)/len(diff_lampbody),"region":region_lampbody}
+  assert lampbody_metrics["same_camera_mean_channel_difference"]>2,lampbody_metrics
+  print("ACTUAL CARVED LAMP COMPARISON",lampbody_metrics,flush=True)
   assert any("CAPITAL_LAMPS_READY 16 exact avenue crystals and 3 original merchant warm lamps" in x for x in logs)
   assert any("CAPITAL_LAMP_TRANSITIONS_PASS" in x for x in logs)
   lamp_metrics={}
@@ -246,7 +258,7 @@ try:
   bake_metrics={"mean_absolute_channel_difference":sum(diffs)/len(diffs),"channels_changed_at_least_12":sum(d>=12 for d in diffs)/len(diffs),"region":box}
   assert bake_metrics["mean_absolute_channel_difference"]>2 and bake_metrics["channels_changed_at_least_12"]>.05,bake_metrics
   print("Actual Cycles atlas pixel difference",bake_metrics,flush=True)
-  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"tree_metrics":tree_metrics,"garden_metrics":garden_metrics,"lamp_metrics":lamp_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
+  (out/"result.json").write_text(json.dumps({"passed":True,"revision":revision,"viewport":view+" touch desktop Chrome (not iPhone)","shadow_metrics":shadow_metrics,"bake_metrics":bake_metrics,"dusk_metrics":dusk_metrics,"tree_metrics":tree_metrics,"garden_metrics":garden_metrics,"lampbody_metrics":lampbody_metrics,"lamp_metrics":lamp_metrics,"logs":logs,"errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
   browser.close()
   print("FULL MOBILE WEBGL QA PASSED",flush=True)
 except Exception as e:
