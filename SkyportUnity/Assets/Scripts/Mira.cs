@@ -124,7 +124,7 @@ public partial class Pass{
    goal=b.offset*.92f;
   }
  }
- void OnDestroy(){ReleaseImpactVfx();ReleaseTideWave();ReleaseGaleFx();ReleaseFields();if(rig.IsValid())rig.Destroy();}
+ void OnDestroy(){ReleaseNativeDwarfVisual();ReleaseImpactVfx();ReleaseTideWave();ReleaseGaleFx();ReleaseFields();if(rig.IsValid())rig.Destroy();}
  // Read-only QA instrumentation for normal-query offline touch play. This
  // call is compiled away in formal builds and never changes controller state.
  [System.Diagnostics.Conditional("SKYPORT_LOCAL_QA")]

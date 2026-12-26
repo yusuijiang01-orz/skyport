@@ -3,6 +3,8 @@ using static UnityEngine.Mathf;
 using static Form;
 using V=UnityEngine.Vector3;
 public partial class Pass {
+ partial void DwarfNativeBegin(Mob m);
+ partial void DwarfNativePose(Mob m,int contactAttack,int contactChain,float dt,bool moving,ref bool posed);
  Mob BuildDwarfElite(){
   var root=Node("矮人符文守护者",quarryRoot,new V(0,0,2.8f));
   if(naturalMine)root.position=NaturalEncounterPoint(root.position);
@@ -23,8 +25,10 @@ public partial class Pass {
   ClearMarker(ref m.warning);
   m.warning=QuarryDisk("矮人 · "+(attack==2?"符文震地":attack==1&&chain==0?"盾击":"采掘锤"),local,m.radius,Hex(0xffc476),Hex(0x944137));
   Talk(attack==2?"符文震地 · 远离光圈":attack==1?(chain==0?"盾击连招 · 留意第二击":chain==1?"第二段 · 横锤扫击":"第三段 · 蓄力重锤"):"采掘锤横扫 · 向侧面闪避");
+  DwarfNativeBegin(m);
  }
  void DwarfThreat(Mob m,float dt){
+  int contactAttack=-1,contactChain=0;
   m.dwarfImpact=Max(0,m.dwarfImpact-dt);
   if(m.windup>0){
    m.windup=Max(0,m.windup-dt);
@@ -32,7 +36,7 @@ public partial class Pass {
     bool hit=Flat(hero.position-m.aim).sqrMagnitude<=m.radius*m.radius;
     bool dodged=hit&&DodgeWindow;
     ClearMarker(ref m.warning);
-    m.dwarfImpact=.16f;
+    m.dwarfImpact=.16f;contactAttack=m.dwarfAttack;contactChain=m.dwarfChain;
     if(dodged){counterTarget=m;counterTime=.8f;Talk("精确闪避 · 守护者失衡");}
     else if(hit&&immune<=0&&!Down&&!Flying){Injure(true,MineBossMotion.DwarfDamage(m.dwarfAttack,m.dwarfChain));}
     int next=MineBossMotion.DwarfNext(m.dwarfAttack,m.dwarfChain,dodged);
@@ -53,6 +57,7 @@ public partial class Pass {
     DwarfBegin(m,m.pattern++%3,0);
   }
   float gap=Flat(hero.position-m.center).magnitude;bool moving=m.windup<=0&&m.recovery<=0&&m.dwarfGap<=0&&gap>1.1f&&gap<7.8f;
-  m.bossRig.DwarfPose(m.windup>0?m.dwarfAttack:-1,m.dwarfChain,1-Clamp01(m.windup/Max(.01f,m.dwarfDuration)),m.dwarfImpact,time,moving,m.exposed);
+  bool posed=false;DwarfNativePose(m,contactAttack,contactChain,dt,moving,ref posed);
+  if(!posed)m.bossRig.DwarfPose(m.windup>0?m.dwarfAttack:-1,m.dwarfChain,1-Clamp01(m.windup/Max(.01f,m.dwarfDuration)),m.dwarfImpact,time,moving,m.exposed);
  }
 }

@@ -134,7 +134,7 @@ public partial class Pass{
    V d=m.obj.position-hero.position;d.y=0;
    float dist=d.magnitude;
    if(trial==4&&m.maxHp>5)CrabPose(m);
-   else if(!QuarryGuardian(m)&&dist>.01f&&(m.bossRig==null||m.windup<=0&&m.dwarfGap<=0)){
+   else if(!QuarryGuardian(m)&&dist>.01f&&(m.bossRig==null||m.windup<=0&&m.dwarfGap<=0&&!DwarfVisualCommitted(m))){
     // Freeze the real crawler facing during its committed warning; the
     // original target and damage circle remain authoritative.
     if(m.crawlerRig==null||m.windup<=0&&m.crawlerStrike<=0)m.obj.rotation=Quaternion.LookRotation(d)*Quaternion.Euler(m.crawlerRig!=null?0:-squash*60,0,m.crawlerRig!=null?0:squash*27);

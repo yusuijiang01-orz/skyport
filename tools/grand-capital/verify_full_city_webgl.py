@@ -282,6 +282,37 @@ try:
   assert any("CAPITAL_MERCHANT_BAKED_RENDER_PASS" in x for x in logs),"actual baked texture not loaded"
   # One continuous fixture loadout, then actual controller ticks. No direct
   # damage, teleports, stage switches, or HP resets after mine entry.
+  for attack in ("shield","sweep","slam"):
+   for phase in ("load","contact","recover"):
+    scenario=f"dwarf-motion-{attack}-{phase}"
+    page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
+    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+    page.wait_for_timeout(400);page.screenshot(path=str(out/(scenario+".png")))
+    # Confirm the actual camera sees the bronze armored body rather than a
+    # blue cave wall. Geometric assertions alone cannot prove screenshot visibility.
+    if phase=="load":
+     shot=Image.open(out/(scenario+".png")).convert("RGB").crop((int(width*.30),int(height*.20),int(width*.72),int(height*.82)))
+     bronze=sum(r>75 and r>1.16*g and g>1.30*b for r,g,b in shot.getdata())
+     assert bronze>300,(scenario,"native dwarf invisible",bronze)
+  for token in ("DWARF_MOTION_LOAD","DWARF_MOTION_CONTACT","DWARF_MOTION_RECOVERY"):
+   selected=[x for x in logs if token in x];assert len(selected)==3,selected
+   print(token,selected,flush=True)
+  page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)","dwarf-motion-shield-chain")
+  wait_marker("DWARF_MOTION_CHAIN_PASS 0->1->2 missed hp=100",120)
+  # Actual engine canvas recording of the controlled native overhead slam.
+  page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)","dwarf-motion-slam-video-setup")
+  wait_marker("SKYPORT_LOCAL_QA_OK dwarf-motion-slam-video-setup",120)
+  page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+    const stream=canvas.captureStream(30),chunks=[];const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:3500000});
+    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};window.dwarfClip={recorder,stream,chunks};recorder.start(100);}""")
+  for i in range(42):
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)","dwarf-motion-slam-video-step")
+   page.wait_for_timeout(45)
+  import base64
+  captured=page.evaluate("""() => new Promise(resolve=>{const {recorder,stream,chunks}=window.dwarfClip;
+    recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(new Blob(chunks,{type:'video/webm'}));};recorder.stop();})""")
+  (out/"dwarf-slam-actual.webm").write_bytes(base64.b64decode(captured))
+  assert any("DWARF_MOTION_VIDEO_CONTACT mode=2 hp=83" in x for x in logs),"actual slam clip lacked resolved strike"
   for scenario in ("mine-feet-measure","mine-feet-preview-off","mine-feet-preview-on"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,180)
