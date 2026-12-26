@@ -13,7 +13,7 @@ for f in (root/'server').iterdir():
 spin=os.environ.get('SKYPORT_QA_UNDERTOW')=='1'
 if spin:
  assert os.environ.get('SKYPORT_QA_MANUAL')=='1' and os.environ.get('SKYPORT_QA_GALE_FIRST')=='1'
-else:shutil.copy2(root.parent/'站点'/'town.json',srv/'town.json')
+if not spin or os.environ.get('SKYPORT_QA_USE_TOWN_CONFIG')=='1':shutil.copy2(root.parent/'站点'/'town.json',srv/'town.json')
 shutil.copytree(build,srv/'MioWeb')
 config=json.loads((srv/'town.json').read_text(encoding='utf8-sig'));start=config['startCash'];pay=config['deliveryPay']
 assert start<20 and start+pay<20<=start+2*pay,"actual town configuration no longer has a two-delivery first upgrade"

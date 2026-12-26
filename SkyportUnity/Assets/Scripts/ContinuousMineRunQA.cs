@@ -12,7 +12,7 @@ public partial class Pass {
  bool qaMineRunActive;
  float qaMineElapsed,qaMineDistance;
  bool qaMineArmorVerified;
- int qaMineLowestHp,qaMineStage,qaMineAttacks,qaMineRolls,qaMineTides,qaMineGales;
+ int qaMineLowestHp,qaMineStage,qaMineAttacks,qaMineRolls,qaMineTides,qaMineGales,qaMineUndertowHits;
  Vector2Int QAMineCell(V p)=>new Vector2Int(Mathf.RoundToInt((p.x-naturalNav.X0)/naturalNav.Pitch),Mathf.RoundToInt((p.z-naturalNav.Z0)/naturalNav.Pitch));
  V QAMinePoint(Vector2Int p)=>new V(naturalNav.X0+p.x*naturalNav.Pitch,0,naturalNav.Z0+p.y*naturalNav.Pitch);
  bool QAMineCellOK(Vector2Int p){var v=QAMinePoint(p);return p.x>=0&&p.y>=0&&p.x<naturalNav.Width&&p.y<naturalNav.Depth&&MineWalkable(v.x,v.z,QuarryClear);}
@@ -49,6 +49,7 @@ public partial class Pass {
   int timingHeroHp=hp;bool timingRollRequested=rollRequest>0;
   Tick(dt,axis,attack,true);if(!combatFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);
   int afterEnemyHp=0;foreach(var enemy in quarryEnemies)afterEnemyHp+=Math.Max(0,enemy.hp);
+  if(undertow&&act==Act.GaleSkill&&afterEnemyHp<timingEnemyHp&&oldStage==quarryStage)qaMineUndertowHits++;
   if(timingAct!=act||timingImpacts!=impacts||timingDodge!=DodgeWindow||timingReady!=Ready||combatFrozen!=(freeze>0)||timingEnemyHp!=afterEnemyHp||timingHeroHp!=hp||timingRollRequested){
    Debug.Log(FormattableString.Invariant($"COMBAT_TIMING stage={oldStage} t={qaMineElapsed+dt:F3} prev={timingAct} act={act} clip={current.t:F3} impact={impacts} attack={(attack?1:0)} rollRequest={(timingRollRequested?1:0)} dodge={(DodgeWindow?1:0)} ready={(Ready?1:0)} frozen={(freeze>0?1:0)} damage={timingEnemyHp-afterEnemyHp} playerDamage={timingHeroHp-hp}"));
   }
@@ -60,9 +61,9 @@ public partial class Pass {
   if(oldStage!=quarryStage){Debug.Log("MINE_CONTINUOUS_STAGE "+oldStage+"->"+quarryStage+" hp="+hp+" local="+MinePosition+" elapsed="+qaMineElapsed+" distance="+qaMineDistance);}
  }
  void ContinuousMineRunQA(string scenario){
-  if(scenario=="mine-run-entry"){
+  if(scenario=="mine-run-entry"||scenario=="mine-run-spin-entry"){
    PreviewAssert(!qaMineRunActive,"mine journey already active");if(InQuarry)ExitQuarry("QA reset before entry");if(CapitalExploring)LeaveCapital();
-   state=new Save();state.cash=9;life.weaponRank=1;RefreshWeaponVisual();PreviewAssert(sword!=null&&sword==blade.GetComponent<Renderer>(),"weapon shadow caster not refreshed");hp=100;page=0;freeze=0;lift=0;velocity=V.zero;orbit=0;Halt();Play(Act.Idle,0);Sample(0,1);
+   undertow=scenario=="mine-run-spin-entry";qaMineUndertowHits=0;state=new Save();state.cash=9;life.weaponRank=1;RefreshWeaponVisual();PreviewAssert(sword!=null&&sword==blade.GetComponent<Renderer>(),"weapon shadow caster not refreshed");hp=100;page=0;freeze=0;lift=0;velocity=V.zero;orbit=0;Halt();Play(Act.Idle,0);Sample(0,1);
    // Before entering the mine, follow the real harbor route to its authored
    // mine entrance; after settlement the player must stand at that real return point.
    var startMine=Place("mine");Navigate(startMine);
@@ -70,7 +71,7 @@ public partial class Pass {
    PreviewAssert(walking==null&&Destination(hero.position,startMine),"real mine entrance approach failed");
    EnterQuarry();PreviewAssert(InQuarry&&naturalMine&&quarryStage==1&&Array.TrueForAll(quarryEnemies,m=>m.crawlerRig!=null),"real continuous mine or crawler missing");
    qaMineRunActive=true;qaMineArmorVerified=false;PreviewAssert(mineBackdropActive&&!legacyCloudline.enabled,"underground wallpaper visible");qaMineElapsed=qaMineDistance=0;qaMineLowestHp=hp;qaMineStage=1;qaMineAttacks=qaMineRolls=qaMineTides=qaMineGales=0;Follow();fade=0;
-   Debug.Log("MINE_CONTINUOUS_ENTRY local="+MinePosition+" rank="+life.weaponRank);return;
+   Debug.Log("MINE_CONTINUOUS_ENTRY local="+MinePosition+" rank="+life.weaponRank+" undertow="+undertow);return;
   }
   PreviewAssert(qaMineRunActive&&InQuarry,"mine journey missing");
   if(scenario=="mine-run-contacts-off"||scenario=="mine-run-contacts-on"){
@@ -113,6 +114,7 @@ public partial class Pass {
     PreviewAssert(goal==4&&step>0&&qaMineArmorVerified,"armored boss not legitimately defeated");int old=life.quarryClears;int ore=life.ore;float cash=state.cash;
     QuarryAdvance();PreviewAssert(!InQuarry&&life.quarryClears==old+1&&life.ore==ore+8&&Mathf.Abs(state.cash-cash-12)<.001f&&life.weaponRank==1&&!CanEnterQuarry&&!mineBackdropActive&&legacyCloudline.enabled,"wrong payout or cooldown");
     PreviewAssert(CommissionJourney&&Destination(hero.position,Place("mine")),"actual returned player must see mine commission guide");Debug.Log("MINE_COMMISSION_GUIDE_READY");
+    if(undertow){PreviewAssert(qaMineUndertowHits>0,"equipped Undertow never hit in continuous route");Debug.Log("MINE_CONTINUOUS_UNDERTOW_PASS hits="+qaMineUndertowHits+" casts="+qaMineGales);}
     qaMineRunActive=false;qaMineStage=4;Follow();PreviewAssert(!mineContactsVisible&&Array.TrueForAll(mineContacts,p=>!p.renderer.enabled),"mine shadows survived exit");fade=0;Debug.Log("MINE_CONTINUOUS_PAYOUT hp="+hp+" lowest="+qaMineLowestHp+" elapsed="+qaMineElapsed+" distance="+qaMineDistance+" cash="+state.cash+" ore="+life.ore+" attacks="+qaMineAttacks+" rolls="+qaMineRolls+" tide="+qaMineTides+" gale="+qaMineGales);return;
    }
    Mob enemy=null;float nearest=999;
@@ -134,7 +136,7 @@ public partial class Pass {
      axis=QAMineAxis(a);RequestRoll(.18f);qaMineRolls++;
     }else if((beast&&step==0&&guardianMove==R.Move.Recovery||!beast||step>0)&&nearest<3.5f&&facing>.76f&&Ready&&tideCooldown<=0&&(!beast||step>0)){
      RequestTideSkill();qaMineTides++;
-    }else if((!beast||step>0)&&nearest<3.25f&&nearest>1.3f&&facing>.78f&&Ready&&galeCooldown<=0){
+    }else if((!beast||step>0)&&(undertow?nearest<1.85f&&nearest>.65f:nearest<3.25f&&nearest>1.3f)&&facing>.78f&&Ready&&galeCooldown<=0){
      RequestGaleSkill();qaMineGales++;
     }else if(nearest<=range&&facing>-.1f){attack=true;if(Ready)qaMineAttacks++;}
     else if(nearest<=range){axis=QAMineAxis(dest);}

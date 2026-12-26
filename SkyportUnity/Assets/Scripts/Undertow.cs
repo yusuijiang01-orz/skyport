@@ -6,6 +6,13 @@ using U=UndertowRules;
 public partial class Pass {
  // Session loadout. Swapping at the shop never mutates a save or resets the slot.
  bool undertow;
+ const int UndertowTrailCapacity=18;
+ readonly V[] undertowTrail=new V[UndertowTrailCapacity];
+ readonly V[] undertowWidths=new V[UndertowTrailCapacity];
+ readonly float[] undertowTrailTimes=new float[UndertowTrailCapacity];
+ readonly bool[] undertowTrailValid=new bool[UndertowTrailCapacity];
+ int undertowTrailCount,undertowTrailCast=-1,undertowClippedSamples,undertowVisibleSegments;
+
  static readonly SkillPoseFrame[] undertowFrames={
   new SkillPoseFrame(0,0,0,0,0,0,new V(.30f,-.48f,.54f),new V(-.28f,-.27f,.51f),new V(26,26,0),V.zero,V.zero),
   new SkillPoseFrame(.10f,21,46,.14f,-.04f,12,new V(.46f,-.51f,-.36f),new V(-.18f,-.15f,.72f),new V(121,-27,12),new V(-.11f,.06f,.13f),new V(.12f,0,-.12f)),
@@ -37,20 +44,57 @@ public partial class Pass {
     ResolveSecondSkill(m,distance>.01f?line/distance:galeDirection);
    }
   }
-  if(after<U.Start||after>=U.End+.12f){HideGaleFx();return;}
-  var fx=EnsureSpectacle(ref galeSpectacle,"Second skill sweep");if(fx==null)return;
-  fx.Begin();
-  V prev=V.zero,oldWidth=V.zero;
-  Color edge=Glow(.44f,.17f,1,0),old=edge;
-  for(int i=0;i<=24;i++){
-   float q=i/24f,t=Max(U.Start,after-(1-q)*.12f);
-   V ray=Quaternion.AngleAxis(75-U.Turn(t),V.up)*galeDirection;
-   V p=hero.position+ray*1.83f+V.up*(.67f+.38f*U.Turn(t)/360);
-   V width=(ray*.17f+V.up*.065f)*q;
-   Color core=Glow(.52f+.45f*q,.25f+.67f*q,1,q*Clamp01((U.End+.12f-after)/.12f));
-   if(i>0)fx.Ribbon(prev,p,oldWidth,width,old,core,edge,edge);
-   prev=p;oldWidth=width;old=core;
+  if(undertowTrailCast!=galeCast){
+   undertowTrailCast=galeCast;undertowTrailCount=undertowClippedSamples=undertowVisibleSegments=0;
+  }
+  if(after<U.Start||after>=U.End+.18f){HideGaleFx();return;}
+  // The ribbon comes from the rendered sword's actual world-space positions,
+  // not a body orbit or a hypothetical full-radius ring through cave walls.
+  if(before<U.End&&blade!=null)SampleUndertowTrail(after);
+  PaintUndertowTrail(after);
+ }
+ bool UndertowVisualReach(V p){
+  V delta=Flat(p-hero.position);float d=delta.magnitude;
+  return SkillVisualWalkable(p)&&(d<.10f||TideWallLimit(hero.position,delta/d,d)>=d-.065f);
+ }
+ void SampleUndertowTrail(float t){
+  V p=blade.TransformPoint(new V(0,0,1.04f)),inner=blade.TransformPoint(new V(0,0,.32f));
+  V radial=Flat(p-hero.position);float d=radial.magnitude;bool valid=d>.08f;
+  if(valid){
+   V dir=radial/d;float limit=TideWallLimit(hero.position,dir,d);
+   if(limit<d-.02f){undertowClippedSamples++;p-=dir*(d-limit);}
+   valid=limit>.10f&&SkillVisualWalkable(p);
+  }
+  V w=(p-inner)*.20f+V.up*.055f;
+  if(valid){
+   for(int k=0;k<4&&(!UndertowVisualReach(p-w)||!UndertowVisualReach(p+w));k++)w*=.50f;
+   valid=UndertowVisualReach(p-w)&&UndertowVisualReach(p+w);
+  }
+  if(undertowTrailCount>0&&valid&&undertowTrailValid[undertowTrailCount-1]&&V.Distance(p,undertowTrail[undertowTrailCount-1])<.025f)return;
+  if(undertowTrailCount>=UndertowTrailCapacity){
+   for(int i=1;i<UndertowTrailCapacity;i++){
+    undertowTrail[i-1]=undertowTrail[i];undertowWidths[i-1]=undertowWidths[i];undertowTrailTimes[i-1]=undertowTrailTimes[i];undertowTrailValid[i-1]=undertowTrailValid[i];
+   }
+   undertowTrailCount--;
+  }
+  int n=undertowTrailCount++;undertowTrail[n]=p;undertowWidths[n]=w;undertowTrailTimes[n]=Min(t,U.End);undertowTrailValid[n]=valid;
+ }
+ void PaintUndertowTrail(float t){
+  var fx=EnsureSpectacle(ref galeSpectacle,"Second skill actual sword arc");if(fx==null)return;
+  fx.Begin();undertowVisibleSegments=0;
+  Color edge=Glow(.34f,.20f,.86f,0);
+  for(int i=1;i<undertowTrailCount;i++){
+   if(!undertowTrailValid[i-1]||!undertowTrailValid[i])continue;
+   V a=undertowTrail[i-1],b=undertowTrail[i],w1=undertowWidths[i-1],w2=undertowWidths[i];
+   V mid=(a+b)*.5f,wm=(w1+w2)*.5f;
+   if(!UndertowVisualReach(mid)||!UndertowVisualReach(mid-wm)||!UndertowVisualReach(mid+wm))continue;
+   float aa=Clamp01(1-(t-undertowTrailTimes[i-1])/.205f),ab=Clamp01(1-(t-undertowTrailTimes[i])/.205f);
+   if(ab<=0)continue;
+   fx.Ribbon(a,b,w1,w2,Glow(.59f,.31f,1,.77f*aa),Glow(.78f,.54f,1,.85f*ab),edge,edge);
+   fx.Ribbon(a,b,w1*.25f,w2*.25f,Glow(.82f,.80f,1,aa),Glow(.97f,.95f,1,ab),edge,edge);
+   undertowVisibleSegments++;
   }
   fx.End();
+
  }
 }

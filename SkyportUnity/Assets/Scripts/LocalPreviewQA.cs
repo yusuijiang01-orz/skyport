@@ -652,6 +652,7 @@ public partial class Pass {
       if(i==6&&!wall)Injure(false,7);
      }
      PreviewAssert(target.hp==initial&&target.lastGale!=galeCast&&galeCooldown>5&&!galeSkill.Casting,"blocked spin or interruption failed");
+     if(wall){PreviewAssert(undertowClippedSamples>0,"spin weapon trail did not clip against the locked gate");Debug.Log("UNDERTOW_VISUAL_GATE_CLIP samples="+undertowClippedSamples);}
      Debug.Log("UNDERTOW_BLOCKED_PASS "+scenario);
     }else if(undertow){
      V f=hero.forward;
@@ -667,6 +668,7 @@ public partial class Pass {
       if(current.t<.17f)PreviewAssert(target.hp==startHp,"premature spin");
       if(current.t>.35f&&current.t<.375f){
        PreviewAssert(galeSpectacle!=null&&galeSpectacle.renderer.enabled&&V.Dot(blade.forward,hero.right)<-.5f,"spin rig or arc missing");
+       PreviewAssert(undertowVisibleSegments>=2&&undertowTrailCount>=3,"actual sampled sword trail missing");Debug.Log("UNDERTOW_ACTUAL_BLADE_TRAIL segments="+undertowVisibleSegments+" samples="+undertowTrailCount+" sword="+hero.InverseTransformDirection(blade.forward));
        if(!armor)PreviewAssert(target.hp<startHp&&rear.hp==rearHp,"sweep did not cross front before rear");
        if(scenario=="gale-spin-pose")break;
       }

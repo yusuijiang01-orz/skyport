@@ -25,7 +25,7 @@ for f in (root/"server").iterdir():
  if f.is_file() and f.suffix in (".mjs",".js",".html",".png",".jpg",".txt",".json"):
   shutil.copy2(f,server/f.name)
 # Use exact real town customization, only copy non-player configuration.
-if not spin_only:shutil.copy2(root.parent/"站点"/"town.json",server/"town.json")
+if not spin_only or os.environ.get("SKYPORT_QA_USE_TOWN_CONFIG")=="1":shutil.copy2(root.parent/"站点"/"town.json",server/"town.json")
 shutil.copytree(build,server/"MioWeb")
 f=server/"mobile.mjs";s=f.read_text(encoding="utf8")
 src="(process.argv.includes('--preview')||process.argv.includes('--bundle-preview'))?18780:18779"
@@ -93,8 +93,9 @@ try:
    scene("gale-spin-confirm")
    for name in ("gale-spin-pose","gale-spin-sweep","gale-spin-armor","gale-spin-wall","gale-spin-interrupt","gale-strike","gale-armor","gale-chain","tide-upgraded"):
     scene(name)
+   assert any("UNDERTOW_VISUAL_GATE_CLIP" in x for x in logs) and any("UNDERTOW_ACTUAL_BLADE_TRAIL" in x for x in logs),"actual wall-clipped sword trail not verified"
    assert not errors,errors
-   (out/"result.json").write_text(json.dumps(dict(revision=revision,viewport=view,logs=logs,errors=errors),ensure_ascii=False,indent=2),encoding="utf8")
+   (out/"result.json").write_text(json.dumps(dict(passed=True,revision=revision,viewport=view,logs=logs,errors=errors),ensure_ascii=False,indent=2),encoding="utf8")
    browser.close()
    print("UNDERTOW MOBILE WEBGL QA PASSED",flush=True)
    raise SystemExit(0)
@@ -353,10 +354,14 @@ try:
   assert len(foot_measure)==1 and len(foot_preview)==2, (foot_measure,foot_preview)
   assert foot_preview[0].split(" position=")[-1]==foot_preview[1].split(" position=")[-1],foot_preview
   print("ACTUAL MINE FOOT CONTACT",foot_measure[0],foot_preview,flush=True)
-  for scenario in ("mine-run-entry","mine-run-ground-original","mine-run-ground-refined","mine-run-contacts-off","mine-run-contacts-on","mine-run-middle","mine-prop-supply","mine-run-boss","mine-prop-support","mine-run-payout"):
+  mine_spin=os.environ.get("SKYPORT_QA_MINE_UNDERTOW")=="1"
+  for scenario in ("mine-run-spin-entry" if mine_spin else "mine-run-entry","mine-run-ground-original","mine-run-ground-refined","mine-run-contacts-off","mine-run-contacts-on","mine-run-middle","mine-prop-supply","mine-run-boss","mine-prop-support","mine-run-payout"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,180)
    page.wait_for_timeout(500);page.screenshot(path=str(out/(scenario+".png")))
+  if mine_spin:
+   evidence=[x for x in logs if "MINE_CONTINUOUS_UNDERTOW_PASS" in x];assert evidence,"equipped Undertow did not damage enemies in a complete run"
+   print("ACTUAL FULL MINE WITH UNDERTOW",evidence,flush=True)
   contact_frames=[x for x in logs if "MINE_CONTACT_FRAME" in x]
   assert len(contact_frames)==2 and contact_frames[0].split(" position=")[-1]==contact_frames[1].split(" position=")[-1],contact_frames
   assert any("MINE_CONTACT_AIRBORNE_PASS" in x for x in logs)
