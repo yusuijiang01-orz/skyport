@@ -5,6 +5,15 @@ using UnityEngine;
 // Keep Generic rather than retarget a second time or enable root motion.
 public sealed class CapitalNpcImport : AssetPostprocessor {
  bool IsNpc=>assetPath.StartsWith("Assets/Resources/CapitalNPCs/",System.StringComparison.Ordinal)&&assetPath.EndsWith(".fbx",System.StringComparison.OrdinalIgnoreCase);
+ void OnPreprocessTexture(){
+  if(!assetPath.StartsWith("Assets/Resources/CapitalNPCs/Appearance/",System.StringComparison.Ordinal)||!assetPath.EndsWith(".png",System.StringComparison.OrdinalIgnoreCase))return;
+  var t=(TextureImporter)assetImporter;
+  t.textureType=TextureImporterType.Default;
+  // RGB normal channels are sampled explicitly, so they must remain linear.
+  t.sRGBTexture=!System.IO.Path.GetFileName(assetPath).StartsWith("N_",System.StringComparison.Ordinal);
+  t.maxTextureSize=512;t.mipmapEnabled=true;t.filterMode=FilterMode.Trilinear;t.wrapMode=TextureWrapMode.Clamp;
+  t.textureCompression=TextureImporterCompression.CompressedHQ;
+ }
  void OnPreprocessModel(){
   if(!IsNpc)return;
   var m=(ModelImporter)assetImporter;

@@ -535,6 +535,7 @@ public partial class Pass {
      Destroy(mesh);
     }
     PreviewAssert(keeper.imported.VerifyWalkMotion(),"native character scale or walk motion invalid "+id);
+    PreviewAssert(keeper.imported.VerifyAppearance(),"native character material or source texture missing "+id);
     V p=body.position;cam.transform.position=p+new V(2.4f,1.45f,-2.8f);cam.transform.LookAt(p+V.up*.95f);cam.fieldOfView=36;
     Debug.Log("CAPITAL_IMPORTED_FRAME "+id+" at="+p);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }

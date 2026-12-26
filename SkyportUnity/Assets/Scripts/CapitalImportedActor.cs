@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -12,6 +13,7 @@ public sealed class CapitalImportedActor : MonoBehaviour {
  AnimationClipPlayable[] motions;
  AnimationClip[] clips;
  float clock,walkWeight,talkWeight,speaking;
+ readonly List<Material> appearanceMaterials=new();
  public Renderer FirstRenderer{get;private set;}
  public static bool TryCreate(Transform parent,int variant,out CapitalImportedActor actor){
   actor=null;
@@ -42,13 +44,61 @@ public sealed class CapitalImportedActor : MonoBehaviour {
     r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=true;
    }
    actor=holder.AddComponent<CapitalImportedActor>();actor.FirstRenderer=renderers[0];actor.clips=selected;
-   actor.clock=variant*.43f;actor.Build(animator);
+   actor.clock=variant*.43f;actor.ApplyAppearance(renderers,variant);actor.Build(animator);
    return true;
   }catch(Exception e){
    Debug.LogWarning("CAPITAL_IMPORTED_ACTOR_FALLBACK "+key+" "+e.GetType().Name);
    Destroy(holder);actor=null;return false;
   }
  }
+ // Embedded FBX connections omit several original base-color maps. Unity
+ // standard materials also receive a black scene ambient by design. Use the
+ // exact CC0 albedo/normal maps and the city's existing sun/moon/lamp system.
+ static string AppearanceRole(string name){
+  if(name.StartsWith("MI_Hair_1",StringComparison.Ordinal))return "Hair1";
+  if(name.StartsWith("MI_Hair_2",StringComparison.Ordinal))return "Hair2";
+  if(name.StartsWith("MI_Eyes",StringComparison.Ordinal))return "Eye";
+  if(name.StartsWith("MI_Peasant",StringComparison.Ordinal))return "Peasant";
+  if(name.StartsWith("MI_Superhero_Female",StringComparison.Ordinal))return "Female";
+  if(name.StartsWith("MI_Superhero_Male",StringComparison.Ordinal))return "Male";
+  if(name.StartsWith("MI_Regular_Male",StringComparison.Ordinal))return "RegularMale";
+  throw new InvalidOperationException("Unknown capital NPC material: "+name);
+ }
+ void ApplyAppearance(SkinnedMeshRenderer[] renderers,int variant){
+  var shader=Resources.Load<Shader>("CapitalResidentLit");
+  if(shader==null||!shader.isSupported)throw new InvalidOperationException("Capital resident lighting shader unavailable");
+  var materials=new Dictionary<string,Material>();
+  foreach(var renderer in renderers){
+   var slots=renderer.sharedMaterials;
+   for(int i=0;i<slots.Length;i++){
+    string role=AppearanceRole(slots[i]!=null?slots[i].name:"");
+    if(!materials.TryGetValue(role,out var mat)){
+     var albedo=Resources.Load<Texture2D>("CapitalNPCs/Appearance/C_"+role);
+     var normal=Resources.Load<Texture2D>("CapitalNPCs/Appearance/N_"+role);
+     if(albedo==null||normal==null||Mathf.Max(albedo.width,albedo.height)>512||Mathf.Max(normal.width,normal.height)>512)
+      throw new InvalidOperationException("Capital resident source textures unavailable: "+role);
+     mat=new Material(shader);mat.name="Capital NPC "+role;mat.mainTexture=albedo;mat.SetTexture("_NormalTex",normal);
+     if(role.StartsWith("Hair",StringComparison.Ordinal)){
+      var brown=new Color(.53f,.36f,.25f,1);var dark=new Color(.26f,.24f,.22f,1);var auburn=new Color(.67f,.42f,.29f,1);
+      mat.SetColor("_Tint",variant%3==0?brown:variant%3==1?dark:auburn);
+     }
+     appearanceMaterials.Add(mat);materials.Add(role,mat);
+    }
+    slots[i]=mat;
+   }
+   renderer.sharedMaterials=slots;
+  }
+ }
+#if UNITY_EDITOR || (UNITY_WEBGL && SKYPORT_LOCAL_QA)
+ public bool VerifyAppearance(){
+  var renderers=GetComponentsInChildren<SkinnedMeshRenderer>(true);
+  foreach(var r in renderers)foreach(var m in r.sharedMaterials){
+   if(m==null||m.shader==null||m.shader.name!="Port/CapitalResidentLit"||m.mainTexture==null||m.GetTexture("_NormalTex")==null)return false;
+  }
+  Debug.Log("CAPITAL_IMPORTED_APPEARANCE_PASS "+name+" materials="+appearanceMaterials.Count+" skinned="+renderers.Length);
+  return renderers.Length>0&&appearanceMaterials.Count>0;
+ }
+#endif
  void Build(Animator animator){
   graph=PlayableGraph.Create("Capital NPC "+GetEntityId());
   graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
@@ -94,6 +144,6 @@ public sealed class CapitalImportedActor : MonoBehaviour {
  }
  #endif
  public void Speak(){speaking=2.8f;}
- public void Release(){if(graph.IsValid())graph.Destroy();}
+ public void Release(){if(graph.IsValid())graph.Destroy();foreach(var m in appearanceMaterials)if(m!=null)Destroy(m);appearanceMaterials.Clear();}
  void OnDestroy()=>Release();
 }

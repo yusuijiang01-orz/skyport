@@ -1,0 +1,132 @@
+{
+  "license": "CC0-1.0",
+  "source": "Quaternius official texture sheets, archived mobile sample",
+  "assets": {
+    "C_Eye.png": {
+      "source": "00_T_Eye_Brown.png",
+      "sha256": "40e2d821cc811e90827bf1d9fc945c4625543cd6ab901b07ec030f3a481bd24c",
+      "size": [
+        256,
+        256
+      ],
+      "bytes": 30345
+    },
+    "N_Eye.png": {
+      "source": "01_T_Eye_Normal.png",
+      "sha256": "a26b0b4b6e1593a200badfa9c8e0ed3217cdefe769999fce60abba0441ddd1a9",
+      "size": [
+        256,
+        256
+      ],
+      "bytes": 12285
+    },
+    "C_Hair1.png": {
+      "source": "02_T_Hair_1_BaseColor.png",
+      "sha256": "40897502680d8c59a31c3becc5a24e30f07f00813c771ac83f549c02e1db1227",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 215869
+    },
+    "N_Hair1.png": {
+      "source": "04_T_Hair_1_Normal.png",
+      "sha256": "267732826ad4e104e93b9450684be054c116c76d1f1e1788e7cf242d4f17bbcc",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 306062
+    },
+    "C_Hair2.png": {
+      "source": "06_T_Hair_2_BaseColor.png",
+      "sha256": "4f984661ff978bc6cd6cb6a464d1c5e46fc156f6e0198c206252ac44eb9fb9f3",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 245715
+    },
+    "N_Hair2.png": {
+      "source": "08_T_Hair_2_Normal.png",
+      "sha256": "fd816bf7fd94ac520a3d6ac34344cf645f1f246f3a69d87a48bb03b3d66c3191",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 362767
+    },
+    "C_Peasant.png": {
+      "source": "10_T_Peasant_BaseColor.png",
+      "sha256": "3e118fdb284a53531044080d85b64880939769aea49f9bcce03d713dfb8a37fb",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 232664
+    },
+    "N_Peasant.png": {
+      "source": "11_T_Peasant_Normal.png",
+      "sha256": "f947a3e70363cbe6749ecb474c7033a2622a012366402e9a72088e885b999087",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 290931
+    },
+    "C_RegularMale.png": {
+      "source": "13_T_Regular_Male_Dark_BaseColor.png",
+      "sha256": "dfdf59879f76eefd4aa47ff4e1761722beb8b834d65400f36c3c9ec4140c78f1",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 163457
+    },
+    "N_RegularMale.png": {
+      "source": "14_T_Regular_Male_Normal.png",
+      "sha256": "ace51fe8fe865d746ffcd55f7020c17083e290fa8c0db11fbefa8be893de979d",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 265907
+    },
+    "C_Female.png": {
+      "source": "16_T_Superhero_Female_Dark_BaseColor.png",
+      "sha256": "6bc544a218a732831a33e87f339224c9e22443d6c9a9d431aa6fe78d5e7180b2",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 163862
+    },
+    "N_Female.png": {
+      "source": "17_T_Superhero_Female_Normal.png",
+      "sha256": "55ced5cb75c77e08dbf9a7869090327f64909a29c997f14f4c73f9fbac6613fe",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 243304
+    },
+    "C_Male.png": {
+      "source": "19_T_Superhero_Male_Dark.png",
+      "sha256": "e61b9093969bb43cc0c60b36ff9ef5d6822e2f5febf935f6f0dbff441d27443e",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 171745
+    },
+    "N_Male.png": {
+      "source": "20_T_Superhero_Male_Normal.png",
+      "sha256": "73ae75e8d96b7c038021f8a797bb56db31c8a7d1ae57b0f90c5aa06cf632bae5",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 293535
+    }
+  }
+}
