@@ -169,15 +169,32 @@ try:
    wait_marker("PROGRESSION_QA open-capital-"+service,60)
    page.screenshot(path=str(out/("capital-life-"+service+"-commerce.png")))
    if service=="bar":
-    # Exact actual GUI purchase. Read-only QA snapshots verify one item and
-    # its exact cost; no reward grant, direct mutation or synthetic click.
-    page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-life-food-before')")
-    wait_marker("SKYPORT_LOCAL_QA_OK capital-life-food-before",60)
-    page.touchscreen.tap(width//2,round(height/2-85*scale))
-    page.wait_for_timeout(350)
-    page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-life-food-after')")
-    wait_marker("SKYPORT_LOCAL_QA_OK capital-life-food-after",60)
-    assert any("CAPITAL_POPULATION_PURCHASE_PASS food=1" in x for x in logs)
+    # Controlled guest intentionally starts with zero coins. First test the
+    # actual button denial, then use a declared isolated starter-purse fixture.
+    # It never saves and is not an ordinary guest earnings/persistence test.
+    def purchase_attempt():
+     start=len(logs)
+     page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-life-food-before')")
+     end=time.time()+60
+     while not any("SKYPORT_LOCAL_QA_OK capital-life-food-before" in x for x in logs[start:]):
+      assert time.time()<end and not any("SKYPORT_LOCAL_QA_FAIL" in x for x in logs[start:]),logs[start:]
+      page.wait_for_timeout(100)
+     page.touchscreen.tap(width//2,round(height/2-85*scale))
+     page.wait_for_timeout(350)
+     page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-life-food-after')")
+     end=time.time()+60
+     while not any("SKYPORT_LOCAL_QA_OK capital-life-food-after" in x for x in logs[start:]):
+      assert time.time()<end and not any("SKYPORT_LOCAL_QA_FAIL" in x for x in logs[start:]),logs[start:]
+      page.wait_for_timeout(100)
+     return logs[start:]
+    attempt=purchase_attempt()
+    assert any("CAPITAL_POPULATION_PURCHASE_DENIED" in x for x in attempt),attempt
+    page.screenshot(path=str(out/"capital-life-bar-denied-food.png"))
+    page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-life-food-fund-fixture')")
+    wait_marker("CAPITAL_POPULATION_FIXTURE_START_CASH",60)
+    wait_marker("SKYPORT_LOCAL_QA_OK capital-life-food-fund-fixture",60)
+    attempt=purchase_attempt()
+    assert any("CAPITAL_POPULATION_PURCHASE_PASS food=1" in x for x in attempt),attempt
     page.screenshot(path=str(out/"capital-life-bar-purchased-food.png"))
    scenario="capital-life-confirm-"+service
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
