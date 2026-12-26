@@ -73,6 +73,28 @@ public partial class Pass {
    Debug.Log("MINE_CONTINUOUS_ENTRY local="+MinePosition+" rank="+life.weaponRank);return;
   }
   PreviewAssert(qaMineRunActive&&InQuarry,"mine journey missing");
+  if(scenario=="mine-run-contacts-off"||scenario=="mine-run-contacts-on"){
+   PreviewAssert(qaMineStage==1&&mineContacts!=null&&mineContacts.Length==6,"bounded cave contact pool missing");
+   bool show=scenario.EndsWith("-on",StringComparison.Ordinal);
+   if(show){
+    MineContactUpdate();
+    PreviewAssert(mineContacts[0].renderer.enabled&&mineContacts[3].renderer.enabled&&mineContacts[4].renderer.enabled&&mineContacts[1].renderer.enabled&&mineContacts[2].renderer.enabled,"hero or crawler contact missing");
+    foreach(var patch in mineContacts)if(patch.renderer.enabled){
+     PreviewAssert(patch.indices.Count<=216&&patch.indices.Count>0,"contact triangle budget");
+     foreach(int i in patch.indices){
+      V v=patch.root.position+patch.vertices[i];
+      PreviewAssert(MineContactPoint(v,out float y)&&Mathf.Abs(v.y-y)<.055f&&v.y>y,"contact vertex must follow walkable floor");
+     }
+    }
+    float grounded=mineContacts[0].opacity;V before=hero.position;
+    hero.position=before+V.up*1.5f;MineContactUpdate();
+    PreviewAssert(mineContacts[0].opacity<grounded*.26f&&!mineContacts[1].renderer.enabled&&!mineContacts[2].renderer.enabled,"jump must fade body shadow and release foot contact");
+    hero.position=before;MineContactUpdate();
+    PreviewAssert(Mathf.Abs(mineContacts[0].opacity-grounded)<.002f,"landing must restore original contact");
+    Debug.Log("MINE_CONTACT_AIRBORNE_PASS ground="+grounded+" pool="+mineContacts.Length);
+   }else ClearMineContacts();
+   Debug.Log("MINE_CONTACT_FRAME "+scenario+" position="+MinePosition+" camera="+cam.transform.position);return;
+  }
   if(scenario=="mine-run-ground-original"||scenario=="mine-run-ground-refined"){
    bool legacy=scenario.EndsWith("-original",StringComparison.Ordinal);
    var floor=naturalMineMaterials.Find(m=>m!=null&&m.mainTexture!=null&&(m.mainTexture.name=="earth-base"||m.mainTexture.name=="earth-detail-base"));
@@ -91,7 +113,7 @@ public partial class Pass {
     PreviewAssert(goal==4&&step>0&&qaMineArmorVerified,"armored boss not legitimately defeated");int old=life.quarryClears;int ore=life.ore;float cash=state.cash;
     QuarryAdvance();PreviewAssert(!InQuarry&&life.quarryClears==old+1&&life.ore==ore+8&&Mathf.Abs(state.cash-cash-12)<.001f&&life.weaponRank==1&&!CanEnterQuarry&&!mineBackdropActive&&legacyCloudline.enabled,"wrong payout or cooldown");
     PreviewAssert(CommissionJourney&&Destination(hero.position,Place("mine")),"actual returned player must see mine commission guide");Debug.Log("MINE_COMMISSION_GUIDE_READY");
-    qaMineRunActive=false;qaMineStage=4;Follow();fade=0;Debug.Log("MINE_CONTINUOUS_PAYOUT hp="+hp+" lowest="+qaMineLowestHp+" elapsed="+qaMineElapsed+" distance="+qaMineDistance+" cash="+state.cash+" ore="+life.ore+" attacks="+qaMineAttacks+" rolls="+qaMineRolls+" tide="+qaMineTides+" gale="+qaMineGales);return;
+    qaMineRunActive=false;qaMineStage=4;Follow();PreviewAssert(!mineContactsVisible&&Array.TrueForAll(mineContacts,p=>!p.renderer.enabled),"mine shadows survived exit");fade=0;Debug.Log("MINE_CONTINUOUS_PAYOUT hp="+hp+" lowest="+qaMineLowestHp+" elapsed="+qaMineElapsed+" distance="+qaMineDistance+" cash="+state.cash+" ore="+life.ore+" attacks="+qaMineAttacks+" rolls="+qaMineRolls+" tide="+qaMineTides+" gale="+qaMineGales);return;
    }
    Mob enemy=null;float nearest=999;
    foreach(var m in quarryEnemies)if(m.hp>0){float dist=V.Distance(Flat(m.obj.position),Flat(hero.position));if(dist<nearest){nearest=dist;enemy=m;}}
@@ -124,6 +146,9 @@ public partial class Pass {
   if(goal==2){PreviewAssert(mineCache!=null&&mineCache.name=="Native mine supply"&&mineCache.GetComponentsInChildren<MeshRenderer>().Length>=6,"authored supply prop fallback");PreviewAssert(naturalMineMaterials.Exists(m=>m!=null&&m.mainTexture!=null&&m.mainTexture.name=="slate-detail-base"),"refined rock texture fallback");Debug.Log("MINE_NATIVE_SUPPLY_PASS");int crystals=naturalMineMaterials.FindAll(m=>m!=null&&m.GetFloat("_CrystalMode")>.5f).Count;PreviewAssert(crystals==4,"four authored crystal facet materials must use optical detail");Debug.Log("MINE_CRYSTAL_OPTICAL_PASS groups="+crystals);}
   if(goal==3){PreviewAssert(nodes[0].name=="Native mine support"&&nodes[1].name=="Native mine support"&&nodes[0].GetComponentsInChildren<MeshRenderer>().Length>=8,"authored support prop fallback");PreviewAssert(naturalMineMaterials[0].GetVector("_MineLampA").w==1&&naturalMineMaterials[0].GetVector("_MineLampB").w==1,"support lamp activation");Debug.Log("MINE_NATIVE_SUPPORT_PASS");}
   qaMineStage=goal;PreviewAssert(goal==2?quarryEnemies[2].bossRig!=null&&!quarryEnemies[2].bossRig.beast:quarryEnemies[0].bossRig!=null&&quarryEnemies[0].bossRig.beast,"real boss rig unavailable");Follow();fade=0;
+  var bossPatch=mineContacts[goal==2?5:3];
+  PreviewAssert(bossPatch.renderer.enabled&&bossPatch.indices.Count>0&&bossPatch.mesh.bounds.size.z>(goal==2?1.1f:2.2f),"native boss ground contact missing stage="+goal+" enabled="+bossPatch.renderer.enabled+" triangles="+bossPatch.indices.Count/3+" bounds="+bossPatch.mesh.bounds.size+" origin="+bossPatch.root.position+" boss="+quarryEnemies[goal==2?2:0].obj.position+" hp="+quarryEnemies[goal==2?2:0].hp+" hero="+hero.position);
+  Debug.Log("MINE_CONTACT_BOSS_PASS stage="+goal+" bounds="+bossPatch.mesh.bounds.size+" triangles="+bossPatch.indices.Count/3);
  }
 }
 #endif

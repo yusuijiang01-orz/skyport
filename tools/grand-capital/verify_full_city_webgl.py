@@ -282,10 +282,23 @@ try:
   assert any("CAPITAL_MERCHANT_BAKED_RENDER_PASS" in x for x in logs),"actual baked texture not loaded"
   # One continuous fixture loadout, then actual controller ticks. No direct
   # damage, teleports, stage switches, or HP resets after mine entry.
-  for scenario in ("mine-run-entry","mine-run-ground-original","mine-run-ground-refined","mine-run-middle","mine-prop-supply","mine-run-boss","mine-prop-support","mine-run-payout"):
+  for scenario in ("mine-run-entry","mine-run-ground-original","mine-run-ground-refined","mine-run-contacts-off","mine-run-contacts-on","mine-run-middle","mine-prop-supply","mine-run-boss","mine-prop-support","mine-run-payout"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,180)
    page.wait_for_timeout(500);page.screenshot(path=str(out/(scenario+".png")))
+  contact_frames=[x for x in logs if "MINE_CONTACT_FRAME" in x]
+  assert len(contact_frames)==2 and contact_frames[0].split(" position=")[-1]==contact_frames[1].split(" position=")[-1],contact_frames
+  assert any("MINE_CONTACT_AIRBORNE_PASS" in x for x in logs)
+  assert sum("MINE_CONTACT_BOSS_PASS" in x for x in logs)==2
+  from PIL import ImageChops, ImageStat
+  off=Image.open(out/"mine-run-contacts-off.png").convert("RGB")
+  on=Image.open(out/"mine-run-contacts-on.png").convert("RGB")
+  d=ImageChops.difference(off,on).convert("L")
+  count=sum(d.histogram()[5:])
+  # Identical pose and camera; actual shadow pixels should change, not the whole world.
+  assert 40<count<width*height*.16,(count,d.getbbox())
+  assert ImageStat.Stat(on.convert("L")).mean[0]<ImageStat.Stat(off.convert("L")).mean[0],count
+  print("ACTUAL MINE CONTACT COMPARISON",count,d.getbbox(),flush=True)
   # The QA switches only floor texture/mode without advancing the scene.
   # The reference crop is deliberately clear of character, rails and HUD.
   ground_frames=[x for x in logs if "MINE_GROUND_FRAME" in x]
