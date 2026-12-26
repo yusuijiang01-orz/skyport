@@ -46,7 +46,7 @@ public sealed class CapitalImportedActor : MonoBehaviour {
   }
  }
  void Build(Animator animator){
-  graph=PlayableGraph.Create("Capital NPC "+GetInstanceID());
+  graph=PlayableGraph.Create("Capital NPC "+GetEntityId());
   graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
   mixer=AnimationMixerPlayable.Create(graph,3);
   motions=new AnimationClipPlayable[3];
