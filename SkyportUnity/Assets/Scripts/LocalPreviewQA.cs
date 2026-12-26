@@ -541,15 +541,25 @@ public partial class Pass {
    }
    if(scenario=="capital-life-food-before"){
     PreviewAssert(CapitalExploring&&page==5&&location==Place("bar")&&!qaCapitalPurchasePending,"open actual royal-city tavern before buying");
-    PreviewAssert(state.cash>=data.breakfast,"town settings must afford one food purchase at start");
     qaCapitalCash=state.cash;qaCapitalFood=life.food;qaCapitalPurchasePending=true;
     Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
    if(scenario=="capital-life-food-after"){
     PreviewAssert(CapitalExploring&&page==5&&location==Place("bar")&&qaCapitalPurchasePending,"city tavern transaction was not started");
-    PreviewAssert(Math.Abs(state.cash-(qaCapitalCash-data.breakfast))<.001f&&life.food==qaCapitalFood+1,"actual food purchase must charge exactly once and add exactly one item");
+    bool affordable=qaCapitalCash>=data.breakfast;
+    float expected=qaCapitalCash-(affordable?data.breakfast:0);
+    PreviewAssert(Math.Abs(state.cash-expected)<.001f&&life.food==qaCapitalFood+(affordable?1:0),"actual food action did not conserve purse and inventory");
     qaCapitalPurchasePending=false;
-    Debug.Log("CAPITAL_POPULATION_PURCHASE_PASS food=1 paid="+data.breakfast+" balance="+Coins(state.cash));
+    Debug.Log(affordable?"CAPITAL_POPULATION_PURCHASE_PASS food=1 paid="+data.breakfast+" balance="+Coins(state.cash):"CAPITAL_POPULATION_PURCHASE_DENIED cash="+Coins(state.cash)+" food="+life.food);
+    Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   // Controlled QA starts at 0 by design; a separate explicit, nonpersistent
+   // fixture covers the successful purchase after the zero-cash rejection.
+   // This command is unavailable to a normal or shared guest.
+   if(scenario=="capital-life-food-fund-fixture"){
+    PreviewAssert(CapitalExploring&&page==5&&location==Place("bar")&&!qaCapitalPurchasePending&&state.cash<data.breakfast&&data.startCash>=data.breakfast,"invalid isolated starter-purse fixture");
+    state.cash=data.startCash;
+    Debug.Log("CAPITAL_POPULATION_FIXTURE_START_CASH "+Coins(state.cash));
     Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
    if(scenario.StartsWith("capital-life-confirm-",StringComparison.Ordinal)){
