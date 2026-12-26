@@ -219,9 +219,9 @@ public partial class Pass {
      else Talk("金币不足，白帆码头可以接单");
     }
     if(Do(2,"出售一件装备货物  +8 金")){if(life.gear>0){life.gear--;state.cash+=8;Finish("装备货物已售出");}else Talk("没有装备货物 · 你的武器不会出售");}
-    if(GaleUnlocked&&Btn(x+25,y+396,250,70,undertow?"已装回旋 · 换突进":"已装突进 · 换回旋",false)){
+    if(GaleUnlocked&&Btn(x+25,y+396,250,70,undertow?"击飞回旋 · 换突进":"突进 · 换击飞回旋",false)){
      undertow=!undertow;
-     Talk(undertow?"回旋刃 · 原地横扫 2 米 · 7 秒":"风刃突进 · 向前突刺 · 7 秒");
+     Talk(undertow?"回旋刃 · 击飞后跳跃追击 · 7 秒":"风刃突进 · 向前突刺 · 7 秒");
     }
     if(GaleUnlocked?Btn(x+285,y+396,300,70,"前往矿洞 · 试剑",false):Do(3,"前往矿洞 · 试剑"))Navigate(Place("mine"));
     break;

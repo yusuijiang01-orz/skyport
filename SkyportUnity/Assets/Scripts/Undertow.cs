@@ -18,9 +18,9 @@ public partial class Pass {
   // Rear heel takes the load, front hand sights the cut. The pelvis leads the shoulders.
   new SkillPoseFrame(.065f,12,28,.08f,-.035f,7,new V(.60f,-.32f,-.18f),new V(-.38f,-.38f,.57f),new V(109,-24,12),new V(-.07f,.065f,.12f),new V(.07f,0,-.12f)),
   new SkillPoseFrame(.137f,30,54,.225f,-.08f,15,new V(.61f,-.45f,-.43f),new V(-.08f,-.08f,.86f),new V(139,-22,28),new V(-.15f,0,.21f),new V(.16f,0,-.16f)),
-  new SkillPoseFrame(U.Start,25,18,.19f,.045f,11,new V(.94f,-.31f,.16f),new V(-.33f,-.05f,.73f),new V(75,-17,18),new V(-.15f,0,.21f),new V(.16f,.04f,-.17f)),
-  new SkillPoseFrame(.245f,16,-7,.12f,.09f,-4,new V(.94f,-.22f,.27f),new V(-.57f,-.26f,-.34f),new V(75,-7,0),new V(-.06f,0,.09f),new V(.18f,.12f,-.16f)),
-  new SkillPoseFrame(.325f,9,-16,.075f,.045f,-12,new V(.96f,-.19f,.24f),new V(-.63f,-.25f,-.54f),new V(75,4,-14),new V(.04f,0,.03f),new V(.21f,.19f,-.04f)),
+  new SkillPoseFrame(U.Start,25,18,.19f,.045f,11,new V(.94f,-.42f,.16f),new V(-.33f,-.05f,.73f),new V(75,-17,18),new V(-.15f,0,.21f),new V(.16f,.04f,-.17f)),
+  new SkillPoseFrame(.245f,16,-7,.12f,.09f,-4,new V(.94f,-.30f,.27f),new V(-.57f,-.26f,-.34f),new V(75,-7,0),new V(-.06f,0,.09f),new V(.18f,.12f,-.16f)),
+  new SkillPoseFrame(.325f,9,-16,.075f,.045f,-12,new V(.96f,.09f,.24f),new V(-.63f,-.25f,-.54f),new V(75,17,-14),new V(.04f,0,.03f),new V(.21f,.19f,-.04f)),
   new SkillPoseFrame(.395f,6,-21,.055f,0,-10,new V(.96f,-.11f,.23f),new V(-.51f,-.15f,-.46f),new V(75,12,-17),new V(-.025f,.04f,-.04f),new V(.14f,.06f,.13f)),
   new SkillPoseFrame(.48f,18,-29,.16f,.075f,-5,new V(.94f,-.26f,.27f),new V(-.32f,-.22f,.28f),new V(75,-4,-5),new V(-.17f,.13f,-.18f),new V(.14f,0,.16f)),
   new SkillPoseFrame(U.End,29,-37,.235f,.11f,-13,new V(.89f,-.32f,.31f),new V(-.24f,-.21f,.54f),new V(75,-16,2),new V(-.20f,0,-.18f),new V(.14f,0,.16f)),

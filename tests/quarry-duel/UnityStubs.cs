@@ -30,6 +30,7 @@ namespace UnityEngine {
  public struct Vector2Int {public int x,y;public Vector2Int(int x,int y){this.x=x;this.y=y;}}
  public struct Quaternion {
   float yaw;
+  public static Quaternion AngleAxis(float angle,V axis)=>Euler(0,angle*axis.normalized.y,0);
   public static Quaternion identity=>new();
   public static Quaternion Euler(float x,float y,float z)=>new(){yaw=y};
   public static Quaternion LookRotation(V v)=>new(){yaw=(float)(Math.Atan2(v.x,v.z)*180/Math.PI)};
@@ -76,6 +77,8 @@ namespace UnityEngine {
   public static int Clamp(int a,int lo,int hi)=>Math.Clamp(a,lo,hi);
   public static int CeilToInt(float a)=>(int)Math.Ceiling(a);
   public static float Repeat(float a,float b)=>a-(float)Math.Floor(a/b)*b;
+  public static float MoveTowards(float a,float b,float step)=>Math.Abs(b-a)<=step?b:a+Math.Sign(b-a)*step;
+  public static float SmoothStep(float a,float b,float t){t=Clamp01(t);return Lerp(a,b,t*t*(3-2*t));}
   public static float Clamp01(float a)=>Math.Clamp(a,0,1);
   public static float Lerp(float a,float b,float t)=>a+(b-a)*Clamp01(t);
   public static float Sin(float a)=>(float)Math.Sin(a);

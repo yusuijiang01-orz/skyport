@@ -108,12 +108,24 @@ public partial class Pass {
    if(armor){if(!galeBlocked){galeBlocked=true;Cue(11);}m.lastDamage=0;Talk(undertow?"护甲挡住回旋":"护甲挡住风刃");return;}
    int damage=undertow?UndertowRules.Damage(life.weaponRank,m.exposed,false):G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
    if(m.lastDamage>0){EmitSkillSpectacleHit(m.obj.position+V.up*(m.bossRig!=null?.95f:.52f),direction,false);ManualTrace(undertow?"undertow-damage":"gale-damage",m.lastDamage);}
+   bool liftShell=undertow&&m.crawlerRig!=null&&m.bossRig==null&&!m.spitter&&
+    UndertowRules.CanLift(m.hp,m.maxHp,m.windup,m.crawlerLaunch||m.air>0);
+   if(liftShell){
+    m.windup=0;m.crawlerStrike=0;
+    if(m.warning!=null)m.warning.gameObject.SetActive(false);
+    m.crawlerLaunch=m.spinLift=true;m.vy=UndertowRules.LiftSpeed;
+    m.air=Clamp(m.obj.position.y-MineGroundWorld(m.obj.position)-.025f,0,.12f);
+    m.stun=Max(m.stun,1.04f);
+    // Hold the real horizontal contact point. No magnetic pull into range.
+    m.liftOrigin=m.obj.position;m.shove=m.skillLag=V.zero;
+    ManualTrace("spin-launch",m.hp);
+   }
    if(!galeStruck&&m.lastDamage>0){
     galeStruck=true;SkillRecoil(direction,false);
-    freeze=Max(freeze,undertow?.032f:.048f);
+    freeze=Max(freeze,liftShell?.072f:undertow?.032f:.048f);
    }
    m.flash=.49f;Tint(m,1);kick=Max(kick,.065f);
-   if(m.maxHp<=5&&m.windup<=0){m.stun=Max(m.stun,.52f);SkillPush(m,direction,undertow?.44f:.35f);}
+   if(!liftShell&&m.maxHp<=5&&m.windup<=0){m.stun=Max(m.stun,.52f);SkillPush(m,direction,undertow?.44f:.35f);}
    if(m.hp==0){if(m.warning!=null)m.warning.gameObject.SetActive(false);m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=direction*.84f;}
  }
  // A reusable, three-ribbon warm kinetic trail; actual position is bounded

@@ -98,7 +98,7 @@ public partial class Pass{
   // immediately so LateUpdate never uses a stale destroyed renderer.
   sword=blade.GetComponent<Renderer>();
   renderedWeaponRank=rank;
-  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep||act==Act.AirStrike||Recovering);
+  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep||act==Act.AirStrike||Recovering||spinJump&&Flying);
  }
  class Strand{
   public Transform bone;public Quaternion rest;
@@ -158,7 +158,7 @@ public partial class Pass{
    c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
   }
   rig.Evaluate(0);var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);FollowHair(dt);
-  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep||act==Act.AirStrike||Recovering);
+  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep||act==Act.AirStrike||Recovering||spinJump&&Flying);
  }
  Vector2 Axis(){
   if(page!=0)return Vector2.zero;
@@ -242,23 +242,28 @@ public partial class Pass{
   }
   return best;
  }
- bool PursuitJumpReady=>(act==Act.Combo&&impacts>0&&impacts<3||Recovering)&&CrawlerPursuitTarget()!=null;
+ bool SpinPursuit=>act==Act.GaleSkill&&undertow&&CrawlerPursuitTarget()?.spinLift==true;
+ bool PursuitJumpReady=>SpinPursuit||(act==Act.Combo&&impacts>0&&impacts<3||Recovering)&&CrawlerPursuitTarget()!=null;
  bool PursuitStrikeReady=>Flying&&!airStrikeUsed&&airTime<=.59f&&CrawlerPursuitTarget()!=null;
  const float AirStrikeDuration=.30f,AirStrikeContact=.12f;
- bool airStrikeUsed,airStrikeHit;
+ bool airStrikeUsed,airStrikeHit,spinJump;
  void PoseAirStrike(float t,float weight){
-  if(weight<.001f||galeUpper==null||galeFore==null||galeHand==null||galeSpine==null)return;
-  float amount=weight*SmoothStep(0,1,Clamp01(t/.055f))*SmoothStep(1,0,Clamp01((t-.225f)/.075f));
+  float raise=spinJump&&Flying&&!airStrikeUsed?SpinEase(airTime,0,.13f):0;
+  if(weight+raise<.001f||galeUpper==null||galeFore==null||galeHand==null||galeSpine==null)return;
+  if(raise>0)t=0;
+  float amount=Max(raise,weight*SmoothStep(0,1,Clamp01(t/.055f))*SmoothStep(1,0,Clamp01((t-.225f)/.075f)));
+  if(spinJump&&act==Act.AirStrike&&t<.055f)amount=1;
   float slash=SmoothStep(0,1,Clamp01((t-.065f)/.115f));
   float downstroke=Sin(PI*slash);
   V forward=hero.forward,right=hero.right,up=hero.up;
   galeSpine.rotation=Quaternion.AngleAxis(17*downstroke*amount,right)*Quaternion.AngleAxis(Lerp(27,-24,slash)*amount,up)*galeSpine.rotation;
   V shoulder=galeUpper.position;float reach=V.Distance(shoulder,galeFore.position)+V.Distance(galeFore.position,galeHand.position);
   V direction=Quaternion.AngleAxis(Lerp(100,-76,slash),up)*forward;
-  V want=shoulder+direction*reach*.67f+up*reach*(Lerp(.16f,-.36f,slash)-.55f*downstroke);
+  float overhead=spinJump?.53f*(1-slash):0;
+  V want=shoulder+direction*reach*.67f+up*reach*(Lerp(.16f,-.36f,slash)+overhead-.55f*downstroke);
   SolveGaleLimb(galeUpper,galeFore,galeHand,V.Lerp(galeHand.position,want,amount),right-up*.65f);
   if(weaponGrip!=null){
-   V bladeDir=(direction+up*(Lerp(.22f,-.40f,slash)-1.12f*downstroke)).normalized;
+   V bladeDir=(direction+up*(Lerp(.22f,-.40f,slash)+overhead-1.12f*downstroke)).normalized;
    galeHand.rotation=Quaternion.Slerp(galeHand.rotation,Quaternion.FromToRotation(weaponGrip.forward,bladeDir)*galeHand.rotation,amount);
   }
  }
@@ -339,7 +344,8 @@ public partial class Pass{
    rollDir=requested.normalized;
    rollRecovery=1.04f;
    Play(Act.Roll,.14f);cool=.85f;rollRequest=0;velocity=V.zero;
-  }else if((Ready||Recovering||act==Act.Combo)&&jumpRequest>0){
+  }else if(jumpRequest>0&&(Ready||Recovering||act==Act.Combo||t>=UndertowRules.End&&SpinPursuit)){
+   spinJump=SpinPursuit;
    Play(Act.Jump,.105f);safeJump=.58f;airTime=0;jumpRequest=0;airStrikeUsed=false;airStrikeHit=false;
   }else if(BeginGale(direction)){
    // Committed close-range thrust with its own cooldown and movement.

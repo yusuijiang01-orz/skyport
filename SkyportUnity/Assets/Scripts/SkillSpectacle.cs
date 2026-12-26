@@ -231,12 +231,37 @@ public partial class Pass {
  void ReleaseGaleSpectacle(){galeSpectacle?.Dispose();galeSpectacle=null;}
  // Real contact only: short-lived directional splash/burst at victim position.
  // Fixed slots allow simultaneous hits but cap visual work. No gameplay state.
- struct SkillContactFx {public V point,dir;public float age;public bool tide,active;}
+ struct SkillContactFx {public V point,dir;public float age;public bool tide,active,ground;}
  readonly SkillContactFx[] skillContacts=new SkillContactFx[4];
  int skillContactCursor;Spectacle skillImpactSpectacle;
  void EmitSkillSpectacleHit(V point,V dir,bool tide){
   skillContacts[skillContactCursor]=new SkillContactFx{point=point,dir=dir,tide=tide,age=0,active=true};
   skillContactCursor=(skillContactCursor+1)%skillContacts.Length;
+ }
+ void ShellImpact(Mob m){
+  V ground=SkillGround(m.obj.position,.06f);
+  skillContacts[skillContactCursor]=new SkillContactFx{point=ground,ground=true,active=true};
+  skillContactCursor=(skillContactCursor+1)%skillContacts.Length;
+  kick=Max(kick,.092f);Cue(12);ManualTrace("spin-ground");
+  if(m.hp>0)m.slam=false;
+ }
+ void PaintShellImpact(Spectacle fx,V center,float u){
+  float radius=.14f+1.23f*EaseOut(u),fade=(1-u)*(1-u);
+  Color core=Glow(1,.73f,.29f,fade),edge=Glow(.94f,.38f,.06f,0);
+  V prev=V.zero,width=V.zero;
+  for(int i=0;i<=24;i++){
+   float a=PI*i/12;
+   V ray=new V(Cos(a),0,Sin(a));
+   V p=SkillGround(center+ray*radius,.055f);
+   V w=ray*(.04f+.13f*fade);
+   if(i>0&&SkillVisualWalkable(p)&&SkillVisualWalkable(prev))
+    fx.Ribbon(prev,p,width,w,core,core,edge,edge);
+   if(i%2==0&&i<24){
+    V chip=center+ray*radius*(.54f+.12f*(i%5))+V.up*(u*(1-u)*(1.2f+.38f*(i%7)));
+    if(SkillVisualWalkable(chip))fx.Diamond(chip,cam.transform.right*.075f,cam.transform.up*.13f,core);
+   }
+   prev=p;width=w;
+  }
  }
  void TickSkillSpectacleHits(float dt){
   bool active=false;foreach(var v in skillContacts)active|=v.active;
@@ -246,6 +271,7 @@ public partial class Pass {
   for(int j=0;j<skillContacts.Length;j++){
    var s=skillContacts[j];if(!s.active)continue;
    s.age+=dt;float u=Clamp01(s.age/.40f);if(u>=1){s.active=false;skillContacts[j]=s;continue;}skillContacts[j]=s;
+   if(s.ground){PaintShellImpact(fx,s.point,u);continue;}
    float fade=(1-u)*(1-u),growth=.12f+.75f*EaseOut(u);
    V right=V.Cross(V.up,s.dir).normalized;
    Color core=s.tide?Glow(.64f,.98f,1,.90f*fade):Glow(1,.91f,.49f,.92f*fade);
@@ -284,7 +310,7 @@ public partial class Pass {
   fx.End();
  }
  static float EaseOut(float x)=>1-(1-x)*(1-x);
- void ResetSkillSpectacleHits(){recoilLeft=0;System.Array.Clear(skillContacts,0,skillContacts.Length);skillImpactSpectacle?.Hide();}
+ void ResetSkillSpectacleHits(){spinJump=false;pursuitView=recoilLeft=0;System.Array.Clear(skillContacts,0,skillContacts.Length);skillImpactSpectacle?.Hide();}
  void ReleaseSkillSpectacleHits(){skillImpactSpectacle?.Dispose();skillImpactSpectacle=null;}
 
 }

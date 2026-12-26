@@ -8,6 +8,7 @@ public partial class Pass {
   public Transform obj,warning;public Renderer surface;public V center,baseScale,aim;public MineBossRig bossRig;public int pattern,dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap,windup,radius,recovery;
   public int kind,hp,maxHp,lastDamage,lastImpact;public float cool,death,flash;public bool exposed;
  }
+ bool SpinPursuit,spinJump;
  bool InQuarry=true,QuarryClear=false,DodgeWindow,Flying,finished,Down;
  int quarryStage=3,trial=0,step,page,hp=100;
  float W=1180, time, kick, freeze, counterTime, immune;
@@ -210,6 +211,21 @@ public partial class Pass {
   Assert(WeaponProgression.TryUpgrade(ref gearRank,ref balance)&&gearRank==1&&balance==9,"two job wages fund first upgrade with nine coins remaining");
   Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref balance)&&gearRank==1&&balance==9,"insufficient second upgrade is atomic");
   float endless=float.PositiveInfinity;Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref endless)&&gearRank==1,"invalid balance never equips");
+  Assert(UndertowRules.CanLift(1,3,.4f,false)&&UndertowRules.CanLift(1,3,0,false),"lift on early warning or idle");
+  Assert(!UndertowRules.CanLift(0,3,0,false)&&!UndertowRules.CanLift(1,6,0,false)&&
+   !UndertowRules.CanLift(1,3,.15f,false)&&!UndertowRules.CanLift(1,3,0,true),"no lethal, elite, committed or repeated launch");
+  foreach(float dt in new[]{.08f,1f/30,1f/60,1f/120}){
+   float y=0,vy=UndertowRules.LiftSpeed,peak=0,elapsed=0;
+   while(elapsed<1.1f){
+    elapsed+=dt;
+    if(UndertowRules.StepAir(ref y,ref vy,dt))break;
+    peak=Math.Max(peak,y);
+   }
+   Assert(peak>1.36f&&peak<1.40f&&elapsed>=.92f&&elapsed<=.925f+dt&&y==0&&vy==0,"frame-independent spin lift and landing");
+   y=peak;vy=-UndertowRules.DropSpeed;
+   for(int n=0;n<Math.Ceiling(.15f/dt);n++)UndertowRules.StepAir(ref y,ref vy,dt);
+   Assert(y==0&&vy==0,"air strike drives shell to floor");
+  }
   Assert(!GaleSkillRules.Unlocked(0)&&GaleSkillRules.Unlocked(1)&&!GaleSkillRules.Unlocked(99),"earned first sword unlocks wind-step");
   for(int a=-180;a<=180;a++){
    Assert(UndertowRules.Swept(.10f,.65f,a,2,0,0),"long frame sweep covers all bearings");

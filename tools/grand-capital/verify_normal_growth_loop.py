@@ -12,6 +12,8 @@ for f in (root/'server').iterdir():
  if f.is_file() and f.suffix in ('.mjs','.js','.html','.png','.jpg','.txt','.json'):shutil.copy2(f,srv/f.name)
 spin=os.environ.get('SKYPORT_QA_UNDERTOW')=='1'
 miss=spin and os.environ.get('SKYPORT_QA_SPIN_MISS')=='1'
+slam=spin and os.environ.get('SKYPORT_QA_SLAM')=='1'
+assert not (slam and miss)
 if spin:
  assert os.environ.get('SKYPORT_QA_MANUAL')=='1' and os.environ.get('SKYPORT_QA_GALE_FIRST')=='1'
 config_override=os.environ.get('SKYPORT_QA_TOWN_CONFIG')
@@ -84,7 +86,7 @@ try:
   record_clip=(os.environ.get('SKYPORT_QA_SKILL_CLIP')=='1' and
                os.environ.get('SKYPORT_QA_MANUAL')=='1' and os.environ.get('SKYPORT_QA_SKILL_VFX')=='1' and
                not any(os.environ.get('SKYPORT_QA_'+mode)=='1' for mode in ('GALE_FIRST','FOLLOW','WALK_CAPTURE')))
-  if record_clip:
+  if record_clip or slam:
    # Warm the canvas encoder before combat so first-frame stalls do not hide the swing.
    page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
      if(!canvas)throw Error('game canvas missing');const stream=canvas.captureStream(30);const chunks=[];
@@ -147,33 +149,47 @@ try:
    elif os.environ.get('SKYPORT_QA_GALE_FIRST')=='1':
     # Earned sword, normal joystick aiming and actual skill command.
     # No QA state changes. Silent recording of the actual game canvas.
-    page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
-      if(!canvas)throw Error('game canvas missing');const stream=canvas.captureStream(30);const chunks=[];
-      const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:4000000});
-      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-      window.skillQAClip={recorder,stream,chunks};recorder.start(100);}""")
+    if not slam:
+     page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+       if(!canvas)throw Error('game canvas missing');const stream=canvas.captureStream(30);const chunks=[];
+       const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:4000000});
+       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+       window.skillQAClip={recorder,stream,chunks};recorder.start(100);}""")
     cdp=ctx.new_cdp_session(page);x=round(l+112*scale);y=round(t+(H-108)*scale)
     cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]})
     try:
      page.wait_for_timeout(35)
      cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x-round(24*scale),'y':y-round(66*scale),'id':1}]})
-     page.wait_for_timeout(65 if miss else 655 if spin else 210)
+     page.wait_for_timeout(65 if miss else 620 if slam else 655 if spin else 210)
     finally:cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
     skill='undertow' if spin else 'gale'
     gale_start=len(logs);tap(W-260,H-365)
     gale_cast=wait_trace('play-GaleSkill',gale_start,seconds=2);assert gale_cast['auto']=='0'
-    page.wait_for_timeout(110);page.screenshot(path=str(out/('08b-'+skill+'-charge.png')))
-    page.wait_for_timeout(185);page.screenshot(path=str(out/('08b-'+skill+'-release.png')))
-    if spin:
-     page.wait_for_timeout(455)
-     cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]})
-     try:
-      page.wait_for_timeout(35)
-      cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+round(66*scale),'y':y,'id':1}]})
-      page.wait_for_timeout(520)
-     finally:cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
-     page.wait_for_timeout(180)
-    else:page.wait_for_timeout(550)
+    if slam:
+     wait_trace('spin-launch',gale_start,seconds=2)
+     page.wait_for_timeout(110);tap(W-91,H-264)
+     wait_trace('play-Jump',gale_start,seconds=2)
+     page.wait_for_timeout(205);attack()
+     wait_trace('air-pursuit-damage',gale_start,seconds=2)
+     spike=wait_trace('spin-spike',gale_start,seconds=2)
+     ground=wait_trace('spin-ground',gale_start,seconds=2)
+     assert int(spike['value'])>10 and float(ground['real'])>float(spike['real'])
+     wait_trace('air-land',gale_start,seconds=2)
+     assert sum(e['event']=='spin-ground' for e in trace(gale_start))==1
+     page.wait_for_timeout(320)
+    else:
+     page.wait_for_timeout(110);page.screenshot(path=str(out/('08b-'+skill+'-charge.png')))
+     page.wait_for_timeout(185);page.screenshot(path=str(out/('08b-'+skill+'-release.png')))
+     if spin:
+      page.wait_for_timeout(455)
+      cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]})
+      try:
+       page.wait_for_timeout(35)
+       cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+round(66*scale),'y':y,'id':1}]})
+       page.wait_for_timeout(520)
+      finally:cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+      page.wait_for_timeout(180)
+     else:page.wait_for_timeout(550)
     import base64
     captured=page.evaluate("""() => new Promise(resolve=>{const {recorder,stream,chunks}=window.skillQAClip;
        recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const r=new FileReader();

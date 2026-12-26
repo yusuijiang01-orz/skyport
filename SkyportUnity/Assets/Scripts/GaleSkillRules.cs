@@ -18,6 +18,16 @@ public static class GaleSkillRules {
 // Clockwise bearing is positive. The blade crosses the front first, then the back.
 public static class UndertowRules {
  public const float Radius=2f,Start=GaleSkillRules.Start,End=.54f;
+ // Hook the shell during preparation. The last part of a telegraphed
+ // strike is committed and an airborne target cannot be launched again.
+ public const float LiftSpeed=6f,DropSpeed=9f;
+ public static bool CanLift(int hp,int maxHp,float windup,bool airborne)=>
+  hp>0&&maxHp<=5&&!airborne&&(windup<=0||windup>.18f);
+ public static bool StepAir(ref float height,ref float speed,float dt){
+  height=Math.Max(0,height+speed*dt-6.5f*dt*dt);
+  speed=height>0?speed-13*dt:0;
+  return height==0;
+ }
  public static float Turn(float t)=>360f*GaleSkillRules.Smooth((t-Start)/(End-Start));
  public static bool Swept(float before,float after,float bearing,float distance,float height,float bodyBonus){
   if(before>=End||after<Start||distance>Radius+bodyBonus||Math.Abs(height)>1.05f)return false;

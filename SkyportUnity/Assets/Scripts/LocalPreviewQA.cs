@@ -477,7 +477,23 @@ public partial class Pass {
     int initial=target.hp;
     for(int i=0;i<45&&(i==0||act==Act.GaleSkill&&current.t<.36f);i++)Tick(1/60f,Vector2.zero,false,true);
     PreviewAssert(initial-target.hp==2&&galeCooldown>6&&galeDistance==0,"GUI spin failed hp="+target.hp+" cooldown="+galeCooldown+" travel="+galeDistance);
+    PreviewAssert(target.spinLift&&target.air>.2f&&PursuitJumpReady,"spin did not lift a reachable crawler");
     qaGaleTouchTarget=null;Follow();Debug.Log("UNDERTOW_GUI_PASS");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="spin-jump-confirm"){
+    PreviewAssert(jumpRequest>0,"missing jump input");
+    for(int n=0;n<40&&(!Flying||airTime<.20f);n++)Tick(1/60f,Vector2.zero,false,true);
+    PreviewAssert(Flying&&blade.gameObject.activeSelf&&PursuitStrikeReady,"spin launch follow-up lost");
+    Follow();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="spin-slam-confirm"){
+    var target=quarryEnemies[0];
+    PreviewAssert(attackRequest>0,"missing air attack input");
+    for(int n=0;n<30&&!target.slam;n++)Tick(1/60f,Vector2.zero,false,true);
+    PreviewAssert(target.slam&&target.hp==0&&target.spinLift&&target.vy<0,"missing aerial slam");
+    for(int n=0;n<22&&target.spinLift;n++)Tick(1/60f,Vector2.zero,false,true);
+    PreviewAssert(!target.spinLift&&target.death>0&&Mathf.Abs(target.obj.position.y-MineGroundWorld(target.obj.position))<.08f,"ground impact did not reach mine floor");
+    Follow();TickImpactVfx(.075f);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
    if(scenario=="gale-touch-confirm"){
     PreviewAssert(qaGaleTouchTarget!=null&&MineFocused&&galeSkill.Requested,"actual skill GUI action did not reach input buffer");

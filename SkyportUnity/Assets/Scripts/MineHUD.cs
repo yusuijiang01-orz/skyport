@@ -77,7 +77,10 @@ public partial class Pass {
   }
   // Cyan is a launch follow-up, distinct from the gold perfect-dodge cue.
   if(PursuitJumpReady||PursuitStrikeReady){
-   var a=PursuitJumpReady?l.Jump:l.Attack;float r=a.r-3;
+   bool jump=PursuitJumpReady;
+   var a=jump?l.Jump:l.Attack;float r=a.r-3;
+   if(SpinPursuit||Flying&&CrawlerPursuitTarget()?.spinLift==true)
+    Text(jump?"击飞 · 跳跃":"追击 · 攻击",a.x-76,a.y-r-15,17,mint,true,152);
    Box(new Rect(a.x-r,a.y-r,r*2,r*2),new Color(.36f,.90f,1f,.96f),r,4);
   }
   if(MineControl(l.TideSkill,TouchTideSkill,false,tideCooldown))RequestTideSkill();

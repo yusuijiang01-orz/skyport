@@ -7,7 +7,7 @@ public partial class Pass {
  const int TouchAttack=0,TouchJump=1,TouchRoll=2,TouchTideSkill=3,TouchGaleSkill=4;
  float touchAttackFlash,touchJumpFlash,touchRollFlash,touchSkillFlash,touchGaleFlash;
  void FlashTouch(int symbol){float end=Time.unscaledTime+.13f;if(symbol==TouchAttack)touchAttackFlash=end;else if(symbol==TouchJump)touchJumpFlash=end;else if(symbol==TouchRoll)touchRollFlash=end;else if(symbol==TouchTideSkill)touchSkillFlash=end;else if(symbol==TouchGaleSkill)touchGaleFlash=end;}
- void RequestJump(float buffer){jumpRequest=buffer;FlashTouch(TouchJump);}
+ void RequestJump(float buffer){jumpRequest=SpinPursuit?Max(buffer,.46f):buffer;FlashTouch(TouchJump);}
  void RequestRoll(float buffer){rollRequest=buffer;FlashTouch(TouchRoll);}
  bool TouchFlashing(int symbol)=>Time.unscaledTime<(symbol==TouchAttack?touchAttackFlash:symbol==TouchJump?touchJumpFlash:symbol==TouchRoll?touchRollFlash:symbol==TouchTideSkill?touchSkillFlash:touchGaleFlash);
  void DrawTouchAction(float x,float y,float radius,int symbol,bool held=false,float remaining=0){

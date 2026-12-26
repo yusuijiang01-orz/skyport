@@ -209,9 +209,16 @@ public partial class Pass {
   if(mineCache!=null)mineCache.gameObject.SetActive(false);
   Talk("矿工的补给 · 生命恢复 20");
  }
+ float pursuitView;
  void MineCamera(){
   if(naturalMine)SetMineBackdrop(true);
   V focus=hero.position+V.up*.88f,back=View*V.back;
+  // Offset only on a confirmed nearby launch. Keep the existing wall
+  // probe on the rotated sight line and leave joystick aim unchanged.
+  bool chase=naturalMine&&(SpinPursuit||spinJump&&Flying);
+  pursuitView=MoveTowards(pursuitView,chase?1:0,Time.deltaTime*(chase?2.45f:3.2f));
+  float arc=SmoothStep(0,1,pursuitView);
+  back=Quaternion.AngleAxis(27*arc,V.up)*back;
   float distance=4.8f;
   for(float t=.3f;t<=4.8f;t+=.25f){
    V p=MinePosition+back*t;
@@ -223,7 +230,7 @@ public partial class Pass {
   V eyeFocus=focus-V.up*(jumpLift*.88f);
   focus-=V.up*(jumpLift*.62f);
   cam.transform.position=eyeFocus+back*distance+V.up*(naturalMine?(distance<2.6f?1.85f:1.45f):(distance<2.6f?2.65f:2.5f));
-  cam.transform.LookAt(focus);
+  cam.transform.LookAt(focus+View*V.forward*(.52f*arc));
  }
  string MineRouteHint(){
   if(quarryStage==1)return QuarryClear?((naturalMine?MinePosition.z>=-3:MinePosition.z>=10)?"废弃矿道 · 观察蒸汽间隙":"穿过铁闸 · 沿矿道前往矿脉"):"入口矿区 · 清理碎岩虫";

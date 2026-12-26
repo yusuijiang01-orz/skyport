@@ -133,6 +133,10 @@ try:
    scene("gale-spin-setup")
    tap(width-260*scale,height-365*scale)
    scene("gale-spin-confirm")
+   tap(width-91*scale,height-264*scale)
+   scene("spin-jump-confirm")
+   tap(width-104*scale,height-102*scale)
+   scene("spin-slam-confirm")
    for name in ("gale-spin-pose","gale-spin-sweep","gale-spin-armor","gale-spin-wall","gale-spin-interrupt","gale-strike","gale-armor","gale-chain","tide-upgraded",
                 "gale-windup","gale-miss","gale-wall","gale-interrupted","gale-pose-recover",
                 "tide-charge","tide-pose-contact","tide-pose-wave","tide-pose-recover","tide-skill","tide-interrupted","tide-range-base"):

@@ -112,8 +112,16 @@ public partial class Pass{
    V prior=m.obj.position;
    m.crawlerStrike=Max(0,m.crawlerStrike-dt);
    m.stun=Max(0,m.stun-dt);
-   m.vy-=dt*13;
-   m.air=Max(0,m.air+m.vy*dt);
+   if(m.spinLift){
+    if(UndertowRules.StepAir(ref m.air,ref m.vy,dt)){
+     m.spinLift=false;
+     if(m.slam)ShellImpact(m);
+     else ManualTrace("spin-land");
+    }
+   }else{
+    m.vy-=dt*13;
+    m.air=Max(0,m.air+m.vy*dt);
+   }
    if(m.air<=0){m.vy=0;if(m.crawlerLaunch){m.crawlerLaunch=false;m.recovery=Max(m.recovery,.18f);}}
    float bob=Sin(time*3+i*2);
    if(m.stun<=0)m.shove=V.MoveTowards(m.shove,V.zero,dt*.87f);
@@ -133,6 +141,13 @@ public partial class Pass{
     }
    }
    V q=(trial==4&&m.maxHp>5||QuarryGuardian(m)||m.bossRig!=null)?m.center:m.center+(m.spitter?V.zero:new V(.36f*bob,0,Cos(time*1.9f+i)*.27f))+m.shove;
+   if(m.spinLift)q=m.liftOrigin;
+   else if(m.liftOrigin!=V.zero){
+    // Ease back into the idle sway instead of snapping sideways on landing.
+    V resting=Flat(q);
+    q=V.MoveTowards(Flat(m.liftOrigin),resting,dt*2.7f);
+    m.liftOrigin=q==resting?V.zero:q;
+   }
    if(m.skillLag.sqrMagnitude>0){
     m.skillLag=V.MoveTowards(m.skillLag,V.zero,dt*3.6f);
     q-=m.skillLag;
@@ -209,10 +224,19 @@ public partial class Pass{
    if(!aerial&&(impacts==2||impacts==1&&m.exposed)&&m.crawlerRig!=null&&m.bossRig==null&&m.hp>0&&m.windup<=0&&m.vy>0&&!m.crawlerLaunch){
     m.crawlerLaunch=true;m.vy=4.95f;m.stun=Max(m.stun,.83f);ManualTrace("crawler-launch",m.lastDamage);
    }
-   if(pursuit)ManualTrace("air-pursuit-damage",m.lastDamage);
+   if(pursuit){
+    ManualTrace("air-pursuit-damage",m.lastDamage);
+    if(m.spinLift){
+     m.slam=true;m.vy=-UndertowRules.DropSpeed;
+     m.lastImpact=3;freeze=Max(freeze,.052f);
+     SkillRecoil(d.normalized,true);
+     EmitSkillSpectacleHit(m.obj.position+V.up*.34f,d.normalized,false);
+     ManualTrace("spin-spike",RoundToInt(100*m.air));
+    }
+   }
    if(m.hp==0){
     if(m.warning!=null)m.warning.gameObject.SetActive(false);
-    m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=d.normalized*.84f;
+    m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=m.slam?V.zero:d.normalized*.84f;
     if(m.kind!=0)continue;
     life.ore++;if(++life.kills%2==0)life.gear++;Reward();Talk("讨伐 +30 金 · 矿石 +1"+(life.kills%2==0?" · 装备 +1":""));
    }
