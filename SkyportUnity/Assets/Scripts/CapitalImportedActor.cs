@@ -24,6 +24,10 @@ public sealed class CapitalImportedActor : MonoBehaviour {
   if(Array.Exists(selected,c=>c==null))return false;
   var holder=new GameObject("Imported capital resident");
   holder.transform.SetParent(parent,false);
+  // Actual Unity FBX import retains the centimeter armature hierarchy.
+  // Native walk bone excursion before correction measured 63–64 world units
+  // instead of the source 0.63–0.64 m; scale the entire holder uniformly.
+  holder.transform.localScale=Vector3.one*.01f;
   try{
    var model=Instantiate(prefab,holder.transform,false);
    var animator=model.GetComponentInChildren<Animator>(true);
