@@ -21,14 +21,29 @@ public partial class Pass{
   Box(new Rect(-size*.59f,-size*.59f,size*1.18f,size*1.18f),core,1);
   GUI.matrix=old;
  }
- void AtlasRing(float x,float y,float r,bool lit=false,bool studs=true){
-  Color edge=lit?mint:brass;
-  Box(new Rect(x-r-2,y-r-2,2*r+4,2*r+4),enamel,r+2,5);
-  Box(new Rect(x-r,y-r,2*r,2*r),edge,r,2.7f);
-  Box(new Rect(x-r+6,y-r+6,2*r-12,2*r-12),new Color(1,.9f,.63f,.55f),r-6,1.5f);
-  if(!studs)return;
-  AtlasGem(x,y-r,6,mint);AtlasGem(x,y+r,6,mint);
-  AtlasGem(x-r,y,4,cream);AtlasGem(x+r,y,4,cream);
+ // Coordinates are measured in the 1536 x 1024 artwork, from the top left.
+ enum Trim { Sword,Jump,Dash,Menu,Map,Face,Quest,Action,Pad,Pearl,Hoe,Water,Seed,Compass,Slot,Active,Empty,Anchor,Star,Jewel }
+ Texture2D portEnamel;
+ static readonly Rect[] trimUV={
+  Crop(24,15,244,244),Crop(278,15,240,244),Crop(526,15,239,244),
+  Crop(775,15,236,244),Crop(1020,15,240,244),Crop(1270,15,245,244),
+  Crop(32,270,704,225),Crop(777,309,740,154),
+  Crop(22,508,244,243),Crop(324,567,135,136),
+  Crop(532,529,200,198),Crop(767,528,238,197),Crop(1057,526,187,198),
+  Crop(1282,515,226,228),Crop(35,774,217,215),Crop(285,774,218,215),
+  Crop(535,774,218,215),Crop(806,786,177,200),Crop(1038,775,210,213),Crop(1323,788,145,184)
+ };
+ static Rect Crop(float x,float y,float w,float h)=>new Rect(x/1536,(1024-y-h)/1024,w/1536,h/1024);
+ void Paint(Trim id,Rect rect){
+  if(Event.current.type==EventType.Repaint)GUI.DrawTextureWithTexCoords(rect,portEnamel,trimUV[(int)id]);
+ }
+ void Emblem(Trim id,float x,float y,float size)=>Paint(id,new Rect(x-size/2,y-size/2,size,size));
+ bool PortAction(Rect r,string label){
+  Paint(Trim.Action,r);
+  int size=Min(25,FloorToInt((r.width-46)/Max(1,label.Length)));
+  Text(label,r.x,r.center.y-1,Max(17,size),cream,true,r.width);
+  if(!GUI.Button(r,"",GUIStyle.none))return false;
+  Cue(1);return true;
  }
  void AtlasPanel(Rect r,float radius){
   Box(new Rect(r.x,r.y+4,r.width,r.height),new Color(.01f,.04f,.07f,.38f),radius);
@@ -45,6 +60,7 @@ public partial class Pass{
   AtlasGem(x+522,y+70,6,cream);
  }
  void SetupUI(){
+  portEnamel=Resources.Load<Texture2D>("PortEnamel");
   portrait=Resources.Load<Texture2D>("MioPortrait");
 #if UNITY_WEBGL && !UNITY_EDITOR
   font=Resources.Load<Font>("NotoSansCJKsc");
@@ -53,7 +69,7 @@ public partial class Pass{
 #endif
  }
  Rect autoRect=>new Rect(28,CommissionJourney&&!Safe?342:295,158,64);
- readonly Rect townGoalRect=new Rect(22,283,276,52);
+ readonly Rect townGoalRect=new Rect(35,277,278,57);
   bool DockContext=>hero!=null&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&DockEntranceNear(Place("dock"));
   Rect DockTalkRect=>new Rect(W/2-145,Ht-229,290,64);
   bool DeliveryAtDestination=>state.parcel&&DockEntranceNear(Place("bread"));
@@ -73,7 +89,7 @@ public partial class Pass{
  bool MineFocused=>InQuarry&&trial==0;
  MineHudLayout MineLayout=>new MineHudLayout(W,Ht,GaleUnlocked);
  bool MineInteractVisible=>MineCacheNear||QuarryClear&&quarryStage==3;
- readonly Vector2 attackPos=new Vector2(137,124),jumpPos=new Vector2(113,319),rollPos=new Vector2(335,104);
+ readonly Vector2 attackPos=new Vector2(114,132),jumpPos=new Vector2(111,315),rollPos=new Vector2(295,109);
  void Controls(){
   SafeControls();
   if(MineFocused||CapitalExploring)hotbarFinger=-1;else HotbarInput();
@@ -121,12 +137,12 @@ public partial class Pass{
      int slot=CapitalExploring?-1:HotbarHit(pos);
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
      var local=MapTouch(pos);
-     if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<285&&local.x<310||TownGoalVisible&&townGoalRect.Contains(local)||DockContext&&DockTalkRect.Contains(local))continue;
+     if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<278&&local.x<350||TownGoalVisible&&townGoalRect.Contains(local)||DockContext&&DockTalkRect.Contains(local))continue;
      if((!Safe||InQuarry)&&autoRect.Contains(MapTouch(pos))){autoFight=!autoFight;continue;}
      if(moveFinger<0&&pos.x<Screen.width*.46f&&pos.y<Screen.height*.6f){moveFinger=t.fingerId;anchor=pos;}
      else{
       var d=new Vector2(Screen.width-padR-pos.x,pos.y-padB)/scale;
-      if(Vector2.Distance(d,attackPos)<=83){attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
+      if(Vector2.Distance(d,attackPos)<=92){attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
       else if(Vector2.Distance(d,jumpPos)<=72)RequestJump(.28f);
       else if(Vector2.Distance(d,rollPos)<=72)RequestRoll(.25f);
      }
@@ -190,7 +206,7 @@ public partial class Pass{
   }
   if(page==0)OfflineBanner();
   if(fade>0&&(page==0||!checking)){
-   float y=page==0?(CapitalExploring||!InQuarry&&Safe?14:MineFocused?Ht-235:Ht-262):14;
+   float y=page==0?(CapitalExploring?14:!InQuarry&&Safe?124:MineFocused?Ht-235:Ht-262):14;
    Box(new Rect(W/2-210,y,420,42),night,21);Text(message,W/2-210,y+21,18,cream,true,420);
   }
  }
@@ -199,17 +215,22 @@ public partial class Pass{
   if(MineFocused){DrawMineHUD();return;}
   if(CapitalExploring){CapitalHUD();return;}
   if(!InQuarry)CompassHUD();if(inspect||page!=0)return;
-  Box(new Rect(w/2-99,h-57,198,38),night,19);
-  AtlasGem(w/2-91,h-38,5,mint);AtlasGem(w/2+91,h-38,5,mint);
-  Text(District(),w/2-140,h-38,19,cream,true,280);
-  Box(new Rect(w/2-146,h-21,292,11),night,6);
-  Box(new Rect(w/2-144,h-19,hp*2.88f,7),mint,4);
+  Text(District(),w/2-140,h-39,24,cream,true,280);
+  for(int side=-1;side<=1;side+=2){
+   Box(new Rect(w/2+(side<0?-212:19),h-17,193,2),brass,1);
+   Emblem(Trim.Star,w/2+side*152,h-16,19);
+  }
+  if(hp==100&&Safe&&!InQuarry)Emblem(Trim.Anchor,w/2,h-16,31);
+  else{
+   Box(new Rect(w/2-146,h-10,292,9),night,5);
+   Box(new Rect(w/2-144,h-8,hp*2.88f,6),mint,4);
+  }
   string title=state.delivery?"药箱委托":state.boat?"晨曦号已升空":state.count==0?"山径初遇":state.count<2?"紫雾蔓延":"商会风声";
   string note=state.delivery?"过桥，交给左侧的药店":state.boat?"沿村道前往天空港":state.count==0?(autoFight?"靠近史莱姆，自动挥剑":"按 J 或点攻击，连按三段"):state.count<2?"再完成一次委托，解锁杠杆":toxic?"毒史莱姆出现，留意药价":"查看交易所，购置飞空艇";
   if(InQuarry){title=trial==10?"潮落礁滩":trials[trial];note=trial==10?"退潮后沿礁石走向浮标":trial==0?MineRouteHint():TrialBoss?"破甲后攻击核心":"按目标提示行动";}
   if(!InQuarry&&Safe){
    title=capitalGuideRequested?"前往主城 · 白帆码头":pin!=null?"前往 "+pin.name:Inside?"潮声公寓 · 早安":state.delivery?"药箱委托":state.parcel?"送货 · "+data.deliveryPay+" 金币":"白帆码头正在招工";
-   note=walking!=null?"自动行走 · 移动摇杆中止":pin!=null?"跟随金色标记，点击正朝北":Inside?"向前走出门，右侧滑动转向":state.delivery?"出北门，过桥去左侧药店":state.parcel?"去广场南边的麦穗面包房":"喷泉右转，找猫咪领班";
+   note=walking!=null?"自动行走 · 移动摇杆中止":pin!=null?"跟随金色标记，点罗盘朝北":Inside?"向前走出门，右侧滑动转向":state.delivery?"出北门，过桥去左侧药店":state.parcel?"去广场南边的麦穗面包房":"喷泉右转，找猫咪领班";
   }
   if(JourneyChoices&&!DockContext){
    title=CommissionJourney?"矿洞战利品":life.weaponRank>0?"试剑旅程":"冒险与生活";
@@ -218,25 +239,28 @@ public partial class Pass{
   }
   if(DeliveryAtDestination&&!DockContext){title="送货 · "+data.deliveryPay+" 金币";note="与店员交付面粉";}
   if(DockContext){title=state.parcel?"送货 · "+data.deliveryPay+" 金币":"码头委托";note=state.parcel?"将面粉送到面包房":"与领班交谈，领取工作";}
-  AtlasPanel(new Rect(13,204,294,TownGoalVisible?140:76),19);
-  AtlasGem(38,228,8,mint);
-  Text(title,56,228,22,cream,false,245);Text(note,30,258,17,Color.white,false,272);
+  bool goal=TownGoalVisible;
+  Paint(Trim.Quest,new Rect(2,189,346,goal?157:100));
+  Text(title,67,goal?224:219,Min(28,219/Max(1,title.Length)),cream,false,224);
+  // Reserve the right side for the sailboat, even when the objective changes.
+  float noteX=goal&&note.Length<=10?67:30;
+  Text(note,noteX,goal?256:252,Min(20,FloorToInt((276-noteX)/Max(1,note.Length))),Color.white,false,276-noteX);
   // One primary objective; alternate locations remain on the minimap guide and at each NPC.
-  if(TownGoalVisible){
+  if(goal){
    var r=townGoalRect;
-   if(DeliveryRouteVisible&&!DeliveryAtDestination){if(Btn(r.x,r.y,r.width,r.height,"前往面包房  >",true))Navigate(Place("bread"));}
+   if(DeliveryRouteVisible&&!DeliveryAtDestination){if(PortAction(r,"前往面包房  >"))Navigate(Place("bread"));}
    else if(JourneyChoices){
     bool ready=GrowthAffordable;
-    if(Btn(r.x,r.y,r.width,r.height,CommissionJourney?"铁匠委托":ready?"装备成长":life.weaponRank>0?"矿洞冒险":"码头接单",true))Navigate(Place(CommissionJourney?"smith":ready?"gear":life.weaponRank>0?"mine":"dock"));
+    if(PortAction(r,CommissionJourney?"铁匠委托":ready?"装备成长":life.weaponRank>0?"矿洞冒险":"码头接单"))Navigate(Place(CommissionJourney?"smith":ready?"gear":life.weaponRank>0?"mine":"dock"));
    }
-   else if(MerchantGuideVisible){if(Btn(r.x,r.y,r.width,r.height,MerchantGuideLabel,true))GuideMerchant();}
-   else if(CapitalGuideVisible){if(Btn(r.x,r.y,r.width,r.height,"主城路线  >",true))GuideCapital();}
+   else if(MerchantGuideVisible){if(PortAction(r,MerchantGuideLabel))GuideMerchant();}
+   else if(CapitalGuideVisible){if(PortAction(r,"主城路线  >"))GuideCapital();}
   }
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,W-70),Clamp(h-(anchor.y-padB)/scale,70,h-70)):new Vector2(128,h-117);
-  DrawTouchJoystick(center,66,stick,drag);
+  DrawTouchJoystick(center,96,stick,drag);
   if(Circle(w-rollPos.x,h-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
   if(Circle(w-jumpPos.x,h-jumpPos.y,66,TouchJump))RequestJump(.28f);
-  if(Circle(w-attackPos.x,h-attackPos.y,82,TouchAttack,touchHeld))Strike();
+  if(Circle(w-attackPos.x,h-attackPos.y,92,TouchAttack,touchHeld))Strike();
 
   if((!Safe||InQuarry)&&Btn(autoRect.x,autoRect.y,autoRect.width,autoRect.height,autoFight?"自动攻击":"手动攻击",!autoFight)&&Time.unscaledTime>=touchUntil)autoFight=!autoFight;
 

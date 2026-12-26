@@ -22,12 +22,18 @@ namespace UnityEngine {
 }
 public partial class Pass {
  bool undertow;
+ bool MineFocused=>true;
+ bool SpinPursuit=>false;
+ bool Flying=>PursuitStrikeReady;
+ Mob CrawlerPursuitTarget()=>null;
+ enum Trim { Sword,Jump,Dash,Pad,Pearl }
+ void Emblem(Trim id,float x,float y,float size)=>throw new Exception("town artwork in mine HUD: "+id);
  record Cmd(string type,float x,float y,float w,float h,float radius,float border,float[] color,string text=null,int size=0,bool center=false,int glyph=-1);
  readonly System.Collections.Generic.List<Cmd> commands=new();
  float W,Ht;float scale=1,padL=0,padB=0,touchUntil=0,rollRequest=0,jumpRequest=0,cool=0,tideCooldown=0,galeCooldown=0;bool galeAvailable=false,drag=false,touchHeld=false,autoFight=false;
  Vector2 anchor=new(),stick=new();
  class Life {public int weaponRank=1,tideRank=0;} Life life=new();
- class Mob {public int hp=17,maxHp=22;public float down=0;public bool exposed=false;public object bossRig=new();public Transform obj=new();}
+ class Mob {public bool spinLift=false;public int hp=17,maxHp=22;public float down=0;public bool exposed=false;public object bossRig=new();public Transform obj=new();}
  Mob[] quarryEnemies;Mob[] ActiveEnemies=>quarryEnemies;
  Transform hero=new();Camera cam=new();int hp=83,quarryStage,guardianCracks=1,step=0;bool QuarryDuel=>quarryStage==3;
  bool QuarryClear=false,MineCacheNear=false,guardianEnraged=false;bool MineInteractVisible=>MineCacheNear||QuarryClear&&quarryStage==3;

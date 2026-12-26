@@ -143,7 +143,7 @@ public partial class Pass {
   if(HousingHUD())return;
   V p=hero.position;
   bool Near(float x,float z,float r=2.6f)=>Abs(p.x-x)<r&&Abs(p.z-z)<r;
-  bool Action(string s)=>Btn(w/2-115,h-208,230,56,s,true);
+  bool Action(string s)=>PortAction(new Rect(w/2-148,h-224,296,62),s);
   if(!DockContext&&!DeliveryAtDestination&&(Safe||pin!=null)){
    V target=state.delivery?Pier(0,-6):state.parcel?Pier(-3.7f,-42):Pier(8,-31);
    if(Inside)target=Pier(0,-48);
@@ -161,17 +161,29 @@ public partial class Pass {
    }
    V relative=Quaternion.Inverse(View)*(target-p);
    float angle=Atan2(relative.x,relative.z)*Rad2Deg;
-   var prev=GUI.matrix;var center=new Vector2(w/2,112);
-   GUI.matrix=prev*Matrix4x4.TRS(new V(center.x,center.y,0),Quaternion.Euler(0,0,angle),V.one);
-   Box(new Rect(-4,-34,8,12),gold,4);
-   GUI.matrix=prev;
-   if(Btn(center.x-21,center.y-21,42,42,"正"))orbit=0;
-   for(int side=-1;side<=1;side+=2){
-    Box(new Rect(center.x+(side<0?-151:31),111,120,2),brass,1);
-    AtlasGem(center.x+side*112,112,5,mint);
+   var center=new Vector2(w/2,49);
+   float span=Min(254,w/2-360);
+   Box(new Rect(center.x-span,48,span*2,2),brass,1);
+   // Turning the camera moves the cardinal marks beneath the fixed sight.
+   for(int i=0;i<4;i++){
+    float offset=DeltaAngle(orbit,i*90f)*span/112;
+    if(Abs(offset)>span)continue;
+    Text(i==0?"N":i==1?"E":i==2?"S":"W",center.x+offset-22,13,20,cream,true,44);
    }
-   Box(new Rect(center.x-63,138,126,33),night,16);
-   Text("目标 "+RoundToInt(V.Distance(target,p))+" m",center.x-75,154,17,cream,true,150);
+   for(int side=-1;side<=1;side+=2){
+    AtlasGem(center.x+side*span*.56f,49,4,mint);
+    Emblem(Trim.Star,center.x+side*span,49,21);
+   }
+   Emblem(Trim.Star,center.x,49,52);
+   var prev=GUI.matrix;
+   GUI.matrix=prev*Matrix4x4.TRS(new V(center.x,center.y,0),Quaternion.Euler(0,0,angle),V.one);
+   AtlasGem(0,-20,4,mint);
+   GUI.matrix=prev;
+   if(GUI.Button(new Rect(center.x-33,16,66,65),"",GUIStyle.none)){Cue(1);orbit=0;}
+   var distancePlate=new Rect(center.x-65,81,130,34);
+   Box(distancePlate,night,17);Box(distancePlate,brass,17,2);
+   AtlasGem(center.x-48,98,5,mint);
+   Text(RoundToInt(V.Distance(target,p))+" m",center.x-53,98,22,cream,true,110);
    void Label(float x,float z,string name){
     V a=cam.WorldToScreenPoint(Pier(x,z)+V.up*2.12f);
     if(a.z<2||a.z>16)return;
@@ -181,7 +193,7 @@ public partial class Pass {
     Text(name,u-61,v,16,cream,true,122);
    }
    if(!Inside)foreach(var shop in data.venues){
-    if((!state.parcel||shop.id=="bread")&&(shop.point-p).sqrMagnitude<114&&shop.z<0)Label(shop.x,shop.z,shop.name);
+    if((pin==shop||state.parcel&&shop.id=="bread")&&(shop.point-p).sqrMagnitude<114&&shop.z<0)Label(shop.x,shop.z,shop.name);
    }
   }
   if(walking!=null){if(Action("停止导航"))Halt();return;}
@@ -196,9 +208,7 @@ public partial class Pass {
   if(nearest!=null){
    if(nearest.id=="dock"){
     var r=DockTalkRect;
-    Box(r,reliefInk,28);Box(r,reliefEdge,28,2);
-    Text("与领班交谈",r.x,r.y+r.height/2,24,cream,true,r.width);
-    if(GUI.Button(r,"",GUIStyle.none)){Cue(1);page=11;}
+    if(PortAction(r,"与领班交谈"))page=11;
     return;
    }
    if(nearest.id=="bread"&&state.parcel){

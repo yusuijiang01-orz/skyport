@@ -54,21 +54,16 @@ public partial class Pass {
  }
  void CompassHUD(){
   if(inspect){if(Btn(W-185,26,157,56,"返回游戏"))inspect=false;return;}
-  var menu=new Rect(W-118,20,94,94);
-  Box(menu,night,47);AtlasRing(menu.center.x,menu.center.y,47);
-  for(int i=0;i<4;i++){
-   var prev=GUI.matrix;
-   GUI.matrix=prev*Matrix4x4.TRS(new Vector3(menu.center.x,menu.center.y,0),Quaternion.Euler(0,0,45+90*i),Vector3.one);
-   Box(new Rect(-10,-28,20,20),i==0?gold:Color.white,4);GUI.matrix=prev;
-  }
+  var menu=new Rect(W-112,12,104,104);
+  Paint(Trim.Menu,menu);
   if(unreadLoss)Box(new Rect(W-46,20,21,21),hot,11);
   if(GUI.Button(menu,"",GUIStyle.none)){Cue(1);page=6;return;}
   Vector2 p=new Vector2(hero.position.x,hero.position.z);
-  var map=new Rect(94,20,174,174);
+  var map=new Rect(70,4,202,202);
   if(Event.current.type==EventType.Repaint){
    if(!island||(mapPos-p).sqrMagnitude>.09f)BakeMap(p);
-   Box(map,night,87);GUI.DrawTexture(new Rect(99,25,164,164),island);
-   AtlasRing(181,107,87);
+   Box(new Rect(84,18,174,174),night,87);GUI.DrawTexture(new Rect(87,21,168,168),island);
+   Paint(Trim.Map,map);
    foreach(var v in data.venues){
     var delta=new Vector2(v.x-p.x,p.y-v.z)*4.55f;
     bool target=pin==v;
@@ -79,15 +74,16 @@ public partial class Pass {
     Box(new Rect(m.x-d+1.7f,m.y-d+1.7f,d*2-3.4f,d*2-3.4f),target?gold:Color.white,d);
    }
    var old=GUI.matrix;
-   GUI.matrix=old*Matrix4x4.TRS(new Vector3(181,107,0),Quaternion.Euler(0,0,orbit),Vector3.one);
+   GUI.matrix=old*Matrix4x4.TRS(new Vector3(map.center.x,map.center.y,0),Quaternion.Euler(0,0,orbit),Vector3.one);
    Box(new Rect(-14,-14,28,28),Hex(0x143853),14);
    for(int i=0;i<10;i++)Box(new Rect(-1-i,-17+i*2,2+i*2,2.3f),mint,0);
    GUI.matrix=old;
-   Box(new Rect(165,7,32,29),night,15);Text("N",165,21,17,cream,true,32);
+   Box(new Rect(155,5,32,32),enamel,16);Box(new Rect(155,5,32,32),brass,16,2);Text("N",155,20,20,cream,true,32);
+   Box(new Rect(154,172,34,34),enamel,17);Box(new Rect(154,172,34,34),brass,17,2);Emblem(Trim.Anchor,171,189,25);
   }
   if(GUI.Button(map,"",GUIStyle.none)){Cue(1);page=4;}
-  var face=new Rect(16,20,85,85);
-  GUI.DrawTexture(face,portrait,ScaleMode.ScaleAndCrop,true,0,Color.white,0,43);AtlasRing(face.center.x,face.center.y,43,false,false);
+  var face=new Rect(0,9,101,101);
+  Paint(Trim.Face,face);
   if(GUI.Button(face,"",GUIStyle.none)){Cue(1);inspect=true;}
  }
 }
