@@ -1,0 +1,124 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using Rules=QuarryDuelRules;
+
+// Authored weight shifts and four-paw IK on the existing crystal beast.
+// The original guardian state owns all movement, damage and warning times.
+public partial class Pass{
+ struct BeastFrame{
+  public V pelvis,chest,neck,head,foreL,foreR,hindL,hindR;public float jaw,tail;
+  public BeastFrame(V p,V c,V n,V h,V fl,V fr,V hl,V hr,float j,float t){
+   pelvis=p;chest=c;neck=n;head=h;foreL=fl;foreR=fr;hindL=hl;hindR=hr;jaw=j;tail=t;
+  }
+  public static BeastFrame Mix(BeastFrame a,BeastFrame b,float t)=>new BeastFrame(
+   V.Lerp(a.pelvis,b.pelvis,t),V.Lerp(a.chest,b.chest,t),V.Lerp(a.neck,b.neck,t),V.Lerp(a.head,b.head,t),
+   V.Lerp(a.foreL,b.foreL,t),V.Lerp(a.foreR,b.foreR,t),V.Lerp(a.hindL,b.hindL,t),V.Lerp(a.hindR,b.hindR,t),Lerp(a.jaw,b.jaw,t),Lerp(a.tail,b.tail,t));
+ }
+ static readonly V beastFL=new V(.539f,.290f,-.525f),beastFR=new V(-.539f,.290f,-.525f);
+ static readonly V beastHL=new V(.476f,.332f,.770f),beastHR=new V(-.476f,.332f,.770f);
+ static readonly BeastFrame beastNeutral=new BeastFrame(V.zero,V.zero,V.zero,V.zero,beastFL,beastFR,beastHL,beastHR,0,0);
+ static readonly BeastFrame beastChargeLoad=new BeastFrame(new V(0,-.19f,.13f),new V(-8,0,0),new V(-16,0,0),new V(5,0,0),
+  beastFL+new V(.06f,0,.15f),beastFR+new V(-.06f,0,.15f),beastHL+new V(.05f,0,-.18f),beastHR+new V(-.05f,0,-.18f),26,12);
+ static readonly BeastFrame beastChargeBrake=new BeastFrame(new V(0,-.18f,-.12f),new V(-14,0,0),new V(-9,0,0),new V(14,0,0),
+  beastFL+new V(.09f,0,-.24f),beastFR+new V(-.09f,0,-.24f),beastHL+new V(.06f,0,.13f),beastHR+new V(-.06f,0,.13f),16,18);
+ static readonly BeastFrame beastStunned=new BeastFrame(new V(0,-.21f,0),new V(-9,0,0),new V(-18,0,0),new V(-16,0,0),
+  beastFL+new V(.09f,0,-.05f),beastFR+new V(-.09f,0,-.05f),beastHL+new V(.07f,0,.07f),beastHR+new V(-.07f,0,.07f),18,8);
+ // Left claw loads outward, while the other three paws support the mass.
+ // The contact key crosses the chest; the right claw mirrors the sequence.
+ static readonly BeastFrame beastSweepLoad=new BeastFrame(new V(-.07f,-.13f,.08f),new V(3,-20,8),new V(-2,13,-3),new V(5,7,0),
+  new V(.93f,.75f,-.46f),beastFR+new V(-.05f,0,-.10f),beastHL+new V(.04f,0,.04f),beastHR+new V(-.06f,0,-.08f),15,-18);
+ static readonly BeastFrame beastSweepDrive=new BeastFrame(new V(-.035f,-.11f,.015f),new V(-5,-7,4),new V(0,10,0),V.zero,
+  new V(.70f,.72f,-.94f),beastFR+new V(-.05f,0,-.10f),beastHL+new V(.04f,0,.04f),beastHR+new V(-.06f,0,-.08f),10,-8);
+ static readonly BeastFrame beastSweepHit=new BeastFrame(new V(.05f,-.15f,-.07f),new V(-9,27,-8),new V(-8,-10,4),new V(6,-9,0),
+  new V(.04f,.50f,-1.0f),beastFR+new V(-.05f,0,-.10f),beastHL+new V(.04f,0,.04f),beastHR+new V(-.06f,0,-.08f),7,21);
+ static readonly BeastFrame beastSweepFollow=new BeastFrame(new V(.06f,-.17f,-.025f),new V(-5,33,-9),new V(-6,-20,4),new V(5,-6,0),
+  new V(.06f,.39f,-.83f),beastFR+new V(-.05f,0,-.10f),beastHL+new V(.04f,0,.04f),beastHR+new V(-.06f,0,-.08f),4,25);
+ // A lifted chest and two raised forelimbs telegraph the area slam; the
+ // forequarters then bear down onto the cave floor, not into the player mesh.
+ static readonly BeastFrame beastSlamLoad=new BeastFrame(new V(0,-.09f,.16f),new V(32,0,0),new V(12,0,0),new V(-10,0,0),
+  new V(.66f,1.05f,-.50f),new V(-.66f,1.05f,-.50f),beastHL+new V(.08f,0,-.09f),beastHR+new V(-.08f,0,-.09f),32,-15);
+ static readonly BeastFrame beastSlamDrive=new BeastFrame(new V(0,-.04f,.03f),new V(7,0,0),new V(0,0,0),new V(-7,0,0),
+  new V(.72f,.71f,-.92f),new V(-.72f,.71f,-.92f),beastHL+new V(.08f,0,-.09f),beastHR+new V(-.08f,0,-.09f),21,-4);
+ static readonly BeastFrame beastSlamHit=new BeastFrame(new V(0,-.23f,-.10f),new V(-17,0,0),new V(-10,0,0),new V(4,0,0),
+  new V(.77f,.290f,-.84f),new V(-.77f,.290f,-.84f),beastHL+new V(.08f,0,-.09f),beastHR+new V(-.08f,0,-.09f),12,19);
+ static readonly BeastFrame beastSlamFollow=BeastFrame.Mix(beastSlamHit,beastStunned,.22f);
+ static float BeastEase(float u)=>SmoothStep(0,1,Clamp01(u));
+ static V BeastMirror(V v)=>new V(-v.x,v.y,v.z);
+ static V BeastTurnMirror(V v)=>new V(v.x,-v.y,-v.z);
+ static BeastFrame BeastMirror(BeastFrame f)=>new BeastFrame(BeastMirror(f.pelvis),BeastTurnMirror(f.chest),BeastTurnMirror(f.neck),BeastTurnMirror(f.head),
+  BeastMirror(f.foreR),BeastMirror(f.foreL),BeastMirror(f.hindR),BeastMirror(f.hindL),f.jaw,-f.tail);
+ static BeastFrame BeastWarning(Rules.Move move,int claw,float u){
+  if(move==Rules.Move.ChargeWarning)return BeastFrame.Mix(beastNeutral,beastChargeLoad,BeastEase(u/.80f));
+  bool slam=move==Rules.Move.SlamWarning;
+  var load=slam?beastSlamLoad:beastSweepLoad;var drive=slam?beastSlamDrive:beastSweepDrive;var hit=slam?beastSlamHit:beastSweepHit;
+  BeastFrame f=u<.62f?BeastFrame.Mix(beastNeutral,load,BeastEase(u/.62f)):u<.82f?BeastFrame.Mix(load,drive,BeastEase((u-.62f)/.20f)):BeastFrame.Mix(drive,hit,BeastEase((u-.82f)/.18f));
+  return !slam&&claw%2!=0?BeastMirror(f):f;
+ }
+ static BeastFrame BeastAfter(Rules.Move move,int claw,float u){
+  bool slam=move==Rules.Move.SlamWarning;var hit=slam?beastSlamHit:beastSweepHit;var follow=slam?beastSlamFollow:beastSweepFollow;
+  var f=u<.35f?BeastFrame.Mix(hit,follow,BeastEase(u/.35f)):BeastFrame.Mix(follow,beastNeutral,BeastEase((u-.35f)/.65f));
+  return !slam&&claw%2!=0?BeastMirror(f):f;
+ }
+ // Distance, not wall-clock time, drives the charge run. Each paw has a
+ // stance and elevated swing; paired legs are offset with a gather interval.
+ static V BeastStride(V rest,float distance,float phase,bool front){
+  float u=Repeat(distance/1.48f+phase,1f);
+  float z=u<.50f?Lerp(-.34f,.34f,u/.50f):Lerp(.34f,-.34f,BeastEase((u-.50f)/.50f));
+  float lift=u<.50f?0:Sin((u-.50f)*2*PI)*(front?.28f:.22f);
+  return rest+new V(0,lift,z);
+ }
+ static BeastFrame BeastRun(float distance){
+  float cycle=distance/1.48f*2*PI;
+  return new BeastFrame(new V(0,-.10f+.07f*Sin(cycle),-.03f),new V(4-11*Sin(cycle),0,0),
+   new V(-14+5*Sin(cycle),0,0),new V(-10,0,0),
+   BeastStride(beastFL,distance,0,true),BeastStride(beastFR,distance,.18f,true),
+   BeastStride(beastHL,distance,.55f,false),BeastStride(beastHR,distance,.73f,false),18,8*Sin(cycle));
+ }
+ Mob beastVisualOwner;V beastPelvisRest;
+ BeastFrame beastVisualFrame=beastNeutral,beastRecoveryStart=beastNeutral;
+ float beastChargeTravel;
+ void InitBeastPose(Mob boss){
+  if(beastVisualOwner==boss)return;
+  beastVisualOwner=boss;beastPelvisRest=boss.bossRig.joints["pelvis"].localPosition;
+  beastVisualFrame=beastRecoveryStart=beastNeutral;beastChargeTravel=0;ResetBeastEffects();
+ }
+ void ApplyBeastFrame(Mob boss,BeastFrame f){
+  var rig=boss.bossRig;var root=rig.root;var j=rig.joints;
+  rig.Reset();j["pelvis"].localPosition=beastPelvisRest+f.pelvis;
+  rig.Rotate("chest",f.chest.x,f.chest.y,f.chest.z);rig.Rotate("neck",f.neck.x,f.neck.y,f.neck.z);
+  rig.Rotate("head",f.head.x,f.head.y,f.head.z);rig.Rotate("jaw",f.jaw);
+  for(int k=1;k<=4;k++)rig.Rotate("tail_0"+k,Sin(time*2.1f-k*.6f)*3+f.tail*.25f,f.tail*(.35f+k*.13f),0);
+  Leg("fore_L",f.foreL,true,1);Leg("fore_R",f.foreR,true,-1);
+  Leg("hind_L",f.hindL,false,1);Leg("hind_R",f.hindR,false,-1);
+  void Leg(string name,V target,bool front,int side){
+   float baseY=front?.290f:.332f,air=Max(0,target.y-baseY);
+   V p=root.TransformPoint(target);
+   if(naturalMine&&MineContactPoint(p,out float floor))p.y+=Clamp(floor+baseY+air-p.y,-.28f,.28f);
+   var paw=j[name+"_paw"];
+   SolveGaleLimb(j[name+"_upper"],j[name+"_shin"],paw,p,root.TransformDirection(new V(.13f*side,0,-1)));
+   // Orient the rigid claw independent of the folded shin, avoiding claws
+   // sticking into the cave on grounded contact. Lifted claws open slightly.
+   paw.rotation=root.rotation*Quaternion.Euler(-Min(24,air*28),side*Min(11,air*12),0);
+  }
+ }
+ partial void GuardianNativePose(Mob boss,Rules.Move before,float dt,ref bool posed){
+  if(boss.bossRig==null||!boss.bossRig.beast)return;InitBeastPose(boss);posed=true;
+  float u=1-Clamp01(guardianTimer/Max(.01f,guardianDuration));BeastFrame f=beastNeutral;
+  if(before==Rules.Move.ChargeWarning&&guardianMove==Rules.Move.Charge)beastChargeTravel=0;
+  if(before==Rules.Move.Charge||guardianMove==Rules.Move.Charge)beastChargeTravel=Flat(boss.center-QuarryCenter-guardianFrom).magnitude;
+  if(guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.SweepWarning||guardianMove==Rules.Move.SlamWarning)f=BeastWarning(guardianMove,guardianClaw,u);
+  else if(guardianMove==Rules.Move.Charge)f=BeastFrame.Mix(beastChargeLoad,BeastRun(beastChargeTravel),BeastEase(beastChargeTravel/.44f));
+  else if(guardianMove==Rules.Move.Recovery){
+   if(before!=Rules.Move.Recovery)beastRecoveryStart=before==Rules.Move.Charge?beastChargeBrake:beastVisualFrame;
+   var rest=boss.exposed?beastStunned:beastNeutral;
+   f=BeastFrame.Mix(beastRecoveryStart,rest,BeastEase((guardianDuration-guardianTimer)/.36f));
+  }else if(guardianMove==Rules.Move.Wait&&before==Rules.Move.Recovery)f=beastVisualFrame;
+  if(guardianImpact>0){
+   float q=1-Clamp01(guardianImpact/.16f);
+   f=BeastFrame.Mix(BeastAfter(guardianLastStrike,guardianLastClaw,q),f,BeastEase(q));
+   if(q<.01f&&guardianMove==Rules.Move.Recovery)beastRecoveryStart=f;
+  }
+  beastVisualFrame=f;ApplyBeastFrame(boss,f);PaintBeastEffects(boss,before,dt,u);
+ }
+}

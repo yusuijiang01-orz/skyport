@@ -30,7 +30,7 @@ public partial class Pass {
  }
  void LoadQuarryRoom(int stage){
   bool walkIn=trial==0&&quarryStage>0;
-  ResetTideSkill(false);ResetGaleSkill(false);ResetSkillSpectacleHits();ResetNativeDwarfVisual();if(act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep)Play(Act.Idle,.10f);
+  ResetTideSkill(false);ResetGaleSkill(false);ResetSkillSpectacleHits();ResetNativeDwarfVisual();ResetBeastEffects();if(act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep)Play(Act.Idle,.10f);
   if(quarryRoot!=null){if(trial==0){ClearQuarryMarkers();DestroyMineObject(quarryRoot);}else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}}
   quarryStage=stage;counterTarget=null;counterTime=0;
   quarryRoot=Node("Old quarry · "+stage,trial==0?mineRouteRoot:transform,trial==0?QuarryCenter-MineOrigin:QuarryCenter);
@@ -119,7 +119,7 @@ public partial class Pass {
  }
  void ExitQuarry(string text){
   if(!InQuarry)return;
-  ResetTideSkill(true);ResetGaleSkill(true);ResetSkillSpectacleHits();ResetNativeDwarfVisual();if(act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep)Play(Act.Idle,.10f);
+  ResetTideSkill(true);ResetGaleSkill(true);ResetSkillSpectacleHits();ResetNativeDwarfVisual();ResetBeastEffects();if(act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep)Play(Act.Idle,.10f);
   dockJourney=false;counterTarget=null;counterTime=0;
   if(quarryManualSaved){ClearQuarryMarkers();autoFight=quarryOldAuto;quarryManualSaved=false;}
   trial=0;quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();

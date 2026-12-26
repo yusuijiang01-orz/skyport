@@ -129,7 +129,7 @@ public partial class Pass:MonoBehaviour{
   Persist();
  }
  void Follow(){
-  CheckNativeDwarfVisual();MineContactUpdate();
+  CheckNativeDwarfVisual();CheckBeastVisual();MineContactUpdate();
   V p=hero.position-V.up*lift*.68f;
   if(ContinuousMine){MineCamera();CombatCameraFeedback(.65f);return;}
   if(InQuarry){

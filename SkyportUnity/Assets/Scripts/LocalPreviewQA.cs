@@ -322,6 +322,7 @@ public partial class Pass {
     V p=prop.position;cam.transform.position=p+(support?new V(1.48f,1.50f,-3.7f):new V(.83f,.88f,-1.35f));cam.transform.LookAt(p+V.up*(support?1.35f:.37f));
     Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
+   if(scenario.StartsWith("beast-motion-",StringComparison.Ordinal)){PreviewBeastMotion(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario.StartsWith("dwarf-motion-",StringComparison.Ordinal)){PreviewDwarfMotion(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario.StartsWith("mine-feet-",StringComparison.Ordinal)){PreviewMineFeet(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario.StartsWith("mine-run-",StringComparison.Ordinal)){

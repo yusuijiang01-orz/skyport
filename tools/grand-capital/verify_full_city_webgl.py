@@ -3,6 +3,8 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[2]
 spin_only=os.environ.get("SKYPORT_QA_UNDERTOW")=="1"
+beast_only=os.environ.get("SKYPORT_QA_BEAST")=="1"
+assert not (spin_only and beast_only)
 tag=os.environ.get("SKYPORT_QA_TAG","")
 assert not tag or re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",tag),"Invalid local QA tag"
 suffix="-"+tag if tag else ""
@@ -29,7 +31,7 @@ if not spin_only or os.environ.get("SKYPORT_QA_USE_TOWN_CONFIG")=="1":shutil.cop
 shutil.copytree(build,server/"MioWeb")
 f=server/"mobile.mjs";s=f.read_text(encoding="utf8")
 src="(process.argv.includes('--preview')||process.argv.includes('--bundle-preview'))?18780:18779"
-port="18937" if spin_only else "18781"
+port="18937" if spin_only else "18938" if beast_only else "18781"
 assert src in s;f.write_text(s.replace(src,port),encoding="utf8")
 # Port 18780 is an existing user's preview process, leave it untouched.
 # Intercept only browser's local test origin and forward to the independent
@@ -72,6 +74,41 @@ try:
    raise AssertionError("Missing marker "+marker+" messages "+str(logs[-20:]))
   wait_marker("SKYPORT_LOCAL_QA_READY",180)
   print("Actual WebGL guest loaded",flush=True)
+  if beast_only:
+   import base64
+   def scene(name,shot=True):
+    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",name)
+    wait_marker("SKYPORT_LOCAL_QA_OK "+name)
+    if shot:
+     page.wait_for_timeout(300);page.screenshot(path=str(out/(name+".png")))
+     if name.endswith(("-load","-legacy","-contact")) and ("-sweep-" in name or "-slam-" in name):
+      crop=Image.open(out/(name+".png")).convert("RGB").crop((int(width*.3),int(height*.13),int(width*.72),int(height*.78)))
+      crystal=sum(b>125 and g>65 and b>1.40*r and g>1.20*r for r,g,b in crop.getdata())
+      assert crystal>500,(name,"actual crystal boss not visible",crystal)
+    print(name,flush=True)
+   for attack in ("charge","support","sweep","slam"):
+    for phase in ("load","legacy","contact","recover"):
+     scene(f"beast-motion-{attack}-{phase}")
+   scene("beast-motion-sweep-mirror")
+   assert any("BEAST_NATIVE_CHAIN_PASS" in x for x in logs)
+   for attack in ("sweep","slam"):
+    scene(f"beast-motion-{attack}-video-setup",False)
+    page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+      const stream=canvas.captureStream(30),chunks=[],recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:3500000});
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};window.beastClip={recorder,stream,chunks};recorder.start(100);}""")
+    for i in range(45):
+     page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",f"beast-motion-{attack}-video-step")
+     page.wait_for_timeout(35)
+    captured=page.evaluate("""() => new Promise(resolve=>{const {recorder,stream,chunks}=window.beastClip;
+      recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.readAsDataURL(new Blob(chunks,{type:'video/webm'}));};recorder.stop();})""")
+    (out/f"beast-{attack}-actual.webm").write_bytes(base64.b64decode(captured))
+   assert not errors,errors
+   lines=[x for x in logs if "BEAST_NATIVE_" in x]
+   print("\n".join(lines),flush=True)
+   (out/"result.json").write_text(json.dumps(dict(passed=True,revision=revision,viewport=view,logs=logs,errors=errors),ensure_ascii=False,indent=2),encoding="utf8")
+   browser.close()
+   print("BEAST NATIVE WEBGL QA PASSED",flush=True)
+   raise SystemExit(0)
   if spin_only:
    scale=min(width/1180,height/720)
    def scene(name):

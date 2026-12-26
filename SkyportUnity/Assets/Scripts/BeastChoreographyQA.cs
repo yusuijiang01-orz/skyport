@@ -1,0 +1,140 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using Rules=QuarryDuelRules;
+
+#if UNITY_EDITOR || (UNITY_WEBGL && SKYPORT_LOCAL_QA)
+public partial class Pass{
+ Mob qaBeast;
+ V qaBeastLoadL,qaBeastLoadR,qaBeastStart;
+ int qaBeastPattern;
+ float qaBeastMaxForeLift;
+ V BeastPaw(Mob m,string side)=>m.bossRig.root.InverseTransformPoint(m.bossRig.joints["fore_"+side+"_paw"].position);
+ V BeastClawTip(Mob m,string side)=>m.bossRig.root.InverseTransformPoint(m.bossRig.joints["fore_"+side+"_paw"].TransformPoint(new V(0,-.197f,-.447f)));
+ float BeastSupportError(Mob m,string key,float sole){
+  V p=m.bossRig.joints[key+"_paw"].position;
+  PreviewAssert(MineContactPoint(p,out float floor),"native support paw outside terrain "+key);
+  return Abs(p.y-floor-sole);
+ }
+ void BeastMotionFixture(int pattern){
+  if(InQuarry)ExitQuarry("Close previous isolated encounter");
+  if(CapitalExploring)LeaveCapital();
+  life.quarryReady=0;trial=0;hp=100;immune=0;hurt=0;freeze=0;lift=0;velocity=V.zero;orbit=0;Halt();
+  EnterQuarry();LoadQuarryRoom(3);
+  qaBeast=quarryEnemies[0];qaBeastPattern=pattern;
+  PreviewAssert(naturalMine&&qaBeast.bossRig!=null&&qaBeast.bossRig.beast,"original native beast rig missing");
+  // Non-charge fixtures begin after armor break; only the controlled test
+  // sets this state. The normal full run independently exercises armor.
+  if(pattern>=0){step=1;qaBeast.bossRig.CrackArmor();guardianPattern=pattern;}
+  V aim=V.back;
+  if(pattern==-2)aim=Flat(nodes[0].position-qaBeast.center).normalized;
+  qaBeast.obj.rotation=Quaternion.LookRotation(-aim);
+  V here=pattern==-2?nodes[0].position+aim*.23f:qaBeast.center+aim*(pattern<0?2.1f:1.60f);
+  hero.SetPositionAndRotation(NaturalEncounterPoint(here),Quaternion.identity);Play(Act.Guard,0);Sample(0,1);
+  GuardianTick(qaBeast,.86f);qaBeastStart=qaBeast.center;qaBeastMaxForeLift=0;
+  PreviewAssert(guardianMove==(pattern<0?Rules.Move.ChargeWarning:pattern==0?Rules.Move.SweepWarning:Rules.Move.SlamWarning),"unexpected actual move");
+  PreviewAssert(hp==100,"warning dealt damage");
+ }
+ void BeastMotionCamera(){
+  Follow();var m=qaBeast;V focus=m.center+V.up*.94f;
+  // Search three unobstructed walkable view angles within the same room.
+  V front=-m.obj.forward;
+  bool found=false;
+  foreach(float side in new[]{1.45f,-1.45f,0f}){
+   V pos=m.center+front*3.9f+m.obj.right*side+V.up*2.0f;
+   if(!MineContactPoint(pos,out _))continue;
+   bool clear=true;
+   for(int i=1;i<9;i++){
+    V q=V.Lerp(focus,pos,i/9f);
+    if(!MineContactPoint(q,out _)){clear=false;break;}
+    for(int j=0;j<2;j++)if(nodes[j]!=null&&nodes[j].gameObject.activeSelf&&Flat(q-nodes[j].position).magnitude<.65f){clear=false;break;}
+    if(!clear)break;
+   }
+   if(!clear)continue;
+   cam.transform.position=pos;found=true;break;
+  }
+  if(!found){V p=m.center+front*2.65f+m.obj.right*.65f+V.up*1.8f;cam.transform.position=MineContactPoint(p,out _)?p:m.center+V.up*2.3f-front*2.1f;}
+  cam.transform.LookAt(focus);fade=0;
+ }
+ void PreviewBeastMotion(string scenario){
+  string[] parts=scenario.Split('-');string move=parts[2],phase=parts[3];
+  int pattern=move=="charge"?-1:move=="support"?-2:move=="slam"?1:0;
+  if(phase=="load"){
+   BeastMotionFixture(pattern);
+   GuardianTick(qaBeast,guardianDuration*.62f);
+   qaBeastLoadL=BeastPaw(qaBeast,"L");qaBeastLoadR=BeastPaw(qaBeast,"R");
+   PreviewAssert(hp==100&&guardianTimer>0&&beastVisualOwner==qaBeast,"actual warning did not preserve damage/visual owner");
+   PreviewAssert(guardianWarn.GetComponent<Renderer>().sharedMaterial==beastTelegraphMaterial&&guardianWarn.GetComponent<MeshFilter>().sharedMesh.colors[0].a<.5f,"actual translucent telegraph missing");
+   if(pattern<0)PreviewAssert(beastVisualFrame.pelvis.y<-.08f,"charge did not compress");
+   else if(pattern==0)PreviewAssert(qaBeastLoadL.y>.53f&&qaBeastLoadL.x>.65f&&qaBeastLoadR.y<.43f,"left claw load/stance absent "+qaBeastLoadL+" "+qaBeastLoadR);
+   else PreviewAssert(qaBeastLoadL.y>.74f&&qaBeastLoadR.y>.74f,"paired raised slam paws absent "+qaBeastLoadL+" "+qaBeastLoadR);
+   float support=Max(BeastSupportError(qaBeast,"hind_L",.332f),BeastSupportError(qaBeast,"hind_R",.332f));
+   if(pattern==0)support=Max(support,BeastSupportError(qaBeast,"fore_R",.290f));
+   if(pattern<0)support=Max(support,Max(BeastSupportError(qaBeast,"fore_L",.290f),BeastSupportError(qaBeast,"fore_R",.290f)));
+   PreviewAssert(support<.14f,"native support paws floating "+support);
+   Debug.Log("BEAST_NATIVE_SUPPORT "+move+" maxHeightError="+support);
+   Debug.Log("BEAST_NATIVE_LOAD "+move+" L="+qaBeastLoadL+" R="+qaBeastLoadR+" hp="+hp);
+   BeastMotionCamera();return;
+  }
+  if(phase=="legacy"){
+   PreviewAssert(qaBeastPattern==pattern&&guardianTimer>0,"missing native comparison state");
+   var rig=qaBeast.bossRig;rig.joints["pelvis"].localPosition=beastPelvisRest;
+   rig.BeastPose(guardianMove,1-Clamp01(guardianTimer/guardianDuration),guardianImpact,guardianLastStrike,guardianClaw,guardianLastClaw,time,qaBeast.exposed);
+   Debug.Log("BEAST_NATIVE_LEGACY "+move+" L="+BeastPaw(qaBeast,"L")+" R="+BeastPaw(qaBeast,"R")+" same state and camera");BeastMotionCamera();return;
+  }
+  if(phase=="contact"){
+   PreviewAssert(qaBeastPattern==pattern&&guardianTimer>0,"missing beast load fixture");
+   if(pattern<0){
+    if(pattern==-2)hero.position=NaturalEncounterPoint(QuarryCenter+new V(4,0,4));
+    GuardianTick(qaBeast,guardianTimer+.001f);
+    for(int i=0;i<12&&guardianMove==Rules.Move.Charge;i++){
+     GuardianTick(qaBeast,.022f);qaBeastMaxForeLift=Max(qaBeastMaxForeLift,Max(BeastPaw(qaBeast,"L").y,BeastPaw(qaBeast,"R").y));
+     if(pattern==-1&&hp<100)break;
+    }
+    PreviewAssert(beastChargeTravel>.5f&&qaBeastMaxForeLift>.38f,"actual charge/gait missing "+beastChargeTravel+" "+qaBeastMaxForeLift);
+    if(pattern==-1)PreviewAssert(hp==82,"charge actual damage mismatch "+hp);
+    Debug.Log("BEAST_NATIVE_CHARGE "+move+" traveled="+beastChargeTravel+" foreLift="+qaBeastMaxForeLift+" hp="+hp);
+   }else{
+    while(guardianImpact<=0&&guardianTimer>0)GuardianTick(qaBeast,Min(.021f,guardianTimer+.001f));
+    var left=BeastPaw(qaBeast,"L");var right=BeastPaw(qaBeast,"R");
+    PreviewAssert(hp==85&&guardianImpact>.15f,"actual contact timing/damage mismatch "+hp+" impact="+guardianImpact);
+    if(pattern==0)PreviewAssert(left.x<qaBeastLoadL.x-.35f&&left.z<qaBeastLoadL.z-.13f,"claw did not sweep forward/across "+left);
+    else PreviewAssert(left.y<qaBeastLoadL.y-.36f&&right.y<qaBeastLoadR.y-.36f,"slam paws failed to reach floor "+left+" "+right);
+    PreviewAssert(beastFxResolved&&beastSpectacle!=null&&beastSpectacle.renderer.enabled&&beastSpectacle.VertexCount>20,"actual strike visual missing");
+    Debug.Log("BEAST_NATIVE_CONTACT "+move+" L="+left+" R="+right+" tipL="+BeastClawTip(qaBeast,"L")+" hp="+hp);
+   }
+   BeastMotionCamera();return;
+  }
+  if(phase=="recover"){
+   int before=hp;
+   if(pattern<0){
+    for(int i=0;i<80&&guardianMove==Rules.Move.Charge;i++)GuardianTick(qaBeast,.025f);
+    PreviewAssert(guardianMove==Rules.Move.Recovery&&hp==before,"charge recovery repeated damage or missing");
+    if(pattern==-2)PreviewAssert(step==1&&qaBeast.exposed&&!nodes[0].gameObject.activeSelf,"support armor break regressed");
+   }else{
+    GuardianTick(qaBeast,.09f);PreviewAssert(hp==before&&guardianImpact>0,"paw recovery repeated damage or missing");
+   }
+   Debug.Log("BEAST_NATIVE_RECOVERY "+move+" hp="+hp+" move="+guardianMove+" armor="+step);
+   BeastMotionCamera();return;
+  }
+  if(phase=="mirror"){
+   BeastMotionFixture(0);
+   hero.position=NaturalEncounterPoint(qaBeast.center+V.back*4.5f);
+   GuardianTick(qaBeast,guardianTimer+.001f);PreviewAssert(hp==100&&guardianClaw==1&&guardianCombo==2,"left dodge did not lead to opposite claw");
+   GuardianTick(qaBeast,guardianDuration*.62f);
+   V l=BeastPaw(qaBeast,"L"),r=BeastPaw(qaBeast,"R");
+   PreviewAssert(r.x<-.65f&&r.y>.53f&&l.y<.43f,"right claw not distinct "+l+" "+r);
+   GuardianTick(qaBeast,guardianTimer+.001f);PreviewAssert(hp==100&&guardianMove==Rules.Move.SlamWarning&&guardianCombo==3,"right dodge did not lead to slam");
+   GuardianTick(qaBeast,guardianTimer+.001f);
+   PreviewAssert(guardianMove==Rules.Move.Recovery&&hp==100,"full triple avoided chain did not enter recovery");
+   Debug.Log("BEAST_NATIVE_CHAIN_PASS left-right-slam all avoided hp="+hp);BeastMotionCamera();return;
+  }
+  if(phase=="video"){
+   if(parts[4]=="setup"){BeastMotionFixture(pattern);BeastMotionCamera();return;}
+   var last=guardianMove;GuardianTick(qaBeast,.035f);
+   if(last!=guardianMove)Debug.Log("BEAST_NATIVE_VIDEO "+last+" -> "+guardianMove+" hp="+hp);
+   BeastMotionCamera();return;
+  }
+ }
+}
+#endif

@@ -81,6 +81,7 @@ public partial class Pass {
  void ClearQuarryMarkers(){
   ClearMarker(ref guardianWarn);ClearMarker(ref rockWarn);ClearMarker(ref rockDrop);ClearMarker(ref rockFall);
  }
+ partial void GuardianNativeTelegraph(Transform marker);
  void QuarryLine(V from,V to,float width){
   ClearMarker(ref guardianWarn);
   var f=new Form();
@@ -108,6 +109,7 @@ public partial class Pass {
   }
   guardianWarn=f.Finish("守卫判定 · 冲锋轨迹",quarryRoot,toon);guardianWarn.localPosition=V.up*(naturalMine?0:.056f);
   guardianWarn.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+  GuardianNativeTelegraph(guardianWarn);
  }
  void GuardianClaw(Transform root,int side,out Transform arm,out Transform plate){
   var f=new Form();
@@ -172,11 +174,12 @@ public partial class Pass {
   Talk("矿晶巨兽 · 引冲锋撞柱，击破晶甲");
  }
  void GuardianPhase(Rules.Move move,float duration){guardianMove=move;guardianTimer=guardianDuration=duration;}
- void GuardianPose(Mob boss){
+ partial void GuardianNativePose(Mob boss,Rules.Move before,float dt,ref bool posed);
+ void GuardianPose(Mob boss,Rules.Move before,float dt){
   float u=1-Clamp01(guardianTimer/Max(.01f,guardianDuration));
   V facing=guardianMove==Rules.Move.Wait||guardianMove==Rules.Move.Recovery?Flat(TrialPosition-(boss.center-QuarryCenter)):guardianDirection;
   if(facing.sqrMagnitude>.01f)boss.obj.rotation=Quaternion.RotateTowards(boss.obj.rotation,Quaternion.LookRotation(-facing),Time.deltaTime*430);
-  if(boss.bossRig!=null){boss.bossRig.BeastPose(guardianMove,u,guardianImpact,guardianLastStrike,guardianClaw,guardianLastClaw,time,boss.exposed);return;}
+  if(boss.bossRig!=null){bool posed=false;GuardianNativePose(boss,before,dt,ref posed);if(!posed)boss.bossRig.BeastPose(guardianMove,u,guardianImpact,guardianLastStrike,guardianClaw,guardianLastClaw,time,boss.exposed);return;}
   float bend=guardianMove==Rules.Move.ChargeWarning?Lerp(0,-58,u):guardianMove==Rules.Move.SlamWarning?Lerp(0,-125,u):guardianMove==Rules.Move.SweepWarning?Lerp(0,-78,u):guardianMove==Rules.Move.Charge?-65:guardianMove==Rules.Move.Recovery?20:0;
   guardianLeft.localRotation=Quaternion.Euler(bend,0,guardianMove==Rules.Move.SweepWarning?-45:10);
   guardianRight.localRotation=Quaternion.Euler(bend,0,guardianMove==Rules.Move.SweepWarning?48:-10);
@@ -244,6 +247,7 @@ public partial class Pass {
    Talk("左爪横扫 · 小心连招");
   }else{
    guardianWarn=QuarryDisk("震地判定",guardianFrom,Rules.SlamRadius,Hex(0xffbf65),Hex(0x944137));
+   GuardianNativeTelegraph(guardianWarn);
    GuardianPhase(Rules.Move.SlamWarning,Rules.SlamWarning(guardianEnraged));
    Talk("震地 · 远离红圈或精准闪避");
   }
@@ -251,6 +255,7 @@ public partial class Pass {
  void GuardianTick(Mob boss,float dt){
   if(boss.hp<=0){ClearMarker(ref guardianWarn);finished=boss.death<=0;return;}
   if(!guardianEnraged&&boss.hp*5<=boss.maxHp*2){guardianEnraged=true;Talk("晶核过载 · 攻击加速，留意预警");}
+  var before=guardianMove;
   guardianTimer-=dt;guardianImpact=Max(0,guardianImpact-dt);
   V p=Flat(TrialPosition);
   switch(guardianMove){
@@ -294,6 +299,7 @@ public partial class Pass {
        GuardianPhase(Rules.Move.SweepWarning,guardianEnraged?.50f:.70f);Talk("右爪追击 · 再次闪避");
       }else{
        guardianWarn=QuarryDisk("连招终结 · 震地",guardianFrom,Rules.SlamRadius,Hex(0xffbf65),Hex(0x944137));
+       GuardianNativeTelegraph(guardianWarn);
        GuardianPhase(Rules.Move.SlamWarning,guardianEnraged?.72f:1.02f);Talk("双爪震地 · 离开红圈");
       }
      }else {guardianCombo=0;GuardianPhase(Rules.Move.Recovery,boss.exposed?Rules.ExposedTime(false):Rules.RecoveryTime(guardianEnraged));}
@@ -303,7 +309,7 @@ public partial class Pass {
     if(guardianTimer<=0){boss.exposed=false;GuardianPhase(Rules.Move.Wait,guardianEnraged?.24f:.45f);}
     break;
   }
-  GuardianPose(boss);
+  GuardianPose(boss,before,dt);
  }
  void SetupQuarryRock(){
   rockWait=2.15f;rockTime=rockFade=0;rockWarn=rockFall=rockDrop=null;
