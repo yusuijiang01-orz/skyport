@@ -404,7 +404,7 @@ public partial class Pass {
   Paint(Trim.Quest,new Rect(2,189,346,100));
   Text(CapitalDistrict(),67,219,24,cream,false,224);
   Text("金币 "+Coins(state.cash)+"  ·  生命 "+hp+"/100",30,252,18,cream,false,246);
-  if(ReliefNotice(22,294))return;
+  if(ReliefNotice())return;
   CapitalServiceGuideHUD();
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,w-70),Clamp(h-(anchor.y-padB)/scale,70,h-70)):new Vector2(128,h-117);
   DrawTouchJoystick(center,96,stick,drag);

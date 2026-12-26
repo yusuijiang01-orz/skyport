@@ -77,21 +77,25 @@ public partial class Pass {
  readonly Color reliefInk=new Color(.025f,.055f,.076f,.96f);
  readonly Color reliefEdge=Hex(0x9D814B);
  readonly Color reliefMuted=Hex(0xA8B9BD);
- string ReliefNext(){
-  if(relief==null)return "";
-  if(reliefPending)return "正在核账";
-  if(reliefBlocked)return "请刷新游戏";
-  if(relief.delivered==24)return relief.bonus>0?"领取分红":"全城复明";
-  if(relief.cargo>0)return relief.eta>0?"货船运输中":"货船已到港";
-  return life.ore>0?"交付矿石":"取得矿石";
+ // The HUD opens a fresh six-item order. Resolve exactly the same state
+ // as the board, including whether the player can actually afford the order.
+ ReliefGuideRules.Step ReliefStep(int lot){
+  var r=relief;
+  int limit=r.delivered==24?0:6-r.zones[Clamp(reliefTarget,0,3)];
+  int buy=Max(0,Min(Min(lot,limit),r.supply));
+  int sell=Min(Min(lot,limit),life.ore);
+  return ReliefGuideRules.Resolve(reliefPending,reliefBlocked,r.delivered,r.bonus,r.cargo,r.eta,sell,buy>0&&state.cash>=ReliefCost(buy),r.supply);
  }
- bool ReliefNotice(float x,float y){
-  if(relief==null)return false;
-  Rect r=new Rect(x,y,276,70);
+ Rect ReliefNoticeRect=>new Rect(22,294,276,70);
+ bool ReliefNoticeVisible=>CapitalExploring&&page==0&&!inspect&&!hidden&&relief!=null;
+ bool ReliefNotice(){
+  if(!ReliefNoticeVisible)return false;
+  Rect r=ReliefNoticeRect;
+  float x=r.x,y=r.y;
   Box(r,reliefInk,8);
   Box(new Rect(x+2,y+7,3,56),gold,1);
-  Text("港务委托",x+14,y+21,18,reliefMuted,false,220);
-  Text(ReliefNext()+"  >",x+14,y+48,25,cream,false,252);
+  Text("港务委托 · "+relief.delivered+"/24",x+14,y+21,18,reliefMuted,false,220);
+  Text(ReliefGuideRules.Label(ReliefStep(6))+"  >",x+14,y+48,25,cream,false,252);
   if(!GUI.Button(r,"",GUIStyle.none))return false;
   Cue(1);
   reliefLot=6;
@@ -180,15 +184,16 @@ public partial class Pass {
   string[] payoff={"复明后：航程 20 → 8 秒","复明后：铁匠免费休整","复明后：采购 3 → 2 金","复明后：居民恢复通行"};
   Text(done?"本轮收益":payoff[reliefTarget],x+36,y+245,24,gold,false,808);
   string head="",body="",cta="",alt=null;bool act=true;string action=null;int amount=0;
-  if(busy){head=reliefBlocked?"结算尚未确认":"正在核账";body=reliefBlocked?"请刷新游戏，保留已经结算的货物。":"正在确认货物与金币，请等待。";cta="请等待";act=false;}
-  else if(done&&r.bonus>0){head="领取救援分红";body="按本轮贡献结算，金币可用于成长。";cta="领取 +"+r.bonus+" 金";action="claim";}
-  else if(r.cargo>0&&r.eta>0){head="货船正在路上";body="还需 "+r.eta+" 秒，可以先去冒险或经营。";cta="继续探索";action="close";}
-  else if(r.cargo>0){head="货船已到港";body=done?"货物可入库，留待下一轮。":"交付矿石，恢复"+area+"。";cta=done?"卸货入库 +"+r.cargo+" 矿石":"交付 "+direct+" 矿石  ·  +"+(3*direct+Min(direct,Max(0,12-r.delivered)))+" 金";
+  var step=ReliefStep(reliefLot);
+  if(step==ReliefGuideRules.Step.Busy){head=reliefBlocked?"结算尚未确认":"正在核账";body=reliefBlocked?"请刷新游戏，保留已经结算的货物。":"正在确认货物与金币，请等待。";cta="请等待";act=false;}
+  else if(step==ReliefGuideRules.Step.Bonus){head="领取救援分红";body="按本轮贡献结算，金币可用于成长。";cta="领取 +"+r.bonus+" 金";action="claim";}
+  else if(step==ReliefGuideRules.Step.Transit){head="货船正在路上";body="还需 "+r.eta+" 秒，可以先去冒险或经营。";cta="继续探索";action="close";}
+  else if(step==ReliefGuideRules.Step.Arrival){head="货船已到港";body=done?"货物可入库，留待下一轮。":"交付矿石，恢复"+area+"。";cta=done?"卸货入库 +"+r.cargo+" 矿石":"交付 "+direct+" 矿石  ·  +"+(3*direct+Min(direct,Max(0,12-r.delivered)))+" 金";
    action=done?"unload":"direct";amount=done?0:direct;act=done||direct>0;alt=done?null:"全部入库";}
-  else if(done){head="本轮救援完成";body=r.wait>0?"下一轮 "+r.wait+" 秒后开放。":"可以发起下一轮救援。";cta=r.wait>0?"继续探索":"开启下一轮";action=r.wait>0?"close":"restart";}
-  else if(sell>0){head="交付已有矿石";body="交给"+area+"，库存 "+life.ore+" 矿石。";cta="交付 "+sell+" 矿石  ·  +"+(3*sell+Min(sell,Max(0,12-r.delivered)))+" 金";action="sell";amount=sell;}
-  else if(buy>0&&state.cash>=ReliefCost(buy)){head="取得矿石";body="外港采购 "+buy+" 矿石，航程 "+ReliefSeconds()+" 秒。";cta="采购 "+buy+" 矿石  ·  "+ReliefCost(buy)+" 金";action="ship";amount=buy;alt="矿洞冒险 · 8 矿石";}
-  else if(r.supply==0){head="外港正在补货";body="还需 "+r.refill+" 秒，也可以去矿洞取得矿石。";cta="前往矿洞";action="mine";}
+  else if(step==ReliefGuideRules.Step.Done){head="本轮救援完成";body=r.wait>0?"下一轮 "+r.wait+" 秒后开放。":"可以发起下一轮救援。";cta=r.wait>0?"继续探索":"开启下一轮";action=r.wait>0?"close":"restart";}
+  else if(step==ReliefGuideRules.Step.Deliver){head="交付已有矿石";body="交给"+area+"，库存 "+life.ore+" 矿石。";cta="交付 "+sell+" 矿石  ·  +"+(3*sell+Min(sell,Max(0,12-r.delivered)))+" 金";action="sell";amount=sell;}
+  else if(step==ReliefGuideRules.Step.Buy){head="取得矿石";body="外港采购 "+buy+" 矿石，航程 "+ReliefSeconds()+" 秒。";cta="采购 "+buy+" 矿石  ·  "+ReliefCost(buy)+" 金";action="ship";amount=buy;alt="矿洞冒险 · 8 矿石";}
+  else if(step==ReliefGuideRules.Step.Refill){head="外港正在补货";body="还需 "+r.refill+" 秒，也可以去矿洞取得矿石。";cta="前往矿洞";action="mine";}
   else{head="先赚取启动金币";body="返回白帆码头接单，或去矿洞获取矿石。";cta="前往码头接单";action="earn";alt="矿洞冒险 · 8 矿石";}
   Text(head,x+36,y+300,34,cream,false,808);
   Text(body,x+36,y+348,25,reliefMuted,false,808);

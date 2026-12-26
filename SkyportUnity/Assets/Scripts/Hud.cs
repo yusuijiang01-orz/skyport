@@ -137,7 +137,7 @@ public partial class Pass{
      int slot=HotbarHit(pos);
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
      var local=MapTouch(pos);
-     if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<278&&local.x<350||TownGoalVisible&&townGoalRect.Contains(local)||DockContext&&DockTalkRect.Contains(local))continue;
+     if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<278&&local.x<350||TownGoalVisible&&townGoalRect.Contains(local)||ReliefNoticeVisible&&ReliefNoticeRect.Contains(local)||DockContext&&DockTalkRect.Contains(local))continue;
      if((!Safe||InQuarry)&&autoRect.Contains(MapTouch(pos))){autoFight=!autoFight;continue;}
      if(moveFinger<0&&pos.x<Screen.width*.46f&&pos.y<Screen.height*.6f){moveFinger=t.fingerId;anchor=pos;}
      else{
@@ -157,7 +157,7 @@ public partial class Pass{
   moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
   if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
   var mouseLocal=MapTouch(Input.mousePosition);
-  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!HotbarRect.Contains(mouseLocal)&&(!TownGoalVisible||!townGoalRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
+  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!HotbarRect.Contains(mouseLocal)&&(!TownGoalVisible||!townGoalRect.Contains(mouseLocal))&&(!ReliefNoticeVisible||!ReliefNoticeRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
    anchor=Input.mousePosition;drag=true;
   }
   if(!Input.GetMouseButton(0)||page!=0)drag=false;
