@@ -3,7 +3,7 @@ using System;
 // Wind-step is an unlocked close-range thrust, not a second ranged wave.
 // The same normalized travel window drives physical movement and swept hits.
 public static class GaleSkillRules {
- public const float Cooldown=7.0f,Buffer=.24f,Start=.18f,Contact=.23f,End=.44f,Duration=.87f,MaxTravel=2.65f,Reach=.96f,HalfWidth=.70f;
+ public const float Cooldown=7.0f,Buffer=.24f,Start=.18f,Contact=.23f,End=.44f,Duration=.87f,MaxTravel=4.1f,Reach=.96f,HalfWidth=.70f;
  public static bool Unlocked(int weaponRank)=>WeaponProgression.Rank(weaponRank)>=1;
  public static float Clamp(float x)=>Math.Max(0,Math.Min(1,x));
  public static float Smooth(float x){x=Clamp(x);return x*x*(3-2*x);}

@@ -18,7 +18,7 @@ public partial class Pass:MonoBehaviour{
   public System.Collections.Generic.List<Ticket> positions=new(),orders=new();
  }
  Save state=new();
- class Mob{public MineBossRig bossRig,crawlerRig;public float crawlerGait,crawlerStrike;public bool crawlerLaunch,spitter,spitFlying;public Transform spitOrb;public V spitOrigin,spitDirection;public float spitTravel,spitLimit;public int dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap;public Transform obj;public Renderer surface; public float stun,air,vy,death;public V shove,anchor;public int last,lastSkill,lastGale,lastDamage,lastImpact; public V center;public int hp=3,maxHp=3,kind,pattern; public float windup,recovery,radius;public bool exposed;public Transform warning;public V aim; public V baseScale=V.one;public float down,flash,cool=1;}
+ class Mob{public MineBossRig bossRig,crawlerRig;public float crawlerGait,crawlerStrike;public bool crawlerLaunch,spitter,spitFlying;public Transform spitOrb;public V spitOrigin,spitDirection;public float spitTravel,spitLimit;public int dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap;public Transform obj;public Renderer surface; public float stun,air,vy,death;public V shove,anchor,skillLag;public int last,lastSkill,lastGale,lastDamage,lastImpact; public V center;public int hp=3,maxHp=3,kind,pattern; public float windup,recovery,radius;public bool exposed;public Transform warning;public V aim; public V baseScale=V.one;public float down,flash,cool=1;}
  Mob[] mobs=new Mob[8];
  int contract,leverage=1;
  bool toxic;
@@ -158,7 +158,28 @@ public partial class Pass:MonoBehaviour{
   ship.gameObject.SetActive(state.boat);flag.gameObject.SetActive(state.manor);
   ship.position=new V(-1,6.4f+Sin(time)*.27f,55);
  }
+ V recoilAxis;
+ float recoilLeft;
+ void SkillRecoil(V direction,bool heavy){
+  Cue(10);recoilAxis=direction*(heavy?.115f:.08f);recoilLeft=.16f;
+ }
  void CombatCameraFeedback(float strength){
+  if(MineFocused){
+   // The mine camera reconstructs its collision-safe base every frame.
+   // Push in during loading; ease back on the cut. Only hits get recoil.
+   if(act==Act.TideSkill){
+    float t=current.t;
+    float load=SpinEase(t,0,.30f)-SpinEase(t,.32f,.54f);
+    cam.transform.position+=cam.transform.forward*(.27f*load)+cam.transform.right*(.075f*load);
+   }else if(act==Act.GaleSkill&&!undertow){
+    float dash=SpinEase(current.t,.14f,.29f)-SpinEase(current.t,.33f,.57f);
+    cam.transform.position-=cam.transform.forward*(.22f*dash);
+   }
+   if(recoilLeft>0){
+    float u=1-recoilLeft/.16f;
+    cam.transform.position+=(cam.transform.up*.035f-recoilAxis)*(Cos(9*u)*(1-u)*(1-u));
+   }
+  }
   if(undertow&&act==Act.GaleSkill&&MineFocused){
    float t=current.t;
    float push=.17f*SpinEase(t,0,.16f)-.17f*SpinEase(t,.18f,.34f);

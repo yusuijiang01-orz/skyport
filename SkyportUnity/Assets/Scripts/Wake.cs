@@ -27,11 +27,13 @@ public partial class Pass{
  void Wake(float dt){
   float frame=(current.t+current.offset)*30;
   bool slash=act==Act.Combo&&(Abs(frame-7.5f)<3.2f||Abs(frame-21.5f)<3.1f||Abs(frame-48)<4.1f)
-   ||act==Act.TideSkill&&Abs(TideSkillRules.AnimationTime(current.t)*30-48)<4.1f
+   ||act==Act.TideSkill&&current.t>=.26f&&current.t<=.57f
+   ||act==Act.GaleSkill&&!undertow&&current.t>=.15f&&current.t<=.42f
    ||act==Act.AirStrike&&current.t>=.07f&&current.t<=.205f;
   for(int i=0;i<points;i++)age[i]+=dt;
   while(points>0&&age[points-1]>.115f)points--;
   if(slash){
+   glint.sharedMaterial.SetFloat("_Wind",act==Act.GaleSkill?1:0);
    points=Min(samples,points+1);
    for(int i=points-1;i>0;i--){
     age[i]=age[i-1];history[2*i]=history[2*i-2];history[2*i+1]=history[2*i-1];

@@ -1,10 +1,9 @@
 using System;
 
-// Independent active skill. Original collision-tested movement timing is retained;
-// pose uses the separate Tide choreography. State/contact remain engine-independent.
+// Pose timestamps are authored clip seconds. Projectiles and cooldowns use game seconds.
 public static class TideSkillRules {
- public const float Cooldown=5.5f, Buffer=.24f, AnimationOffset=34f/30f,
-  Contact=13f/30f, Duration=1.10f, WaveSpeed=13f, WaveRange=6.4f, HalfWidth=.92f, TerminalFade=.18f;
+ public const float Cooldown=5.5f, Buffer=.24f, Stride=1.15f,
+  Contact=13f/30f, Duration=1.10f, WaveSpeed=16f, WaveRange=6.4f, HalfWidth=.92f, TerminalFade=.18f;
  public const int MaxRank=2;
  public static int Rank(int rank)=>rank>=0&&rank<=MaxRank?rank:0;
  public static float RankCooldown(int rank)=>Rank(rank)==2?4f:Rank(rank)==1?4.7f:Cooldown;
@@ -24,15 +23,18 @@ public static class TideSkillRules {
   return impacts==1&&frame>=11f&&frame<20f||impacts==2&&frame>=25f&&frame<46f||
          impacts==3&&frame>=52f;
  }
- // Retain the original collision-tested root travel curve. Only the root
- // travel evaluates this time now; visual pose is independently choreographed,
- // and the damage clock is unchanged.
- public static float AnimationTime(float t){
-  if(t<=0)return AnimationOffset;
-  if(t>=Contact)return AnimationOffset+t;
-  float u=t/Contact;
-  return AnimationOffset+Contact*(.55f*u+.45f*u*u*u);
+ // Faster anticipation, then 1:1 through the release so FirstStep remains
+ // exact for the capped 80 ms frame. Accelerate only the return to guard.
+ public static float PoseStep(float t,float dt){
+  float wind=Math.Min(dt,Math.Max(0,Contact-t)/1.65f);
+  float settle=Math.Min(dt-wind,Math.Max(0,.55f-t-1.65f*wind));
+  return wind*1.65f+settle+(dt-wind-settle)*1.6f;
  }
+ public static float TravelAt(float t){
+  float u=Math.Max(0,Math.Min(1,(t-.205f)/(Contact-.205f)));
+  return Stride*u*u*(3-2*u);
+ }
+ public static bool CanFollow(float t,bool released)=>released&&t>=.60f;
  public static bool CrossedContact(float before,float after)=>before<Contact&&after>=Contact;
  public static float FirstStep(float after)=>Math.Max(0,after-Contact);
  // A swept forward wave. Evaluate world-space projection and vertical distance

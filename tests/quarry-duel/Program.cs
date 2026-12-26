@@ -227,6 +227,7 @@ public partial class Pass {
   Assert(!gale.Commit(0,.17f)&&gale.Commit(.17f,.20f)&&!gale.Commit(.20f,.5f),"actual movement commit once");
   gale.Cancel(false);Assert(!gale.Casting&&gale.CooldownLeft>0,"interrupt cannot refund");
   gale.Cool(8);gale.Request(true);Assert(gale.TryBegin(true,true),"cooldown restoration");
+  Assert(Math.Abs(GaleSkillRules.TravelAt(GaleSkillRules.End)-4.1f)<.001f,"full unobstructed dash");
   float previous=0;for(int f=0;f<90;f++){float next=GaleSkillRules.TravelAt(f/100f);Assert(next>=previous&&next<=GaleSkillRules.MaxTravel,"travel monotonic and bounded");previous=next;}
   Assert(GaleSkillRules.TravelAt(.17f)==0&&GaleSkillRules.ActiveWindow(.20f,.48f)&&!GaleSkillRules.ActiveWindow(0,.22f),"no premature dash or hit; long frame covers contact");
   Assert(GaleSkillRules.ContactAt(1.65f,.20f,0,.7f,.8f)&&!GaleSkillRules.ContactAt(2f,.2f,0,.7f,.8f)&&!GaleSkillRules.ContactAt(.65f,.9f,0,0,.1f)&&!GaleSkillRules.ContactAt(-.1f,0,0,0,0),"physical path plus blade reach only");

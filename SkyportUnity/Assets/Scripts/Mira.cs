@@ -266,6 +266,20 @@ public partial class Pass{
  float rollRequest,jumpRequest,attackRequest,freeze,immune,stance,airTime;
  bool autoFight=true;
  V velocity,rollDir; float rollRecovery;
+ bool SkillFollowReady()=>act==Act.TideSkill&&TideSkillRules.CanFollow(current.t,tideSkill.Released)||
+  act==Act.GaleSkill&&current.t>=(undertow?.62f:.53f);
+ // Consume only this frame's stride. Keep the wave origin in front of the
+ // caster but behind the nearest body, including a moving guardian.
+ void StepIntoCut(float stride){
+  V side=V.Cross(V.up,tideDirection);
+  foreach(var m in ActiveEnemies){
+   if(m.hp<=0||m.down>0)continue;
+   V d=m.obj.position-hero.position;float z=V.Dot(d,tideDirection);
+   if(z<=0||Abs(d.y)>1.55f||Abs(V.Dot(d,side))>.48f+TideTargetRadius(m))continue;
+   stride=Min(stride,Max(0,z-GaleStop(m)));
+  }
+  if(stride>0)TravelBy(tideDirection*TideWallLimit(hero.position,tideDirection,stride));
+ }
  void Strike(){
   if(Flying&&MineFocused){
    if(!airStrikeUsed&&airTime<=.59f)attackRequest=.23f;
@@ -331,7 +345,8 @@ public partial class Pass{
    // Committed close-range thrust with its own cooldown and movement.
   }else if(BeginTide(direction)){
    // Independent active skill consumed its own buffer and cooldown.
-  }else if((Ready||Recovering&&current.t>.25f)&&(attackRequest>0||pressing)){
+  }else if((Ready||Recovering&&current.t>.25f)&&(attackRequest>0||pressing)||
+           (attackRequest>0||attackHeld)&&SkillFollowReady()){
    Play(Act.Combo,.083f);chain=autoFight&&target!=null?3:1;attackRequest=0;stance=4;impacts=0;velocity=V.zero;
   }
   if(Flying&&MineFocused&&page==0&&!airStrikeUsed&&attackRequest>0&&airTime>=.16f&&airTime<=.59f){
@@ -395,6 +410,8 @@ public partial class Pass{
    rate=Clamp(actualSpeed*current.length/Max(.1f,current.travel.Evaluate(current.length)),.12f,Max(.12f,rate*1.15f));
   }
   float before=current.t;
+  if(act==Act.TideSkill&&dt>0)rate=TideSkillRules.PoseStep(before,dt)/dt;
+  if(act==Act.GaleSkill&&!undertow)rate=1.18f;
   Sample(dt,rate);
   if(act==Act.CounterStep){
    // Consume only this frame's travel. Blocked distance cannot accumulate and
@@ -402,12 +419,16 @@ public partial class Pass{
    float travel=counterLimit*(CounterProgress(current.t)-CounterProgress(before));
    if(travel>0)TravelBy(counterDirection*travel);
   }
-  if(act==Act.Roll||act==Act.Combo||act==Act.TideSkill||act==Act.Knock||act==Act.Fall||Recovering){
-   float from=act==Act.TideSkill?TideSkillRules.AnimationTime(before):current.offset+before;
-   float to=act==Act.TideSkill?TideSkillRules.AnimationTime(current.t):current.offset+current.t;
+  if(act==Act.TideSkill){
+   float stride=TideSkillRules.TravelAt(current.t)-TideSkillRules.TravelAt(before);
+   if(stride>0)StepIntoCut(stride);
+   if(TideSkillRules.CrossedContact(before,current.t))ManualTrace("tide-step-cm",RoundToInt(100*Flat(hero.position-tideStart).magnitude));
+  }
+  if(act==Act.Roll||act==Act.Combo||act==Act.Knock||act==Act.Fall||Recovering){
+   float from=current.offset+before,to=current.offset+current.t;
    float dz=current.travel.Evaluate(to)-current.travel.Evaluate(from);
    if(act==Act.Combo&&target!=null&&dz>0)dz=Min(dz,Max(0,V.Distance(target.obj.position,hero.position)-1.05f));
-   TravelBy(act==Act.Roll?rollDir*Max(0,dz):act==Act.TideSkill?tideDirection*dz:hero.forward*dz);
+   TravelBy(act==Act.Roll?rollDir*Max(0,dz):hero.forward*dz);
   }
   UpdateGale(before,current.t,simulate);Wake(dt);UpdateTide(dt,before,simulate);
   if(act==Act.AirStrike&&!airStrikeHit&&before<AirStrikeContact&&current.t>=AirStrikeContact){

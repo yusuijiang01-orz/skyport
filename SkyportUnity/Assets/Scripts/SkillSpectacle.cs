@@ -80,6 +80,17 @@ public partial class Pass {
     prev=p;oldWidth=w;old=alpha;
    }
   }
+  // Pull streaks toward the raised cutting edge, converging before the step.
+  for(int i=0;i<8;i++){
+   float phase=Clamp01(q*1.65f-i*.082f);
+   float a=i*2.39996f+phase*.75f;
+   V end=blade.TransformPoint(V.forward*(.32f+.08f*i));
+   V ray=(hero.right*Cos(a)+hero.up*Sin(a)-hero.forward*.48f).normalized;
+   V head=end+ray*(.82f*(1-phase)),tail=head+ray*(.26f*Sin(PI*phase));
+   V w=V.Cross(ray,cam.transform.forward)*.026f;
+   if(phase>0&&phase<1&&SkillVisualWalkable(tail))
+    fx.Ribbon(tail,head,w*.1f,w,edge,Glow(.38f,.9f,1,Sin(PI*phase)*.88f),edge,edge);
+  }
   for(int i=0;i<9;i++){
    float u=(i+1)/10f,a=i*2.39996f-q*6;float r=.13f*Sin(u*PI);
    V p=blade.TransformPoint(new V(Cos(a)*r,Sin(a)*r,.25f+.78f*u));
@@ -239,6 +250,20 @@ public partial class Pass {
    V right=V.Cross(V.up,s.dir).normalized;
    Color core=s.tide?Glow(.64f,.98f,1,.90f*fade):Glow(1,.91f,.49f,.92f*fade);
    Color edge=core;edge.a=0;
+   // A narrow cut at the victim before the spreading ring. Its bearing
+   // follows the real attack direction, never the centre of the screen.
+   if(u<.36f){
+    float flash=1-u/.36f;
+    V axis=(right+(s.tide?.46f:-.28f)*V.up).normalized;
+    V across=V.Cross(axis,s.dir).normalized*(.08f*flash);
+    V tip=axis*(.48f+1.05f*EaseOut(u/.36f));
+    Color hot=Glow(1,.99f,.87f,flash);
+    for(int sign=-1;sign<=1;sign+=2){
+     V far=s.point+tip*sign;
+     if(SkillVisualWalkable(far))fx.Ribbon(s.point,far,across,across*.02f,hot,edge,edge,edge);
+    }
+    fx.Diamond(s.point,cam.transform.right*.33f,cam.transform.up*.42f,hot);
+   }
    for(int i=0;i<9;i++){
     float a=i*(PI*2/9)+j*.7f;
     V dir=(right*Cos(a)+V.up*(.2f+.62f*Sin(a))+s.dir*(.25f+.38f*Cos(i*2.1f))).normalized;
@@ -259,7 +284,7 @@ public partial class Pass {
   fx.End();
  }
  static float EaseOut(float x)=>1-(1-x)*(1-x);
- void ResetSkillSpectacleHits(){System.Array.Clear(skillContacts,0,skillContacts.Length);skillImpactSpectacle?.Hide();}
+ void ResetSkillSpectacleHits(){recoilLeft=0;System.Array.Clear(skillContacts,0,skillContacts.Length);skillImpactSpectacle?.Hide();}
  void ReleaseSkillSpectacleHits(){skillImpactSpectacle?.Dispose();skillImpactSpectacle=null;}
 
 }

@@ -8,7 +8,8 @@ public partial class Pass {
  // V1 is enabled only inside the original continuous mine, where collision
  // and two Boss armor rules are known. No new town damage or commodity rewards.
  readonly TideSkillState tideSkill=new();
- V tideDirection,tideOrigin;
+ V tideDirection,tideOrigin,tideStart;
+ bool tideStruck,tideBlocked;
  int tideCast;float tideWakeLeft,tideCrestLeft;
  float tideCooldown=>tideSkill.CooldownLeft;
  void RequestTideSkill(){
@@ -26,7 +27,7 @@ public partial class Pass {
   if(tideDirection.sqrMagnitude<.01f)tideDirection=V.forward;
   hero.rotation=Quaternion.LookRotation(tideDirection);velocity=V.zero;
   attackRequest=0;chain=0;stance=3;Play(Act.TideSkill,.10f);
-  Talk("潮刃 · 向前攻击");return true;
+  tideStart=hero.position;tideStruck=tideBlocked=false;return true;
  }
  // The neutral mobile skill button uses a modest aim cone, not a global
  // auto-lock. An intentional joystick direction stays authoritative.
@@ -61,7 +62,7 @@ public partial class Pass {
   if(act==Act.TideSkill&&Rule.CrossedContact(animationBefore,current.t)){
    tideOrigin=hero.position;float limit=TideWallLimit(tideOrigin,tideDirection,Rule.RankRange(tideSkill.CastRank));
    if(tideSkill.TryRelease(animationBefore,current.t,limit)){
-    tideCast++;releasedNow=true;ManualTrace("tide-release",(int)(limit*100+.5f));
+    Cue(9);tideCast++;releasedNow=true;ManualTrace("tide-release",(int)(limit*100+.5f));
    }
   }
   // In a frame skipping the release instant, advance the wave only by the
@@ -98,16 +99,24 @@ public partial class Pass {
    if(armor){
     // A ranged skill is NOT a qualifying third melee strike. Keep the
     // original break-by-pillar/three-finisher mechanic intact.
+    if(!tideBlocked){tideBlocked=true;Cue(11);}
     m.lastDamage=0;Talk("护甲挡住潮刃 · 引冲锋撞柱");
     continue;
    }
    int damage=Rule.Damage(life.weaponRank,m.exposed,false);
    m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
    if(m.lastDamage>0){EmitSkillSpectacleHit(contact,tideDirection,true);ManualTrace("tide-damage",m.lastDamage);}
-   m.flash=.49f;Tint(m,1);kick=Max(kick,.045f);
+   if(!tideStruck&&m.lastDamage>0){
+    tideStruck=true;
+    // A distant wave can land during a dodge or another action. Never
+    // stall that action, or chain stops across a line of enemies.
+    if(act==Act.TideSkill)freeze=Max(freeze,.055f);
+    SkillRecoil(tideDirection,true);
+   }
+   m.flash=.49f;Tint(m,1);kick=Max(kick,.058f);
    if(m.maxHp<=5&&m.windup<=0){
     m.stun=Max(m.stun,.40f);
-    m.shove=V.ClampMagnitude(m.shove+tideDirection*.18f,.44f);
+    SkillPush(m,tideDirection,.40f);
    }
    if(m.hp==0){
     if(m.warning!=null)m.warning.gameObject.SetActive(false);

@@ -271,8 +271,7 @@ public partial class Pass {
     PreviewAssert(naturalMine&&InQuarry&&quarryEnemies.Length==2,"trained range real mine missing");
     foreach(var m in quarryEnemies){m.stun=8;m.cool=99;m.shove=V.zero;m.air=0;m.vy=0;}
     Enemies(.001f);Mob far=null;V start=V.zero,dir=V.zero;
-    var curve=clips[(int)Act.TideSkill].travel;
-    float advance=curve.Evaluate(TideSkillRules.AnimationTime(TideSkillRules.Contact))-curve.Evaluate(TideSkillRules.AnimationOffset);
+    float advance=TideSkillRules.TravelAt(TideSkillRules.Contact);
     foreach(var victim in quarryEnemies){
      for(int i=0;i<48&&far==null;i++){
       float a=i*Mathf.PI/24;var v=new V(Mathf.Cos(a),0,Mathf.Sin(a));

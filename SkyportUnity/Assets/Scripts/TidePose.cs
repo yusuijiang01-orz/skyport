@@ -3,8 +3,7 @@ using static UnityEngine.Mathf;
 using V=UnityEngine.Vector3;
 
 // Authored full-body key poses on the actual hero skeleton, not the Combo
-// animation. The legacy movement curve stays separate to preserve range,
-// collision and the original exact release frame.
+// animation. Plant the lead foot as the physical stride reaches contact.
 public partial class Pass {
  struct SkillPoseFrame {
   public float t,spinePitch,torsoYaw,hipDrop,hipForward,lean;
@@ -19,10 +18,10 @@ public partial class Pass {
  static readonly SkillPoseFrame[] tideFrames={
   new SkillPoseFrame(0,0,0,0,0,0,new V(.30f,-.48f,.54f),new V(-.28f,-.27f,.51f),new V(26,26,0),V.zero,V.zero),
   new SkillPoseFrame(.16f,-9,24,.095f,-.06f,8,new V(.71f,.31f,-.16f),new V(-.30f,-.14f,.62f),new V(104,67,-17),new V(-.10f,.07f,.15f),new V(.08f,0,-.20f)),
-  new SkillPoseFrame(.31f,-14,38,.16f,-.08f,11,new V(.70f,.43f,-.21f),new V(-.33f,-.10f,.69f),new V(132,54,-20),new V(-.14f,0,.25f),new V(.09f,0,-.28f)),
-  new SkillPoseFrame(.39f,5,14,.13f,.05f,5,new V(.53f,.08f,.68f),new V(-.40f,-.20f,.42f),new V(34,18,10),new V(-.15f,0,.21f),new V(.08f,.08f,-.23f)),
-  new SkillPoseFrame(TideSkillRules.Contact,18,-30,.15f,.10f,-7,new V(-.36f,-.25f,.72f),new V(-.42f,-.26f,-.25f),new V(-70,-14,21),new V(-.14f,0,.20f),new V(.09f,.10f,-.10f)),
-  new SkillPoseFrame(.55f,25,-44,.13f,.12f,-9,new V(-.55f,-.40f,.47f),new V(-.40f,-.38f,-.30f),new V(-98,-27,24),new V(-.12f,0,.12f),new V(.07f,0,.04f)),
+  new SkillPoseFrame(.31f,-17,46,.19f,-.095f,12,new V(.70f,.43f,-.21f),new V(-.33f,-.10f,.69f),new V(132,54,-20),new V(-.14f,.15f,.34f),new V(.09f,0,-.36f)),
+  new SkillPoseFrame(.39f,10,9,.12f,.075f,5,new V(.53f,.08f,.68f),new V(-.40f,-.20f,.42f),new V(34,18,10),new V(-.15f,.035f,.31f),new V(.08f,.12f,-.26f)),
+  new SkillPoseFrame(TideSkillRules.Contact,23,-34,.17f,.12f,-9,new V(-.36f,-.25f,.72f),new V(-.42f,-.26f,-.25f),new V(-70,-14,21),new V(-.14f,0,.20f),new V(.09f,.10f,-.10f)),
+  new SkillPoseFrame(.55f,27,-51,.13f,.12f,-9,new V(-.55f,-.40f,.47f),new V(-.40f,-.38f,-.30f),new V(-98,-27,24),new V(-.12f,0,.12f),new V(.07f,0,.04f)),
   new SkillPoseFrame(.73f,9,-19,.075f,.025f,-3,new V(-.25f,-.57f,.54f),new V(-.38f,-.30f,.08f),new V(-52,-14,10),new V(-.07f,0,.03f),new V(.06f,0,.02f)),
   new SkillPoseFrame(.96f,0,0,0,0,0,new V(.30f,-.48f,.54f),new V(-.28f,-.27f,.51f),new V(26,26,0),V.zero,V.zero),
   new SkillPoseFrame(TideSkillRules.Duration,0,0,0,0,0,new V(.30f,-.48f,.54f),new V(-.28f,-.27f,.51f),new V(26,26,0),V.zero,V.zero)

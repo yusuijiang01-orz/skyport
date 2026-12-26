@@ -5,6 +5,7 @@ using V=UnityEngine.Vector3;
 using G=GaleSkillRules;
 public partial class Pass {
  readonly GaleSkillState galeSkill=new();
+ bool galeStruck,galeBlocked;
  bool GaleUnlocked=>G.Unlocked(life.weaponRank);
  float galeCooldown=>galeSkill.CooldownLeft;
  V galeOrigin,galeDirection;float galeDistance,galeLimit;int galeCast;
@@ -56,35 +57,36 @@ public partial class Pass {
   FlashTouch(TouchGaleSkill);galeSkill.Request(true);
  }
  bool BeginGale(V direction){
-  bool available=Ready||Recovering&&current.t>.19f||act==Act.Combo&&TideSkillRules.ComboCanChain(current.t,impacts)||act==Act.TideSkill&&tideSkill.Released&&current.t>.70f;
+  bool available=Ready||Recovering&&current.t>.19f||act==Act.Combo&&TideSkillRules.ComboCanChain(current.t,impacts)||act==Act.TideSkill&&TideSkillRules.CanFollow(current.t,tideSkill.Released);
   if(!MineFocused||page!=0||!galeSkill.TryBegin(available,GaleUnlocked))return false;
   galeDirection=Flat(direction).sqrMagnitude>.1f?Flat(direction).normalized:Flat(hero.forward).normalized;
   if(galeDirection.sqrMagnitude<.01f)galeDirection=V.forward;
-  galeOrigin=hero.position;galeDistance=0;galeLimit=0;galeCast++;
+  galeOrigin=hero.position;galeDistance=0;galeLimit=0;galeCast++;galeStruck=galeBlocked=false;
   hero.rotation=Quaternion.LookRotation(galeDirection);velocity=V.zero;attackRequest=0;chain=0;stance=3;
-  Play(Act.GaleSkill,.075f);Talk(undertow?"回旋刃":"风刃突进 · 近战突进");ProgressionEvidence(undertow?"undertow-cast":"gale-cast");return true;
+  Play(Act.GaleSkill,.075f);ProgressionEvidence(undertow?"undertow-cast":"gale-cast");return true;
  }
  void UpdateGale(float before,float after,bool simulate){
   if(act!=Act.GaleSkill||!MineFocused||page!=0||!galeSkill.Casting){HideGaleFx();return;}
   if(undertow){UpdateUndertow(before,after,simulate);return;}
   if(galeSkill.Commit(before,after)){
-   galeOrigin=hero.position;galeDistance=0;galeLimit=TideWallLimit(galeOrigin,galeDirection,G.MaxTravel);
-   var right=V.Cross(V.up,galeDirection).normalized;
-   // Stop at the actual first reachable foe rather than teleporting through.
-   foreach(var m in ActiveEnemies){
-    if(m.hp<=0||m.down>0)continue;
-    V q=m.obj.position-galeOrigin;float along=V.Dot(q,galeDirection);
-    if(along>0&&along<=galeLimit+GaleStop(m)+.16f&&Abs(V.Dot(q,right))<G.HalfWidth+(m.bossRig!=null&&m.bossRig.beast?.18f:0)&&Abs(q.y)<1.35f)
-     galeLimit=Min(galeLimit,Max(0,along-GaleStop(m)));
-   }
+   Cue(9);galeOrigin=hero.position;galeDistance=0;galeLimit=TideWallLimit(galeOrigin,galeDirection,G.MaxTravel);
   }
   if(!galeSkill.Committed){if(galeRenderer!=null)galeRenderer.enabled=false;PaintGaleSpectacleCharge(after);return;}
   float start=galeDistance;
   float desired=Min(galeLimit,G.TravelAt(after));
   if(desired>galeDistance){
-   TravelBy(galeDirection*(desired-galeDistance));
+   // Recheck the live lane: a moving enemy may enter after takeoff.
+   V side=V.Cross(V.up,galeDirection);
+   foreach(var m in ActiveEnemies){
+    if(m.hp<=0||m.down>0)continue;
+    V d=m.obj.position-hero.position;float ahead=V.Dot(d,galeDirection);
+    if(ahead<=0||Abs(d.y)>1.35f||Abs(V.Dot(d,side))>G.HalfWidth+(m.bossRig!=null&&m.bossRig.beast?.18f:0))continue;
+    galeLimit=Min(galeLimit,galeDistance+Max(0,ahead-GaleStop(m)));
+   }
+   TravelBy(galeDirection*Max(0,Min(desired,galeLimit)-galeDistance));
    galeDistance=Clamp(V.Dot(Flat(hero.position-galeOrigin),galeDirection),0,galeLimit);
   }
+  if(before<G.End&&after>=G.End)ManualTrace("gale-step-cm",RoundToInt(galeDistance*100));
   if(simulate&&G.ActiveWindow(before,after))GaleHit(start,galeDistance);
   if(after>=G.Start&&after<G.End+.19f){PaintGaleFx(after);if(galeDistance>.025f)PaintGaleSpectacleDash(after);}else HideGaleFx();
  }
@@ -103,11 +105,15 @@ public partial class Pass {
  void ResolveSecondSkill(Mob m,V direction){
    m.lastGale=galeCast;bool armor=QuarryGuardian(m)&&step==0;
    m.lastImpact=3;EmitImpact(m,3,armor);
-   if(armor){m.lastDamage=0;Talk(undertow?"护甲挡住回旋":"护甲挡住风刃");return;}
+   if(armor){if(!galeBlocked){galeBlocked=true;Cue(11);}m.lastDamage=0;Talk(undertow?"护甲挡住回旋":"护甲挡住风刃");return;}
    int damage=undertow?UndertowRules.Damage(life.weaponRank,m.exposed,false):G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
    if(m.lastDamage>0){EmitSkillSpectacleHit(m.obj.position+V.up*(m.bossRig!=null?.95f:.52f),direction,false);ManualTrace(undertow?"undertow-damage":"gale-damage",m.lastDamage);}
-   m.flash=.49f;Tint(m,1);kick=Max(kick,.065f);freeze=Max(freeze,.045f);
-   if(m.maxHp<=5&&m.windup<=0){m.stun=Max(m.stun,.52f);m.shove=V.ClampMagnitude(m.shove+direction*(undertow?.43f:.22f),.44f);}
+   if(!galeStruck&&m.lastDamage>0){
+    galeStruck=true;SkillRecoil(direction,false);
+    freeze=Max(freeze,undertow?.032f:.048f);
+   }
+   m.flash=.49f;Tint(m,1);kick=Max(kick,.065f);
+   if(m.maxHp<=5&&m.windup<=0){m.stun=Max(m.stun,.52f);SkillPush(m,direction,undertow?.44f:.35f);}
    if(m.hp==0){if(m.warning!=null)m.warning.gameObject.SetActive(false);m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=direction*.84f;}
  }
  // A reusable, three-ribbon warm kinetic trail; actual position is bounded

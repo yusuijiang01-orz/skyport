@@ -59,7 +59,7 @@ public partial class Pass {
   if(undertowTrailCast!=galeCast){
    undertowTrailCast=galeCast;undertowTrailCount=undertowClippedSamples=undertowVisibleSegments=spinContacts=0;
   }
-  galeSkill.Commit(before,after);
+  if(galeSkill.Commit(before,after))Cue(9);
   if(simulate&&before<U.End&&after>=U.Start){
    foreach(var m in ActiveEnemies){
     if(m.hp<=0||m.down>0||m.lastGale==galeCast)continue;

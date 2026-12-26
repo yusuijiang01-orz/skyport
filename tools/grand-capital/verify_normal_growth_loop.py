@@ -21,7 +21,7 @@ if config_override or not spin or os.environ.get('SKYPORT_QA_USE_TOWN_CONFIG')==
  shutil.copy2(config_source,srv/'town.json')
 print('QA town config SHA256',__import__('hashlib').sha256((srv/'town.json').read_bytes()).hexdigest(),flush=True)
 shutil.copytree(build,srv/'MioWeb')
-config=json.loads((srv/'town.json').read_text(encoding='utf8-sig'));start=config['startCash'];pay=config['deliveryPay']
+config=json.loads((srv/'town.json').read_text(encoding='utf-8-sig'));start=config['startCash'];pay=config['deliveryPay']
 assert start<20 and start+pay<20<=start+2*pay,"actual town configuration no longer has a two-delivery first upgrade"
 f=srv/'mobile.mjs';s=f.read_text(encoding='utf8');orig="(process.argv.includes('--preview')||process.argv.includes('--bundle-preview'))?18780:18779"
 assert orig in s;f.write_text(s.replace(orig,'18784'),encoding='utf8')
@@ -81,6 +81,17 @@ try:
   tap(W/2,H/2+167);expect('arrive-mine',start+2*pay-20,2,False,1)
   action();expect('open-mine',start+2*pay-20,2,False,1)
   tap(W/2,H/2-85);page.wait_for_timeout(500)
+  record_clip=(os.environ.get('SKYPORT_QA_SKILL_CLIP')=='1' and
+               os.environ.get('SKYPORT_QA_MANUAL')=='1' and os.environ.get('SKYPORT_QA_SKILL_VFX')=='1' and
+               not any(os.environ.get('SKYPORT_QA_'+mode)=='1' for mode in ('GALE_FIRST','FOLLOW','WALK_CAPTURE')))
+  if record_clip:
+   # Warm the canvas encoder before combat so first-frame stalls do not hide the swing.
+   page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+     if(!canvas)throw Error('game canvas missing');const stream=canvas.captureStream(30);const chunks=[];
+     const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:2500000});
+     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+     window.skillQAClip={recorder,stream,chunks};window.clipStart=performance.now();recorder.start(100);}""")
+   page.wait_for_timeout(1600)
   mine_entry_start=len(logs);tap(W/2-172,H/2-142);expect('mine-entered',start+2*pay-20,2,False,1)
   if os.environ.get('SKYPORT_QA_PURSUIT')=='1' or os.environ.get('SKYPORT_QA_SKILL_VFX')=='1' or os.environ.get('SKYPORT_QA_GALE_FIRST')=='1':page.screenshot(path=str(out/'08-equipped-mine-entry.png'))
   else:shot('08-equipped-mine-entry')
@@ -173,25 +184,34 @@ try:
     if miss:assert not damage,damage
     else:assert damage, skill+' missed, footage retained'
     print('NORMAL '+skill+(' MISS' if miss else ' DIRECT HIT')+' PASS',json.dumps(damage),flush=True)
+   elif os.environ.get('SKYPORT_QA_FOLLOW')=='1':
+    # Queue a manual normal attack at release; it must start from the
+    # committed recovery while the detached projectile keeps travelling.
+    begin=len(logs);skill()
+    wait_trace('tide-release',begin,seconds=2);attack()
+    follow=wait_trace('play-Combo',begin,seconds=2)
+    assert follow['action']=='TideSkill' and .60<=float(follow['clip'])<1.10,follow
+    wait_trace('tide-damage',begin,seconds=2)
+    wait_trace('tide-end',begin,seconds=2)
+    roll();wait_trace('play-Roll',begin,seconds=2)
+    (out/'skill-follow.json').write_text(json.dumps(trace(begin),indent=2),encoding='utf8')
+    print('NORMAL TIDE FOLLOW PASS',follow,flush=True)
+    page.wait_for_timeout(900)
    elif os.environ.get('SKYPORT_QA_SKILL_VFX')=='1':
     # Ordinary guest acceptance of the two real active-skill buttons.
     # No debug placement or changes to combat state.
-    record_clip=os.environ.get('SKYPORT_QA_SKILL_CLIP')=='1'
     if record_clip:
-     # Silent actual game canvas capture, no system desktop or generated frames.
-     page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
-       if(!canvas)throw Error('game canvas missing');const stream=canvas.captureStream(30);const chunks=[];
-       const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:2500000});
-       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-       window.skillQAClip={recorder,stream,chunks};recorder.start(100);}""")
      page.wait_for_timeout(200)
+     (out/'clip-start-ms.txt').write_text(str(page.evaluate('performance.now()-window.clipStart')))
     tide_start=len(logs);skill()
     tide_action=wait_trace('play-TideSkill',tide_start,seconds=2)
     assert tide_action['auto']=='0'
-    page.wait_for_timeout(270);page.screenshot(path=str(out/'08-tide-charge.png'))
-    page.wait_for_timeout(205);page.screenshot(path=str(out/'08-tide-release.png'))
+    if not record_clip:
+     page.wait_for_timeout(155);page.screenshot(path=str(out/'08-tide-charge.png'))
+     page.wait_for_timeout(125);page.screenshot(path=str(out/'08-tide-release.png'))
     if record_clip:
-     page.wait_for_timeout(530)
+     # Avoid synchronous browser readback in the middle of the recorded swing.
+     page.wait_for_timeout(1350)
      import base64
      captured=page.evaluate("""() => new Promise(resolve=>{const {recorder,stream,chunks}=window.skillQAClip;
        recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const r=new FileReader();
@@ -199,6 +219,9 @@ try:
      (out/'tide-actual.webm').write_bytes(base64.b64decode(captured))
     release=wait_trace('tide-release',tide_start,seconds=2)
     wait_trace('tide-end',tide_start,seconds=3)
+    stride=wait_trace('tide-step-cm',tide_start,seconds=2)
+    assert 0<int(stride['value'])<=116,stride
+    assert float(release['real'])-float(tide_action['real'])<.40,release
     damage=[e for e in trace(tide_start) if e['event']=='tide-damage' and int(e['value'])>0]
     (out/'direct-skill-touch.json').write_text(json.dumps({'tide':tide_action,'release':release,'damage':damage,'trace':trace(tide_start)},indent=2),encoding='utf8')
     assert damage,'ordinary mine entrance tide missed, actual trace/footage retained'

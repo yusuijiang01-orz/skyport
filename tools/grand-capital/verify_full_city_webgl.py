@@ -133,7 +133,9 @@ try:
    scene("gale-spin-setup")
    tap(width-260*scale,height-365*scale)
    scene("gale-spin-confirm")
-   for name in ("gale-spin-pose","gale-spin-sweep","gale-spin-armor","gale-spin-wall","gale-spin-interrupt","gale-strike","gale-armor","gale-chain","tide-upgraded"):
+   for name in ("gale-spin-pose","gale-spin-sweep","gale-spin-armor","gale-spin-wall","gale-spin-interrupt","gale-strike","gale-armor","gale-chain","tide-upgraded",
+                "gale-windup","gale-miss","gale-wall","gale-interrupted","gale-pose-recover",
+                "tide-charge","tide-pose-contact","tide-pose-wave","tide-pose-recover","tide-skill","tide-interrupted","tide-range-base"):
     scene(name)
    assert any("UNDERTOW_VISUAL_GATE_CLIP" in x for x in logs) and any("UNDERTOW_ACTUAL_BLADE_TRAIL" in x for x in logs),"actual wall-clipped sword trail not verified"
    assert not errors,errors

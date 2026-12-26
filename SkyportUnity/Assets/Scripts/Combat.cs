@@ -63,7 +63,13 @@ public partial class Pass{
  float kick,safeJump,fpsTime;
  MaterialPropertyBlock tint;
  int flashId,deathFadeId;
+ void SkillPush(Mob m,V direction,float amount){
+  if(m.bossRig!=null||m.hp<=0)return;
+  V next=V.ClampMagnitude(m.shove+direction*amount,.46f);
+  m.skillLag+=next-m.shove;m.shove=next;
+ }
  void Meter(float dt){
+  recoilLeft=Max(0,recoilLeft-dt);
   kick=MoveTowards(kick,0,dt*.5f);
   frameCount++;fpsTime+=Time.unscaledDeltaTime;
   if(fpsTime>=.7f){fps=RoundToInt(frameCount/fpsTime);fpsTime=0;frameCount=0;AdjustPixels();}
@@ -81,7 +87,7 @@ public partial class Pass{
    if(m.down>0){
     m.down-=dt;
     if(m.down<=0){
-     m.hp=3;m.cool=1;m.shove=V.zero;m.air=m.vy=m.stun=m.flash=0;m.crawlerLaunch=false;
+     m.hp=3;m.cool=1;m.shove=m.skillLag=V.zero;m.air=m.vy=m.stun=m.flash=0;m.crawlerLaunch=false;
      m.obj.localScale=V.one;Tint(m,0);m.obj.gameObject.SetActive(true);
     }else continue;
    }
@@ -127,6 +133,10 @@ public partial class Pass{
     }
    }
    V q=(trial==4&&m.maxHp>5||QuarryGuardian(m)||m.bossRig!=null)?m.center:m.center+(m.spitter?V.zero:new V(.36f*bob,0,Cos(time*1.9f+i)*.27f))+m.shove;
+   if(m.skillLag.sqrMagnitude>0){
+    m.skillLag=V.MoveTowards(m.skillLag,V.zero,dt*3.6f);
+    q-=m.skillLag;
+   }
    if(ContinuousMine&&naturalMine&&!naturalNav.Surface(q.x-MineOrigin.x,q.z-MineOrigin.z,.16f))q=m.center;
    m.obj.position=(m.kind==0?At(q.x,q.z):new V(q.x,ContinuousMine&&naturalMine?MineGroundWorld(q):0,q.z))+V.up*(.025f+(m.stun>0?m.air:m.bossRig!=null?0:.17f*Pow(Max(bob,0),3)));
    float squash=m.flash>0?.53f*Exp(-8*(.49f-m.flash))*Cos(29*(.49f-m.flash)):0;

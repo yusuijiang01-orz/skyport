@@ -17,7 +17,11 @@ public partial class Pass {
  Mob[] ActiveEnemies=Array.Empty<Mob>();
  class Life {public int weaponRank,tideRank;}
  Life life=new();
- int seenHit,seenArmor,flashes;
+ int seenHit,seenArmor,flashes,recoils,blocks;
+ float freeze;
+ void Cue(int id){if(id==11)blocks++;}
+ void SkillRecoil(V direction,bool heavy){recoils++;}
+ void SkillPush(Mob m,V dir,float amount){m.shove=dir*amount;}
  const int TouchTideSkill=3;
  void FlashTouch(int s){flashes++;}
  // Renderer-only hooks are verified by real Unity QA, not Unity stubs.
@@ -57,9 +61,23 @@ public partial class Pass {
   Assert(!Rule.ContactAt(-.05f,0,0,0,3.1f,3.1f)&&!Rule.ContactAt(3.2f,0,0,0,3.1f,3.1f)&&!Rule.ContactAt(1,1.1f,0,0,3.1f,3.1f)&&!Rule.ContactAt(1,0,2,0,3.1f,3.1f),"range, side, behind and height reject");
   Assert(Rule.RankRange(0)==6.4f&&Math.Abs(Rule.RankRange(1)-7f)<.001f&&Math.Abs(Rule.RankRange(2)-7.6f)<.001f,"ranged projectile reach and training");
   Assert(Rule.ContactAt(6.62f,.2f,0,6.1f,6.4f,6.4f,0,.3f)&&!Rule.ContactAt(7.0f,0,0,6.1f,6.4f,6.4f,0,.3f),"actual body-edge contact not an unlimited hit");
-  float prev=Rule.AnimationTime(0);
-  for(int n=1;n<=110;n++){float next=Rule.AnimationTime(n*.01f);Assert(next>=prev,"retimed animation monotonic");prev=next;}
-  Assert(Math.Abs(Rule.AnimationTime(Rule.Contact)-(Rule.AnimationOffset+Rule.Contact))<.00001f&&Rule.AnimationTime(.2f)<Rule.AnimationOffset+.2f,"gather then same contact pose");
+  foreach(float dt in new[]{.08f,1f/24,1f/30,1f/60,1f/120}){
+   float t=0,time=0,travel=0;int crosses=0;
+   while(t<Rule.Duration){
+    float next=t+Rule.PoseStep(t,dt);
+    float step=Rule.TravelAt(next)-Rule.TravelAt(t);
+    Assert(step>=0&&travel+step<=Rule.Stride+.0001f,"no backwards drift or stride overshoot");
+    travel+=step;time+=dt;
+    if(Rule.CrossedContact(t,next)){
+     crosses++;
+     Assert(Math.Abs(time-Rule.FirstStep(next)-Rule.Contact/1.65f)<.0001f,"frame split at actual release");
+     Assert(Math.Abs(travel-Rule.Stride)<.0001f,"plant at release");
+    }
+    t=next;
+   }
+   Assert(crosses==1&&time<.81f,"single release and recovery");
+  }
+  Assert(!Rule.CanFollow(.8f,false)&&!Rule.CanFollow(.59f,true)&&Rule.CanFollow(.60f,true),"manual follow requires committed strike");
   Assert(!Rule.ComboCanChain(7f/30,1)&&Rule.ComboCanChain(12f/30,1)&&!Rule.ComboCanChain(21f/30,2)&&Rule.ComboCanChain(26f/30,2)&&Rule.ComboCanChain(54f/30,3),"only committed melee recovery can chain");
   Assert(!Rule.HasEcho(0)&&Rule.HasEcho(1)&&Rule.HasEcho(2)&&Rule.EchoTrail(2)>Rule.EchoTrail(1),"training visual echo is distinct");
   Assert(Rule.Damage(4,true,true)==0&&Rule.Damage(0,false,false)==2&&Rule.Damage(4,true,false)>Rule.Damage(0,true,false),"armor lock and actual weapon progression");
@@ -74,6 +92,12 @@ public partial class Pass {
   Assert(p.tideRenderer.enabled&&p.tideMesh.vertices.Length==200,"actual wave mesh populated at contact");
   Assert(sid.hp==8&&behind.hp==8&&high.hp==8&&b.hp==8,"out of lane and distant target not yet hit");
   p.Step(.52f,.90f,.38f);Assert(a.hp==6&&b.hp==6&&guardian.hp==12&&p.seenHit==2,"no double hit and wave advances to second target");
+  Assert(p.recoils==1&&p.blocks==1&&p.freeze==.055f,"one stop per multi-target wave, separate armor sound");
+  var guard=new Pass();guard.ActiveEnemies=new[]{guard.Create(0,1,true)};guard.Cast();guard.Step(0,.8f,.8f);
+  Assert(guard.recoils==0&&guard.freeze==0&&guard.blocks==1,"armor never confirms damage");
+  var late=new Pass();late.ActiveEnemies=new[]{late.Create(0,4)};late.Cast();late.Step(0,.48f,.48f);
+  late.act=Act.Combo;late.Step(0,.32f,.32f);
+  Assert(late.recoils==1&&late.freeze==0,"detached wave cannot stop another action");
   p.RequestTideSkill();p.act=Act.Idle;Assert(!p.BeginTide(V.forward),"cannot spam skill on cooldown");
   p.ResetTideSkill(false);Assert(!p.tideRenderer.enabled,"stage transition hides wave");Assert(p.tideCooldown>0,"stage transition preserves cooldown");
   p.ResetTideSkill(true);Assert(p.tideCooldown==0&&!p.tideSkill.WaveActive,"exit resets ephemeral state");
@@ -93,6 +117,7 @@ public partial class Pass {
   assist.Step(1.06f,1.36f,.30f);Assert(!assist.tideRenderer.enabled,"terminal crest dissolves");
   var manual=new Pass();manual.SetupTideWave();var side=manual.Create(-1.7f,5.5f);manual.ActiveEnemies=new[]{side};manual.Cast();manual.Step(0,1.10f,1.10f);
   Assert(V.Dot(manual.tideDirection,V.forward)>.999f&&side.hp==8,"explicit joystick remains authoritative, a genuine miss remains a miss");
+  Assert(manual.recoils==0&&manual.freeze==0&&manual.blocks==0,"miss has no contact feedback");
   var blockedAim=new Pass{wall=3f};var behindWall=blockedAim.Create(-1.5f,5.5f);blockedAim.ActiveEnemies=new[]{behindWall};
   blockedAim.RequestTideSkill();Assert(blockedAim.BeginTide(V.zero)&&V.Dot(blockedAim.tideDirection,V.forward)>.999f,"neutral targeting cannot select through walls");
   var q=new Pass{wall=1.4f};var close=q.Create(0,.75f);var blocked=q.Create(0,2f);q.ActiveEnemies=new[]{close,blocked};q.Cast();q.Step(0,.90f,.90f);
