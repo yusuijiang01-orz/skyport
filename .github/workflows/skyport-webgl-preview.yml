@@ -19,6 +19,8 @@ jobs:
     if: github.ref == 'refs/heads/codex/natural-mine-boss-preview'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      unity_configured: ${{ steps.unity-config.outputs.configured }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -104,8 +106,29 @@ jobs:
       - name: Test economy and isolated preview account flow
         run: node --test server/tests/*.test.mjs
 
+      # Only report whether legitimate credentials are configured. A skipped
+      # cloud compiler is not a successful Unity build or a release approval.
+      - name: Report cloud Unity availability
+        id: unity-config
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$UNITY_EMAIL" && -n "$UNITY_PASSWORD" && ( -n "$UNITY_LICENSE" || -n "$UNITY_SERIAL" ) ]]; then
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+            echo 'Cloud Unity credentials present; WebGL build will run after preflight.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+            echo 'Cloud WebGL NOT RUN: legitimate Unity license credentials are absent. Local build and actual runtime verification remain separate and required for release.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   webgl:
-    if: github.ref == 'refs/heads/codex/natural-mine-boss-preview'
+    # Automatically resume once legitimate credentials are provided. Explicit
+    # manual requests still run the original strict license preflight.
+    if: github.ref == 'refs/heads/codex/natural-mine-boss-preview' && (needs.preflight.outputs.unity_configured == 'true' || github.event_name == 'workflow_dispatch')
     needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 90
