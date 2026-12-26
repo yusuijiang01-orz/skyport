@@ -87,7 +87,41 @@ try:
    def attack():tap(W-104,H-102)
    def roll():tap(W-260,H-86)
    def skill():tap(W-260,H-226)
-   if os.environ.get('SKYPORT_QA_GALE_FIRST')=='1':
+   if os.environ.get('SKYPORT_QA_WALK_CAPTURE')=='1':
+    # Ordinary joystick gait capture, no debug placement or gameplay calls.
+    page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+      if(!canvas)throw Error('game canvas missing');const stream=canvas.captureStream(30);const chunks=[];
+      const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:3000000});
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      window.skillQAClip={recorder,stream,chunks};recorder.start(100);}""")
+    cdp=ctx.new_cdp_session(page);x=round(l+112*scale);y=round(t+(H-108)*scale);foot_start=len(logs)
+    def gait(dx,dy,duration,name=None):
+     cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]})
+     try:
+      page.wait_for_timeout(35)
+      cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+round(dx*scale),'y':y+round(dy*scale),'id':1}]})
+      if name:
+       page.wait_for_timeout(duration//2);page.screenshot(path=str(out/name));page.wait_for_timeout(duration-duration//2)
+      else:page.wait_for_timeout(duration)
+     finally:cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+     page.wait_for_timeout(130)
+    gait(0,-27,540)
+    gait(27,0,540,'08a-foot-walk.png')
+    gait(0,27,540)
+    gait(-27,0,540)
+    gait(0,-66,260,'08b-foot-run.png')
+    gait(0,66,220)
+    page.wait_for_timeout(350)
+    import base64
+    captured=page.evaluate("""() => new Promise(resolve=>{const {recorder,stream,chunks}=window.skillQAClip;
+      recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const r=new FileReader();
+        r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(new Blob(chunks,{type:'video/webm'}));};recorder.stop();})""")
+    (out/'mine-foot-actual.webm').write_bytes(base64.b64decode(captured))
+    walk=wait_trace('play-Walk',foot_start,seconds=2);run=wait_trace('play-Run',foot_start,seconds=2)
+    assert walk['auto']=='0' and run['auto']=='0',(walk,run)
+    (out/'foot-touch.json').write_text(json.dumps({'walk':walk,'run':run,'trace':trace(foot_start)},indent=2),encoding='utf8')
+    print('NORMAL MINE WALK RUN TOUCH PASS',walk,run,flush=True)
+   elif os.environ.get('SKYPORT_QA_GALE_FIRST')=='1':
     # Earned sword, normal joystick aiming and actual skill command.
     # No QA state changes. Silent recording of the actual game canvas.
     page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];

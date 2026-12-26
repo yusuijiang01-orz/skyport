@@ -282,6 +282,15 @@ try:
   assert any("CAPITAL_MERCHANT_BAKED_RENDER_PASS" in x for x in logs),"actual baked texture not loaded"
   # One continuous fixture loadout, then actual controller ticks. No direct
   # damage, teleports, stage switches, or HP resets after mine entry.
+  for scenario in ("mine-feet-measure","mine-feet-preview-off","mine-feet-preview-on"):
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,180)
+   page.wait_for_timeout(500);page.screenshot(path=str(out/(scenario+".png")))
+  foot_measure=[x for x in logs if "MINE_FOOT_MEASURE" in x]
+  foot_preview=[x for x in logs if "MINE_FOOT_PREVIEW" in x]
+  assert len(foot_measure)==1 and len(foot_preview)==2, (foot_measure,foot_preview)
+  assert foot_preview[0].split(" position=")[-1]==foot_preview[1].split(" position=")[-1],foot_preview
+  print("ACTUAL MINE FOOT CONTACT",foot_measure[0],foot_preview,flush=True)
   for scenario in ("mine-run-entry","mine-run-ground-original","mine-run-ground-refined","mine-run-contacts-off","mine-run-contacts-on","mine-run-middle","mine-prop-supply","mine-run-boss","mine-prop-support","mine-run-payout"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport \u2022 Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,180)

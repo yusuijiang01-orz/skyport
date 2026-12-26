@@ -157,7 +157,7 @@ public partial class Pass{
    if(c.loop)c.t%=c.length;else c.t=Min(c.t,c.length);
    c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
   }
-  rig.Evaluate(0);var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);FollowHair(dt);
+  rig.Evaluate(0);var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);FollowHair(dt);
   blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep||act==Act.AirStrike||Recovering);
  }
  Vector2 Axis(){
@@ -380,11 +380,19 @@ public partial class Pass{
    }
    if(target!=null&&current.t<1.64f)Face(target.obj.position-hero.position,dt);
   }else if(Ready||Flying)Face(direction,dt);
+  V locomotionStart=hero.position;
   if(Ready||Flying||act==Act.Land){
    var aim=direction.normalized*speed;
    if(act==Act.Land)aim*=.36f;
    velocity=V.MoveTowards(velocity,aim,(Flying?11:32)*dt);
    if(walking!=null){velocity=V.zero;AutoStep(step);}else TravelBy(velocity*dt);
+  }
+  // In the natural mine, advance the locomotion animation by the
+  // distance the controller actually moved (acceleration and rock contact).
+  // Combat and airborne timings remain exactly authored.
+  if(Moving&&ContinuousMine&&naturalMine&&dt>.0001f){
+   float actualSpeed=Flat(hero.position-locomotionStart).magnitude/dt;
+   rate=Clamp(actualSpeed*current.length/Max(.1f,current.travel.Evaluate(current.length)),.12f,Max(.12f,rate*1.15f));
   }
   float before=current.t;
   Sample(dt,rate);
