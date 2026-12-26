@@ -215,13 +215,35 @@ port.saveGame=async raw=>{
  }catch(e){port.message='存档同步失败，请检查设置';el('syncNote').textContent=e.message}
  finally{saving=false}
 }
+// Unity holds town simulation during the short commit. Drain prior saves
+// before taking the version, and discard pre-commit market views.
+let reliefEpoch=0,reliefBusy=false
+port.commitRelief=async raw=>{
+ reliefBusy=true
+ const finish=data=>{reliefBusy=false;port.reliefResult=JSON.stringify(data)}
+ while(saving)await new Promise(resolve=>setTimeout(resolve,25))
+ if(conflict||queuedSave.length)return finish({message:'进度未同步，请刷新'})
+ try{
+  const result=await api('relief',{...JSON.parse(raw),version:saveVersion})
+  saveVersion=result.version
+  reliefEpoch++;port.snapshot=''
+  finish(result)
+ }catch(e){
+  if(e.status!==400&&e.status!==429){
+   conflict=true
+   el('syncNote').textContent='港务结算未确认，请刷新游戏'
+   finish({message:'结算未确认，请刷新游戏核对',blocked:true})
+  }else finish({message:e.message})
+ }
+}
 async function refresh(order){
+ const epoch=reliefEpoch
  if(trading||conflict)return
  const request=++lastRequest
  if(order)trading=true
  try{
   const state=await api(order?'trade':'market',order?{...order,nonce:crypto.randomUUID()}:{})
-  if(request!==lastRequest)return
+  if(request!==lastRequest||epoch!==reliefEpoch)return
   port.latest=state;port.snapshot=JSON.stringify(state)
   if(order)port.message=order.op==='cancel'?'已撤单':order.op==='close'?'已结算':'委托已处理'
  }catch(e){port.message=order?'交易未确认，请核对持仓':'连接中断，请刷新';el('syncNote').textContent=e.message}
@@ -252,7 +274,7 @@ el('leave').onclick=async()=>{
    el('leave').disabled=true
    if(window.instance)window.instance.SendMessage('Skyport • Mountain Pass','CloudFlush')
    await new Promise(r=>setTimeout(r,300))
-   while(saving)await new Promise(r=>setTimeout(r,100))
+   while(saving||reliefBusy)await new Promise(r=>setTimeout(r,100))
    await api('logout')
   }
   location.reload()

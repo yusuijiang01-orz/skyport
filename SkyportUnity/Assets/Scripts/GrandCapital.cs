@@ -399,6 +399,7 @@ public partial class Pass {
   Text("矿区 "+RoundToInt(Flat(CapitalMineDoor-local).magnitude)+" m   ·   传送门 "+RoundToInt(Flat(CapitalPortalFront-local).magnitude)+" m",w/2-230,29,19,cream,true,460);
   if(CommissionAvailable)Text("矿业委托：矿区或商贸街铁匠，交4矿石得18金",w/2-230,55,15,mint,true,460);
   if(Btn(w-172,18,146,48,"资产")){page=2;return;}
+  if(ReliefNotice(22,101))return;
   CapitalServiceGuideHUD();
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,w-70),Clamp(h-(anchor.y-padB)/scale,70,h-70)):new Vector2(128,h-117);
   DrawTouchJoystick(center,66,stick,drag);

@@ -10,6 +10,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  sealed class CapitalPerson {
   public CapitalLifeRules.Post post;
+  public float routeTime=-1;
   public Local actor;public CapitalImportedActor imported;
  }
  readonly List<CapitalPerson> capitalPeople=new();
@@ -87,19 +88,23 @@ public partial class Pass {
   for(int i=0;i<capitalPeople.Count;i++){
    var c=capitalPeople[i];var p=c.post;var a=c.actor;
    float dx=p.ToX-p.X,dz=p.ToZ-p.Z,length=Sqrt(dx*dx+dz*dz);
-   float d=Repeat(time*1.12f+i*2.27f,Max(1,length*2+2.2f));
+   // Freeze and resume at the same point on the authored walkable segment.
+   if(c.routeTime<0)c.routeTime=time*1.12f+i*2.27f;
+   bool waiting=ReliefWaiting(p);
+   if(!waiting)c.routeTime+=Time.deltaTime*1.12f;
+   float d=Repeat(c.routeTime,Max(1,length*2+2.2f));
    float progress=p.Stationary?0:Clamp01((PingPong(d, length+1.1f)-.55f)/Max(.1f,length));
    float x=Lerp(p.X,p.ToX,progress),z=Lerp(p.Z,p.ToZ,progress);
    bool valid=capitalGrid.TryHeight(x,z,out float h);
    bool close=valid&&Flat(heroLocal-new V(x,0,z)).sqrMagnitude<40*40&&Abs(heroLocal.y-h)<8;
    if(a.body.gameObject.activeSelf!=close)a.body.gameObject.SetActive(close);
    if(!close)continue;
-   float step=p.Stationary||progress<=0||progress>=1?0:Sin((time+i*.78f)*8);
+   float step=waiting||p.Stationary||progress<=0||progress>=1?0:Sin((time+i*.78f)*8);
    a.body.position=CapitalOrigin+new V(x,h+.015f+(c.imported==null?.02f*(1-Abs(step)):0),z);
    V facing=p.Stationary?V.back:new V(dx,0,dz)*(d<length+1.1f?1:-1);
    if(facing.sqrMagnitude<.1f)facing=V.back;
    a.body.rotation=Quaternion.Slerp(a.body.rotation,Quaternion.LookRotation(facing)*Quaternion.Euler(0,0,c.imported==null?step*3:0),.2f);
-   if(c.imported!=null)c.imported.SetMotion(!p.Stationary&&progress>0&&progress<1,Time.deltaTime);
+   if(c.imported!=null)c.imported.SetMotion(!waiting&&!p.Stationary&&progress>0&&progress<1,Time.deltaTime);
    else{a.left.localRotation=Quaternion.Euler(step*27,0,0);a.right.localRotation=Quaternion.Euler(-step*27,0,0);}
   }
  }
@@ -161,6 +166,6 @@ public partial class Pass {
    var venue=Place(p.Id);if(venue==null)return;
    location=venue;page=5;ProgressionEvidence("open-capital-"+p.Id);return;
   }
-  Talk(p.Line);
+  Talk(ReliefWaiting(p)?"矿灾断了能源供应，等矿石运到、街灯亮了我再出发。":p.Line);
  }
 }

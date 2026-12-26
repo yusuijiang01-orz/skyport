@@ -7,6 +7,7 @@ using static UnityEngine.Mathf;
 public partial class Pass {
  [Serializable] class Ranking {public int id;public float value;}
  [Serializable] class Feed {
+  public ReliefView relief;
   public int uid,online,rank,lastLoss;
   public float cash,volume,turnover;
   public float[] price,hist,hour;
@@ -90,6 +91,7 @@ public partial class Pass {
   if(!string.IsNullOrEmpty(msg)){Talk(msg);Cue(7);}
   if(string.IsNullOrEmpty(json))return;
   feed=JsonUtility.FromJson<Feed>(json);
+  if(feed.relief!=null)SetRelief(feed.relief);
   unreadLoss=feed.lastLoss>PlayerPrefs.GetInt("loss"+feed.uid);
   if(unreadLoss&&announced!=feed.lastLoss){announced=feed.lastLoss;Talk("发生强平，请查看交易所历史仓位");}
   prices=feed.price;hist=feed.hist;hourBuf=feed.hour;

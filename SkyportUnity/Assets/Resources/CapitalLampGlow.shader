@@ -8,6 +8,8 @@ Shader "Port/CapitalLampGlow" {
  #pragma fragment frag
  #include "UnityCG.cginc"
  float _CapitalLampNight;
+ float4 _CapitalLampOrigin;
+ #include "ReliefDistricts.cginc"
  struct appdata {float4 vertex:POSITION;float2 uv:TEXCOORD0;fixed4 color:COLOR;};
  struct v2f {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;fixed4 color:COLOR;float crest:TEXCOORD1;};
  v2f vert(appdata v){
@@ -15,7 +17,7 @@ Shader "Port/CapitalLampGlow" {
   float radius=lerp(.95,1.16,v.color.a);
   float3 right=UNITY_MATRIX_V[0].xyz,up=UNITY_MATRIX_V[1].xyz;
   o.pos=UnityWorldToClipPos(center+(right*q.x+up*q.y)*radius);
-  o.uv=q;o.color=v.color;o.crest=distance(_WorldSpaceCameraPos,center);return o;
+  o.uv=q;o.color=v.color;if(!ReliefLit(center-_CapitalLampOrigin.xyz))o.color.rgb=0;o.crest=distance(_WorldSpaceCameraPos,center);return o;
  }
  fixed4 frag(v2f i):SV_Target {
   float d=dot(i.uv,i.uv);

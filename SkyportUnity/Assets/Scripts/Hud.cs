@@ -187,6 +187,7 @@ public partial class Pass{
   if(DeliveryRouteVisible&&Btn(22,283,276,45,"前往面包房  >",true))Navigate(Place("bread"));
   // Independent, always discoverable main-city destination, not gated by
   // early quests/equipment. The existing safe walking route leads to the dock.
+  if(!InQuarry&&DockEntranceNear(Place("dock"))&&ReliefNotice(22,337))return;
   if(CapitalGuideVisible&&Btn(capitalGuideRect.x,capitalGuideRect.y,capitalGuideRect.width,capitalGuideRect.height,"主城路线  >",true)){GuideCapital();return;}
    // A merchant path is optional and uses the existing actual shop and dock.
    if(MerchantGuideVisible&&Btn(merchantGuideRect.x,merchantGuideRect.y,merchantGuideRect.width,merchantGuideRect.height,MerchantGuideLabel,life.shops==0&&state.cash>=MerchantOpeningCapital)){GuideMerchant();return;}
@@ -213,6 +214,7 @@ public partial class Pass{
   DrawHotbar();
  }
  void Panel(){
+  if(page==10){ReliefBoard();return;}
   if(page==9){TrialMenu();return;}
   if(page==8){ShopRoom();return;}
   if(page==6){Drawer();return;}

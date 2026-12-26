@@ -88,7 +88,7 @@ public partial class Pass:MonoBehaviour{
  }
  void Talk(string s){message=s;fade=2.7f;}
  void Persist(){
-  if(checking||probe||walletOpen||PrologueActive)return;state.days=time;state.news=signal;CaptureTravelCheckpoint();
+  if(reliefPending||checking||probe||walletOpen||PrologueActive)return;state.days=time;state.news=signal;CaptureTravelCheckpoint();
   if(shared){PushSave();return;}
   SyncBoard();
   PlayerPrefs.SetString("valley1",JsonUtility.ToJson(state));PlayerPrefs.Save();
@@ -167,6 +167,7 @@ public partial class Pass:MonoBehaviour{
   cam.transform.position+=strength*(cam.transform.right*(kick*Sin(kick*93))+V.up*(kick*.55f*Cos(kick*124)));
  }
  void Update(){
+  if(reliefPending){ReceiveRelief();return;}
   if(checking||probe||walletOpen)return;
   float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}
   time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();if(!CapitalExploring)AudioTick(dt);

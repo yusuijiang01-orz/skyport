@@ -1,3 +1,4 @@
+import {relief} from './relief.mjs'
 import {listings} from './listings.mjs'
 import {visit} from './homes.mjs'
 import {economy,units,fixed} from './economy.mjs'
@@ -36,6 +37,7 @@ function throttle(key,max){
 }
 const base=[100,80,140]
 const bazaar=listings(db,get,run,all)
+const rescue=relief(db,get,run,all)
 const mint=economy(db,get,run,all,base)
 let market=JSON.parse(get('SELECT json FROM quotes WHERE id=1')?.json||'null')||{
  price:[...base],hist:base.map(x=>Array(180).fill(x)),hour:base.map(x=>Array(24).fill(x)),pressure:[0,0,0],ticks:0,volume:0
@@ -196,6 +198,7 @@ export async function api(req,res,path){
   if(path==='/api/listings'){throttle('listing'+u.id,80);return reply(bazaar(u.id,b))}
   if(path==='/api/visit')return reply(visit(get,u.id,b))
   if(path==='/api/retail')return reply({turnover:market.turnover??0})
+  if(path==='/api/relief'){throttle('relief'+u.id,80);return reply(rescue.act(u.id,b))}
   if(path==='/api/save'){
    return reply(mint.save(u,b))
   }
@@ -227,6 +230,6 @@ export async function api(req,res,path){
   check(path==='/api/trade'||path==='/api/market')
   if(path==='/api/trade'){throttle('trade'+u.id,70);trade(u,b)}
   run('UPDATE users SET seen=? WHERE id=?',Date.now(),u.id)
-  reply(snapshot(u.id))
+  reply({...snapshot(u.id),relief:rescue.view(u.id)})
  }catch(e){if(!e.status)console.error('api error',e.code);reply({error:e.status?e.message:'请求失败，请重试'},e.status||400)}
 }

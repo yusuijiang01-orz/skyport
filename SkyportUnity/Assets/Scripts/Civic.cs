@@ -227,6 +227,11 @@ public partial class Pass {
     break;
    case "smith":
     Info("矿石 "+life.ore+"   ·   装备货物 "+life.gear);
+    if(CapitalExploring&&relief!=null){
+     if(ReliefDistricts==4){
+      if(Btn(x+25,y+473,560,46,"全城复明 · 免费休整体力",true)){hp=100;Talk("体力已恢复");}
+     }else if(Btn(x+25,y+473,560,46,"矿灾急购 · 每份 "+(relief.delivered<12?4:3)+" 金 · 查看救援",true))page=10;
+    }
     int bid=8;
     if(Do(0,"出售一件装备  +"+bid+" 金")){if(life.gear>0){life.gear--;state.cash+=bid;Finish("装备已售出");}else Talk("去遗迹或野外收集装备");}
     if(Do(1,"出售一块矿石  +2 金")){if(life.ore>0){life.ore--;state.cash+=2;Finish("矿石已售出");}else Talk("没有矿石");}
