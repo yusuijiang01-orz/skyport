@@ -118,13 +118,33 @@ public partial class Pass {
   else{state.parcel=true;Talk("把面粉送往广场南侧的面包房");}
   Persist();ProgressionEvidence(state.parcel?"parcel-accepted":"parcel-delivered");
  }
+ // One world interaction. All existing dock services are available only after choosing the NPC.
+ void DockServices(){
+  float w=760,h=570,x=(W-w)/2,y=(Ht-h)/2;
+  Box(new Rect(0,0,W,Ht),new Color(.015f,.03f,.05f,.52f),0);
+  Box(new Rect(x,y,w,h),reliefInk,16);Box(new Rect(x,y,w,h),reliefEdge,16,1.3f);
+  Text("白帆码头 · 领班",x+35,y+42,34,cream,false,620);
+  Text(state.parcel?"面粉已经装好，送到面包房。":"来找工作，还是准备出发？",x+35,y+91,24,reliefMuted,false,690);
+  if(Btn(x+w-81,y+14,60,54,"×")){page=0;return;}
+  if(ReliefMain(x+35,y+125,w-70,state.parcel?"指引到面包房":"接单 · 运送面粉",true)){
+   page=0;if(!state.parcel)TownJob();Navigate(Place("bread"));return;
+  }
+  Text("航线与其他服务",x+35,y+244,21,reliefMuted);
+  float bw=(w-82)/2,l=x+35,rr=l+bw+12;
+  if(Btn(l,y+271,bw,72,"前往主城")){page=0;EnterCapital();return;}
+  if(Btn(rr,y+271,bw,72,"港务委托")&&relief!=null){reliefLot=6;reliefChoose=reliefDetails=false;page=10;return;}
+  if(Btn(l,y+355,bw,72,"矿洞冒险")){page=0;Navigate(Place("mine"));return;}
+  if(Btn(rr,y+355,bw,72,MerchantGuideLabel)){if(life.shops==0&&state.cash<MerchantOpeningCapital){Talk("先接单赚取金币");return;}page=0;GuideMerchant();return;}
+  if(Btn(l,y+439,bw,72,CanEnterQuarry?"救援货船":"航线冷却 "+Seconds(life.quarryReady)+" 秒")&&CanEnterQuarry){page=0;trial=2;dockJourney=true;EnterQuarry();return;}
+  if(life.harborRescued&&Btn(rr,y+439,bw,72,"乘船 · 潮落礁滩")){page=0;trial=10;EnterQuarry();return;}
+ }
  void TownHUD(float w,float h){
   if(InQuarry){QuarryHUD();return;}
   if(HousingHUD())return;
   V p=hero.position;
   bool Near(float x,float z,float r=2.6f)=>Abs(p.x-x)<r&&Abs(p.z-z)<r;
   bool Action(string s)=>Btn(w/2-115,h-208,230,56,s,true);
-  if(Safe||pin!=null){
+  if(!DockContext&&(Safe||pin!=null)){
    V target=state.delivery?Pier(0,-6):state.parcel?Pier(-3.7f,-42):Pier(8,-31);
    if(Inside)target=Pier(0,-48);
    else if(!state.delivery&&!state.parcel&&p.z< -35&&p.x< -3)target=Pier(-2,-35);
@@ -170,15 +190,10 @@ public partial class Pass {
   }
   if(nearest!=null){
    if(nearest.id=="dock"){
-    if(Btn(w/2-140,h-399,280,48,"前往主城",true)){EnterCapital();return;}
-    if(life.harborRescued&&Btn(w/2-140,h-332,280,48,"乘船 · 潮落礁滩")){
-     trial=10;EnterQuarry();return;
-    }
-    if(Btn(w/2-140,h-275,280,50,CanEnterQuarry?"登船 · 救援货船":"航线冷却 "+Seconds(life.quarryReady)+" 秒")&&CanEnterQuarry){
-     trial=2;dockJourney=true;EnterQuarry();return;
-    }
-    if(!state.parcel&&Action("接单 · 运送面粉")){TownJob();Navigate(Place("bread"));}
-    else if(state.parcel&&Action("指引到面包房"))Navigate(Place("bread"));
+    var r=DockTalkRect;
+    Box(r,reliefInk,28);Box(r,reliefEdge,28,2);
+    Text("与领班交谈",r.x,r.y+r.height/2,24,cream,true,r.width);
+    if(GUI.Button(r,"",GUIStyle.none)){Cue(1);page=11;}
     return;
    }
    if(nearest.id=="bread"&&state.parcel){

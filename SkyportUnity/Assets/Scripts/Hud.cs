@@ -24,7 +24,9 @@ public partial class Pass{
  readonly Rect journeyRect=new Rect(22,283,276,52);
  readonly Rect capitalGuideRect=new Rect(22,337,276,48);
   readonly Rect dockReliefRect=new Rect(22,337,276,70);
-  bool DockReliefVisible=>hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&!inspect&&relief!=null&&DockEntranceNear(Place("dock"));
+  bool DockContext=>hero!=null&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&DockEntranceNear(Place("dock"));
+  Rect DockTalkRect=>new Rect(W/2-145,Ht-229,290,64);
+  bool DockReliefVisible=>!DockContext&&hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&!inspect&&relief!=null&&DockEntranceNear(Place("dock"));
   Rect merchantGuideRect=>new Rect(22,DockReliefVisible?415:391,276,46);
   bool MerchantGuideVisible=>hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&pin==null&&!state.parcel&&!state.delivery;
   int MerchantOpeningCapital=>data.shop+9;
@@ -89,7 +91,7 @@ public partial class Pass{
      int slot=CapitalExploring?-1:HotbarHit(pos);
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
      var local=MapTouch(pos);
-     if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<285&&local.x<310||JourneyChoices&&journeyRect.Contains(local)||CapitalGuideVisible&&capitalGuideRect.Contains(local)||MerchantGuideVisible&&merchantGuideRect.Contains(local)||DockReliefVisible&&dockReliefRect.Contains(local))continue;
+     if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<285&&local.x<310||JourneyChoices&&journeyRect.Contains(local)||CapitalGuideVisible&&capitalGuideRect.Contains(local)||MerchantGuideVisible&&merchantGuideRect.Contains(local)||DockReliefVisible&&dockReliefRect.Contains(local)||DockContext&&DockTalkRect.Contains(local))continue;
      if((!Safe||InQuarry)&&autoRect.Contains(MapTouch(pos))){autoFight=!autoFight;continue;}
      if(moveFinger<0&&pos.x<Screen.width*.46f&&pos.y<Screen.height*.6f){moveFinger=t.fingerId;anchor=pos;}
      else{
@@ -109,7 +111,7 @@ public partial class Pass{
   moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
   if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
   var mouseLocal=MapTouch(Input.mousePosition);
-  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&(CapitalExploring||!HotbarRect.Contains(mouseLocal))&&(!JourneyChoices||!journeyRect.Contains(mouseLocal))&&(!CapitalGuideVisible||!capitalGuideRect.Contains(mouseLocal))&&(!MerchantGuideVisible||!merchantGuideRect.Contains(mouseLocal))&&(!DockReliefVisible||!dockReliefRect.Contains(mouseLocal)))){
+  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&(CapitalExploring||!HotbarRect.Contains(mouseLocal))&&(!JourneyChoices||!journeyRect.Contains(mouseLocal))&&(!CapitalGuideVisible||!capitalGuideRect.Contains(mouseLocal))&&(!MerchantGuideVisible||!merchantGuideRect.Contains(mouseLocal))&&(!DockReliefVisible||!dockReliefRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
    anchor=Input.mousePosition;drag=true;
   }
   if(!Input.GetMouseButton(0)||page!=0)drag=false;
@@ -154,7 +156,7 @@ public partial class Pass{
   }
   if(page==0)OfflineBanner();
   if(fade>0&&(page==0||!checking)){
-   float y=page==0?(MineFocused?Ht-235:Ht-262):14;
+   float y=page==0?(DockContext?14:MineFocused?Ht-235:Ht-262):14;
    Box(new Rect(W/2-210,y,420,42),night,21);Text(message,W/2-210,y+21,18,cream,true,420);
   }
  }
@@ -173,26 +175,27 @@ public partial class Pass{
    title=capitalGuideRequested?"前往主城 · 白帆码头":pin!=null?"前往 "+pin.name:Inside?"潮声公寓 · 早安":state.delivery?"药箱委托":state.parcel?"送货 · "+data.deliveryPay+" 金币":"白帆码头正在招工";
    note=walking!=null?"自动行走 · 移动摇杆中止":pin!=null?"跟随金色标记，点击正朝北":Inside?"向前走出门，右侧滑动转向":state.delivery?"出北门，过桥去左侧药店":state.parcel?"去广场南边的麦穗面包房":"喷泉右转，找猫咪领班";
   }
-  if(JourneyChoices){
+  if(JourneyChoices&&!DockContext){
    title=CommissionJourney?"矿洞战利品":life.weaponRank>0?"试剑旅程":"冒险与生活";
    int price=WeaponProgression.NextCost(life.weaponRank);
    note=CommissionJourney?"交4矿石，领取18金币":GrowthAffordable?"用收入强化装备，再入矿洞":life.weaponRank>0?"去矿洞检验新武器":"选择赚钱或探索，不强制任务";
   }
+  if(DockContext){title=state.parcel?"送货 · "+data.deliveryPay+" 金币":"码头委托";note=state.parcel?"将面粉送到面包房":"与领班交谈，领取工作";}
   Box(new Rect(22,207,276,70),new Color(.02f,.079f,.12f,.78f),12);
   Box(new Rect(24,219,4,46),mint,2);
   Text(title,41,229,20,cream);Text(note,41,256,16,Color.white);
-  if(JourneyChoices){
+  if(JourneyChoices&&!DockContext){
    bool ready=GrowthAffordable;
    if(Btn(22,283,133,45,CommissionJourney?"铁匠委托":ready?"装备成长":"码头接单",CommissionJourney||ready))Navigate(Place(CommissionJourney?"smith":ready?"gear":"dock"));
    if(Btn(165,283,133,45,"矿洞冒险",!ready&&!CommissionJourney))Navigate(Place("mine"));
   }
-  if(DeliveryRouteVisible&&Btn(22,283,276,45,"前往面包房  >",true))Navigate(Place("bread"));
+  if(!DockContext&&DeliveryRouteVisible&&Btn(22,283,276,45,"前往面包房  >",true))Navigate(Place("bread"));
   // Independent, always discoverable main-city destination, not gated by
   // early quests/equipment. The existing safe walking route leads to the dock.
   if(DockReliefVisible&&ReliefNotice(dockReliefRect.x,dockReliefRect.y))return;
   if(CapitalGuideVisible&&Btn(capitalGuideRect.x,capitalGuideRect.y,capitalGuideRect.width,capitalGuideRect.height,"主城路线  >",true)){GuideCapital();return;}
    // A merchant path is optional and uses the existing actual shop and dock.
-   if(MerchantGuideVisible&&Btn(merchantGuideRect.x,merchantGuideRect.y,merchantGuideRect.width,merchantGuideRect.height,MerchantGuideLabel,life.shops==0&&state.cash>=MerchantOpeningCapital)){GuideMerchant();return;}
+   if(!DockContext&&MerchantGuideVisible&&Btn(merchantGuideRect.x,merchantGuideRect.y,merchantGuideRect.width,merchantGuideRect.height,MerchantGuideLabel,life.shops==0&&state.cash>=MerchantOpeningCapital)){GuideMerchant();return;}
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,W-70),Clamp(h-(anchor.y-padB)/scale,70,h-70)):new Vector2(128,h-117);
   DrawTouchJoystick(center,66,stick,drag);
   if(Circle(w-rollPos.x,h-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
@@ -216,6 +219,7 @@ public partial class Pass{
   DrawHotbar();
  }
  void Panel(){
+  if(page==11){DockServices();return;}
   if(page==10){ReliefBoard();return;}
   if(page==9){TrialMenu();return;}
   if(page==8){ShopRoom();return;}
