@@ -1,5 +1,5 @@
-float _ReliefDistricts;
+float4 _ReliefDistricts;
 bool ReliefLit(float3 local){
- float zone=local.z < -60 ? 1 : local.x < -20 ? 3 : local.z < 0 ? 2 : 4;
- return zone<=_ReliefDistricts;
+ float lit=local.z < -60 ? _ReliefDistricts.x : local.x < -20 ? _ReliefDistricts.z : local.z < 0 ? _ReliefDistricts.y : _ReliefDistricts.w;
+ return lit>.5;
 }

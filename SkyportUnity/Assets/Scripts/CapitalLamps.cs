@@ -42,7 +42,7 @@ public partial class Pass {
   Shader.SetGlobalVector("_CapitalLampOrigin",new Vector4(CapitalOrigin.x,CapitalOrigin.y,CapitalOrigin.z,0));
   float brightness=relief==null?capitalNight:Max(.38f,capitalNight);
   Shader.SetGlobalFloat("_CapitalLampNight",brightness);
-  Shader.SetGlobalFloat("_ReliefDistricts",ReliefDistricts);
+  Shader.SetGlobalVector("_ReliefDistricts",ReliefLights);
   if(capitalLampGlow!=null)capitalLampGlow.enabled=brightness>.002f;
   if(brightness<.002f){capitalLampActiveCount=0;capitalLampSelected=false;return;}
   V player=hero.position;
@@ -50,7 +50,7 @@ public partial class Pass {
   capitalLampLast=player;capitalLampSelected=true;capitalLampActiveCount=0;
   for(int i=0;i<4;i++){capitalLampDist[i]=float.PositiveInfinity;capitalLampLights[i]=Vector4.zero;capitalLampColors[i]=Vector4.zero;}
   foreach(var l in capitalLampFile.lamps){
-   if(ReliefZone(l.x,l.z)>ReliefDistricts)continue;
+   if(!ReliefLit(ReliefZone(l.x,l.z)))continue;
    V w=CapitalOrigin+new V(l.x,l.y,l.z);float d=(w-player).sqrMagnitude;
    if(d>32*32||d>=capitalLampDist[3])continue;
    int i=3;while(i>0&&d<capitalLampDist[i-1]){capitalLampDist[i]=capitalLampDist[i-1];capitalLampLights[i]=capitalLampLights[i-1];capitalLampColors[i]=capitalLampColors[i-1];i--;}

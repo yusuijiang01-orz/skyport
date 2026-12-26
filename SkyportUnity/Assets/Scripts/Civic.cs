@@ -228,8 +228,8 @@ public partial class Pass {
    case "smith":
     Info("矿石 "+life.ore+"   ·   装备货物 "+life.gear);
     if(CapitalExploring&&relief!=null){
-     if(ReliefDistricts==4){
-      if(Btn(x+25,y+473,560,46,"全城复明 · 免费休整体力",true)){hp=100;Talk("体力已恢复");}
+     if(ReliefLit(2)){
+      if(Btn(x+25,y+473,560,46,"广场复明 · 免费休整体力",true)){hp=100;Talk("体力已恢复");}
      }else if(Btn(x+25,y+473,560,46,"矿灾急购 · 每份 "+(relief.delivered<12?4:3)+" 金 · 查看救援",true))page=10;
     }
     int bid=8;

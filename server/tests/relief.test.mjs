@@ -114,3 +114,51 @@ test('limited supply, no negative or fractional stock, no gold overdraft',t=>{
  assert.throws(()=>act(1,'ship',1))
  advance(40000);assert.equal(act(1,'ship',1).cash,2)
 })
+for(const [name,order,total,cash] of [['south first',[0,2,1,3],44,53],['market first',[2,0,1,3],56,56]]){
+ test('priority route: '+name,t=>{
+  const {act,advance,view}=setup(t,[[17]])
+  let seconds=0
+  for(const [i,zone] of order.entries()){
+   const ship=act(1,'ship',6,{zone})
+   seconds+=ship.relief.eta
+   advance(ship.relief.eta*1000-1)
+   assert.throws(()=>act(1,'direct',6,{zone}))
+   advance(1)
+   const result=act(1,'direct',6,{zone})
+   assert.equal(result.ore,0)
+   assert.deepEqual(result.relief.zones,[0,1,2,3].map(z=>order.slice(0,i+1).includes(z)?6:0))
+   assert.throws(()=>act(1,'direct',6,{zone}))
+  }
+  assert.equal(seconds,total)
+  assert.equal(act(1,'claim').cash,cash)
+  advance(120000);act(1,'restart')
+  assert.deepEqual(view(1).zones,[0,0,0,0])
+ })
+}
+test('co-op: partial direct sale keeps surplus, stale requests preserve cargo, no fabricated discounts',t=>{
+ const {act,advance,view,row}=setup(t,[[17],[0,8]])
+ assert.throws(()=>act(1,'ship',6,{zone:4}))
+ const order=act(1,'ship',6,{zone:2,cost:0,eta:0})
+ assert.equal(order.cash,2);assert.equal(order.relief.eta,20)
+ act(2,'sell',4,{zone:2})
+ advance(20000)
+ assert.throws(()=>act(1,'direct',6,{zone:2,at:0}))
+ assert.equal(view(1).cargo,6)
+ const r=act(1,'direct',2,{zone:2})
+ assert.equal(r.ore,4);assert.equal(r.cash,10)
+ assert.deepEqual(view(2).zones,[0,0,6,0])
+ assert.throws(()=>act(2,'sell',1,{zone:2}))
+ assert.equal(row(2).gold,16)
+ assert.equal(act(1,'ship',4,{zone:0}).cash,2)
+})
+test('v1 in-progress relief migration is idempotent and preserves cargo',t=>{
+ const {db,act}=setup(t,[[20,10]])
+ act(1,'sell',10);act(1,'ship',4)
+ db.exec('DROP TABLE relief_districts')
+ const query=method=>(q,...a)=>db.prepare(q)[method](...a)
+ for(let i=0;i<2;i++){
+  const p=relief(db,query('get'),query('run'),query('all'))
+  assert.deepEqual(p.view(1).zones,[6,4,0,0])
+  assert.equal(p.view(1).cargo,4)
+ }
+})
