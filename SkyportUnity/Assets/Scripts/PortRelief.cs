@@ -72,69 +72,138 @@ public partial class Pass {
   Talk(result.message);
 #endif
  }
+ // One focused task per state. Extra choices and settlement rules remain accessible.
+ bool reliefChoose,reliefDetails;
+ readonly Color reliefInk=new Color(.025f,.055f,.076f,.96f);
+ readonly Color reliefEdge=Hex(0x9D814B);
+ readonly Color reliefMuted=Hex(0xA8B9BD);
+ string ReliefNext(){
+  if(relief==null)return "";
+  if(reliefPending)return "正在核账";
+  if(reliefBlocked)return "请刷新游戏";
+  if(relief.delivered==24)return relief.bonus>0?"领取分红":"全城复明";
+  if(relief.cargo>0)return relief.eta>0?"货船运输中":"货船已到港";
+  return life.ore>0?"交付矿石":"取得矿石";
+ }
  bool ReliefNotice(float x,float y){
   if(relief==null)return false;
-  string label=relief.delivered==24?"全城复明":"矿灾求援 "+relief.delivered+"/24";
-  if(relief.bonus>0)label+=" · 领分红";
-  else if(relief.cargo>0)label+=relief.eta>0?" · 运输中":" · 已到港";
-  else if(relief.delivered<24)label+=relief.delivered<12?" · 4 金/矿":" · 3 金/矿";
-  if(!Btn(x,y,276,48,label,true))return false;
-  reliefLot=life.ore>0||state.cash>=ReliefCost(6)?6:ReliefAffordable;
-  page=10;return true;
+  Rect r=new Rect(x,y,276,54);
+  Box(r,reliefInk,8);
+  Box(new Rect(x+2,y+7,3,40),gold,1);
+  Text("港务委托",x+14,y+16,15,reliefMuted,false,220);
+  Text(ReliefNext()+"  >",x+14,y+38,21,cream,false,252);
+  if(!GUI.Button(r,"",GUIStyle.none))return false;
+  Cue(1);
+  reliefLot=6;
+  reliefChoose=reliefDetails=false;page=10;return true;
+ }
+ bool ReliefMain(float x,float y,float w,string label,bool active=true){
+  Rect r=new Rect(x,y,w,62);
+  Box(new Rect(x,y+3,w,62),new Color(0,0,0,.24f),9);
+  Box(r,active?Hex(0xC4A161):Hex(0x33474D),9);
+  Text(label,x,y+31,23,active?Hex(0x132A31):reliefMuted,true,w);
+  bool tap=GUI.Button(r,"",GUIStyle.none);
+  if(!tap||!active)return false;
+  Cue(1);return true;
+ }
+ void ReliefDistrictSelect(float x,float y,bool busy){
+  Text("先救援哪处街区？",x+36,y+100,30,cream,false,808);
+  Text("每区需要 6 矿石，复明后获得不同服务。",x+36,y+145,21,reliefMuted,false,808);
+  string[] desc={"航程缩短 20 → 8 秒","铁匠提供免费休整","采购从 3 金降为 2 金","居民恢复通行"};
+  for(int i=0;i<4;i++){
+   float xx=x+36+(i%2)*414,yy=y+180+(i/2)*113;
+   bool lit=relief.zones[i]==6;
+   Rect box=new Rect(xx,yy,398,96);
+   Box(box,Hex(0x132D39),7);
+   if(i==reliefTarget&&!lit)Box(box,reliefEdge,7,2);
+   Box(new Rect(xx+12,yy+16,5,62),lit?mint:reliefEdge,2);
+   Text(reliefAreas[i]+(lit?" · 已复明":"  "+relief.zones[i]+"/6"),xx+28,yy+28,24,lit?mint:cream,false,356);
+   Text(desc[i],xx+28,yy+64,19,reliefMuted,false,356);
+   if(GUI.Button(box,"",GUIStyle.none)&&!lit&&!busy){Cue(1);reliefTarget=i;reliefLot=6;reliefChoose=false;}
+  }
+  if(Btn(x+36,y+437,808,50,"返回委托"))reliefChoose=false;
+ }
+ void ReliefRouteEarn(){
+  if(CapitalExploring){CapitalGuideTo("传送门",CapitalPortalFront.x,CapitalPortalFront.z);Talk("返回白帆码头，接单赚取金币");}
+  else Navigate(Place("dock"));
  }
  void ReliefBoard(){
-  float x=(W-660)/2,y=(Ht-528)/2;
-  Box(new Rect(0,0,W,Ht),new Color(0,.04f,.07f,.48f),0);
-  Box(new Rect(x,y,660,528),Hex(0x112538),18);Frame(x,y,660);
+  if(relief==null){page=0;return;}
+  float panelW=880,panelH=552,x=(W-panelW)/2,y=(Ht-panelH)/2;
+  Box(new Rect(0,0,W,Ht),new Color(0,.018f,.03f,.46f),0);
+  Box(new Rect(x-3,y+7,panelW+6,panelH),new Color(0,0,0,.22f),14);
+  Box(new Rect(x,y,panelW,panelH),reliefInk,14);
+  Box(new Rect(x+1,y+1,panelW-2,panelH-2),new Color(.68f,.55f,.34f,.48f),14,1.3f);
+  Box(new Rect(x+36,y+23,30,3),gold,1);
+  Text("港务委托",x+80,y+27,17,reliefMuted,false,230);
+  Text("第 "+relief.round+" 轮",x+674,y+27,16,reliefMuted,false,110);
+  if(Btn(x+810,y+12,52,48,"×")&&!reliefPending){page=0;return;}
   var r=relief;
-  Text("熄灭的浮空港  /  第 "+r.round+" 期",x+24,y+39,25,cream);
-  Text(Coins(state.cash)+" 金  ·  "+life.ore+" 矿石",x+363,y+39,18,gold);
-  if(!reliefPending&&Btn(x+584,y+14,52,48,"×")){page=0;return;}
-  bool done=r.delivered==24;
-  Text(done?"全城复明 · 王城铁匠免费休整":"点选优先救援的街区 · 每区 6 矿石 · 矿洞通关得 8 矿石",x+24,y+80,17,Color.white,false,612);
-  bool busy=reliefPending||reliefBlocked;
-  for(int i=0;i<4;i++){
-   float left=x+24+i*155;
-   int count=r.zones[i];
-   bool lit=count==6;
-   if(Btn(left,y+104,146,49,reliefAreas[i]+(lit?" 已复明":"  "+count+"/6"),!done&&reliefTarget==i)&&!busy&&!lit)reliefTarget=i;
-   Text(reliefPerks[i],left,y+173,16,lit?gold:cream,true,146);
-  }
-  Text("全服 "+r.delivered+"/24 · 我交付 "+r.contribution+" · 前 12 份单价 4 金，之后 3 金 · 按贡献分 6 金",x+24,y+202,16,cream,false,612);
-  if(busy){Text(reliefBlocked?"结算未确认，请刷新游戏":"港务处正在核账…",x+24,y+260,20,gold,false,612);return;}
-  if(!done){
-   int limit=6-r.zones[reliefTarget];
-   int lot=Min(reliefLot,limit);
-   if(Btn(x+24,y+224,52,48,"−"))reliefLot=Max(1,lot-1);
-   Text(lot+" 份",x+76,y+248,19,cream,true,78);
-   if(Btn(x+154,y+224,52,48,"+"))reliefLot=Min(limit,lot+1);
-   int n=Min(lot,life.ore),pay=3*n+Min(n,Max(0,12-r.delivered));
-   if(Btn(x+220,y+224,416,48,n>0?"库存交给"+reliefAreas[reliefTarget]+" "+n+" 份  +"+pay+" 金":"暂无库存 · 采购或前往矿洞",n>0)&&n>0)ReliefAction("sell",n);
-  }else if(Btn(x+24,y+224,612,48,r.wait>0?"港区休整  "+r.wait+" 秒":"发起下一轮全服救援")&&r.wait==0)ReliefAction("restart");
-  string hint="收益可用于升阶、训练和开店";
-  if(r.cargo>0){
-   if(r.eta>0){
-    Text("载矿 "+r.cargo+" 份 · 约 "+r.eta+" 秒后到港",x+24,y+311,19,mint,true,612);
-    hint="可离开经营或冒险 · 货物跨期保留";
-   }else{
-    int n=Min(r.cargo,6-r.zones[reliefTarget]);
-    int pay=3*n+Min(n,Max(0,12-r.delivered));
-    if(!done&&Btn(x+24,y+284,390,55,"到港直交"+reliefAreas[reliefTarget]+" "+n+" 份  +"+pay+" 金",true))ReliefAction("direct",n);
-    if(Btn(x+424,y+284,212,55,"全部入库  +"+r.cargo))ReliefAction("unload");
-    hint="直交剩余矿石自动入库 · 也可留作锻造";
+  bool busy=reliefPending||reliefBlocked,done=r.delivered==24;
+  if(reliefChoose&&!done){ReliefDistrictSelect(x,y,busy);return;}
+  reliefTarget=Clamp(reliefTarget,0,3);
+  int limit=done?0:6-r.zones[reliefTarget];
+  int available=Max(0,Min(Min(reliefLot,limit),r.supply));
+  int buy=available;
+  int sell=Min(Min(reliefLot,limit),life.ore);
+  int direct=Min(r.cargo,limit);
+  string area=reliefAreas[reliefTarget];
+  string title=done?"全城复明": "恢复"+area;
+  Text(title,x+36,y+80,37,cream,false,680);
+  string subtitle=done?"街灯已亮，居民恢复生活。":"矿灾断了能源供应，运来矿石，让街灯重新亮起。";
+  Text(subtitle,x+36,y+128,21,reliefMuted,false,808);
+  // A single, large six-part progress indicator only for the current goal.
+  int progress=done?6:r.zones[reliefTarget];
+  for(int i=0;i<6;i++)Box(new Rect(x+36+i*77,y+157,69,9),i<progress?gold:Hex(0x29414A),2);
+  Text(progress+"/6 矿石",x+507,y+162,21,cream,false,140);
+  if(!done&&Btn(x+665,y+143,179,42,"换街区")&&!busy){reliefChoose=true;return;}
+  Box(new Rect(x+36,y+195,808,2),Hex(0x29414A),0);
+  if(reliefDetails){
+   float dx=x+29,dy=y+199;
+   Box(new Rect(dx,dy,822,278),Hex(0x132D39),8);
+   Text("全城 "+r.delivered+"/24 · 我的贡献 "+r.contribution,dx+18,dy+27,22,cream,false,790);
+   Text("前12份每份4金，之后3金，完成按贡献分6金。",dx+18,dy+61,19,reliefMuted,false,790);
+   Text("外港库存 "+r.supply+"  ·  待领取 "+r.bonus+" 金",dx+18,dy+94,19,reliefMuted,false,790);
+   if(!done&&!busy){
+    reliefLot=Clamp(reliefLot,1,Max(1,limit));
+    if(Btn(dx+18,dy+115,64,43,"−"))reliefLot=Max(1,reliefLot-1);
+    Text(reliefLot+" 份",dx+89,dy+137,21,cream,true,110);
+    if(Btn(dx+206,dy+115,64,43,"+"))reliefLot=Min(limit,reliefLot+1);
+    if(Btn(dx+284,dy+115,500,43,"确认数量并返回",true))reliefDetails=false;
    }
-  }else if(!done){
-   int buy=Min(Min(reliefLot,6-r.zones[reliefTarget]),r.supply);
-   int cost=ReliefCost(buy);
-   if(Btn(x+24,y+284,612,55,buy>0?"采购 "+buy+" 份   −"+cost+" 金   ·   "+ReliefSeconds()+" 秒到港   ·   外港余 "+r.supply:"外港补货中  "+r.refill+" 秒",buy>0)&&buy>0)ReliefAction("ship",buy);
-   hint=state.cash<cost?"金币不足 · 减少数量或先去赚金币":"南港航程 20 → 8 秒 · 商街单价 3 → 2 金 · 整船 15 → 12 金";
+   if(!busy&&r.bonus>0&&Btn(dx+18,dy+170,766,43,"领取分红 +"+r.bonus+" 金",true))ReliefAction("claim");
+   if(!busy&&Btn(dx+18,dy+226,375,43,"装备与潮刃"))Navigate(Place("gear"));
+   if(!busy&&Btn(dx+409,dy+226,375,43,"开店与补货"))Navigate(Place("shop"));
+   if(Btn(x+671,y+491,173,43,"返回委托")&&!busy)reliefDetails=false;
+   return;
   }
-  if(r.bonus>0){
-   if(Btn(x+24,y+348,612,50,"领取累计贡献分红  +"+r.bonus+" 金",true))ReliefAction("claim");
-  }else Text(hint,x+24,y+373,17,mint,false,612);
-  Text("营业分店有货时航程减半 · 等船时可离开",x+24,y+417,17,cream,false,612);
-  if(Btn(x+24,y+448,192,55,"矿洞冒险"))Navigate(Place("mine"));
-  if(Btn(x+232,y+448,192,55,"武器与潮刃"))Navigate(Place("gear"));
-  if(Btn(x+440,y+448,196,55,"开店与补货"))Navigate(Place("shop"));
+  Text(done?"本轮收益":reliefPerks[reliefTarget],x+36,y+218,20,gold,false,420);
+  string head="",body="",cta="",alt=null;bool act=true;string action=null;int amount=0;
+  if(busy){head=reliefBlocked?"结算尚未确认":"正在核账";body=reliefBlocked?"请刷新游戏，保留已经结算的货物。":"正在确认货物与金币，请等待。";cta="请等待";act=false;}
+  else if(done&&r.bonus>0){head="领取救援分红";body="按本轮贡献结算，金币可用于成长。";cta="领取 +"+r.bonus+" 金";action="claim";}
+  else if(r.cargo>0&&r.eta>0){head="货船正在路上";body="还需 "+r.eta+" 秒，可以先去冒险或经营。";cta="继续探索";action="close";}
+  else if(r.cargo>0){head="货船已到港";body=done?"货物可入库，留待下一轮。":"交付矿石，恢复"+area+"。";cta=done?"卸货入库 +"+r.cargo+" 矿石":"交付 "+direct+" 矿石  ·  +"+(3*direct+Min(direct,Max(0,12-r.delivered)))+" 金";
+   action=done?"unload":"direct";amount=done?0:direct;act=done||direct>0;alt=done?null:"全部入库";}
+  else if(done){head="本轮救援完成";body=r.wait>0?"下一轮 "+r.wait+" 秒后开放。":"可以发起下一轮救援。";cta=r.wait>0?"继续探索":"开启下一轮";action=r.wait>0?"close":"restart";}
+  else if(sell>0){head="交付已有矿石";body="交给"+area+"，库存 "+life.ore+" 矿石。";cta="交付 "+sell+" 矿石  ·  +"+(3*sell+Min(sell,Max(0,12-r.delivered)))+" 金";action="sell";amount=sell;}
+  else if(buy>0&&state.cash>=ReliefCost(buy)){head="取得矿石";body="外港采购 "+buy+" 矿石，航程 "+ReliefSeconds()+" 秒。";cta="采购 "+buy+" 矿石  ·  "+ReliefCost(buy)+" 金";action="ship";amount=buy;alt="矿洞冒险 · 8 矿石";}
+  else if(r.supply==0){head="外港正在补货";body="还需 "+r.refill+" 秒，也可以去矿洞取得矿石。";cta="前往矿洞";action="mine";}
+  else{head="先赚取启动金币";body="返回白帆码头接单，或去矿洞获取矿石。";cta="前往码头接单";action="earn";alt="矿洞冒险 · 8 矿石";}
+  Text(head,x+36,y+271,29,cream,false,808);
+  Text(body,x+36,y+314,21,reliefMuted,false,808);
+  if(ReliefMain(x+36,y+348,808,cta,act)){
+   if(action=="close")page=0;
+   else if(action=="earn")ReliefRouteEarn();
+   else if(action=="mine")Navigate(Place("mine"));
+   else if(action!=null)ReliefAction(action,amount);
+  }
+  if(alt!=null&&!busy&&Btn(x+36,y+423,808,46,alt)){
+   if(alt=="全部入库")ReliefAction("unload");
+   else Navigate(Place("mine"));
+  }
+  // Wallet and optional detail switch are visually quiet, never competing with CTA.
+  Text(Coins(state.cash)+" 金  ·  "+life.ore+" 矿石",x+36,y+514,18,reliefMuted,false,350);
+  if(Btn(x+671,y+491,173,43,reliefDetails?"收起说明":"查看说明")&&!busy)reliefDetails=!reliefDetails;
+
  }
 }
