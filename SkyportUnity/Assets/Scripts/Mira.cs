@@ -166,6 +166,7 @@ public partial class Pass{
   return Input.GetKey(KeyCode.LeftControl)?input*.43f:input;
  }
  bool Free(float x,float z){
+  if(CausewayFloor(x,z))return true;
   if(z< -5){if(z< -56.55f||x< -12.2f||x>12.36f&&(Abs(z+31)>1.85f||x>24.65f))return false;}
   else if(Abs(x)>11||z>43||(!Bridge(x,z)&&Bank(x,z)<2.45f))return false;
   foreach(var a in walls)if(Abs(a.x-x)<a.z&&Abs(a.y-z)<a.w)return false;
@@ -179,7 +180,11 @@ public partial class Pass{
    hero.position=new V(Clamp(p.x+delta.x,center.x-4.65f,center.x+4.65f),lift,Clamp(p.z+delta.z,center.z-5.1f,center.z+5.1f));
    return;
   }
-  if(CapitalExploring){CapitalTravel(delta);return;}
+  if(CapitalExploring){
+   if(!WalkOutOfCity(p,delta))CapitalTravel(delta);
+   return;
+  }
+  if(WalkIntoCity(p,delta))return;
   if(Free(p.x+delta.x,p.z))p.x+=delta.x;
   if(Free(p.x,p.z+delta.z))p.z+=delta.z;
   hero.position=At(p.x,p.z)+V.up*lift;
@@ -332,7 +337,7 @@ public partial class Pass{
    hp=100;
    if(InQuarry&&trial==4&&dockJourney){LoadQuarryRoom(1);Talk("船坞重试 · 货船已安全");}
    else if(InQuarry)ExitQuarry("挑战失败 · 已撤回入口");
-   else if(CapitalExploring)LeaveCapital();
+   else if(CapitalExploring||OnCauseway)Talk("原地休整");
    else{hero.position=At(0,-53);orbit=0;Talk("已回到公寓休整");}
    Play(Act.Rise,.2f);
   }

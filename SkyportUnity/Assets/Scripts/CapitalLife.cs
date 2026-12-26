@@ -131,7 +131,7 @@ public partial class Pass {
   if(venue==null)return true;
   if(venue.id=="mine"){CapitalGuideTo("矿区入口",CapitalMineDoor.x,CapitalMineDoor.z);return true;}
   foreach(var p in capitalPeople)if(p.post.Id==venue.id){CapitalGuideTo(p.post.Name,p.post.X,p.post.Z);return true;}
-  page=0;Talk("这项服务仍在白帆港，请从城门或传送门返回");return true;
+  page=0;Talk("这项服务仍在白帆港，请从南门走过长桥返回");return true;
  }
  void CapitalServiceGuideHUD(){
   if(!capitalFullActive||capitalPeople.Count==0)return;
@@ -172,11 +172,10 @@ public partial class Pass {
   AtlasGuide(x,y,"王城导览");
   Text("选择地点，沿指引前往",x+35,y+96,24,reliefMuted,false,930);
   if(Btn(x+963,y+14,58,50,"×")){page=0;return;}
-  V local=hero.position-CapitalOrigin;
-  V back=Flat(CapitalArrival-local).sqrMagnitude<Flat(CapitalPortalFront-local).sqrMagnitude?CapitalArrival:CapitalPortalFront;
+  V back=new V(0,0,-126);
   if(CapitalDestination(x+35,y+132,974,"矿区入口",CapitalMineDoor.x,CapitalMineDoor.z)){CapitalGuideTo("矿区入口",CapitalMineDoor.x,CapitalMineDoor.z);return;}
   if(CapitalDestination(x+35,y+206,480,"商贸街",-71,5.5f)){CapitalGuideTo("王城商贸街",-71,5.5f);return;}
-  if(CapitalDestination(x+529,y+206,480,"返回白帆码头",back.x,back.z)){if(CapitalNear(back,6)){page=0;LeaveCapital();}else CapitalGuideTo("返回白帆码头",back.x,back.z);return;}
+  if(CapitalDestination(x+529,y+206,480,"返回白帆码头",back.x,back.z)){CapitalGuideTo("南门 · 白帆长桥",back.x,back.z);return;}
   Text(CommissionAvailable?"商铺 · 矿业委托可找铁匠":"商铺",x+35,y+307,21,reliefMuted,false,974);
   int i=0;
   foreach(var person in capitalPeople){

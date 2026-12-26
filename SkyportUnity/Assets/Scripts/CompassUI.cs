@@ -48,6 +48,10 @@ public partial class Pass {
     if(x< -13&&Abs(Repeat(z+56,8)-3)<2.8f)c=block;
     foreach(var b in houses)if(Abs(b.x-x)<(b.x==0?4:3)&&Abs(b.y-z)<3)c=block;
    }else if(Abs(x)<1.5f)c=shore;
+   if(x>=PierEnd){
+    c=z>=SouthRoad-1.5f?paving:ocean;
+    if(CausewayFloor(x,z))c=jetty;
+   }
    tiles[k]=c;
   }
   island.SetPixels32(tiles);island.Apply(false,false);

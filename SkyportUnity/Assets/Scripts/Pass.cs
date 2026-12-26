@@ -140,7 +140,7 @@ public partial class Pass:MonoBehaviour{
   }
   if(CapitalExploring){CapitalCamera(p);return;}
   HarbourCamera(p);
-  if(p.z>=-2&&orbit==0){cam.transform.position=p+new V(.98f,2.38f+Max(0,Floor(p.x,p.z-5)-p.y)*.44f,-5.16f);cam.transform.rotation=Quaternion.Euler(12.4f,1.3f,0);}
+  if(!OnCauseway&&p.z>=-2&&orbit==0){cam.transform.position=p+new V(.98f,2.38f+Max(0,Floor(p.x,p.z-5)-p.y)*.44f,-5.16f);cam.transform.rotation=Quaternion.Euler(12.4f,1.3f,0);}
   if(inspect&&(!Inside||p.z> -55.1f)){
 
    cam.transform.position=p+new V(.035f,1.32f,-1.53f);
@@ -191,6 +191,7 @@ public partial class Pass:MonoBehaviour{
   if(reliefPending){ReceiveRelief();return;}
   if(checking||probe||walletOpen)return;
   float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}
+  UpdateCityView();
   time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();if(!CapitalExploring)AudioTick(dt);
   if(offlineFade>0f)offlineFade-=dt;
   if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15f;Persist();}

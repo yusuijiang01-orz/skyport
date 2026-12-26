@@ -73,7 +73,7 @@ public partial class Pass{
   bool DockContext=>hero!=null&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&DockEntranceNear(Place("dock"));
   Rect DockTalkRect=>new Rect(W/2-145,Ht-229,290,64);
   bool DeliveryAtDestination=>state.parcel&&DockEntranceNear(Place("bread"));
-  bool TownGoalVisible=>!DockContext&&!InQuarry&&!CapitalExploring&&page==0&&(DeliveryRouteVisible&&!DeliveryAtDestination||!state.parcel&&!state.delivery&&(JourneyChoices||MerchantGuideVisible||CapitalGuideVisible));
+  bool TownGoalVisible=>!bridgeHint&&!DockContext&&!InQuarry&&!CapitalExploring&&page==0&&(DeliveryRouteVisible&&!DeliveryAtDestination||!state.parcel&&!state.delivery&&(JourneyChoices||MerchantGuideVisible||CapitalGuideVisible));
   bool MerchantGuideVisible=>hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&pin==null&&!state.parcel&&!state.delivery;
   int MerchantOpeningCapital=>data.shop+9;
   string MerchantGuideLabel=>life.shops>0?"经营商铺  >":state.cash>=MerchantOpeningCapital?"开店 · 第一批进货  >":"开店资金  "+Coins(state.cash)+" / "+MerchantOpeningCapital+" 金";
@@ -92,7 +92,7 @@ public partial class Pass{
  readonly Vector2 attackPos=new Vector2(114,132),jumpPos=new Vector2(111,315),rollPos=new Vector2(295,109);
  void Controls(){
   SafeControls();
-  if(MineFocused||CapitalExploring)hotbarFinger=-1;else HotbarInput();
+  if(MineFocused||CapitalExploring||OnCauseway)hotbarFinger=-1;else HotbarInput();
   if(page!=1)keypad=0;
   touchHeld=false;
   if(page!=4&&Input.GetKeyDown(KeyCode.Tab))page=page==1?0:1;
@@ -117,7 +117,7 @@ public partial class Pass{
    stick=Vector2.zero;
    for(int i=0;i<Input.touchCount&&page==0&&!inspect;i++){
     var t=Input.GetTouch(i);
-    if(!MineFocused&&!CapitalExploring)SlotPointer(t.fingerId,t.position,t.phase==TouchPhase.Began,t.phase==TouchPhase.Ended,t.phase==TouchPhase.Canceled);
+    if(!MineFocused&&!CapitalExploring&&!OnCauseway)SlotPointer(t.fingerId,t.position,t.phase==TouchPhase.Began,t.phase==TouchPhase.Ended,t.phase==TouchPhase.Canceled);
     if(t.fingerId==hotbarFinger)continue;
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;if(t.fingerId==attackFinger)attackFinger=-1;if(t.fingerId==hotbarFinger)hotbarFinger=-1;continue;}
     var pos=t.position;
@@ -215,6 +215,7 @@ public partial class Pass{
   if(MineFocused){DrawMineHUD();return;}
   if(CapitalExploring){CapitalHUD();return;}
   if(!InQuarry)CompassHUD();if(inspect||page!=0)return;
+  if(OnCauseway){CausewayHUD();return;}
   Text(District(),w/2-140,h-39,24,cream,true,280);
   for(int side=-1;side<=1;side+=2){
    Box(new Rect(w/2+(side<0?-212:19),h-17,193,2),brass,1);
@@ -238,7 +239,8 @@ public partial class Pass{
    note=CommissionJourney?"交4矿石，领取18金币":GrowthAffordable?"用收入强化装备，再入矿洞":life.weaponRank>0?"去矿洞检验新武器":"码头接单，赚取金币";
   }
   if(DeliveryAtDestination&&!DockContext){title="送货 · "+data.deliveryPay+" 金币";note="与店员交付面粉";}
-  if(DockContext){title=state.parcel?"送货 · "+data.deliveryPay+" 金币":"码头委托";note=state.parcel?"将面粉送到面包房":"与领班交谈，领取工作";}
+  if(bridgeHint&&!InQuarry){title="白帆长桥 · 主城";note="沿码头向东走，到桥头向北";}
+  else if(DockContext){title=state.parcel?"送货 · "+data.deliveryPay+" 金币":"码头委托";note=state.parcel?"将面粉送到面包房":"与领班交谈，领取工作";}
   bool goal=TownGoalVisible;
   Paint(Trim.Quest,new Rect(2,189,346,goal?157:100));
   Text(title,67,goal?224:219,Min(28,219/Max(1,title.Length)),cream,false,224);

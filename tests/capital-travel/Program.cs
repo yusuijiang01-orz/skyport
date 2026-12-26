@@ -56,6 +56,14 @@ class Program {
   Assert(!g.TryHeight(-100,0,out _)&&!g.TryHeight(-118,0,out _),"tower shell and raised edge block passage");
   Assert(!g.TryHeight(138,-52,out _)&&!g.TryHeight(200,0,out _)&&!g.TryHeight(float.NaN,0,out _),"unwalkable and invalid coordinates");
   var city=GrandCapitalGrid.Parse(File.ReadAllBytes(Path.Combine(root,"SkyportUnity/Assets/Resources/GrandCapitalFull/ArtGrid.bytes")));
+  foreach(float lane in new[]{-1.85f,0f,1.85f}){
+   float cx=lane,cz=-128.5f;
+   Assert(city.TryHeight(cx,cz,out float road)&&Math.Abs(road)<.34f,"bridge joins south road "+road);
+   for(int i=0;i<66;i++)city.Move(ref cx,ref cz,0,.25f,out _);
+   Assert(Math.Abs(cz+112)<.01f,"walk from bridge to gate");
+   for(int i=0;i<66;i++)city.Move(ref cx,ref cz,0,-.25f,out _);
+   Assert(Math.Abs(cz+128.5f)<.01f,"walk from gate to bridge");
+  }
   Assert(CapitalLifeRules.Posts.Length==18&&CapitalLifeRules.Posts.Count(p=>p.Service)==6,"capital population and functional posts");
   foreach(var post in CapitalLifeRules.Posts){
    Assert(CapitalLifeRules.SafePost(city,post),"actor path "+post.Person);

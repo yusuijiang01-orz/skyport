@@ -171,7 +171,7 @@ public partial class Pass {
    var v=matches[i];bool on=walking==v;
    Box(new Rect(0,top,area.width,68),on?Hex(0x185551):Hex(0x18303D),9);
    if(v.id=="dock")Box(new Rect(0,top+7,4,54),gold,2);
-   Text(v.id=="dock"?"白帆码头 · 主城航线":v.name,22,top+34,25,cream,false,610);
+   Text(v.id=="dock"?"白帆码头 · 主城步行路线":v.name,22,top+34,25,cream,false,610);
    Text(RoundToInt(V.Distance(hero.position,v.point))+" m",680,top+34,21,reliefMuted,false,110);
    Text(on?"行走中":"前往  >",798,top+34,22,gold,true,156);
   }

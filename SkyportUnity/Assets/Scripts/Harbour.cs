@@ -214,6 +214,7 @@ public partial class Pass {
    town.PropPipe(q+V.up*.46f,q+V.up*.59f,.17f,.17f,limestone);
   }
   Section("Promenade",Pier(0,-31));
+  BuildCauseway();
   for(int i=0;i<6;i++){
    float r=i==0?1.47f:1;
    Fit(town,"Lateen",V.zero,tint:i%2==0?0xb64132:0x49724c);
@@ -455,7 +456,7 @@ public partial class Pass {
   }
   CapitalLifeTick();
   ApplyWorldDayTint(CapitalExploring&&capitalFullActive);
-  sail.position=new V(32,2.54f+.13f*Sin(time),-5-PingPong(time,42));
+  sail.position=new V(32,2.54f+.13f*Sin(time),-5-PingPong(time,17));
   spout.Rotate(0,Time.deltaTime*14,0);
 
  }

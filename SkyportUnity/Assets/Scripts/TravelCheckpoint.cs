@@ -16,7 +16,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  bool SafeHarborCheckpoint(float x,float z,bool entrance){
   if(!TravelCheckpoint.Finite(x)||!TravelCheckpoint.Finite(z)||!Free(x,z))return false;
-  if(z< -6)return true;
+  if(z< -6||CausewayFloor(x,z))return true;
   if(!entrance)return false;
   var mine=Place("mine");return mine!=null&&(new V(x,0,z)-Flat(mine.point)).sqrMagnitude<=4.0f*4.0f;
  }

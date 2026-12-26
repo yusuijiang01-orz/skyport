@@ -124,7 +124,7 @@ public partial class Pass {
   if(Btn(x+36,y+511,808,72,"返回委托"))reliefChoose=false;
  }
  void ReliefRouteEarn(){
-  if(CapitalExploring){CapitalGuideTo("传送门",CapitalPortalFront.x,CapitalPortalFront.z);Talk("返回白帆码头，接单赚取金币");}
+  if(CapitalExploring){CapitalGuideTo("南门 · 白帆长桥",0,-126);Talk("返回白帆码头，接单赚取金币");}
   else Navigate(Place("dock"));
  }
  void ReliefBoard(){

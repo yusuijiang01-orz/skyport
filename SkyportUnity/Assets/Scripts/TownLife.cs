@@ -6,7 +6,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  float lensDistance=.71f,lensVelocity;
  bool Inside=>hero.position.z< -49&&Abs(hero.position.x)<4;
- bool Safe=>hero.position.z< -6;
+ bool Safe=>OnCauseway||hero.position.z< -6;
  float orbit;
  int lookFinger=-1;
  Quaternion View=>Quaternion.Euler(0,orbit,0);
@@ -105,6 +105,7 @@ public partial class Pass {
   V p=hero.position;
   if(InQuarry)return trial==10?"潮落礁滩":trials[trial];
   if(CapitalExploring)return CapitalDistrict();
+  if(OnCauseway)return "白帆长桥";
   if(Inside)return "潮声公寓  ·  201";
   if(p.z< -48)return "海风住宅区";
   if(p.z< -36)return "晨市长街";
@@ -131,7 +132,7 @@ public partial class Pass {
   }
   Text("航线与其他服务",x+35,y+244,21,reliefMuted);
   float bw=(w-82)/2,l=x+35,rr=l+bw+12;
-  if(Btn(l,y+271,bw,72,"前往主城")){page=0;EnterCapital();return;}
+  if(Btn(l,y+271,bw,72,"主城步行路线")){page=0;ShowBridgeRoute();return;}
   if(Btn(rr,y+271,bw,72,"港务委托")&&relief!=null){reliefLot=6;reliefChoose=reliefDetails=false;page=10;return;}
   if(Btn(l,y+355,bw,72,"矿洞冒险")){page=0;Navigate(Place("mine"));return;}
   if(Btn(rr,y+355,bw,72,MerchantGuideLabel)){if(life.shops==0&&state.cash<MerchantOpeningCapital){Talk("先接单赚取金币");return;}page=0;GuideMerchant();return;}
@@ -144,7 +145,7 @@ public partial class Pass {
   V p=hero.position;
   bool Near(float x,float z,float r=2.6f)=>Abs(p.x-x)<r&&Abs(p.z-z)<r;
   bool Action(string s)=>PortAction(new Rect(w/2-148,h-224,296,62),s);
-  if(!DockContext&&!DeliveryAtDestination&&(Safe||pin!=null)){
+  if(bridgeHint||!DockContext&&!DeliveryAtDestination&&(Safe||pin!=null)){
    V target=state.delivery?Pier(0,-6):state.parcel?Pier(-3.7f,-42):Pier(8,-31);
    if(Inside)target=Pier(0,-48);
    else if(!state.delivery&&!state.parcel&&p.z< -35&&p.x< -3)target=Pier(-2,-35);
@@ -159,6 +160,7 @@ public partial class Pass {
     if(walking!=null&&waypoint<way.Count)target=At(way[waypoint].x,way[waypoint].z);
     else if((pin.point-p).sqrMagnitude<3.2f)pin=null;
    }
+   if(bridgeHint)target=Pier(46,-31);
    V relative=Quaternion.Inverse(View)*(target-p);
    float angle=Atan2(relative.x,relative.z)*Rad2Deg;
    var center=new Vector2(w/2,49);
@@ -196,6 +198,7 @@ public partial class Pass {
     if((pin==shop||state.parcel&&shop.id=="bread")&&(shop.point-p).sqrMagnitude<114&&shop.z<0)Label(shop.x,shop.z,shop.name);
    }
   }
+  if(bridgeHint){if(Action("取消指引"))bridgeHint=false;return;}
   if(walking!=null){if(Action("停止导航"))Halt();return;}
   if(Inside){if(Action("休息 · 恢复体力")){hp=100;Talk("休息好了，出门沿街走到喷泉右转");}return;}
   if(GardenHUD()||FishingHUD())return;

@@ -151,6 +151,8 @@ public partial class Pass {
   p.StubExitMine();Verify(p.CapitalExploring&&p.capitalRoot.gameObject.activeSelf&&V.Distance(returnPos,p.hero.position)<.001f,"restore capital after mine interface");
   Verify(p.state.cash==55,"no capital reward or currency mutation");
   p.Walk(-80,-118);p.Walk(0,-118);p.Walk(0,-112);p.Click="返回白帆码头";p.CapitalHUD();
+  Verify(p.capitalActive&&p.CapitalNear(CapitalArrival,.1f),"old return button cannot transfer player");
+  Verify(p.LeaveCapital(),"cleanup after city visit");
   Verify(!p.capitalActive&&p.capitalRoot==null&&p.capitalGrid==null&&p.destroyed>=40&&p.capitalNearMeshes.Count==0&&p.capitalFarObjects.Count==0&&V.Distance(old,p.hero.position)<.001f,"return via arrival and release all native meshes");
   Verify(p.autoFight&&p.cam.farClipPlane==160&&p.cam.nearClipPlane==.07f&&p.cam.fieldOfView==48&&Math.Abs(RenderSettings.fogDensity-.022f)<.0001f,"original camera settings restored");
   Verify(p.EnterCapital(),"re-entry loads fresh meshes");
@@ -165,7 +167,9 @@ public partial class Pass {
   p.Walk(0,72);p.Walk(0,40);p.Walk(0,0);p.Walk(57.5f,0);
   Verify(p.CapitalNear(CapitalPortalFront,2),"portal reached from actual grid movement");
   Verify(p.capitalNearIndex==1&&p.capitalNearMeshes.Count==8&&p.capitalGlowMaterial!=null&&!p.capitalFarObjects[17].activeSelf,"actual near portal and original effect loaded");
-  p.Click="返回白帆码头";p.CapitalHUD();Verify(!p.capitalActive&&p.destroyed>=80&&p.capitalNearMeshes.Count==0,"portal returns to original dock");
+  p.Click="返回白帆码头";p.CapitalHUD();
+  Verify(p.capitalActive&&p.CapitalNear(CapitalPortalFront,2),"portal cannot transfer player");
+  Verify(p.LeaveCapital()&&p.destroyed>=80&&p.capitalNearMeshes.Count==0,"cleanup after portal test");
   var fallback=new Pass();Verify(fallback.EnterCapital()&&fallback.capitalNearIndex==0,"fallback fixture gate loads");
   Resources.Fail=true;fallback.Walk(0,-118);fallback.Walk(-80,-118);fallback.Walk(-80,-116);
   Verify(fallback.capitalNearIndex==-1&&fallback.capitalNearFailed[2]&&fallback.capitalNearMeshes.Count==0&&fallback.capitalFarObjects[24].activeSelf,"missing near pack leaves verified far geometry");

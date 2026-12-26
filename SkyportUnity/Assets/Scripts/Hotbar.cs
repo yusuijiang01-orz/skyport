@@ -11,7 +11,7 @@ public partial class Pass
 
     int HotbarHit(Vector2 screenPoint)
     {
-        if (MineFocused || page != 0 || inspect || life?.items?.hotbar == null) return -1;
+        if (OnCauseway || MineFocused || page != 0 || inspect || life?.items?.hotbar == null) return -1;
         Vector2 p = MapTouch(screenPoint);
         Rect row = HotbarRect;
         if (new Rect(row.x - 51, row.y + 5, 45, 50).Contains(p)) return -2;
@@ -46,7 +46,7 @@ public partial class Pass
     }
     void HotbarInput()
     {
-        if (MineFocused || page != 0 || inspect || life?.items?.hotbar == null) return;
+        if (OnCauseway || MineFocused || page != 0 || inspect || life?.items?.hotbar == null) return;
         if(Input.touchCount==0&&Time.unscaledTime>=touchUntil)
             SlotPointer(-5,Input.mousePosition,Input.GetMouseButtonDown(0),Input.GetMouseButtonUp(0),false);
         for (int i = 0; i < HotbarState.Size; i++)

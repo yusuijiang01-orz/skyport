@@ -11,7 +11,7 @@ using V=UnityEngine.Vector3;
 // landmark geometry, not a new game or an overwrite of the starter harbor.
 // Capital is loaded on demand and does not own currency or quest saves.
 public partial class Pass {
- static readonly V CapitalOrigin=new V(820,0,-490);
+ static readonly V CapitalOrigin=new V(46,3.749f,180);
  static readonly V CapitalArrival=new V(0,0,-112);
  static readonly V CapitalMineDoor=new V(-80,0,-116);
  static readonly V CapitalPortalFront=new V(57.5f,8,0);
@@ -302,18 +302,20 @@ public partial class Pass {
   ReleaseCapitalNear();
   if(want>=0)LoadCapitalNear(want);
  }
- bool EnterCapital(){
+ bool EnterCapital(bool onFoot=false){
   if(capitalActive||InQuarry||hp<=0||roomLayout!=null||visitWait>0||walletOpen||page!=0)return false;
   if(!LoadCapital()){Talk("主城资源异常，请稍后重试");return false;}
   if(!capitalGrid.TryHeight(CapitalArrival.x,CapitalArrival.z,out float y)){Talk("主城入口暂不可用");return false;}
   capitalReturn=hero.position;capitalReturnFacing=hero.rotation;capitalReturnYaw=orbit;
   capitalOldAuto=autoFight;capitalOldFar=cam.farClipPlane;capitalOldNear=cam.nearClipPlane;capitalOldFov=cam.fieldOfView;capitalOldFog=RenderSettings.fogDensity;
-  CancelGarden();CancelFishing();Halt();pin=null;aboard=false;autoFight=false;inspect=false;
-  ClearCapitalMotion();capitalActive=true;capitalRoot.gameObject.SetActive(true);
+  CancelGarden();CancelFishing();if(!onFoot)Halt();pin=null;aboard=false;autoFight=false;inspect=false;
+  if(!onFoot)ClearCapitalMotion();
+  capitalActive=true;capitalRoot.gameObject.SetActive(true);
   StartCapitalLife();
-  hero.SetPositionAndRotation(CapitalOrigin+new V(CapitalArrival.x,y,CapitalArrival.z),Quaternion.identity);
+  if(!onFoot)hero.SetPositionAndRotation(CapitalOrigin+new V(CapitalArrival.x,y,CapitalArrival.z),Quaternion.identity);
   CapitalLifeTick();
-  orbit=0;cam.farClipPlane=capitalFullActive?1100:320;cam.nearClipPlane=capitalFullActive?CapitalNearPlane:capitalOldNear;cam.fieldOfView=capitalFullActive?CapitalWideFov:capitalOldFov;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
+  if(!onFoot)orbit=0;
+  cam.farClipPlane=capitalFullActive?1100:320;cam.nearClipPlane=capitalFullActive?CapitalNearPlane:capitalOldNear;cam.fieldOfView=capitalFullActive?CapitalWideFov:capitalOldFov;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
   ApplyCapitalLighting(capitalFullActive);Follow();Talk("已抵达主城");return true;
  }
  void ClearCapitalMotion(){
@@ -321,16 +323,23 @@ public partial class Pass {
   attackFinger=moveFinger=hotbarFinger=lookFinger=-1;
   ResetTideSkill(true);ResetGaleSkill(true);Play(Act.Idle,.06f);Sample(0,1);
  }
- bool LeaveCapital(){
+ bool LeaveCapital(bool onFoot=false){
   if(!CapitalExploring)return false;
-  ClearCapitalMotion();capitalActive=false;
-  hero.SetPositionAndRotation(capitalReturn,capitalReturnFacing);orbit=capitalReturnYaw;autoFight=capitalOldAuto;
+  if(!onFoot){
+   ClearCapitalMotion();
+   hero.SetPositionAndRotation(capitalReturn,capitalReturnFacing);orbit=capitalReturnYaw;
+  }
+  capitalActive=false;autoFight=capitalOldAuto;
   cam.farClipPlane=capitalOldFar;cam.nearClipPlane=capitalOldNear;cam.fieldOfView=capitalOldFov;RenderSettings.fogDensity=capitalOldFog;
   ReleaseCapitalLife();ReleaseCapitalNear();
+  if(!onFoot)ReleaseCityView();
+  page=0;
+  ApplyCapitalLighting(false);Follow();Talk(onFoot?"白帆长桥 · 沿桥返回码头":"已返回白帆码头");return true;
+ }
+ void ReleaseCityView(){
   if(capitalRoot!=null){capitalRoot.gameObject.SetActive(false);Destroy(capitalRoot.gameObject);}
   foreach(var m in capitalMeshes)if(m!=null)Destroy(m);
-  capitalMeshes.Clear();capitalFarObjects.Clear();ReleaseCapitalFullMaterials();if(capitalMaterial!=null)Destroy(capitalMaterial);capitalMaterial=null;capitalRoot=null;capitalGrid=null;page=0;
-  ApplyCapitalLighting(false);Follow();Talk("已返回白帆码头");return true;
+  capitalMeshes.Clear();capitalFarObjects.Clear();ReleaseCapitalFullMaterials();if(capitalMaterial!=null)Destroy(capitalMaterial);capitalMaterial=null;capitalRoot=null;capitalGrid=null;
  }
  void CapitalMineVisibility(bool insideMine){
   if(!capitalActive||capitalRoot==null)return;
@@ -368,6 +377,7 @@ public partial class Pass {
   // The player remains visible beside a building or on a narrow stair.
   for(float f=.24f;f<=1;f+=.08f){
    V q=focus+offset*f-CapitalOrigin;
+   if(q.z< -128.5f&&Abs(q.x)<2.5f)continue;
    if(capitalGrid==null||!capitalGrid.TryHeight(q.x,q.z,out float y)||y>q.y-.3f){factor=Max(.24f,f-.10f);break;}
   }
   cam.transform.position=focus+offset*factor+V.up*(1-factor)*.8f;
@@ -403,8 +413,10 @@ public partial class Pass {
   if(Circle(w-rollPos.x,h-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
   if(Circle(w-jumpPos.x,h-jumpPos.y,66,TouchJump))RequestJump(.28f);
   if(Circle(w-attackPos.x,h-attackPos.y,82,TouchAttack,touchHeld))Strike();
-  if(CapitalNear(CapitalArrival,6)||CapitalNear(CapitalPortalFront,6)){
-   if(Btn(w/2-145,h-208,290,56,"返回白帆码头",true))LeaveCapital();
+  if(CapitalNear(CapitalArrival,19)){
+   Box(new Rect(w/2-194,155,388,46),night,22);
+   Text("向南过桥 · 返回白帆码头",w/2-194,178,21,cream,true,388);
+   CapitalNearbyInteraction();
   }else if(CapitalNear(CapitalMineDoor,5.5f)){
    if(Btn(w/2-145,h-208,290,56,CanEnterQuarry?"进入矿洞":"下一轮 "+Seconds(life.quarryReady)+" 秒",true)&&CanEnterQuarry)CapitalEnterMine();
   }else CapitalNearbyInteraction();

@@ -22,7 +22,7 @@ public partial class Pass{
   4*SmoothStep(0,1,(z-36)/23)*h-.98f*(1-SmoothStep(0,1,(Bank(x,z)-1.55f)/1.73f)),(z+5)/3);
  }
  static bool Bridge(float x,float z)=>Abs(x)<1.82f&&z>9.5f&&z<18.5f;
- static float Floor(float x,float z)=>z< -5?quay+TownFloor(x,z):Bridge(x,z)?Max(.44f+(18.5f-z)*.065f,H(x,z)):H(x,z);
+ static float Floor(float x,float z)=>CausewayFloor(x,z)?CapitalOrigin.y:z< -5?quay+TownFloor(x,z):Bridge(x,z)?Max(.44f+(18.5f-z)*.065f,H(x,z)):H(x,z);
  static float TownFloor(float x,float z){
   if(Abs(z+31)<2.22f&&x>12.29f)return SmoothStep(.018f,.109f,(x-12.29f)/.53f);
   if(z< -49&&Abs(x)<4)return Abs(x)<2&&Abs(z+53.3f)<2.4f?.084f:.029f;
