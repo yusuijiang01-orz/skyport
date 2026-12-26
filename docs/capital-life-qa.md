@@ -70,3 +70,23 @@ a visible fallback, but actual QA now explicitly rejects fallback as art
 acceptance and verifies real native Animator foot-bone movement. Unity
 material appearance, actual foot contact/performance and mobile smoke are
 required before release. Do not promote a source/Blender-only candidate.
+
+## Commerce continuity gate (2026-12-26, candidate only)
+- `server/tests/capital-commerce.test.mjs` runs the actual `economy.save`
+  and retail ledger on an isolated SQLite database. The fixture starts with
+  the configured 5 gold, earns starting capital from four harbor deliveries,
+  changes the city checkpoint, purchases food, pays for a shop and supplies,
+  employs a clerk, settles three sales (21 gross / 3 wages / 9 restock), buys
+  a permanent weapon and returns harbor → capital. Exact purse, inventory,
+  shop ledger and saved snapshot invariants are enforced; an unrelated account
+  stays untouched. Premature, overpriced, unstocked, unpaid and stale writes
+  are rejected without changes to save version, gold or ledger. This tests the
+  real backend with synthetic client transitions, not a Unity playthrough.
+- Expanded controlled WebGL suite visits all five distinct commerce types
+  (tavern, general store, auction, smith, equipment); the tavern buys real
+  food through an ordinary touch button. Read-only guarded snapshots must
+  prove exactly one food and its exact price. The controlled QA mode disables
+  persistence; its separate ordinary-account checkpoint suite and server test
+  are necessary, but not sufficient to establish end-to-end persistence of
+  city transactions. Do not count the added client test as passed before a
+  native Unity run. Physical phone frame-time checks are still outstanding.

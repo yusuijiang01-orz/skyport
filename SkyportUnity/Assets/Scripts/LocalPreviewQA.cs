@@ -16,6 +16,11 @@ public partial class Pass {
  #endif
  [Serializable] class FullWebPaths { public FullWebRoute[] routes; }
  [Serializable] class FullWebRoute { public string name; public V[] points; }
+ // Read-only captures for the controlled city transaction. The action itself
+ // must be produced by the real Commerce button, never by this QA entrypoint.
+ float qaCapitalCash;
+ int qaCapitalFood;
+ bool qaCapitalPurchasePending;
  Transform qaTreeLegacyRoot;
  readonly System.Collections.Generic.List<Mesh> qaTreeLegacyMeshes=new();
  void ClearQATreeLegacy(){
@@ -516,6 +521,19 @@ public partial class Pass {
     time=3;TownTime();Follow();fade=0;
     PreviewAssert(NearbyCapitalPerson()==keeper,"actual city service nearest "+service);
     Debug.Log("CAPITAL_POPULATION_VISIT "+service+" at "+target);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="capital-life-food-before"){
+    PreviewAssert(CapitalExploring&&page==5&&location==Place("bar")&&!qaCapitalPurchasePending,"open actual royal-city tavern before buying");
+    PreviewAssert(state.cash>=data.breakfast,"town settings must afford one food purchase at start");
+    qaCapitalCash=state.cash;qaCapitalFood=life.food;qaCapitalPurchasePending=true;
+    Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario=="capital-life-food-after"){
+    PreviewAssert(CapitalExploring&&page==5&&location==Place("bar")&&qaCapitalPurchasePending,"city tavern transaction was not started");
+    PreviewAssert(Math.Abs(state.cash-(qaCapitalCash-data.breakfast))<.001f&&life.food==qaCapitalFood+1,"actual food purchase must charge exactly once and add exactly one item");
+    qaCapitalPurchasePending=false;
+    Debug.Log("CAPITAL_POPULATION_PURCHASE_PASS food=1 paid="+data.breakfast+" balance="+Coins(state.cash));
+    Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
    if(scenario.StartsWith("capital-life-confirm-",StringComparison.Ordinal)){
     string service=scenario.Substring("capital-life-confirm-".Length);

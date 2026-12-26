@@ -154,7 +154,7 @@ try:
   wait_marker("CAPITAL_GUIDE_ACTUAL_ENTRY_PASS",120)
   page.screenshot(path=str(out/"capital-guide-arrived.png"))
   assert any("CAPITAL_POPULATION_READY 18 / 18" in x for x in logs),"actual city population"
-  for service in ("bar","smith","gear"):
+  for service in ("bar","shop","auction","smith","gear"):
    scenario="capital-life-visit-"+service
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
@@ -163,6 +163,17 @@ try:
    page.touchscreen.tap(width//2,round((height/scale-180)*scale))
    wait_marker("PROGRESSION_QA open-capital-"+service,60)
    page.screenshot(path=str(out/("capital-life-"+service+"-commerce.png")))
+   if service=="bar":
+    # Exact actual GUI purchase. Read-only QA snapshots verify one item and
+    # its exact cost; no reward grant, direct mutation or synthetic click.
+    page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-life-food-before')")
+    wait_marker("SKYPORT_LOCAL_QA_OK capital-life-food-before",60)
+    page.touchscreen.tap(width//2,round(height/2-85*scale))
+    page.wait_for_timeout(350)
+    page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-life-food-after')")
+    wait_marker("SKYPORT_LOCAL_QA_OK capital-life-food-after",60)
+    assert any("CAPITAL_POPULATION_PURCHASE_PASS food=1" in x for x in logs)
+    page.screenshot(path=str(out/"capital-life-bar-purchased-food.png"))
    scenario="capital-life-confirm-"+service
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,90)
