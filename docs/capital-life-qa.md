@@ -46,3 +46,27 @@ detail are not enough if the city has no inhabitants or services.
   runtime* route checks, not a human freeform session; still must be run and
   visually inspected on a real Unity build before claiming completion or
   publishing.
+
+
+## Modular replacement candidate (2026-12-26)
+Following the user's explicit asset reuse direction, use the original creator
+Quaternius's official downloadable CC0 Standard base, Legacy fantasy outfits
+and Universal Animation Library as the shared character source. The two human
+models were independently assembled on matching visible head/neck skeleton,
+and the original garment skeleton retained. After mobile geometry and texture
+optimization, male=9706 triangles and female=11354, 65 bones each, 0
+unweighted vertices. The two exact bundled game FBX files use textures no
+larger than 512px and each contain three real retargeted skeletal takes
+Idle/Walk/Talk. Blender actual FBX re-import verified the triangles, rig,
+texture bound and separate takes. The real source walking clip was retargeted
+to the exact garment skeleton and showed left-foot excursion .644/.635 meters
+in sampled real Blender poses. Artist preview is not Unity gameplay.
+
+The source-only integration uses a generic FBX importer and runtime Playable
+mixer for the human residents. Their existing location, service, route and
+dialogue remain unchanged. Cat/dwarf models and the village stay untouched.
+If imported assets, clips or Avatar are not valid, the previous actor remains
+a visible fallback, but actual QA now explicitly rejects fallback as art
+acceptance and verifies real native Animator foot-bone movement. Unity
+material appearance, actual foot contact/performance and mobile smoke are
+required before release. Do not promote a source/Blender-only candidate.

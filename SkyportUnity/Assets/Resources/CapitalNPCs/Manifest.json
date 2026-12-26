@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "license": "CC0-1.0",
+  "creator": "Quaternius; Skyport modular assembly and animation retarget",
+  "sources": [
+    "https://quaternius.itch.io/universal-base-characters",
+    "https://quaternius.itch.io/modular-character-outfits-fantasy",
+    "https://quaternius.itch.io/universal-animation-library"
+  ],
+  "assets": [
+    {"file":"NPC_Male.fbx","sha256":"095f176fda22cf18a191b53bb069a40f0a8ea27e57d11310f240763f11b484f4","bytes":3676812,"triangles":9706,"bones":65,"maxTexture":512,"clips":["Idle","Walk","Talk"]},
+    {"file":"NPC_Female.fbx","sha256":"29866782952dc6d2285af215db317d626746865924312a5b81d01c0809c80fc2","bytes":3650924,"triangles":11354,"bones":65,"maxTexture":512,"clips":["Idle","Walk","Talk"]}
+  ],
+  "verification": "Blender actual FBX re-import: both rigs, triangles, texture resolution and three distinct animation takes passed. Unity import, visual and mobile acceptance pending."
+}

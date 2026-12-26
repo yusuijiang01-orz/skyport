@@ -491,6 +491,9 @@ public partial class Pass {
    if(scenario=="capital-guide-arrived"){
     PreviewAssert(CapitalExploring&&capitalFullActive&&capitalMobileFull,"dock GUI click did not enter original capital");
     PreviewAssert(capitalPeople.Count==CapitalLifeRules.Posts.Length&&capitalPeople.FindAll(p=>p.actor.body.gameObject.activeSelf).Count>=3,"actual arrival residents missing");
+    PreviewAssert(capitalPeople.FindAll(p=>p.imported!=null).Count==capitalPeople.FindAll(p=>p.post.Species==1).Count,"imported CC0 NPCs failed; procedural fallback is not art acceptance");
+    var animatedResident=capitalPeople.Find(p=>p.imported!=null&&p.actor.body.gameObject.activeSelf);
+    PreviewAssert(animatedResident!=null&&animatedResident.imported.VerifyWalkMotion(),"actual native NPC walk bone motion failed");
     Debug.Log("CAPITAL_GUIDE_ACTUAL_ENTRY_PASS");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
    if(scenario.StartsWith("capital-life-visit-",StringComparison.Ordinal)){

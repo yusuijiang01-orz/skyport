@@ -51,6 +51,7 @@ namespace UnityEngine {
   public void SetPositionAndRotation(V p,Quaternion q){position=p;rotation=q;}
   public void LookAt(V p){}
  }
+ public static class Time{public static float deltaTime=.016f;}
  public class Camera{public Transform transform=new();public float farClipPlane=160,fieldOfView=48,nearClipPlane=.07f;}
  namespace Rendering{public enum ShadowCastingMode{Off,On}}
 }
@@ -61,6 +62,7 @@ public class Form{
 // In the actual script View is used as a Unity Quaternion. A fixture
 // orientation with identical no-op vector rotation suffices for camera tests.
 public struct TestView {public static V operator*(TestView q,V v)=>v;}
+public sealed class CapitalImportedActor{public Transform transform=new();public Renderer FirstRenderer=new();public static bool TryCreate(Transform p,int v,out CapitalImportedActor a){a=null;return false;}public void Release(){}public void SetMotion(bool b,float dt){}public void Speak(){}}
 public partial class Pass {
  Transform transform=new(),hero=new(){position=new V(15,0,-31)};
  Camera cam=new();Material earth=new();

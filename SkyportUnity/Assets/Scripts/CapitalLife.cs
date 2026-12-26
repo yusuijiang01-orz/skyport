@@ -10,7 +10,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  sealed class CapitalPerson {
   public CapitalLifeRules.Post post;
-  public Local actor;
+  public Local actor;public CapitalImportedActor imported;
  }
  readonly List<CapitalPerson> capitalPeople=new();
  readonly List<Mesh> capitalLifeMeshes=new();
@@ -59,18 +59,25 @@ public partial class Pass {
  void StartCapitalLife(){
   if(!capitalFullActive||capitalRoot==null||capitalPeople.Count>0)return;
   Transform root=Node("Capital residents and shopkeepers",capitalRoot,V.zero);
-  int count=0;
+  int count=0,importedCount=0;
   foreach(var post in CapitalLifeRules.Posts){
    if(!CapitalLifeRules.SafePost(capitalGrid,post)||post.Service&&Place(post.Id)==null){Debug.LogWarning("CAPITAL_POPULATION_REJECT "+post.Person);continue;}
-   Local actor=MakeCapitalResident(post,root);
+   Local actor;CapitalImportedActor imported=null;
+   if(post.Species==1&&CapitalImportedActor.TryCreate(root,post.Look,out imported)){
+    actor=new Local{body=imported.transform,skin=imported.FirstRenderer};importedCount++;
+   }else{
+    actor=MakeCapitalResident(post,root);
+    // Never destroy imported shared asset meshes when leaving the city.
+    foreach(var part in actor.body.GetComponentsInChildren<MeshFilter>(true))if(part.sharedMesh!=null)capitalLifeMeshes.Add(part.sharedMesh);
+   }
    actor.body.name=post.Person;
-   foreach(var part in actor.body.GetComponentsInChildren<MeshFilter>(true))if(part.sharedMesh!=null)capitalLifeMeshes.Add(part.sharedMesh);
-   capitalPeople.Add(new CapitalPerson{post=post,actor=actor});count++;
+   capitalPeople.Add(new CapitalPerson{post=post,actor=actor,imported=imported});count++;
   }
   Debug.Log("CAPITAL_POPULATION_READY "+count+" / "+CapitalLifeRules.Posts.Length+" residents, shared harbor commerce");
+  Debug.Log("CAPITAL_IMPORTED_RESIDENTS_READY "+importedCount);
  }
  void ReleaseCapitalLife(){
-  foreach(var p in capitalPeople)if(p.actor.body!=null)p.actor.body.gameObject.SetActive(false);
+  foreach(var p in capitalPeople){if(p.imported!=null)p.imported.Release();if(p.actor.body!=null)p.actor.body.gameObject.SetActive(false);}
   foreach(var mesh in capitalLifeMeshes)if(mesh!=null)Destroy(mesh);
   capitalLifeMeshes.Clear();capitalPeople.Clear();capitalServiceGuide=null;capitalGuideName=null;
  }
@@ -88,11 +95,12 @@ public partial class Pass {
    if(a.body.gameObject.activeSelf!=close)a.body.gameObject.SetActive(close);
    if(!close)continue;
    float step=p.Stationary||progress<=0||progress>=1?0:Sin((time+i*.78f)*8);
-   a.body.position=CapitalOrigin+new V(x,h+.015f+.02f*(1-Abs(step)),z);
+   a.body.position=CapitalOrigin+new V(x,h+.015f+(c.imported==null?.02f*(1-Abs(step)):0),z);
    V facing=p.Stationary?V.back:new V(dx,0,dz)*(d<length+1.1f?1:-1);
    if(facing.sqrMagnitude<.1f)facing=V.back;
-   a.body.rotation=Quaternion.Slerp(a.body.rotation,Quaternion.LookRotation(facing)*Quaternion.Euler(0,0,step*3),.2f);
-   a.left.localRotation=Quaternion.Euler(step*27,0,0);a.right.localRotation=Quaternion.Euler(-step*27,0,0);
+   a.body.rotation=Quaternion.Slerp(a.body.rotation,Quaternion.LookRotation(facing)*Quaternion.Euler(0,0,c.imported==null?step*3:0),.2f);
+   if(c.imported!=null)c.imported.SetMotion(!p.Stationary&&progress>0&&progress<1,Time.deltaTime);
+   else{a.left.localRotation=Quaternion.Euler(step*27,0,0);a.right.localRotation=Quaternion.Euler(-step*27,0,0);}
   }
  }
  CapitalPerson NearbyCapitalPerson(){
@@ -148,6 +156,7 @@ public partial class Pass {
   var p=found.post;float w=W,h=Ht;
   Text(p.Person+(p.Service?" · "+p.Name:""),w/2-200,h-221,20,cream,true,400);
   if(!Btn(w/2-145,h-208,290,56,p.Service?"进入 "+p.Name:"交谈",true))return;
+  if(found.imported!=null)found.imported.Speak();
   if(p.Service){
    var venue=Place(p.Id);if(venue==null)return;
    location=venue;page=5;ProgressionEvidence("open-capital-"+p.Id);return;

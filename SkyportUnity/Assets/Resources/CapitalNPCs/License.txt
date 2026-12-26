@@ -1,0 +1,10 @@
+Skyport NPC sample assets — original source models, fantasy clothing, hair and animation by Quaternius.
+CC0 1.0 Universal (Public Domain Dedication).
+https://creativecommons.org/publicdomain/zero/1.0/
+Original author free Standard packs obtained 2026-12-26:
+https://quaternius.itch.io/universal-base-characters
+https://quaternius.itch.io/modular-character-outfits-fantasy
+https://quaternius.itch.io/universal-animation-library
+All three downloaded archive licenses explicitly state CC0.
+Skyport automated changes: assemble matching legacy outfit and head/eyes/hair, remove hidden body, normalize collar seam skin weights, mesh decimation, texture downsampling, bind-compatible local skeletal animation retarget of Idle_Loop, Walk_Loop, Idle_Talking_Loop.
+The two FBX files are ready candidate imports, not licensed paid pack copies, no Tripo community assets.
