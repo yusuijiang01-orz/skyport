@@ -271,20 +271,20 @@ public partial class Pass {
     foreach(var victim in quarryEnemies){
      for(int i=0;i<48&&far==null;i++){
       float a=i*Mathf.PI/24;var v=new V(Mathf.Cos(a),0,Mathf.Sin(a));
-      var p=NaturalEncounterPoint(victim.obj.position+v*(4.96f+advance));var delta=Flat(victim.obj.position-p);float d=delta.magnitude;
-      if(d<4.7f+advance||d>5.08f+advance)continue;
+      var p=NaturalEncounterPoint(victim.obj.position+v*(TideSkillRules.RankRange(0)+.49f+advance));var delta=Flat(victim.obj.position-p);float d=delta.magnitude;
+      if(d<TideSkillRules.RankRange(0)+.43f+advance||d>TideSkillRules.RankRange(1)-.025f+advance)continue;
       var direction=delta.normalized;var origin=p+direction*advance;float d2=Flat(victim.obj.position-origin).magnitude;
-      if(d2>4.72f&&d2<5.10f&&TideWallLimit(p,direction,d)>=d-.05f&&TideWallLimit(origin,direction,5.2f)>=d2){far=victim;start=p;dir=direction;}
+      if(d2>TideSkillRules.RankRange(0)+.40f&&d2<TideSkillRules.RankRange(1)-.025f&&TideWallLimit(p,direction,d)>=d-.05f&&TideWallLimit(origin,direction,TideSkillRules.RankRange(1))>=d2){far=victim;start=p;dir=direction;}
      }
      if(far!=null)break;
     }
     PreviewAssert(far!=null,"could not find original cave open lane at trained-only reach, advance="+advance);
     hero.SetPositionAndRotation(start,Quaternion.LookRotation(dir));Play(Act.Idle,0);Sample(0,1);int initial=far.hp;RequestTideSkill();
-    Tick(1/60f,Vector2.zero,false,true);PreviewAssert(act==Act.TideSkill&&tideSkill.CastRank==(trained?1:0)&&Mathf.Abs(tideCooldown-(trained?4.7f:5.5f))<.05f,"actual selected rank cooldown mismatch");
+    Tick(1/60f,new Vector2(dir.x,dir.z),false,true);PreviewAssert(act==Act.TideSkill&&tideSkill.CastRank==(trained?1:0)&&Mathf.Abs(tideCooldown-(trained?4.7f:5.5f))<.05f,"actual selected rank cooldown mismatch");
     for(int n=0;n<85&&!tideSkill.Released;n++)Tick(1/60f,Vector2.zero,false,true);
     PreviewAssert(tideSkill.Released,"actual range test wave did not release");
     float along=V.Dot(Flat(far.obj.position-tideOrigin),tideDirection);
-    PreviewAssert(along>4.6f&&along<5.2f,"actual live measured target not beyond baseline range: "+along);
+    PreviewAssert(along>TideSkillRules.RankRange(0)+.30f&&along<TideSkillRules.RankRange(1),"actual live measured target not beyond baseline range: "+along);
     for(int n=0;n<70&&tideSkill.WaveActive&&far.hp==initial;n++)Tick(1/60f,Vector2.zero,false,true);
     int echoIndex=(TideSegments/2)*TideBands+TidePrimary+1;
     PreviewAssert(tideRenderer.enabled&&tideMesh.vertexCount==(TideSegments+1)*TideBands,"rank visual strips must render on pooled mesh");
@@ -299,8 +299,8 @@ public partial class Pass {
    if(scenario=="mine-commission-growth-verified"){
     // Pure assertion after actual WebGL guide, navigation, commerce taps and training.
     PreviewAssert(!InQuarry&&life.quarryClears==1&&life.quarryOrders==1&&life.ore==4&&life.weaponRank==1&&life.tideRank==1&&Mathf.Abs(state.cash-4)<.001f,"commission/training cannot invent or duplicate rewards");
-    PreviewAssert(Mathf.Abs(TideSkillRules.RankCooldown(life.tideRank)-4.7f)<.001f&&Mathf.Abs(TideSkillRules.RankRange(life.tideRank)-5.2f)<.001f,"original trained combat profile incorrect");
-    Debug.Log("MINE_COMMERCIAL_LOOP_PASS ore=4 cash=4 skill=1 cooldown=4.7 range=5.2");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+    PreviewAssert(Mathf.Abs(TideSkillRules.RankCooldown(life.tideRank)-4.7f)<.001f&&Mathf.Abs(TideSkillRules.RankRange(life.tideRank)-7.0f)<.001f,"original trained combat profile incorrect");
+    Debug.Log("MINE_COMMERCIAL_LOOP_PASS ore=4 cash=4 skill=1 cooldown=4.7 range=7.0");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
    if(scenario=="mine-prop-break"){
     // Separate controlled encounter; does not purport to be the continuous run.

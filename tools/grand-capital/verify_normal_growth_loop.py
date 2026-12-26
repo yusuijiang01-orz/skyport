@@ -192,10 +192,14 @@ try:
        recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const r=new FileReader();
          r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(new Blob(chunks,{type:'video/webm'}));};recorder.stop();})""")
      (out/'tide-actual.webm').write_bytes(base64.b64decode(captured))
-    page.wait_for_timeout(280 if not record_clip else 0);roll();wait_trace('play-Roll',tide_start,seconds=2)
+    release=wait_trace('tide-release',tide_start,seconds=2)
+    wait_trace('tide-end',tide_start,seconds=3)
+    damage=[e for e in trace(tide_start) if e['event']=='tide-damage' and int(e['value'])>0]
+    (out/'direct-skill-touch.json').write_text(json.dumps({'tide':tide_action,'release':release,'damage':damage,'trace':trace(tide_start)},indent=2),encoding='utf8')
+    assert damage,'ordinary mine entrance tide missed, actual trace/footage retained'
+    print('NORMAL TIDE DIRECT TOUCH HIT PASS',json.dumps(damage),flush=True)
+    roll();wait_trace('play-Roll',tide_start,seconds=2)
     page.wait_for_timeout(850)
-    (out/'direct-skill-touch.json').write_text(json.dumps({'tide':tide_action,'trace':trace(tide_start)},indent=2),encoding='utf8')
-    print('NORMAL TIDE DIRECT TOUCH PASS',tide_action,flush=True)
    elif os.environ.get('SKYPORT_QA_PURSUIT')=='1':
     # Real directional drag, taps, and observed damage; no debug placement.
     cdp=ctx.new_cdp_session(page)

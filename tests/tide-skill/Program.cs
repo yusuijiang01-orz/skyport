@@ -21,12 +21,13 @@ public partial class Pass {
  const int TouchTideSkill=3;
  void FlashTouch(int s){flashes++;}
  // Renderer-only hooks are verified by real Unity QA, not Unity stubs.
- void PaintTideSpectacleCharge(float t){} void PaintTideSpectacleWave(float t){}
+ void PaintTideSpectacleCharge(float t){} void PaintTideSpectacleWave(float t,float strength=1){}
  void HideTideSpectacle(){} void ReleaseTideSpectacle(){}
  void HideTideGroundWake(){} void ReleaseTideGroundWake(){} void PaintTideGroundWake(float d,float f){}
  void EmitSkillSpectacleHit(V p,V direction,bool tide){}
  void Play(Act a,float blend){act=a;current.t=0;}
  void Talk(string s){}
+ void ManualTrace(string s,int value=0){}
  void Destroy(Material m){} void Destroy(Mesh m){}
  static V Flat(V v)=>new(v.x,0,v.z);
  float MineGroundWorld(V p)=>0;
@@ -54,6 +55,8 @@ public partial class Pass {
   Assert(!s.Advance(.1f,out a,out b),"ended wave cannot hit again");
   Assert(Rule.ContactAt(2.6f,.5f,0,0,3.1f,3.1f),"swept hit valid");
   Assert(!Rule.ContactAt(-.05f,0,0,0,3.1f,3.1f)&&!Rule.ContactAt(3.2f,0,0,0,3.1f,3.1f)&&!Rule.ContactAt(1,1.1f,0,0,3.1f,3.1f)&&!Rule.ContactAt(1,0,2,0,3.1f,3.1f),"range, side, behind and height reject");
+  Assert(Rule.RankRange(0)==6.4f&&Math.Abs(Rule.RankRange(1)-7f)<.001f&&Math.Abs(Rule.RankRange(2)-7.6f)<.001f,"ranged projectile reach and training");
+  Assert(Rule.ContactAt(6.62f,.2f,0,6.1f,6.4f,6.4f,0,.3f)&&!Rule.ContactAt(7.0f,0,0,6.1f,6.4f,6.4f,0,.3f),"actual body-edge contact not an unlimited hit");
   float prev=Rule.AnimationTime(0);
   for(int n=1;n<=110;n++){float next=Rule.AnimationTime(n*.01f);Assert(next>=prev,"retimed animation monotonic");prev=next;}
   Assert(Math.Abs(Rule.AnimationTime(Rule.Contact)-(Rule.AnimationOffset+Rule.Contact))<.00001f&&Rule.AnimationTime(.2f)<Rule.AnimationOffset+.2f,"gather then same contact pose");
@@ -81,6 +84,17 @@ public partial class Pass {
   interrupted.ActiveEnemies=new[]{untouched};interrupted.Cast();interrupted.Step(0,.3f,.3f);
   interrupted.tideSkill.InterruptWindup();interrupted.act=Act.Hurt;interrupted.Step(.3f,.8f,.5f);
   Assert(untouched.hp==8&&!interrupted.tideRenderer.enabled&&!interrupted.tideSkill.Released,"interrupted gathering never releases wave");
+  var assist=new Pass();assist.SetupTideWave();
+  var diagonal=assist.Create(-1.2f,5.5f);var rear=assist.Create(0,-.8f);assist.ActiveEnemies=new[]{diagonal,rear};
+  assist.RequestTideSkill();Assert(assist.BeginTide(V.zero),"ordinary stationary button can launch a aimed wave");
+  Assert(V.Dot(assist.tideDirection,new V(-1.2f,0,5.5f).normalized)>.999f,"neutral input selects visible forward target");
+  assist.Step(0,1.02f,1.02f);Assert(diagonal.hp==6&&rear.hp==8&&assist.tideCrestLeft>0&&assist.tideRenderer.enabled&&!assist.tideSkill.WaveActive,"ordinary start-distance hit and non-damaging terminal crest");
+  assist.Step(1.02f,1.06f,.04f);Assert(diagonal.hp==6&&assist.tideRenderer.enabled,"terminal visual lingers without a second hit");
+  assist.Step(1.06f,1.36f,.30f);Assert(!assist.tideRenderer.enabled,"terminal crest dissolves");
+  var manual=new Pass();manual.SetupTideWave();var side=manual.Create(-1.7f,5.5f);manual.ActiveEnemies=new[]{side};manual.Cast();manual.Step(0,1.10f,1.10f);
+  Assert(V.Dot(manual.tideDirection,V.forward)>.999f&&side.hp==8,"explicit joystick remains authoritative, a genuine miss remains a miss");
+  var blockedAim=new Pass{wall=3f};var behindWall=blockedAim.Create(-1.5f,5.5f);blockedAim.ActiveEnemies=new[]{behindWall};
+  blockedAim.RequestTideSkill();Assert(blockedAim.BeginTide(V.zero)&&V.Dot(blockedAim.tideDirection,V.forward)>.999f,"neutral targeting cannot select through walls");
   var q=new Pass{wall=1.4f};var close=q.Create(0,.75f);var blocked=q.Create(0,2f);q.ActiveEnemies=new[]{close,blocked};q.Cast();q.Step(0,.90f,.90f);
   Assert(close.hp==6&&blocked.hp==8,"actual wave stops at gate/wall");
   var z=new Pass{MineFocused=false};z.RequestTideSkill();Assert(!z.BeginTide(V.forward)&&z.flashes==0,"no action or UI state change in town");
@@ -92,13 +106,13 @@ public partial class Pass {
   Assert(Rule.TryTrain(ref rank,ref purse)&&rank==2&&purse==0,"second paid skill tier");
   Assert(!Rule.TryTrain(ref rank,ref purse)&&rank==2&&purse==0,"no purchase past cap");
   trained.life.tideRank=rank;trained.SetupTideWave();
-  var far=trained.Create(0,5.5f);var wide=trained.Create(1.10f,1.1f);var armored=trained.Create(0,1f,true,12);
+  var far=trained.Create(0,7.25f);var wide=trained.Create(1.10f,1.1f);var armored=trained.Create(0,1f,true,12);
   trained.ActiveEnemies=new[]{far,wide,armored};trained.Cast();
   Assert(trained.tideCooldown==4f&&trained.tideSkill.CastRank==2,"training changes actual cooldown");
   trained.life.tideRank=0; // a cast must retain the rank with which it started
-  trained.Step(0,.85f,.85f);
+  trained.Step(0,1.10f,1.10f);
   Assert(far.hp==6&&wide.hp==6&&armored.hp==12,"trained reach and width are real; armor remains locked");
-  Assert(trained.tideSkill.Limit>5.7f&&Math.Abs(trained.tideMesh.vertices[0].x-MineOrigin.x+Rule.RankHalfWidth(2))<.001f,"rendered width and logical reach agree");
+  Assert(trained.tideSkill.Limit>7.5f&&Math.Abs(trained.tideMesh.vertices[0].x-MineOrigin.x+Rule.RankHalfWidth(2))<.001f,"rendered width and logical reach agree");
   var blockedTrained=new Pass{wall=4.5f};blockedTrained.life.tideRank=2;var beyondWall=blockedTrained.Create(0,5.5f);
   blockedTrained.ActiveEnemies=new[]{beyondWall};blockedTrained.Cast();blockedTrained.Step(0,1f,1f);
   Assert(beyondWall.hp==8&&blockedTrained.tideSkill.Limit<4.6f,"training cannot ignore walls");

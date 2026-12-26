@@ -9,7 +9,7 @@ public partial class Pass {
  // and two Boss armor rules are known. No new town damage or commodity rewards.
  readonly TideSkillState tideSkill=new();
  V tideDirection,tideOrigin;
- int tideCast;float tideWakeLeft;
+ int tideCast;float tideWakeLeft,tideCrestLeft;
  float tideCooldown=>tideSkill.CooldownLeft;
  void RequestTideSkill(){
   if(!MineFocused||page!=0)return;
@@ -20,13 +20,31 @@ public partial class Pass {
   act==Act.Combo&&Rule.ComboCanChain(current.t,impacts)||act==Act.GaleSkill&&current.t>.56f;
  bool BeginTide(V direction){
   if(!MineFocused||page!=0||!tideSkill.TryBegin(CanChainTide(),life.tideRank))return false;
-  tideWakeLeft=0;HideTideGroundWake();
-  tideDirection=Flat(direction).sqrMagnitude>.1f?Flat(direction).normalized:Flat(hero.forward).normalized;
+  tideWakeLeft=tideCrestLeft=0;HideTideGroundWake();
+  V input=Flat(direction);
+  tideDirection=input.sqrMagnitude>.1f?input.normalized:NeutralTideAim();
   if(tideDirection.sqrMagnitude<.01f)tideDirection=V.forward;
   hero.rotation=Quaternion.LookRotation(tideDirection);velocity=V.zero;
   attackRequest=0;chain=0;stance=3;Play(Act.TideSkill,.10f);
   Talk("潮刃 · 向前攻击");return true;
  }
+ // The neutral mobile skill button uses a modest aim cone, not a global
+ // auto-lock. An intentional joystick direction stays authoritative.
+ V NeutralTideAim(){
+  V facing=Flat(hero.forward).normalized;if(facing.sqrMagnitude<.01f)facing=V.forward;
+  V best=facing;float score=float.MaxValue;
+  foreach(var m in ActiveEnemies){
+   if(m.hp<=0||m.down>0)continue;
+   V delta=m.obj.position-hero.position,flat=Flat(delta);float distance=flat.magnitude;
+   if(distance<.12f||distance>Rule.RankRange(tideSkill.CastRank)+TideTargetRadius(m)||Abs(delta.y)>1.55f)continue;
+   V direction=flat/distance;float alignment=V.Dot(facing,direction);if(alignment<.70f)continue;
+   if(TideWallLimit(hero.position,direction,distance)<distance-.15f)continue;
+   float choice=distance*.35f+(1-alignment)*8f;
+   if(choice<score){score=choice;best=direction;}
+  }
+  return best;
+ }
+ float TideTargetRadius(Mob m)=>m.bossRig!=null?(m.bossRig.beast?.55f:.40f):.30f;
  float TideWallLimit(V origin,V direction,float max){
   V local=origin-MineOrigin;
   float last=0;
@@ -43,7 +61,7 @@ public partial class Pass {
   if(act==Act.TideSkill&&Rule.CrossedContact(animationBefore,current.t)){
    tideOrigin=hero.position;float limit=TideWallLimit(tideOrigin,tideDirection,Rule.RankRange(tideSkill.CastRank));
    if(tideSkill.TryRelease(animationBefore,current.t,limit)){
-    tideCast++;releasedNow=true;
+    tideCast++;releasedNow=true;ManualTrace("tide-release",(int)(limit*100+.5f));
    }
   }
   // In a frame skipping the release instant, advance the wave only by the
@@ -52,10 +70,13 @@ public partial class Pass {
   if(tideSkill.Advance(waveDt,out float before,out float after)){
    if(simulated)TideHit(before,after);
    PaintTideWave(after);tideWakeLeft=.42f;PaintTideGroundWake(after,1);
+   if(!tideSkill.WaveActive){tideCrestLeft=Rule.TerminalFade;ManualTrace("tide-end",(int)(after*100+.5f));}
   }else if(tideSkill.Casting&&act==Act.TideSkill)PaintTideCharge(current.t);
   else if(!tideSkill.WaveActive&&tideWakeLeft>0){
    // Only the water trail remains; skill distance and damage no longer advance.
-   if(tideRenderer!=null)tideRenderer.enabled=false;HideTideSpectacle();
+   tideCrestLeft=Max(0,tideCrestLeft-dt);
+   if(tideCrestLeft>0)PaintTideWave(tideSkill.Distance,tideCrestLeft/Rule.TerminalFade);
+   else{if(tideRenderer!=null)tideRenderer.enabled=false;HideTideSpectacle();}
    tideWakeLeft=Max(0,tideWakeLeft-dt);
    if(tideWakeLeft>0)PaintTideGroundWake(tideSkill.Distance,tideWakeLeft/.42f);else HideTideGroundWake();
   }else if(!tideSkill.WaveActive)HideTideWave();
@@ -65,7 +86,7 @@ public partial class Pass {
   foreach(var m in ActiveEnemies){
    if(m.hp<=0||m.down>0||m.lastSkill==tideCast)continue;
    var delta=m.obj.position-tideOrigin;
-   if(!Rule.ContactAt(V.Dot(delta,tideDirection),V.Dot(delta,right),delta.y,before,after,tideSkill.Limit,(Rule.RankHalfWidth(tideSkill.CastRank)-Rule.HalfWidth)+(m.bossRig!=null&&m.bossRig.beast?.25f:0)))continue;
+   if(!Rule.ContactAt(V.Dot(delta,tideDirection),V.Dot(delta,right),delta.y,before,after,tideSkill.Limit,(Rule.RankHalfWidth(tideSkill.CastRank)-Rule.HalfWidth)+(m.bossRig!=null&&m.bossRig.beast?.25f:0),TideTargetRadius(m)))continue;
    // The broad wave may not reach through rock pillars or shut gates at its
    // edges. Check the direct horizontal route to this specific victim too.
    var ground=Flat(delta);float length=ground.magnitude;
@@ -82,7 +103,7 @@ public partial class Pass {
    }
    int damage=Rule.Damage(life.weaponRank,m.exposed,false);
    m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
-   if(m.lastDamage>0)EmitSkillSpectacleHit(contact,tideDirection,true);
+   if(m.lastDamage>0){EmitSkillSpectacleHit(contact,tideDirection,true);ManualTrace("tide-damage",m.lastDamage);}
    m.flash=.49f;Tint(m,1);kick=Max(kick,.045f);
    if(m.maxHp<=5&&m.windup<=0){
     m.stun=Max(m.stun,.40f);
@@ -145,7 +166,7 @@ public partial class Pass {
   }
   CommitTideSurface();PaintTideSpectacleCharge(t);
  }
- void PaintTideWave(float distance){
+ void PaintTideWave(float distance,float strength=1){
   if(tideMesh==null||!MineFocused)return;
   V right=V.Cross(V.up,tideDirection).normalized;
   for(int i=0;i<=TideSegments;i++){
@@ -161,7 +182,7 @@ public partial class Pass {
     // Tilt the sword-wave instead of drawing a vertical luminous shield.
     world+=V.up*(.73f+.28f*u+.10f*edge+height*edge);
     tideVertices[i*TideBands+j]=tideRoot.InverseTransformPoint(world);
-    float fade=Sin((i/(float)TideSegments)*PI)*Clamp01(distance*9);
+    float fade=Sin((i/(float)TideSegments)*PI)*Clamp01(distance*9)*strength;
     Color color=j==0||j==4?new Color(.1f,.7f,1,0):j==2?new Color(.84f,1,1,.97f*fade):j==1?new Color(.06f,.65f,1,.42f*fade):new Color(.17f,.86f,1,.66f*fade);
     if(Rule.HasEcho(tideSkill.CastRank)&&j==2)color=new Color(.56f,1,.98f,.86f*fade);
     tideColors[i*TideBands+j]=color;
@@ -177,13 +198,13 @@ public partial class Pass {
     world.y=ContinuousMine&&naturalMine?MineGroundWorld(world):tideOrigin.y;
     world+=V.up*(.12f+edge*(j==0?.40f:j==1?.69f:.81f));
     tideVertices[i*TideBands+TidePrimary+j]=tideRoot.InverseTransformPoint(world);
-    float alpha=echo&&j==1?(.70f+.08f*(tideSkill.CastRank-1))*Clamp01((distance-trail)*8)*(.25f+.75f*edge):0;
+    float alpha=echo&&j==1?(.70f+.08f*(tideSkill.CastRank-1))*Clamp01((distance-trail)*8)*(.25f+.75f*edge)*strength:0;
     tideColors[i*TideBands+TidePrimary+j]=new Color(.49f,1,.92f,alpha);
    }
   }
-  CommitTideSurface();PaintTideSpectacleWave(distance);
+  CommitTideSurface();PaintTideSpectacleWave(distance,strength);
  }
- void HideTideWave(){if(tideRenderer!=null)tideRenderer.enabled=false;HideTideSpectacle();HideTideGroundWake();tideWakeLeft=0;}
+ void HideTideWave(){if(tideRenderer!=null)tideRenderer.enabled=false;HideTideSpectacle();HideTideGroundWake();tideWakeLeft=tideCrestLeft=0;}
  void ResetTideSkill(bool resetCooldown){tideSkill.Cancel(resetCooldown);HideTideWave();}
  void ReleaseTideWave(){ReleaseTideSpectacle();ReleaseTideGroundWake();if(tideMesh!=null)Destroy(tideMesh);if(tideMaterial!=null)Destroy(tideMaterial);}
 }

@@ -87,10 +87,10 @@ public partial class Pass {
   }
   fx.End();
  }
- void PaintTideSpectacleWave(float d){
+ void PaintTideSpectacleWave(float d,float strength=1){
   var fx=EnsureSpectacle(ref tideSpectacle,"Tide gathering and spray");if(fx==null)return;fx.Begin();
   V side=V.Cross(V.up,tideDirection).normalized;
-  float half=TideSkillRules.RankHalfWidth(tideSkill.CastRank),fade=Clamp01(d*6);
+  float half=TideSkillRules.RankHalfWidth(tideSkill.CastRank),fade=Clamp01(d*6)*strength;
   Color azure=Glow(.07f,.52f,1,.74f*fade),white=Glow(.68f,.98f,1,.96f*fade),edge=Glow(.05f,.32f,.93f,0);
   // A breaker's leading edge: three curved, tilted ribbons with bright
   // narrow foam cores, broader blue mist edges and separate spray diamonds.

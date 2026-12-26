@@ -4,7 +4,7 @@ using System;
 // pose uses the separate Tide choreography. State/contact remain engine-independent.
 public static class TideSkillRules {
  public const float Cooldown=5.5f, Buffer=.24f, AnimationOffset=34f/30f,
-  Contact=13f/30f, Duration=1.10f, WaveSpeed=15f, WaveRange=4.6f, HalfWidth=.92f;
+  Contact=13f/30f, Duration=1.10f, WaveSpeed=13f, WaveRange=6.4f, HalfWidth=.92f, TerminalFade=.18f;
  public const int MaxRank=2;
  public static int Rank(int rank)=>rank>=0&&rank<=MaxRank?rank:0;
  public static float RankCooldown(int rank)=>Rank(rank)==2?4f:Rank(rank)==1?4.7f:Cooldown;
@@ -37,9 +37,10 @@ public static class TideSkillRules {
  public static float FirstStep(float after)=>Math.Max(0,after-Contact);
  // A swept forward wave. Evaluate world-space projection and vertical distance
  // against both ends of this frame's sweep; never hit targets behind the caster.
- public static bool ContactAt(float along,float lateral,float vertical,float from,float to,float limit,float bonusWidth=0){
-  return limit>0&&along>=0&&along<=limit&&Math.Abs(lateral)<=HalfWidth+bonusWidth&&
-         Math.Abs(vertical)<=1.55f&&along>=Math.Max(0,from-.15f)&&along<=to+.15f;
+ public static bool ContactAt(float along,float lateral,float vertical,float from,float to,float limit,float bonusWidth=0,float targetRadius=0){
+  float radius=Math.Max(0,Math.Min(.75f,targetRadius));
+  return limit>0&&along>=0&&along-radius<=limit&&Math.Abs(lateral)<=HalfWidth+bonusWidth+radius&&
+         Math.Abs(vertical)<=1.55f&&along+radius>=Math.Max(0,from-.15f)&&along-radius<=to+.15f;
  }
  public static int BaseDamage(bool exposed)=>exposed?3:2;
  public static int Damage(int rank,bool exposed,bool armored)=>armored?0:WeaponProgression.Damage(rank,3,BaseDamage(exposed));
