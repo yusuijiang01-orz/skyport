@@ -159,6 +159,11 @@ public partial class Pass:MonoBehaviour{
   ship.position=new V(-1,6.4f+Sin(time)*.27f,55);
  }
  void CombatCameraFeedback(float strength){
+  if(undertow&&act==Act.GaleSkill&&MineFocused){
+   float t=current.t;
+   float push=.17f*SpinEase(t,0,.16f)-.17f*SpinEase(t,.18f,.34f);
+   cam.transform.position+=cam.transform.forward*push;
+  }
   cam.transform.position+=strength*(cam.transform.right*(kick*Sin(kick*93))+V.up*(kick*.55f*Cos(kick*124)));
  }
  void Update(){

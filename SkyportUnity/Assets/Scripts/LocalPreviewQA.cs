@@ -653,6 +653,13 @@ public partial class Pass {
       if(i==6&&!wall)Injure(false,7);
      }
      PreviewAssert(target.hp==initial&&target.lastGale!=galeCast&&galeCooldown>5&&!galeSkill.Casting,"blocked spin or interruption failed");
+     // The gate approach may still contain a second, reachable crawler.
+     int legitimate=0;
+     foreach(var other in quarryEnemies)
+      if(other!=target&&other.lastGale==galeCast&&other.lastDamage>0)legitimate++;
+     PreviewAssert(spinContacts==legitimate&&(wall||legitimate==0),"burst count differs from actual nearby hits");
+     PreviewAssert(spinSheet==null||!spinSheet.renderer.enabled,"spin sheet survived interruption or recovery");
+     Debug.Log("UNDERTOW_BLOCKED_TARGET_PASS otherHits="+legitimate+" sprays="+spinContacts);
      if(wall){PreviewAssert(undertowClippedSamples>0,"spin weapon trail did not clip against the locked gate");Debug.Log("UNDERTOW_VISUAL_GATE_CLIP samples="+undertowClippedSamples);}
      Debug.Log("UNDERTOW_BLOCKED_PASS "+scenario);
     }else if(undertow){
@@ -662,17 +669,27 @@ public partial class Pass {
      if(rear!=null)rear.obj.position=rear.center=NaturalEncounterPoint(hero.position-f*1.30f);
      int startHp=target.hp,rearHp=rear==null?0:rear.hp,cracks=guardianCracks;
      V origin=hero.position;
+     int peak=0;
      RequestGaleSkill();
      for(int n=0;n<100;n++){
       Tick(1/60f,Vector2.zero,false,true);
       if(act!=Act.GaleSkill)break;
+      if(galeSpectacle!=null)peak=Mathf.Max(peak,galeSpectacle.VertexCount);
       if(current.t<.17f)PreviewAssert(target.hp==startHp,"premature spin");
       if(current.t>.35f&&current.t<.375f){
        PreviewAssert(galeSpectacle!=null&&galeSpectacle.renderer.enabled&&V.Dot(blade.forward,hero.right)<-.5f,"spin rig or arc missing");
+       PreviewAssert(spinSheet!=null&&spinSheet.renderer.enabled&&spinSheet.VertexCount>0,"procedural cut surface missing");
+       PreviewAssert(spinContacts==(armor?0:1),"wrong number of contact sprays before rear crossing");
        PreviewAssert(undertowVisibleSegments>=2&&undertowTrailCount>=3,"actual sampled sword trail missing");Debug.Log("UNDERTOW_ACTUAL_BLADE_TRAIL segments="+undertowVisibleSegments+" samples="+undertowTrailCount+" sword="+hero.InverseTransformDirection(blade.forward));
        if(!armor)PreviewAssert(target.hp<startHp&&rear.hp==rearHp,"sweep did not cross front before rear");
        if(scenario=="gale-spin-pose")break;
       }
+     }
+     if(scenario!="gale-spin-pose"){
+      PreviewAssert(!spinSheet.renderer.enabled&&!galeSpectacle.renderer.enabled,"spin visuals survived recovery");
+      PreviewAssert(spinContacts==(armor?0:2),"damage spray count");
+      PreviewAssert(peak<2800,"spin spray budget exhausted");
+      Debug.Log("UNDERTOW_WAKE_PASS bursts="+spinContacts+" recovery="+act+" peak="+peak);
      }
      PreviewAssert(galeCooldown>5&&Flat(hero.position-origin).magnitude<.12f,"spin travel or cooldown");
      if(armor)PreviewAssert(target.lastGale==galeCast&&target.hp==startHp&&guardianCracks==cracks,"spin armor");

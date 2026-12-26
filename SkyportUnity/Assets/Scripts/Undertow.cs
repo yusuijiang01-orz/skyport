@@ -6,7 +6,7 @@ using U=UndertowRules;
 public partial class Pass {
  // Session loadout. Swapping at the shop never mutates a save or resets the slot.
  bool undertow;
- const int UndertowTrailCapacity=18;
+ const int UndertowTrailCapacity=40;
  readonly V[] undertowTrail=new V[UndertowTrailCapacity];
  readonly V[] undertowWidths=new V[UndertowTrailCapacity];
  readonly float[] undertowTrailTimes=new float[UndertowTrailCapacity];
@@ -15,24 +15,50 @@ public partial class Pass {
 
  static readonly SkillPoseFrame[] undertowFrames={
   new SkillPoseFrame(0,0,0,0,0,0,new V(.30f,-.48f,.54f),new V(-.28f,-.27f,.51f),new V(26,26,0),V.zero,V.zero),
-  new SkillPoseFrame(.10f,21,46,.14f,-.04f,12,new V(.46f,-.51f,-.36f),new V(-.18f,-.15f,.72f),new V(121,-27,12),new V(-.11f,.06f,.13f),new V(.12f,0,-.12f)),
-  new SkillPoseFrame(U.Start,17,26,.19f,0,9,new V(.89f,-.23f,.26f),new V(-.22f,-.16f,.62f),new V(75,-9,5),new V(-.11f,0,.14f),new V(.13f,0,-.09f)),
-  new SkillPoseFrame(.29f,11,-8,.09f,.03f,-5,new V(.92f,-.21f,.28f),new V(-.57f,-.32f,-.41f),new V(75,-4,0),new V(-.03f,0,.08f),new V(.17f,.13f,-.12f)),
-  new SkillPoseFrame(.37f,7,-16,.065f,0,-9,new V(.94f,-.17f,.24f),new V(-.61f,-.24f,-.38f),new V(75,0,-5),new V(-.01f,0,0),new V(.15f,.18f,.09f)),
-  new SkillPoseFrame(.46f,12,-23,.11f,.02f,-6,new V(.93f,-.19f,.26f),new V(-.41f,-.28f,-.39f),new V(75,4,-7),new V(-.11f,.09f,-.07f),new V(.12f,0,.14f)),
-  new SkillPoseFrame(U.End,22,-31,.18f,.06f,-11,new V(.88f,-.18f,.31f),new V(-.19f,-.34f,.45f),new V(75,7,-8),new V(-.17f,0,-.13f),new V(.14f,0,.16f)),
-  new SkillPoseFrame(.64f,17,-41,.13f,.03f,-5,new V(-.29f,-.34f,.68f),new V(-.50f,-.29f,.28f),new V(-42,13,-14),new V(-.12f,0,-.09f),new V(.12f,0,.11f)),
+  // Rear heel takes the load, front hand sights the cut. The pelvis leads the shoulders.
+  new SkillPoseFrame(.065f,12,28,.08f,-.035f,7,new V(.60f,-.32f,-.18f),new V(-.38f,-.38f,.57f),new V(109,-24,12),new V(-.07f,.065f,.12f),new V(.07f,0,-.12f)),
+  new SkillPoseFrame(.137f,30,54,.225f,-.08f,15,new V(.61f,-.45f,-.43f),new V(-.08f,-.08f,.86f),new V(139,-22,28),new V(-.15f,0,.21f),new V(.16f,0,-.16f)),
+  new SkillPoseFrame(U.Start,25,18,.19f,.045f,11,new V(.94f,-.31f,.16f),new V(-.33f,-.05f,.73f),new V(75,-17,18),new V(-.15f,0,.21f),new V(.16f,.04f,-.17f)),
+  new SkillPoseFrame(.245f,16,-7,.12f,.09f,-4,new V(.94f,-.22f,.27f),new V(-.57f,-.26f,-.34f),new V(75,-7,0),new V(-.06f,0,.09f),new V(.18f,.12f,-.16f)),
+  new SkillPoseFrame(.325f,9,-16,.075f,.045f,-12,new V(.96f,-.19f,.24f),new V(-.63f,-.25f,-.54f),new V(75,4,-14),new V(.04f,0,.03f),new V(.21f,.19f,-.04f)),
+  new SkillPoseFrame(.395f,6,-21,.055f,0,-10,new V(.96f,-.11f,.23f),new V(-.51f,-.15f,-.46f),new V(75,12,-17),new V(-.025f,.04f,-.04f),new V(.14f,.06f,.13f)),
+  new SkillPoseFrame(.48f,18,-29,.16f,.075f,-5,new V(.94f,-.26f,.27f),new V(-.32f,-.22f,.28f),new V(75,-4,-5),new V(-.17f,.13f,-.18f),new V(.14f,0,.16f)),
+  new SkillPoseFrame(U.End,29,-37,.235f,.11f,-13,new V(.89f,-.32f,.31f),new V(-.24f,-.21f,.54f),new V(75,-16,2),new V(-.20f,0,-.18f),new V(.14f,0,.16f)),
+  new SkillPoseFrame(.615f,25,-52,.19f,.10f,-14,new V(-.33f,-.45f,.65f),new V(-.53f,-.28f,.24f),new V(-48,-11,-24),new V(-.20f,0,-.18f),new V(.14f,0,.16f)),
+  new SkillPoseFrame(.71f,12,-24,.10f,.03f,-6,new V(-.14f,-.32f,.58f),new V(-.36f,-.23f,.43f),new V(-30,42,-12),new V(-.08f,.07f,-.04f),new V(.10f,0,.09f)),
   new SkillPoseFrame(.87f,0,0,0,0,0,new V(.30f,-.48f,.54f),new V(-.28f,-.27f,.51f),new V(26,26,0),V.zero,V.zero)
  };
+ static float SpinEase(float t,float a,float b)=>SmoothStep(0,1,InverseLerp(a,b,t));
  void PoseUndertow(float t,float weight){
   if(weight<.001f||galeHip==null)return;
-  ApplySkillPose(undertowFrames,t,weight,.07f,.67f,.20f);
-  // Rotate the sampled skeleton only. Keep controller heading and camera stable.
-  float yaw=-U.Turn(t);
-  if(yaw< -180)yaw+=360;
-  galeHip.RotateAround(hero.position,hero.up,yaw*weight);
+  ApplySkillPose(undertowFrames,t,weight,.055f,.71f,.16f);
+  float turn=U.Turn(t);
+  galeHip.RotateAround(hero.position,hero.up,Mathf.DeltaAngle(0,-turn)*weight);
+  // Drive first from the rear leg, pivot on the lead sole, then brake on the other foot.
+  // The extra pelvic lead is unwound at the spine so the blade retains its attack bearing.
+  float lead=weight*(-16*SpinEase(t,.12f,.19f)+16*SpinEase(t,.24f,.33f)+12*SpinEase(t,.39f,.50f)-12*SpinEase(t,.55f,.68f));
+  galeHip.rotation=Quaternion.AngleAxis(lead,hero.up)*galeHip.rotation;
+  galeSpine.rotation=Quaternion.AngleAxis(-lead,hero.up)*galeSpine.rotation;
+  float transfer=SpinEase(t,.12f,.22f)-SpinEase(t,.36f,.48f);
+  galeHip.position+=weight*hero.right*(.06f*SpinEase(t,0,.12f)-.115f*transfer+.04f*SpinEase(t,.44f,.54f))*(1-SpinEase(t,.59f,.78f));
+  if(!naturalMine||act!=Act.GaleSkill)return;
+  void Support(Transform thigh,Transform shin,Transform foot,bool left){
+   if(foot==null)return;
+   float plant=left?SpinEase(t,.07f,.13f)*(1-SpinEase(t,.34f,.4f))+SpinEase(t,.49f,.54f)*(1-SpinEase(t,.61f,.70f)):
+    1-SpinEase(t,.14f,.20f)+SpinEase(t,.37f,.44f)*(1-SpinEase(t,.69f,.83f));
+   if(plant<=0||!MineSoleSupport(foot,V.zero,out _,out float gap))return;
+   Quaternion rot=foot.rotation;
+   V target=foot.position-hero.up*Clamp(gap,-.12f,.16f)*plant*weight;
+   SolveGaleLimb(thigh,shin,foot,target,Quaternion.AngleAxis(-turn,hero.up)*hero.forward);
+   foot.rotation=rot;
+  }
+  Support(galeThighL,galeShinL,galeFootL,true);
+  Support(galeThighR,galeShinR,galeFootR,false);
  }
  void UpdateUndertow(float before,float after,bool simulate){
+  if(undertowTrailCast!=galeCast){
+   undertowTrailCast=galeCast;undertowTrailCount=undertowClippedSamples=undertowVisibleSegments=spinContacts=0;
+  }
   galeSkill.Commit(before,after);
   if(simulate&&before<U.End&&after>=U.Start){
    foreach(var m in ActiveEnemies){
@@ -42,12 +68,12 @@ public partial class Pass {
     if(!U.Swept(before,after,bearing,distance,delta.y,GaleStop(m)-.80f))continue;
     if(distance>.15f&&TideWallLimit(hero.position,line/distance,distance)<distance-.15f)continue;
     ResolveSecondSkill(m,distance>.01f?line/distance:galeDirection);
+    if(m.lastDamage>0&&spinContacts<spinBursts.Length)
+     spinBursts[spinContacts++]=new SpinBurst{p=m.obj.position+V.up*(m.bossRig!=null?.95f:.53f),t=after,n=line.normalized};
    }
   }
-  if(undertowTrailCast!=galeCast){
-   undertowTrailCast=galeCast;undertowTrailCount=undertowClippedSamples=undertowVisibleSegments=0;
-  }
-  if(after<U.Start||after>=U.End+.18f){HideGaleFx();return;}
+  if(after<U.Start){PaintSpinLoad(after);return;}
+  if(after>=.84f){HideGaleFx();return;}
   // The ribbon comes from the rendered sword's actual world-space positions,
   // not a body orbit or a hypothetical full-radius ring through cave walls.
   if(before<U.End&&blade!=null)SampleUndertowTrail(after);
@@ -79,22 +105,4 @@ public partial class Pass {
   }
   int n=undertowTrailCount++;undertowTrail[n]=p;undertowWidths[n]=w;undertowTrailTimes[n]=Min(t,U.End);undertowTrailValid[n]=valid;
  }
- void PaintUndertowTrail(float t){
-  var fx=EnsureSpectacle(ref galeSpectacle,"Second skill actual sword arc");if(fx==null)return;
-  fx.Begin();undertowVisibleSegments=0;
-  Color edge=Glow(.34f,.20f,.86f,0);
-  for(int i=1;i<undertowTrailCount;i++){
-   if(!undertowTrailValid[i-1]||!undertowTrailValid[i])continue;
-   V a=undertowTrail[i-1],b=undertowTrail[i],w1=undertowWidths[i-1],w2=undertowWidths[i];
-   V mid=(a+b)*.5f,wm=(w1+w2)*.5f;
-   if(!UndertowVisualReach(mid)||!UndertowVisualReach(mid-wm)||!UndertowVisualReach(mid+wm))continue;
-   float aa=Clamp01(1-(t-undertowTrailTimes[i-1])/.205f),ab=Clamp01(1-(t-undertowTrailTimes[i])/.205f);
-   if(ab<=0)continue;
-   fx.Ribbon(a,b,w1,w2,Glow(.59f,.31f,1,.77f*aa),Glow(.78f,.54f,1,.85f*ab),edge,edge);
-   fx.Ribbon(a,b,w1*.25f,w2*.25f,Glow(.82f,.80f,1,aa),Glow(.97f,.95f,1,ab),edge,edge);
-   undertowVisibleSegments++;
-  }
-  fx.End();
-
  }
-}

@@ -22,17 +22,34 @@ public partial class Pass {
    material=new Material(shader);renderer.sharedMaterial=material;
    renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;renderer.enabled=false;
   }
-  public void Begin(){verts.Clear();colors.Clear();indices.Clear();}
+  int vertexLimit=1120;
+  public void Begin(int budget=1120){
+   // Opt into a larger pool only for the overlapping spin surface, spray and dust.
+   vertexLimit=budget;
+   if(verts.Capacity<budget){
+    verts.Capacity=colors.Capacity=budget+6;
+    indices.Capacity=(budget+6)*3;
+   }
+   verts.Clear();colors.Clear();indices.Clear();
+  }
   void Put(V p,Color color){verts.Add(root.InverseTransformPoint(p));colors.Add(color);}
   void Face(int a,int b,int c,int d){indices.Add(a);indices.Add(b);indices.Add(c);indices.Add(a);indices.Add(c);indices.Add(d);}
   public void Ribbon(V a,V b,V widthA,V widthB,Color coreA,Color coreB,Color edgeA,Color edgeB){
-   if(verts.Count>1120)return;int k=verts.Count;
+   if(verts.Count>vertexLimit)return;int k=verts.Count;
    Put(a-widthA,edgeA);Put(a,coreA);Put(a+widthA,edgeA);
    Put(b-widthB,edgeB);Put(b,coreB);Put(b+widthB,edgeB);
    Face(k,k+3,k+4,k+1);Face(k+1,k+4,k+5,k+2);
   }
+  // A one-sided cross-section keeps the leading edge distinct from the torn interior.
+  public void SpinSurface(V innerA,V outerA,V innerB,V outerB,float ageA,float ageB,float gainA,float gainB){
+   if(verts.Count>vertexLimit)return;
+   int k=verts.Count;
+   Put(innerA,new Color(ageA,0,0,gainA));Put(outerA,new Color(ageA,1,0,gainA));
+   Put(innerB,new Color(ageB,0,0,gainB));Put(outerB,new Color(ageB,1,0,gainB));
+   Face(k,k+2,k+3,k+1);
+  }
   public void Diamond(V p,V right,V up,Color color){
-   if(verts.Count>1120)return;int k=verts.Count;Color edge=color;edge.a=0;
+   if(verts.Count>vertexLimit)return;int k=verts.Count;Color edge=color;edge.a=0;
    Put(p,color);Put(p+up,edge);Put(p+right,edge);Put(p-up,edge);Put(p-right,edge);
    for(int i=0;i<4;i++){indices.Add(k);indices.Add(k+1+i);indices.Add(k+1+(i+1)%4);}
   }

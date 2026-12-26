@@ -135,7 +135,7 @@ public partial class Pass {
   }
   galeMesh.vertices=galeVerts;galeMesh.colors32=galeColors;galeMesh.RecalculateBounds();galeRenderer.enabled=true;
  }
- void HideGaleFx(){if(galeRenderer!=null)galeRenderer.enabled=false;HideGaleSpectacle();}
+ void HideGaleFx(){if(galeRenderer!=null)galeRenderer.enabled=false;HideGaleSpectacle();spinSheet?.Hide();}
  void ResetGaleSkill(bool resetCooldown){galeSkill.Cancel(resetCooldown);HideGaleFx();}
- void ReleaseGaleFx(){ReleaseGaleSpectacle();if(galeMesh!=null)Destroy(galeMesh);if(galeMaterial!=null)Destroy(galeMaterial);}
+ void ReleaseGaleFx(){ReleaseGaleSpectacle();spinSheet?.Dispose();if(galeMesh!=null)Destroy(galeMesh);if(galeMaterial!=null)Destroy(galeMaterial);}
 }

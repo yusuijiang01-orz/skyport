@@ -11,6 +11,7 @@ srv=out/'server';srv.mkdir()
 for f in (root/'server').iterdir():
  if f.is_file() and f.suffix in ('.mjs','.js','.html','.png','.jpg','.txt','.json'):shutil.copy2(f,srv/f.name)
 spin=os.environ.get('SKYPORT_QA_UNDERTOW')=='1'
+miss=spin and os.environ.get('SKYPORT_QA_SPIN_MISS')=='1'
 if spin:
  assert os.environ.get('SKYPORT_QA_MANUAL')=='1' and os.environ.get('SKYPORT_QA_GALE_FIRST')=='1'
 if not spin or os.environ.get('SKYPORT_QA_USE_TOWN_CONFIG')=='1':shutil.copy2(root.parent/'站点'/'town.json',srv/'town.json')
@@ -140,14 +141,23 @@ try:
     try:
      page.wait_for_timeout(35)
      cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x-round(24*scale),'y':y-round(66*scale),'id':1}]})
-     page.wait_for_timeout(655 if spin else 210)
+     page.wait_for_timeout(65 if miss else 655 if spin else 210)
     finally:cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
     skill='undertow' if spin else 'gale'
     gale_start=len(logs);tap(W-260,H-365)
     gale_cast=wait_trace('play-GaleSkill',gale_start,seconds=2);assert gale_cast['auto']=='0'
     page.wait_for_timeout(110);page.screenshot(path=str(out/('08b-'+skill+'-charge.png')))
     page.wait_for_timeout(185);page.screenshot(path=str(out/('08b-'+skill+'-release.png')))
-    page.wait_for_timeout(550)
+    if spin:
+     page.wait_for_timeout(455)
+     cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]})
+     try:
+      page.wait_for_timeout(35)
+      cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+round(66*scale),'y':y,'id':1}]})
+      page.wait_for_timeout(520)
+     finally:cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+     page.wait_for_timeout(180)
+    else:page.wait_for_timeout(550)
     import base64
     captured=page.evaluate("""() => new Promise(resolve=>{const {recorder,stream,chunks}=window.skillQAClip;
        recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const r=new FileReader();
@@ -155,8 +165,9 @@ try:
     (out/(skill+'-actual.webm')).write_bytes(base64.b64decode(captured))
     damage=[e for e in trace(gale_start) if e['event']==skill+'-damage' and int(e['value'])>0]
     (out/(skill+'-direct-touch.json')).write_text(json.dumps({'cast':gale_cast,'damage':damage,'trace':trace(gale_start)},indent=2),encoding='utf8')
-    assert damage, skill+' missed, footage retained'
-    print('NORMAL '+skill+' DIRECT HIT PASS',json.dumps(damage),flush=True)
+    if miss:assert not damage,damage
+    else:assert damage, skill+' missed, footage retained'
+    print('NORMAL '+skill+(' MISS' if miss else ' DIRECT HIT')+' PASS',json.dumps(damage),flush=True)
    elif os.environ.get('SKYPORT_QA_SKILL_VFX')=='1':
     # Ordinary guest acceptance of the two real active-skill buttons.
     # No debug placement or changes to combat state.
