@@ -522,6 +522,22 @@ public partial class Pass {
     PreviewAssert(NearbyCapitalPerson()==keeper,"actual city service nearest "+service);
     Debug.Log("CAPITAL_POPULATION_VISIT "+service+" at "+target);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
+   if(scenario.StartsWith("capital-life-actor-frame-",StringComparison.Ordinal)){
+    var id=scenario.Substring("capital-life-actor-frame-".Length);
+    var keeper=capitalPeople.Find(actor=>actor.post.Id==id);
+    PreviewAssert(CapitalExploring&&keeper!=null&&keeper.imported!=null&&keeper.actor.body.gameObject.activeSelf,"imported keeper not active "+id);
+    var body=keeper.actor.body;
+    foreach(var r in body.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+     var mesh=new Mesh();r.BakeMesh(mesh);
+     var vertices=mesh.vertices;V low=V.one*float.PositiveInfinity,high=V.one*float.NegativeInfinity;
+     foreach(var v in vertices){var w=r.transform.TransformPoint(v)-body.position;low=V.Min(low,w);high=V.Max(high,w);}
+     Debug.Log("CAPITAL_IMPORTED_GEOMETRY "+id+" mesh="+r.name+" vertices="+vertices.Length+" localScale="+r.transform.lossyScale+" min="+low+" max="+high+" material="+r.sharedMaterial?.name);
+     Destroy(mesh);
+    }
+    keeper.imported.VerifyWalkMotion();
+    V p=body.position;cam.transform.position=p+new V(2.4f,1.45f,-2.8f);cam.transform.LookAt(p+V.up*.95f);cam.fieldOfView=36;
+    Debug.Log("CAPITAL_IMPORTED_FRAME "+id+" at="+p);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario=="capital-life-food-before"){
     PreviewAssert(CapitalExploring&&page==5&&location==Place("bar")&&!qaCapitalPurchasePending,"open actual royal-city tavern before buying");
     PreviewAssert(state.cash>=data.breakfast,"town settings must afford one food purchase at start");
