@@ -47,7 +47,7 @@ public sealed class CapitalImportedActor : MonoBehaviour {
    actor.clock=variant*.43f;actor.ApplyAppearance(renderers,variant);actor.Build(animator);
    return true;
   }catch(Exception e){
-   Debug.LogWarning("CAPITAL_IMPORTED_ACTOR_FALLBACK "+key+" "+e.GetType().Name);
+   Debug.LogWarning("CAPITAL_IMPORTED_ACTOR_FALLBACK "+key+" "+e.GetType().Name+": "+e.Message);
    Destroy(holder);actor=null;return false;
   }
  }
