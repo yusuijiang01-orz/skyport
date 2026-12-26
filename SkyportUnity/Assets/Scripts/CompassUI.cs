@@ -55,7 +55,7 @@ public partial class Pass {
  void CompassHUD(){
   if(inspect){if(Btn(W-185,26,157,56,"返回游戏"))inspect=false;return;}
   var menu=new Rect(W-118,20,94,94);
-  Box(menu,night,47);Box(menu,cream,47,2);
+  Box(menu,night,47);AtlasRing(menu.center.x,menu.center.y,47);
   for(int i=0;i<4;i++){
    var prev=GUI.matrix;
    GUI.matrix=prev*Matrix4x4.TRS(new Vector3(menu.center.x,menu.center.y,0),Quaternion.Euler(0,0,45+90*i),Vector3.one);
@@ -68,7 +68,7 @@ public partial class Pass {
   if(Event.current.type==EventType.Repaint){
    if(!island||(mapPos-p).sqrMagnitude>.09f)BakeMap(p);
    Box(map,night,87);GUI.DrawTexture(new Rect(99,25,164,164),island);
-   Box(map,cream,87,2);
+   AtlasRing(181,107,87);
    foreach(var v in data.venues){
     var delta=new Vector2(v.x-p.x,p.y-v.z)*4.55f;
     bool target=pin==v;
@@ -87,7 +87,7 @@ public partial class Pass {
   }
   if(GUI.Button(map,"",GUIStyle.none)){Cue(1);page=4;}
   var face=new Rect(16,20,85,85);
-  GUI.DrawTexture(face,portrait,ScaleMode.ScaleAndCrop,true,0,Color.white,0,43);Box(face,cream,43,2.7f);
+  GUI.DrawTexture(face,portrait,ScaleMode.ScaleAndCrop,true,0,Color.white,0,43);AtlasRing(face.center.x,face.center.y,43,false,false);
   if(GUI.Button(face,"",GUIStyle.none)){Cue(1);inspect=true;}
  }
 }

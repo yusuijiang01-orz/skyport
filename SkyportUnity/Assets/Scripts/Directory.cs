@@ -144,8 +144,7 @@ public partial class Pass {
  void Almanac(){
   float x=W/2-522,y=Ht/2-319;
   Box(new Rect(0,0,W,Ht),new Color(.015f,.03f,.05f,.52f),0);
-  Box(new Rect(x,y,1044,638),reliefInk,15);Box(new Rect(x,y,1044,638),reliefEdge,15,1.3f);
-  Text("海滨镇",x+35,y+42,34,cream,false,280);
+  AtlasGuide(x,y,"海滨镇");
   if(GuideTab(x+600,y+15,145,"地点",!guideBag)&&guideBag){guideBag=false;guideCategory=0;ResetGuideInput();}
   if(GuideTab(x+755,y+15,145,"行囊",guideBag)&&!guideBag){guideBag=true;guideScroll.Stop();ResetGuideInput();}
   if(Btn(x+963,y+14,58,50,"×")){page=0;return;}

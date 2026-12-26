@@ -12,6 +12,38 @@ public partial class Pass{
  float Ht=>(Screen.height-padT-padB)/scale;
  bool hidden;
 
+ // Brass compass fittings shared by the town HUD and both travel guides.
+ static readonly Color brass=Hex(0xeec47d),enamel=Hex(0x102e40);
+ void AtlasGem(float x,float y,float size,Color core){
+  var old=GUI.matrix;
+  GUI.matrix=old*Matrix4x4.TRS(new V(x,y,0),Quaternion.Euler(0,0,45),V.one);
+  Box(new Rect(-size,-size,size*2,size*2),brass,1);
+  Box(new Rect(-size*.59f,-size*.59f,size*1.18f,size*1.18f),core,1);
+  GUI.matrix=old;
+ }
+ void AtlasRing(float x,float y,float r,bool lit=false,bool studs=true){
+  Color edge=lit?mint:brass;
+  Box(new Rect(x-r-2,y-r-2,2*r+4,2*r+4),enamel,r+2,5);
+  Box(new Rect(x-r,y-r,2*r,2*r),edge,r,2.7f);
+  Box(new Rect(x-r+6,y-r+6,2*r-12,2*r-12),new Color(1,.9f,.63f,.55f),r-6,1.5f);
+  if(!studs)return;
+  AtlasGem(x,y-r,6,mint);AtlasGem(x,y+r,6,mint);
+  AtlasGem(x-r,y,4,cream);AtlasGem(x+r,y,4,cream);
+ }
+ void AtlasPanel(Rect r,float radius){
+  Box(new Rect(r.x,r.y+4,r.width,r.height),new Color(.01f,.04f,.07f,.38f),radius);
+  Box(r,new Color(.026f,.104f,.152f,.95f),radius);
+  Box(r,brass,radius,2);
+  Box(new Rect(r.x+5,r.y+5,r.width-10,r.height-10),new Color(.55f,.81f,.81f,.34f),radius-4,1.5f);
+ }
+ void AtlasGuide(float x,float y,string title){
+  AtlasPanel(new Rect(x,y,1044,638),22);
+  Box(new Rect(x+15,y+13,1014,56),enamel,14);
+  AtlasGem(x+49,y+41,13,mint);
+  Text(title,x+82,y+41,32,cream,false,450);
+  Box(new Rect(x+32,y+70,980,2),new Color(.96f,.79f,.46f,.55f),1);
+  AtlasGem(x+522,y+70,6,cream);
+ }
  void SetupUI(){
   portrait=Resources.Load<Texture2D>("MioPortrait");
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -127,12 +159,16 @@ public partial class Pass{
  bool Btn(float x,float y,float w,float h,string title,bool on=false){
   Rect r=new Rect(x,y,w,h);
   bool header=title=="资产"||title=="排行"||title=="导览 · 行囊";
-  float round=header?16:Min(9,h*.2f);
+  bool jewel=on&&w>=180&&h>=42;
+  float round=jewel?Min(22,h*.46f):header?16:Min(12,h*.25f);
   Box(new Rect(x,y+3,w,h),new Color(.02f,.04f,.08f,.24f),round);
-  Box(r,on?Hex(0x147974):header?night:Hex(0x253f55),round);
-  if(on)Box(new Rect(x+w*.3f,y+h-3,w*.4f,3),cream,2);
+  Box(r,on?Hex(0x08776f):header?night:enamel,round);
+  if(jewel){
+   Box(new Rect(x+5,y+5,w-10,h-10),new Color(.42f,1,.9f,.48f),round-4,1.6f);
+   if(title.Length*19<w-65){AtlasGem(x+19,y+h/2,4,cream);AtlasGem(x+w-19,y+h/2,4,cream);}
+  }
   if(header)Symbol(x+24,y+h*.5f,16,title);
-  Box(r,on?mint:new Color(.71f,.91f,.93f,.27f),round,1.1f);
+  Box(r,on?brass:new Color(.83f,.77f,.58f,.57f),round,on?2.3f:1.6f);
   Text(title,x+(header?15:0),y+h*.5f,18,on||header?Color.white:cream,true,w);
   bool click=GUI.Button(r,"",GUIStyle.none);if(click)Cue(1);return click;
  }
@@ -163,7 +199,9 @@ public partial class Pass{
   if(MineFocused){DrawMineHUD();return;}
   if(CapitalExploring){CapitalHUD();return;}
   if(!InQuarry)CompassHUD();if(inspect||page!=0)return;
-  Text(District(),w/2-140,h-37,18,Color.white,true,280);
+  Box(new Rect(w/2-99,h-57,198,38),night,19);
+  AtlasGem(w/2-91,h-38,5,mint);AtlasGem(w/2+91,h-38,5,mint);
+  Text(District(),w/2-140,h-38,19,cream,true,280);
   Box(new Rect(w/2-146,h-21,292,11),night,6);
   Box(new Rect(w/2-144,h-19,hp*2.88f,7),mint,4);
   string title=state.delivery?"药箱委托":state.boat?"晨曦号已升空":state.count==0?"山径初遇":state.count<2?"紫雾蔓延":"商会风声";
@@ -180,9 +218,9 @@ public partial class Pass{
   }
   if(DeliveryAtDestination&&!DockContext){title="送货 · "+data.deliveryPay+" 金币";note="与店员交付面粉";}
   if(DockContext){title=state.parcel?"送货 · "+data.deliveryPay+" 金币":"码头委托";note=state.parcel?"将面粉送到面包房":"与领班交谈，领取工作";}
-  Box(new Rect(22,207,276,70),new Color(.02f,.079f,.12f,.78f),12);
-  Box(new Rect(24,219,4,46),mint,2);
-  Text(title,41,229,20,cream);Text(note,41,256,16,Color.white);
+  AtlasPanel(new Rect(13,204,294,TownGoalVisible?140:76),19);
+  AtlasGem(38,228,8,mint);
+  Text(title,56,228,22,cream,false,245);Text(note,30,258,17,Color.white,false,272);
   // One primary objective; alternate locations remain on the minimap guide and at each NPC.
   if(TownGoalVisible){
    var r=townGoalRect;

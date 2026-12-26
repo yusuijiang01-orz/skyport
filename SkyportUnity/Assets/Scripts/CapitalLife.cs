@@ -157,8 +157,10 @@ public partial class Pass {
   Text(capitalGuideName+"  "+RoundToInt(dist)+" m",w/2-185,132,17,gold,true,370);
  }
  bool CapitalDestination(float x,float y,float w,string name,float gx,float gz){
-  var box=new Rect(x,y,w,64);Box(box,Hex(0x203745),8);
-  Text(name,x+15,y+32,23,cream,false,w-100);
+  var box=new Rect(x,y,w,64);Box(box,w>500?Hex(0x105459):enamel,13);
+  Box(box,w>500?brass:new Color(.43f,.7f,.73f,.45f),13,1.8f);
+  AtlasGem(x+25,y+32,7,w>500?cream:mint);
+  Text(name,x+48,y+32,23,cream,false,w-148);
   V local=hero.position-CapitalOrigin;
   Text(RoundToInt(Flat(new V(gx,0,gz)-local).magnitude)+" m",x+w-90,y+32,18,reliefMuted,true,78);
   if(!GUI.Button(box,"",GUIStyle.none))return false;
@@ -167,8 +169,7 @@ public partial class Pass {
  void CapitalGuideMenu(){
   float x=(W-1044)/2,y=(Ht-638)/2;
   Box(new Rect(0,0,W,Ht),new Color(.015f,.03f,.05f,.52f),0);
-  Box(new Rect(x,y,1044,638),reliefInk,15);Box(new Rect(x,y,1044,638),reliefEdge,15,1.3f);
-  Text("王城导览",x+35,y+42,34,cream,false,620);
+  AtlasGuide(x,y,"王城导览");
   Text("选择地点，沿指引前往",x+35,y+96,24,reliefMuted,false,930);
   if(Btn(x+963,y+14,58,50,"×")){page=0;return;}
   V local=hero.position-CapitalOrigin;

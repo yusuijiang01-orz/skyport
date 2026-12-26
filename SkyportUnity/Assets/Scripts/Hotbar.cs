@@ -51,6 +51,34 @@ public partial class Pass
             if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1 + i)) && life.items.TrySelect(i) == ItemError.None) Persist();
     }
 
+    // Draw only recognized tools. Other stacks retain their localized names.
+    bool AtlasItem(string name, Vector2 center)
+    {
+        if (name!="锄镰" && name!="水壶" && !name.StartsWith("瓜种")) return false;
+        var old=GUI.matrix;
+        GUI.matrix=old*Matrix4x4.TRS(new Vector3(center.x,center.y+4,0),
+            Quaternion.Euler(0,0,name=="锄镰"?36:-12),Vector3.one);
+        if(name=="锄镰"){
+            Box(new Rect(-3,-16,6,40),brass,3);
+            Box(new Rect(-15,-16,30,7),cream,3);
+            Box(new Rect(-16,-14,9,13),Hex(0x9ddae0),3);
+        }else if(name=="水壶"){
+            Box(new Rect(1,-12,19,21),cream,9,3);
+            Box(new Rect(-21,-10,14,7),cream,3);
+            Box(new Rect(-18,-6,9,13),Hex(0x62c8df),4);
+            Box(new Rect(-13,-10,24,24),Hex(0x44a9cf),7);
+            Box(new Rect(-14,-11,26,4),cream,2);
+            Box(new Rect(-8,-4,4,10),mint,2);
+        }else{
+            Box(new Rect(-15,-16,28,33),brass,4);
+            Box(new Rect(-15,-15,28,6),mint,2);
+            Box(new Rect(-9,-5,16,16),Hex(0xb45820),8);
+            Box(new Rect(-4,-5,6,16),Hex(0xffad43),3);
+        }
+        GUI.matrix=old;
+        return true;
+    }
+
     void DrawHotbar()
     {
         if (life?.items?.hotbar == null) return;
@@ -69,17 +97,22 @@ public partial class Pass
             if (Btn(left, top + 5, 202, 50, (bar.selected + 1) + "  ·  " + title, true)) bar.collapsed = false;
             return;
         }
-        Box(new Rect(left - 8, top - 6, 342, 72), new Color(.015f, .045f, .075f, .66f), 13);
+        AtlasPanel(new Rect(left - 6, top - 7, 318, 74), 17);
         for (int i = 0; i < HotbarState.Size; i++)
         {
             string reference = bar.slots != null && i < bar.slots.Length ? bar.slots[i] : "";
             string name = string.IsNullOrEmpty(reference) ? "空" : HotbarName(reference);
             Rect slot = HotbarSlotRect(i);
             bool active = bar.selected == i;
-            Box(slot, active ? Hex(0x147974) : Hex(0x253f55), 8);
-            Box(slot, active ? mint : new Color(.71f,.91f,.93f,.35f), 8, 1.5f);
-            Text((i+1).ToString(),slot.x,slot.y+14,14,active?mint:cream,true,slot.width);
-            Text(name,slot.x,slot.y+39,name.Length>3?14:17,Color.white,true,slot.width);
+            Box(slot, active ? Hex(0x08655f) : enamel, 10);
+            Box(slot, active ? mint : new Color(.89f,.75f,.49f,.65f), 10, active?3:1.5f);
+            if(name=="空")AtlasGem(slot.center.x,slot.center.y+4,5,enamel);
+            else if(!AtlasItem(name,slot.center))
+                Text(name,slot.x,slot.y+36,name.Length>3?14:17,Color.white,true,slot.width);
+            else if(name.Contains("×"))
+                Text(name.Substring(name.IndexOf("×")),slot.x+27,slot.y+48,15,cream,true,32);
+            Box(new Rect(slot.x+1,slot.y-2,18,19),night,8);
+            Text((i+1).ToString(),slot.x,slot.y+7,14,cream,true,20);
         }
     }
 

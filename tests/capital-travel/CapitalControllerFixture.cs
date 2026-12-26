@@ -19,9 +19,9 @@ namespace UnityEngine {
   public float x,y;public Vector2(float a,float b){x=a;y=b;}public static Vector2 zero=>new(0,0);
  }
  public struct Quaternion{public static Quaternion identity=>new();public static Quaternion LookRotation(V a)=>new();public static Quaternion Euler(float x,float y,float z)=>new();public static Quaternion Slerp(Quaternion a,Quaternion b,float t)=>new();public static Quaternion Inverse(Quaternion a)=>a;public static Quaternion operator*(Quaternion a,Quaternion b)=>a;public static V operator*(Quaternion a,V b)=>b;}
- public struct Matrix4x4{public static Matrix4x4 TRS(V a,Quaternion b,V c)=>new();public static Matrix4x4 operator*(Matrix4x4 a,Matrix4x4 b)=>a;}public static class GUI{public static Matrix4x4 matrix;}
+ public struct Matrix4x4{public static Matrix4x4 TRS(V a,Quaternion b,V c)=>new();public static Matrix4x4 operator*(Matrix4x4 a,Matrix4x4 b)=>a;}public class GUIStyle{public static GUIStyle none=>null;}public static class GUI{public static bool Button(Rect r,string text,GUIStyle style)=>false;public static Matrix4x4 matrix;}
  public static class QuaternionMath{}
- public struct Color{}public struct Color32{public Color32(byte a,byte b,byte c,byte d){}}
+ public struct Color{public Color(float r,float g,float b,float a){}}public struct Color32{public Color32(byte a,byte b,byte c,byte d){}}
  public struct Rect{public Rect(float x,float y,float w,float h){}}
  public class Shader{public bool isSupported=true;}
  public class Texture2D{public int width,height;}
@@ -115,7 +115,14 @@ public partial class Pass {
  static V Flat(V v)=>new(v.x,0,v.z);
  string Coins(float v)=>v.ToString();
  int Seconds(int v)=>0;
- void Box(Rect r,Color c,float radius){}
+ // Navigation fixture runs without a relief event, rendering or audio.
+ bool ReliefWaiting(CapitalLifeRules.Post p)=>false;
+ bool ReliefNotice(float x,float y)=>false;
+ Color brass,enamel,reliefMuted;
+ void AtlasGem(float x,float y,float size,Color core){}
+ void AtlasGuide(float x,float y,string title){}
+ void Cue(int id){}
+ void Box(Rect r,Color c,float radius,float border=0){}
  void Text(string s,float x,float y,int size,Color c,bool center=false,float w=340){}
  bool Btn(float x,float y,float w,float h,string title,bool on=false){if(Click==title){Click=null;return true;}return false;}
  void DrawTouchJoystick(Vector2 c,float r,Vector2 dir,bool active){}

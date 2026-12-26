@@ -166,7 +166,12 @@ public partial class Pass {
    Box(new Rect(-4,-34,8,12),gold,4);
    GUI.matrix=prev;
    if(Btn(center.x-21,center.y-21,42,42,"正"))orbit=0;
-   Text("目标 "+RoundToInt(V.Distance(target,p))+" m",center.x-75,154,15,cream,true,150);
+   for(int side=-1;side<=1;side+=2){
+    Box(new Rect(center.x+(side<0?-151:31),111,120,2),brass,1);
+    AtlasGem(center.x+side*112,112,5,mint);
+   }
+   Box(new Rect(center.x-63,138,126,33),night,16);
+   Text("目标 "+RoundToInt(V.Distance(target,p))+" m",center.x-75,154,17,cream,true,150);
    void Label(float x,float z,string name){
     V a=cam.WorldToScreenPoint(Pier(x,z)+V.up*2.12f);
     if(a.z<2||a.z>16)return;
