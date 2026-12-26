@@ -26,7 +26,8 @@ public partial class Pass {
  bool SpinPursuit=>false;
  bool Flying=>PursuitStrikeReady;
  Mob CrawlerPursuitTarget()=>null;
- enum Trim { Sword,Jump,Dash,Pad,Pearl }
+ enum Trim { Sword,Jump,Dash,Pad,Pearl,Face }
+ void Paint(Trim id,Rect rect){if(id!=Trim.Face)throw new Exception("unexpected atlas paint in mine: "+id);commands.Add(new("face",rect.x,rect.y,rect.width,rect.height,0,0,new[]{1f,1f,1f,1f}));}
  void Emblem(Trim id,float x,float y,float size)=>throw new Exception("town artwork in mine HUD: "+id);
  record Cmd(string type,float x,float y,float w,float h,float radius,float border,float[] color,string text=null,int size=0,bool center=false,int glyph=-1);
  readonly System.Collections.Generic.List<Cmd> commands=new();
@@ -70,6 +71,8 @@ public partial class Pass {
   foreach(var label in new[]{"生命","撤离","手动攻击",p.quarryStage==3?"矿晶巨兽":p.quarryStage==2?"矮人符文守护者":"旧采石场 · 入口"})if(!texts.Contains(label))throw new Exception("missing "+label);
   if(texts.Any(x=>new[]{"空","攻击","跳跃","翻滚"}.Contains(x)))throw new Exception("obsolete hotbar or action label leaked into HUD");
   if(p.commands.Any(c=>c.type=="glyph"))throw new Exception("legacy art used in ready state");
+  var portrait=p.commands.Single(c=>c.type=="face");
+  if(portrait.x!=0||portrait.y!=9||portrait.w!=101||portrait.h!=101)throw new Exception("shared portrait no longer matches harbor HUD placement");
   p.ExpectTile(0,p.MineLayout.Attack);p.ExpectTile(1,p.MineLayout.Jump);p.ExpectTile(2,p.MineLayout.Roll);p.ExpectTile(3,p.MineLayout.Stick);p.ExpectTile(12,p.MineLayout.TideSkill);
   if(p.commands.Count(c=>c.type=="touch-atlas"&&c.glyph==7)!=1)throw new Exception("missing thumb sprite");
   foreach(var c in p.commands.Where(c=>c.type=="box"||c.type=="touch-atlas"))if(c.x<0||c.y<0||c.x+c.w>p.W+.01f||c.y+c.h>p.Ht+.01f||c.w<0||c.h<0)throw new Exception("off-screen draw region "+c);

@@ -22,3 +22,5 @@ Check(Step.Busy,blocked:true,canBuy:true);
 if(Rules.Label(Step.Earn)!="前往码头接单"||Rules.Label(Step.Buy)!="采购矿石")throw new Exception("misleading HUD label");
 foreach(Step step in Enum.GetValues<Step>())if(string.IsNullOrEmpty(Rules.Label(step))||Rules.Label(step).Length>8)throw new Exception($"invalid HUD label: {step}");
 Console.WriteLine($"PASS relief guide: {count} state-priority fixtures and all labels");
+
+Pass.VerifyReliefBoard();

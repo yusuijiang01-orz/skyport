@@ -35,3 +35,6 @@ MobileRelease/
 baseline-economy.txt
 __pycache__/
 tests/capital-travel/CapitalTravel.LocalNet10.csproj
+
+/tests/relief-guide/bin/
+/tests/relief-guide/obj/

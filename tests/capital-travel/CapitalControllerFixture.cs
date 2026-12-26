@@ -117,7 +117,13 @@ public partial class Pass {
  int Seconds(int v)=>0;
  // Navigation fixture runs without a relief event, rendering or audio.
  bool ReliefWaiting(CapitalLifeRules.Post p)=>false;
- bool ReliefNotice(float x,float y)=>false;
+ bool ReliefNotice()=>false;
+ // Mirror the production Causeway constants and UI surface in this engine-free fixture.
+ const float SouthRoad=51.5f,TurnX=46;
+ enum Trim{Quest}
+ void CompassHUD(){}
+ void DrawHotbar(){}
+ void Paint(Trim trim,Rect rect){}
  Color brass,enamel,reliefMuted;
  void AtlasGem(float x,float y,float size,Color core){}
  void AtlasGuide(float x,float y,string title){}
