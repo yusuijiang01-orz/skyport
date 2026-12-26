@@ -9,7 +9,7 @@ public partial class Pass {
  // and two Boss armor rules are known. No new town damage or commodity rewards.
  readonly TideSkillState tideSkill=new();
  V tideDirection,tideOrigin;
- int tideCast;
+ int tideCast;float tideWakeLeft;
  float tideCooldown=>tideSkill.CooldownLeft;
  void RequestTideSkill(){
   if(!MineFocused||page!=0)return;
@@ -20,6 +20,7 @@ public partial class Pass {
   act==Act.Combo&&Rule.ComboCanChain(current.t,impacts)||act==Act.GaleSkill&&current.t>.56f;
  bool BeginTide(V direction){
   if(!MineFocused||page!=0||!tideSkill.TryBegin(CanChainTide(),life.tideRank))return false;
+  tideWakeLeft=0;HideTideGroundWake();
   tideDirection=Flat(direction).sqrMagnitude>.1f?Flat(direction).normalized:Flat(hero.forward).normalized;
   if(tideDirection.sqrMagnitude<.01f)tideDirection=V.forward;
   hero.rotation=Quaternion.LookRotation(tideDirection);velocity=V.zero;
@@ -50,9 +51,14 @@ public partial class Pass {
   float waveDt=releasedNow?Rule.FirstStep(current.t):dt;
   if(tideSkill.Advance(waveDt,out float before,out float after)){
    if(simulated)TideHit(before,after);
-   PaintTideWave(after);
+   PaintTideWave(after);tideWakeLeft=.42f;PaintTideGroundWake(after,1);
   }else if(tideSkill.Casting&&act==Act.TideSkill)PaintTideCharge(current.t);
-  else if(!tideSkill.WaveActive)HideTideWave();
+  else if(!tideSkill.WaveActive&&tideWakeLeft>0){
+   // Only the water trail remains; skill distance and damage no longer advance.
+   if(tideRenderer!=null)tideRenderer.enabled=false;HideTideSpectacle();
+   tideWakeLeft=Max(0,tideWakeLeft-dt);
+   if(tideWakeLeft>0)PaintTideGroundWake(tideSkill.Distance,tideWakeLeft/.42f);else HideTideGroundWake();
+  }else if(!tideSkill.WaveActive)HideTideWave();
  }
  void TideHit(float before,float after){
   var right=V.Cross(V.up,tideDirection).normalized;
@@ -177,7 +183,7 @@ public partial class Pass {
   }
   CommitTideSurface();PaintTideSpectacleWave(distance);
  }
- void HideTideWave(){if(tideRenderer!=null)tideRenderer.enabled=false;HideTideSpectacle();}
+ void HideTideWave(){if(tideRenderer!=null)tideRenderer.enabled=false;HideTideSpectacle();HideTideGroundWake();tideWakeLeft=0;}
  void ResetTideSkill(bool resetCooldown){tideSkill.Cancel(resetCooldown);HideTideWave();}
- void ReleaseTideWave(){ReleaseTideSpectacle();if(tideMesh!=null)Destroy(tideMesh);if(tideMaterial!=null)Destroy(tideMaterial);}
+ void ReleaseTideWave(){ReleaseTideSpectacle();ReleaseTideGroundWake();if(tideMesh!=null)Destroy(tideMesh);if(tideMaterial!=null)Destroy(tideMaterial);}
 }

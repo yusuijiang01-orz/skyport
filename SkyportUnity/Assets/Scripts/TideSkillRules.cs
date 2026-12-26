@@ -1,7 +1,7 @@
 using System;
 
-// The first independent active skill. The timing references only the final
-// authored Combo clip segment. State and swept contact are engine-independent.
+// Independent active skill. Original collision-tested movement timing is retained;
+// pose uses the separate Tide choreography. State/contact remain engine-independent.
 public static class TideSkillRules {
  public const float Cooldown=5.5f, Buffer=.24f, AnimationOffset=34f/30f,
   Contact=13f/30f, Duration=1.10f, WaveSpeed=15f, WaveRange=4.6f, HalfWidth=.92f;
@@ -24,9 +24,9 @@ public static class TideSkillRules {
   return impacts==1&&frame>=11f&&frame<20f||impacts==2&&frame>=25f&&frame<46f||
          impacts==3&&frame>=52f;
  }
- // Slow the gathering pose, then accelerate into the same authored contact.
- // This is a retimed existing clip, not a new mocap animation. Root motion
- // and sword trail sample this same clock; the damage clock stays unchanged.
+ // Retain the original collision-tested root travel curve. Only the root
+ // travel evaluates this time now; visual pose is independently choreographed,
+ // and the damage clock is unchanged.
  public static float AnimationTime(float t){
   if(t<=0)return AnimationOffset;
   if(t>=Contact)return AnimationOffset+t;

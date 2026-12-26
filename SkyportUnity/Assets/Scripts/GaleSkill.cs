@@ -8,12 +8,12 @@ public partial class Pass {
  bool GaleUnlocked=>G.Unlocked(life.weaponRank);
  float galeCooldown=>galeSkill.CooldownLeft;
  V galeOrigin,galeDirection;float galeDistance,galeLimit;int galeCast;
- Transform galeHip,galeSpine,galeChest,galeUpper,galeFore,galeHand,galeLeftUpper,galeLeftFore,galeThighL,galeThighR,galeShinL,galeShinR,galeFootL,galeFootR;
+ Transform galeHip,galeSpine,galeChest,galeUpper,galeFore,galeHand,galeLeftUpper,galeLeftFore,galeLeftHand,galeThighL,galeThighR,galeShinL,galeShinR,galeFootL,galeFootR;
  void SetupGalePose(Transform[] all){
   Transform Bone(string name)=>System.Array.Find(all,b=>b.name==name);
   galeHip=Bone("Hips");galeSpine=Bone("Spine");galeChest=Bone("Chest");
   galeUpper=Bone("UpperArm.R");galeFore=Bone("Forearm.R");galeHand=Bone("Hand.R");
-  galeLeftUpper=Bone("UpperArm.L");galeLeftFore=Bone("Forearm.L");
+  galeLeftUpper=Bone("UpperArm.L");galeLeftFore=Bone("Forearm.L");galeLeftHand=Bone("Hand.L");
   galeThighL=Bone("Thigh.L");galeThighR=Bone("Thigh.R");galeShinL=Bone("Shin.L");galeShinR=Bone("Shin.R");galeFootL=Bone("Foot.L");galeFootR=Bone("Foot.R");
  }
  // Authored skeletal thrust on a static guard reference, not a retimed

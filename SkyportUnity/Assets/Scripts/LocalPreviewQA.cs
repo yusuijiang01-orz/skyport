@@ -798,7 +798,7 @@ public partial class Pass {
      else{GuardianTick(boss,.9f);GuardianTick(boss,.34f);}
      Follow();
     }
-   }else if(scenario=="tide-skill"||scenario=="tide-trained"||scenario=="tide-charge"||scenario=="tide-interrupted"||scenario=="tide-upgraded"){
+   }else if(scenario=="tide-skill"||scenario=="tide-trained"||scenario=="tide-charge"||scenario=="tide-interrupted"||scenario=="tide-upgraded"||scenario=="tide-pose-contact"||scenario=="tide-pose-wave"||scenario=="tide-pose-recover"){
     // Actual engine test: set up an isolated mine victim, then route a real
     // skill request through the existing hero action/animation graph. This is
     // a controlled acceptance scene, not a claim of an ordinary playthrough.
@@ -823,7 +823,19 @@ public partial class Pass {
     PreviewAssert(act==Act.TideSkill&&Math.Abs(tideCooldown-TideSkillRules.RankCooldown(life.tideRank))<.05f&&target.hp==initial,"skill action or independent cooldown failed");
     for(int n=0;n<40&&current.t<.32f;n++)Tick(1/60f,Vector2.zero,false,true);
     PreviewAssert(tideSpectacle!=null&&tideSpectacle.renderer.enabled&&tideSpectacle.VertexCount>100,"visible layered tide gathering missing");PreviewAssert(act==Act.TideSkill&&tideSkill.Casting&&!tideSkill.Released&&target.hp==initial&&tideRenderer!=null&&tideRenderer.enabled,"actual blade-bound charge must precede damage");
-    if(scenario=="tide-interrupted"){
+    PreviewAssert(V.Dot(hero.up,blade.forward)>.55f&&V.Dot(hero.right,blade.forward)>.20f,"authored high-right gathering sword direction");
+    Debug.Log("TIDE_INDEPENDENT_POSE charge sword="+hero.InverseTransformDirection(blade.forward)+" leftFoot="+hero.InverseTransformPoint(galeFootL.position)+" rightFoot="+hero.InverseTransformPoint(galeFootR.position));
+    if(scenario=="tide-pose-contact"||scenario=="tide-pose-wave"||scenario=="tide-pose-recover"){
+     for(int n=0;n<45&&current.t<TideSkillRules.Contact;n++)Tick(1/60f,Vector2.zero,false,true);
+     PreviewAssert(tideSkill.Released&&V.Dot(hero.right,blade.forward)<-.55f,"actual leftward blade release must coincide with real travelling wave");
+     Debug.Log("TIDE_INDEPENDENT_POSE release sword="+hero.InverseTransformDirection(blade.forward)+" t="+current.t+" position="+hero.position);
+     if(scenario=="tide-pose-wave"||scenario=="tide-pose-recover"){
+      float aimTime=scenario=="tide-pose-wave"?.65f:.82f;
+      for(int n=0;n<40&&current.t<aimTime;n++)Tick(1/60f,Vector2.zero,false,true);
+      PreviewAssert(act==Act.TideSkill&&current.t>=aimTime&&tideSkill.Distance>1.5f&&tideGroundWake!=null&&tideGroundWake.renderer.enabled&&tideGroundWake.VertexCount>100,"detached traversed wake missing");
+      Debug.Log("TIDE_WORLD_WAKE "+scenario+" actualDistance="+tideSkill.Distance+" visualTail="+tideWakeLeft+" activeDamage="+tideSkill.WaveActive+" heroDistance="+V.Distance(hero.position,tideOrigin));
+     }
+    }else if(scenario=="tide-interrupted"){
      Injure(false,7);
      PreviewAssert((tideSpectacle==null||!tideSpectacle.renderer.enabled)&&!tideRenderer.enabled&&!tideSkill.Casting&&!tideSkill.Released,"interrupted charge cleanup failed");
      for(int n=0;n<50;n++)Tick(1/60f,Vector2.zero,false,true);
@@ -842,7 +854,7 @@ public partial class Pass {
      }
     }
     Follow();TickImpactVfx(.04f);freeze=.9f; // Hold the real requested frame for screenshot.
-    PreviewAssert(scenario=="tide-charge"||scenario=="tide-interrupted"?(skillImpactSpectacle==null||!skillImpactSpectacle.renderer.enabled):(skillImpactSpectacle!=null&&skillImpactSpectacle.renderer.enabled),"actual tide hit-only elemental impact");
+    if(scenario!="tide-pose-contact"&&scenario!="tide-pose-wave"&&scenario!="tide-pose-recover")PreviewAssert(scenario=="tide-charge"||scenario=="tide-interrupted"?(skillImpactSpectacle==null||!skillImpactSpectacle.renderer.enabled):(skillImpactSpectacle!=null&&skillImpactSpectacle.renderer.enabled),"actual tide hit-only elemental impact");
    }else if(scenario=="progression-gear"){
     // Deterministic isolated gear fixture; normal guest income is separately
     // tested without invoking this QA command, through actual town actions.

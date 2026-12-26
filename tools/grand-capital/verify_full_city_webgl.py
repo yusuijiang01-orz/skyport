@@ -202,7 +202,7 @@ try:
    assert lamp_metrics[group]["mean_luma_gain"]>.5 and lamp_metrics[group]["pixels_brighter_by_12"]>.01,lamp_metrics[group]
   print("ACTUAL CAPITAL NIGHT LIGHT POOLS",lamp_metrics,flush=True)
   # Observe original boss mesh in same isolated browser, not only offline desktop.
-  for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-charge","tide-skill","tide-interrupted","tide-range-base","crawler-legacy","crawler-idle","crawler-detail","crawler-gait","crawler-windup","crawler-strike","crawler-hit-react","crawler-collapse","crawler-fade","crawler-dodge"):
+  for scenario in ("merchant-shadow-off","merchant-shadow-on","merchant-baked","dwarf","beast","tide-charge","tide-pose-contact","tide-pose-wave","tide-pose-recover","tide-skill","tide-interrupted","tide-range-base","crawler-legacy","crawler-idle","crawler-detail","crawler-gait","crawler-windup","crawler-strike","crawler-hit-react","crawler-collapse","crawler-fade","crawler-dodge"):
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
    page.wait_for_timeout(700);page.screenshot(path=str(out/(scenario+".png")))

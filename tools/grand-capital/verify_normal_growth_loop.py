@@ -90,12 +90,28 @@ try:
    if os.environ.get('SKYPORT_QA_SKILL_VFX')=='1':
     # Ordinary guest acceptance of the two real active-skill buttons.
     # No debug placement or changes to combat state.
+    record_clip=os.environ.get('SKYPORT_QA_SKILL_CLIP')=='1'
+    if record_clip:
+     # Silent actual game canvas capture, no system desktop or generated frames.
+     page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+       if(!canvas)throw Error('game canvas missing');const stream=canvas.captureStream(30);const chunks=[];
+       const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:2500000});
+       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+       window.skillQAClip={recorder,stream,chunks};recorder.start(100);}""")
+     page.wait_for_timeout(200)
     tide_start=len(logs);skill()
     tide_action=wait_trace('play-TideSkill',tide_start,seconds=2)
     assert tide_action['auto']=='0'
     page.wait_for_timeout(270);page.screenshot(path=str(out/'08-tide-charge.png'))
     page.wait_for_timeout(205);page.screenshot(path=str(out/'08-tide-release.png'))
-    page.wait_for_timeout(280);roll();wait_trace('play-Roll',tide_start,seconds=2)
+    if record_clip:
+     page.wait_for_timeout(530)
+     import base64
+     captured=page.evaluate("""() => new Promise(resolve=>{const {recorder,stream,chunks}=window.skillQAClip;
+       recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const r=new FileReader();
+         r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(new Blob(chunks,{type:'video/webm'}));};recorder.stop();})""")
+     (out/'tide-actual.webm').write_bytes(base64.b64decode(captured))
+    page.wait_for_timeout(280 if not record_clip else 0);roll();wait_trace('play-Roll',tide_start,seconds=2)
     page.wait_for_timeout(850)
     (out/'direct-skill-touch.json').write_text(json.dumps({'tide':tide_action,'trace':trace(tide_start)},indent=2),encoding='utf8')
     print('NORMAL TIDE DIRECT TOUCH PASS',tide_action,flush=True)

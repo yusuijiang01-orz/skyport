@@ -40,7 +40,7 @@ public partial class Pass {
   public void Hide(){renderer.enabled=false;}
   public void Dispose(){UnityEngine.Object.Destroy(mesh);UnityEngine.Object.Destroy(material);UnityEngine.Object.Destroy(root.gameObject);}
  }
- Spectacle tideSpectacle,galeSpectacle;
+ Spectacle tideSpectacle,galeSpectacle,tideGroundWake;
  static Color Glow(float r,float g,float b,float a)=>new Color(r,g,b,Clamp01(a));
  Spectacle EnsureSpectacle(ref Spectacle fx,string name){
   if(fx==null){var shader=Resources.Load<Shader>("ImpactSpark");if(shader!=null&&shader.isSupported)fx=new Spectacle(name,transform,shader);}
@@ -75,7 +75,26 @@ public partial class Pass {
   fx.End();
  }
  void PaintTideSpectacleCharge(float t){
-  ChargeSpectacle(EnsureSpectacle(ref tideSpectacle,"Tide gathering and spray"),tideDirection,Clamp01(t/TideSkillRules.Contact),true);
+  var fx=EnsureSpectacle(ref tideSpectacle,"Tide gathering and spray");if(fx==null||blade==null)return;fx.Begin();
+  // Power converges along the raised weapon, not around the character's torso.
+  float q=Clamp01(t/TideSkillRules.Contact),gain=SmoothStep(0,1,q);
+  Color edge=Glow(.08f,.43f,1,0);
+  for(int j=0;j<2;j++){
+   V prev=V.zero,oldWidth=V.zero;float old=0;
+   for(int i=0;i<=24;i++){
+    float u=i/24f,a=u*PI*4.2f-q*PI*3+PI*j,r=(.08f+.12f*(1-q))*Sin(u*PI)+.04f;
+    V p=blade.TransformPoint(new V(Cos(a)*r,Sin(a)*r,.16f+.88f*u));
+    V w=cam.transform.up*(.035f+.045f*Sin(u*PI));float alpha=Sin(u*PI)*gain;
+    if(i>0)fx.Ribbon(prev,p,oldWidth,w,Glow(.45f,.90f,1,old*.83f),Glow(.45f,.90f,1,alpha*.83f),edge,edge);
+    prev=p;oldWidth=w;old=alpha;
+   }
+  }
+  for(int i=0;i<9;i++){
+   float u=(i+1)/10f,a=i*2.39996f-q*6;float r=.13f*Sin(u*PI);
+   V p=blade.TransformPoint(new V(Cos(a)*r,Sin(a)*r,.25f+.78f*u));
+   fx.Diamond(p,cam.transform.right*.04f,cam.transform.up*.07f,Glow(.66f,.97f,1,gain*.70f));
+  }
+  fx.End();
  }
  void PaintTideSpectacleWave(float d){
   var fx=EnsureSpectacle(ref tideSpectacle,"Tide gathering and spray");if(fx==null)return;fx.Begin();
@@ -113,6 +132,41 @@ public partial class Pass {
   }
   fx.End();
  }
+ // Ground-facing world-space wake on the actually traversed projectile lane.
+ // It dissolves after the damage window closes. Never follows the caster.
+ void PaintTideGroundWake(float distance,float fade){
+  var fx=EnsureSpectacle(ref tideGroundWake,"Travelling spell water wake");if(fx==null)return;fx.Begin();
+  float span=Min(distance,tideSkill.Limit),half=TideSkillRules.RankHalfWidth(tideSkill.CastRank);
+  V right=V.Cross(V.up,tideDirection).normalized;
+  Color edge=Glow(.06f,.34f,.95f,0);float strength=Clamp01(fade)*Clamp01(span*1.8f);
+  if(span>.035f){
+   for(int stream=0;stream<5;stream++){
+    V prev=V.zero,oldW=V.zero;float old=0;
+    for(int i=0;i<=20;i++){
+     float u=i/20f,along=span*u;
+     float curve=Sin(u*PI*3+distance*3+stream*.90f)*.10f;
+     float across=(stream-2)*half*.36f+curve*Sin(u*PI);
+     V p=SkillGround(tideOrigin+tideDirection*along+right*across,.065f+.018f*Sin(u*PI*5+stream));
+     V w=right*(.05f+.17f*Sin(u*PI)*(stream%2==0?1:.65f));
+     float ripple=.45f+.55f*Sin(u*PI*4-distance*2+stream)*Sin(u*PI*4-distance*2+stream);
+     float a=Sin(u*PI)*strength*ripple*(stream==2?.52f:.68f);
+     if(i>0&&SkillVisualWalkable(p)&&SkillVisualWalkable(prev)){
+      fx.Ribbon(prev,p,oldW,w,Glow(.12f,.58f,1,old),Glow(.12f,.58f,1,a),edge,edge);
+      if(stream%2==0)fx.Ribbon(prev,p,oldW*.16f,w*.16f,Glow(.55f,.94f,1,old*.70f),Glow(.55f,.94f,1,a*.70f),edge,edge);
+     }
+     prev=p;oldW=w;old=a;
+    }
+   }
+   for(int i=0;i<18;i++){
+    float u=(i+.5f)/18f,along=span*u,across=Sin(i*2.39996f)*half*.83f;
+    V p=SkillGround(tideOrigin+tideDirection*along+right*across,.10f+.17f*Sin(u*PI)*fade);
+    if(SkillVisualWalkable(p))fx.Diamond(p,cam.transform.right*.045f,cam.transform.up*.07f,Glow(.35f,.86f,1,strength*Sin(u*PI)*.62f));
+   }
+  }
+  fx.End();
+ }
+ void HideTideGroundWake(){tideGroundWake?.Hide();}
+ void ReleaseTideGroundWake(){tideGroundWake?.Dispose();tideGroundWake=null;}
  void HideTideSpectacle(){tideSpectacle?.Hide();}
  void ReleaseTideSpectacle(){tideSpectacle?.Dispose();tideSpectacle=null;}
  void PaintGaleSpectacleCharge(float t){
