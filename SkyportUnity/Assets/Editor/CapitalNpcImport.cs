@@ -8,7 +8,7 @@ public sealed class CapitalNpcImport : AssetPostprocessor {
  void OnPreprocessTexture(){
   if(!assetPath.StartsWith("Assets/Resources/CapitalNPCs/Appearance/",System.StringComparison.Ordinal)||!assetPath.EndsWith(".png",System.StringComparison.OrdinalIgnoreCase))return;
   var t=(TextureImporter)assetImporter;
-  t.textureType=TextureImporterType.Default;
+  t.textureType=TextureImporterType.Default;t.textureShape=TextureImporterShape.Texture2D;
   // RGB normal channels are sampled explicitly, so they must remain linear.
   t.sRGBTexture=!System.IO.Path.GetFileName(assetPath).StartsWith("N_",System.StringComparison.Ordinal);
   t.maxTextureSize=512;t.mipmapEnabled=true;t.filterMode=FilterMode.Trilinear;t.wrapMode=TextureWrapMode.Clamp;
