@@ -33,14 +33,14 @@ public partial class Pass {
    bridgeHint=false;
    if(Abs(velocity.z)>1&&p.z>=TurnZ+2)returningOnFoot=velocity.z<0;
    else if(Abs(velocity.x)>1&&p.z<TurnZ+2)returningOnFoot=velocity.x<0;
-   if(capitalRoot==null&&Time.unscaledTime>=nextCityLoad){
+   if((capitalRoot==null||!capitalRoot.gameObject.activeSelf)&&Time.unscaledTime>=nextCityLoad){
     nextCityLoad=Time.unscaledTime+8;
     if(LoadCapital()){capitalRoot.gameObject.SetActive(true);nextCityLoad=0;}
     else Talk("主城资源异常，请稍后重试");
    }
   }else if(p.x<20){
    returningOnFoot=false;
-   if(capitalRoot!=null)ReleaseCityView();
+   if(capitalRoot!=null&&capitalRoot.gameObject.activeSelf)capitalRoot.gameObject.SetActive(false);
   }
  }
  bool WalkIntoCity(V p,V step){
@@ -71,6 +71,7 @@ public partial class Pass {
   Debug.Log(System.FormattableString.Invariant($"CAUSEWAY {area} x={hero.position.x:F2} z={hero.position.z:F2} cash={state.cash}"));
  }
  void CausewayHUD(){
+  DrawHotbar();
   var p=hero.position;
   bool northLeg=returningOnFoot?p.z>TurnZ+HalfLane:p.x>=TurnX-HalfLane;
   float remaining=returningOnFoot?Max(0,p.z-TurnZ)+Max(0,p.x-PierEnd):Max(0,TurnX-p.x)+SouthRoad-p.z;
@@ -114,9 +115,16 @@ public partial class Pass {
   Rail(Point(start,0,TurnZ+2.15f),Point(inner,0,TurnZ+2.15f));
   Rail(Point(inner,0,TurnZ+2.15f),Point(inner,0,SouthRoad));
   Rail(Point(outer,0,TurnZ-2.15f),Point(outer,0,SouthRoad));
+  // Overlap the first row of road tiles with a shallow stone abutment.
+  deck.Block(Point(TurnX,-.29f,50.82f),new V(4.32f,.60f,1.66f),Hex(0xb6aca0));
+  foreach(int side in new[]{-1,1}){
+   float x=TurnX+side*2.22f;
+   deck.Block(Point(x,-.65f,50.82f),new V(.48f,2.16f,1.9f),Hex(0x847c73));
+   deck.Block(Point(x,.48f,50.82f),new V(.56f,.13f,1.98f),Hex(0xd4c3a0));
+  }
   deck.Finish("White Sail crossing",transform,earth);
   var bay=new Form();
-  bay.Quad(new V(13,2.67f,8),new V(13,2.67f,59),new V(109,2.67f,59),new V(109,2.67f,8),Hex(0x176aa5));
+  bay.Quad(new V(13,2.67f,8),new V(13,2.67f,77),new V(109,2.67f,77),new V(109,2.67f,8),Hex(0x176aa5));
   bay.Finish("North channel",transform,clearWater);
  }
 }

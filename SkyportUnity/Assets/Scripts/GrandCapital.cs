@@ -315,7 +315,7 @@ public partial class Pass {
   if(!onFoot)hero.SetPositionAndRotation(CapitalOrigin+new V(CapitalArrival.x,y,CapitalArrival.z),Quaternion.identity);
   CapitalLifeTick();
   if(!onFoot)orbit=0;
-  cam.farClipPlane=capitalFullActive?1100:320;cam.nearClipPlane=capitalFullActive?CapitalNearPlane:capitalOldNear;cam.fieldOfView=capitalFullActive?CapitalWideFov:capitalOldFov;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
+  cam.farClipPlane=capitalFullActive?1100:320;cam.nearClipPlane=capitalFullActive?CapitalNearPlane:capitalOldNear;cam.fieldOfView=capitalOldFov;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
   ApplyCapitalLighting(capitalFullActive);Follow();Talk("已抵达主城");return true;
  }
  void ClearCapitalMotion(){
@@ -331,10 +331,14 @@ public partial class Pass {
   }
   capitalActive=false;autoFight=capitalOldAuto;
   cam.farClipPlane=capitalOldFar;cam.nearClipPlane=capitalOldNear;cam.fieldOfView=capitalOldFov;RenderSettings.fogDensity=capitalOldFog;
-  ReleaseCapitalLife();ReleaseCapitalNear();
-  if(!onFoot)ReleaseCityView();
+  capitalServiceGuide=null;capitalGuideName=null;
+  if(onFoot){
+   foreach(var resident in capitalPeople)resident.actor.body.gameObject.SetActive(false);
+  }else{
+   ReleaseCapitalLife();ReleaseCapitalNear();ReleaseCityView();
+  }
   page=0;
-  ApplyCapitalLighting(false);Follow();Talk(onFoot?"白帆长桥 · 沿桥返回码头":"已返回白帆码头");return true;
+  ApplyCapitalLighting(false);Follow();if(!onFoot)Talk("已返回白帆码头");return true;
  }
  void ReleaseCityView(){
   if(capitalRoot!=null){capitalRoot.gameObject.SetActive(false);Destroy(capitalRoot.gameObject);}
@@ -345,7 +349,7 @@ public partial class Pass {
   if(!capitalActive||capitalRoot==null)return;
   capitalRoot.gameObject.SetActive(!insideMine);
   cam.farClipPlane=insideMine?capitalOldFar:(capitalFullActive?1100:320);cam.nearClipPlane=insideMine||!capitalFullActive?capitalOldNear:CapitalNearPlane;
-  cam.fieldOfView=insideMine||!capitalFullActive?capitalOldFov:CapitalWideFov;
+  cam.fieldOfView=capitalOldFov;
   RenderSettings.fogDensity=insideMine?capitalOldFog:(capitalFullActive?.0019f:.009f);
   ApplyCapitalLighting(!insideMine&&capitalFullActive);
  }
@@ -369,23 +373,18 @@ public partial class Pass {
  }
  void CapitalCamera(V p){
   CapitalUpdateNear();
-  V focus=p+V.up*1.18f;
-  // In the complete city, view the skyline instead of pointing down at the pavement.
-  // Retain the old camera on legacy assets and keep the lens on its verified safe ray.
-  V offset=View*(capitalFullActive?new V(.42f,1.20f,-6.0f):new V(.50f,2.15f,-5.6f));float factor=1;
+  V focus=p+V.up*1.13f;
+  V offset=View*new V(.37f,1.38f,-5.02f);float factor=1;
   // Keep the lens out of the conservatively blocked ground envelopes.
   // The player remains visible beside a building or on a narrow stair.
   for(float f=.24f;f<=1;f+=.08f){
    V q=focus+offset*f-CapitalOrigin;
-   if(q.z< -128.5f&&Abs(q.x)<2.5f)continue;
+   if(p.z<SouthRoad+6&&q.z< -128.5f)continue;
+   if(p.z<SouthRoad+2&&Abs(p.x-TurnX)<2.2f)continue;
    if(capitalGrid==null||!capitalGrid.TryHeight(q.x,q.z,out float y)||y>q.y-.3f){factor=Max(.24f,f-.10f);break;}
   }
   cam.transform.position=focus+offset*factor+V.up*(1-factor)*.8f;
-  // The wide composition places the hero in the lower third, with an almost
-  // level horizon. Pull the aim back toward the hero when a wall forces the
-  // lens close so narrow stairways and interiors retain predictable framing.
-  float framing=capitalFullActive?factor*factor:0;
-  cam.transform.LookAt(focus+V.up*(.14f+1.16f*framing)+View*new V(0,0,2.4f*framing));
+  cam.transform.rotation=View*Quaternion.Euler(Atan2(offset.y*factor+.8f*(1-factor),5.02f*factor)*Rad2Deg-1.4f,0,0);
   if(shade!=null&&shade.Length>0){
    for(int i=1;i<shade.Length;i++)shade[i].gameObject.SetActive(false);
    for(int i=0;i<bands.Length;i++)if(bands[i]!=null)bands[i].enabled=false;
@@ -400,19 +399,18 @@ public partial class Pass {
  }
  void CapitalHUD(){
   float w=W,h=Ht;
-  // Keep a small transparent district title, rather than the original
-  // starter-town job card and its farm shortcuts.
-  Box(new Rect(22,19,275,76),night,5);
-  Text(CapitalDistrict(),35,42,23,cream,false,250);
-  Text("金币 "+Coins(state.cash)+"  ·  生命 "+hp+"/100",35,71,18,gold,false,250);
-  if(Btn(w-172,18,146,48,"资产")){page=2;return;}
-  if(ReliefNotice(22,101))return;
+  CompassHUD();if(inspect||page!=0)return;
+  DrawHotbar();
+  Paint(Trim.Quest,new Rect(2,189,346,100));
+  Text(CapitalDistrict(),67,219,24,cream,false,224);
+  Text("金币 "+Coins(state.cash)+"  ·  生命 "+hp+"/100",30,252,18,cream,false,246);
+  if(ReliefNotice(22,294))return;
   CapitalServiceGuideHUD();
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,w-70),Clamp(h-(anchor.y-padB)/scale,70,h-70)):new Vector2(128,h-117);
-  DrawTouchJoystick(center,66,stick,drag);
+  DrawTouchJoystick(center,96,stick,drag);
   if(Circle(w-rollPos.x,h-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
   if(Circle(w-jumpPos.x,h-jumpPos.y,66,TouchJump))RequestJump(.28f);
-  if(Circle(w-attackPos.x,h-attackPos.y,82,TouchAttack,touchHeld))Strike();
+  if(Circle(w-attackPos.x,h-attackPos.y,92,TouchAttack,touchHeld))Strike();
   if(CapitalNear(CapitalArrival,19)){
    Box(new Rect(w/2-194,155,388,46),night,22);
    Text("向南过桥 · 返回白帆码头",w/2-194,178,21,cream,true,388);

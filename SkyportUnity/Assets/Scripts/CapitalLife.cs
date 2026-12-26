@@ -71,7 +71,7 @@ public partial class Pass {
     // Never destroy imported shared asset meshes when leaving the city.
     foreach(var part in actor.body.GetComponentsInChildren<MeshFilter>(true))if(part.sharedMesh!=null)capitalLifeMeshes.Add(part.sharedMesh);
    }
-   actor.body.name=post.Person;
+   actor.body.name=post.Person;actor.body.gameObject.SetActive(false);
    capitalPeople.Add(new CapitalPerson{post=post,actor=actor,imported=imported});count++;
   }
   Debug.Log("CAPITAL_POPULATION_READY "+count+" / "+CapitalLifeRules.Posts.Length+" residents, shared harbor commerce");
@@ -136,7 +136,7 @@ public partial class Pass {
  void CapitalServiceGuideHUD(){
   if(!capitalFullActive||capitalPeople.Count==0)return;
   float w=W,h=Ht;V local=hero.position-CapitalOrigin;
-  if(Btn(w-172,79,146,43,capitalGuideName==null?"王城导览":"取消指引",capitalGuideName!=null)){
+  if(Btn(w-172,120,146,43,capitalGuideName==null?"王城导览":"取消指引",capitalGuideName!=null)){
    if(capitalGuideName==null){page=12;return;}
    else{capitalGuideName=null;capitalServiceGuide=null;}
   }

@@ -18,8 +18,11 @@ public partial class Pass{
   float h=PerlinNoise(x*.066f+4,z*.056f+13);
   float f=SmoothStep(0,1,Clamp01((Abs(x)-4)/16));
   float slope=Clamp01((16-z)*.067f);
-  return Lerp(quay,-.026f+.19f*h+1.61f*slope+1.94f*SmoothStep(0,1,(10-z)/13)+f*(5*h+1.44f)+
+  float surface=Lerp(quay,-.026f+.19f*h+1.61f*slope+1.94f*SmoothStep(0,1,(10-z)/13)+f*(5*h+1.44f)+
   4*SmoothStep(0,1,(z-36)/23)*h-.98f*(1-SmoothStep(0,1,(Bank(x,z)-1.55f)/1.73f)),(z+5)/3);
+  // Sink the outer meadow below the south plaza before the two meshes meet.
+  surface=Lerp(surface,2.28f,SmoothStep(0,1,(x-29)/7));
+  return Lerp(surface,CapitalOrigin.y-1.6f,SmoothStep(0,1,(z-38)/11)*SmoothStep(0,1,(x-12)/10));
  }
  static bool Bridge(float x,float z)=>Abs(x)<1.82f&&z>9.5f&&z<18.5f;
  static float Floor(float x,float z)=>CausewayFloor(x,z)?CapitalOrigin.y:z< -5?quay+TownFloor(x,z):Bridge(x,z)?Max(.44f+(18.5f-z)*.065f,H(x,z)):H(x,z);
@@ -138,9 +141,10 @@ public partial class Pass{
   Tree(-10.35f,2.7f,6.1f);Tree(8.9f,4.7f,6);Tree(-10,17.9f,5);Tree(12,19.5f,6);
   for(int i=0;i<89;i++){
    float x=F(14,32)*(i%2*2-1),z=F(-5,62);
+   if(x>29||x>15&&z>40)continue;
    if(Bank(x,z)>3.4f)Tree(x,z,F(3.3f,6.7f));
   }
-  for(int i=0;i<25;i++)Tree(F(-27,27),F(48,68),F(2.5f,4.7f));
+  for(int i=0;i<25;i++)Tree(F(-27,12),F(48,68),F(2.5f,4.7f));
   for(int i=0;i<205;i++){
    float x=F(3.1f,23)*(i%2*2-1),z=F(-5,52);
    if((z<8&&x< -4&&x> -10)||Bank(x,z)<3.3f||z>18&&Abs(x)<10)continue;

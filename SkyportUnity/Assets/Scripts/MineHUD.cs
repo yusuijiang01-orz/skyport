@@ -6,13 +6,14 @@ using Rules=QuarryDuelRules;
 
 public partial class Pass {
  float mineLeaveUntil;
- readonly Color mineInk=new Color(.045f,.057f,.063f,.82f),mineBronze=Hex(0xbca17b),minePaper=Hex(0xf6e6cc),mineHealth=Hex(0xc45d54),mineQuiet=Hex(0xa29d91);
+ readonly Color mineInk=new Color(.04f,.14f,.20f,.89f),mineBronze=Hex(0xe6b35c),minePaper=Hex(0xf6e6cc),mineHealth=Hex(0xc45d54),mineQuiet=Hex(0xa29d91);
  static Rect MineRect(MineHudLayout.Region b)=>new Rect(b.x,b.y,b.w,b.h);
  void MineLine(float x,float y,float w,Color c)=>Box(new Rect(x,y,w,1.3f),c,0);
  bool MineGuiButton(MineHudLayout.Region b,string label,bool selected=false){
   var target=MineRect(b);
   var r=new Rect(target.x,target.center.y-27,target.width,54);
-  Box(r,selected?new Color(.19f,.16f,.11f,.92f):mineInk,5);
+  Box(r,selected?new Color(.02f,.32f,.31f,.92f):mineInk,18);
+  Box(r,mineBronze,18,2);
   MineLine(r.x+8,r.y+r.height-4,r.width-16,selected?minePaper:mineBronze);
   Text(label,r.x,r.center.y-1,22,minePaper,true,r.width);
   if(!GUI.Button(target,"",GUIStyle.none))return false;
@@ -35,7 +36,8 @@ public partial class Pass {
  void DrawMineHUD(){
   var l=MineLayout;float w=l.width,h=l.height;
   var status=l.Status;
-  Box(MineRect(status),mineInk,5);
+  Paint(Trim.Face,new Rect(0,9,101,101));
+  Box(MineRect(status),night,18);
   Text("生命",status.x+12,status.y+18,22,minePaper);
   Text(Clamp(hp,0,100)+" / 100",status.x+105,status.y+18,22,minePaper,true,114);
   MineGauge(status.x+12,status.y+36,status.w-24,hp/100f,hp<=25?hot:mineHealth,11);

@@ -92,7 +92,7 @@ public partial class Pass{
  readonly Vector2 attackPos=new Vector2(114,132),jumpPos=new Vector2(111,315),rollPos=new Vector2(295,109);
  void Controls(){
   SafeControls();
-  if(MineFocused||CapitalExploring||OnCauseway)hotbarFinger=-1;else HotbarInput();
+  if(MineFocused)hotbarFinger=-1;else HotbarInput();
   if(page!=1)keypad=0;
   touchHeld=false;
   if(page!=4&&Input.GetKeyDown(KeyCode.Tab))page=page==1?0:1;
@@ -117,7 +117,7 @@ public partial class Pass{
    stick=Vector2.zero;
    for(int i=0;i<Input.touchCount&&page==0&&!inspect;i++){
     var t=Input.GetTouch(i);
-    if(!MineFocused&&!CapitalExploring&&!OnCauseway)SlotPointer(t.fingerId,t.position,t.phase==TouchPhase.Began,t.phase==TouchPhase.Ended,t.phase==TouchPhase.Canceled);
+    if(!MineFocused)SlotPointer(t.fingerId,t.position,t.phase==TouchPhase.Began,t.phase==TouchPhase.Ended,t.phase==TouchPhase.Canceled);
     if(t.fingerId==hotbarFinger)continue;
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;if(t.fingerId==attackFinger)attackFinger=-1;if(t.fingerId==hotbarFinger)hotbarFinger=-1;continue;}
     var pos=t.position;
@@ -134,7 +134,7 @@ public partial class Pass{
       else if(moveFinger<0&&layout.CanMove(q.x,q.y,MineInteractVisible)){moveFinger=t.fingerId;anchor=pos;}
      }else{
      if(AtFishingSpot&&(FishButton.Contains(MapTouch(pos))||FishExit.Contains(MapTouch(pos))))continue;
-     int slot=CapitalExploring?-1:HotbarHit(pos);
+     int slot=HotbarHit(pos);
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
      var local=MapTouch(pos);
      if(local.x<0||local.x>W||local.y<0||local.y>Ht||local.y<278&&local.x<350||TownGoalVisible&&townGoalRect.Contains(local)||DockContext&&DockTalkRect.Contains(local))continue;
@@ -157,7 +157,7 @@ public partial class Pass{
   moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
   if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
   var mouseLocal=MapTouch(Input.mousePosition);
-  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&(CapitalExploring||!HotbarRect.Contains(mouseLocal))&&(!TownGoalVisible||!townGoalRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
+  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!HotbarRect.Contains(mouseLocal)&&(!TownGoalVisible||!townGoalRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
    anchor=Input.mousePosition;drag=true;
   }
   if(!Input.GetMouseButton(0)||page!=0)drag=false;

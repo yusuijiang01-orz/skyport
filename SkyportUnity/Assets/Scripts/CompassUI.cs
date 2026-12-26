@@ -52,6 +52,10 @@ public partial class Pass {
     c=z>=SouthRoad-1.5f?paving:ocean;
     if(CausewayFloor(x,z))c=jetty;
    }
+   if(capitalGrid!=null&&z>=SouthRoad){
+    float cx=x-CapitalOrigin.x,cz=z-CapitalOrigin.z;
+    c=capitalGrid.TryHeight(cx,cz,out float elevation)?(Abs(cx)<5||Abs(cz)<4?paving:lawn):block;
+   }
    tiles[k]=c;
   }
   island.SetPixels32(tiles);island.Apply(false,false);
@@ -85,9 +89,9 @@ public partial class Pass {
    Box(new Rect(155,5,32,32),enamel,16);Box(new Rect(155,5,32,32),brass,16,2);Text("N",155,20,20,cream,true,32);
    Box(new Rect(154,172,34,34),enamel,17);Box(new Rect(154,172,34,34),brass,17,2);Emblem(Trim.Anchor,171,189,25);
   }
-  if(GUI.Button(map,"",GUIStyle.none)){Cue(1);page=4;}
+  if(GUI.Button(map,"",GUIStyle.none)){Cue(1);page=CapitalExploring?12:4;}
   var face=new Rect(0,9,101,101);
   Paint(Trim.Face,face);
-  if(GUI.Button(face,"",GUIStyle.none)){Cue(1);inspect=true;}
+  if(GUI.Button(face,"",GUIStyle.none)){Cue(1);if(CapitalExploring)page=2;else inspect=true;}
  }
 }
