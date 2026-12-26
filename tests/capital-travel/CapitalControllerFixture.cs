@@ -8,7 +8,7 @@ namespace UnityEngine {
  public struct Vector3{
   public float x,y,z;
   public Vector3(float a,float b,float c){x=a;y=b;z=c;}
-  public static Vector3 zero=>new(0,0,0);public static Vector3 up=>new(0,1,0);
+  public static Vector3 zero=>new(0,0,0);public static Vector3 up=>new(0,1,0);public static Vector3 back=>new(0,0,-1);public static Vector3 down=>new(0,-1,0);public static Vector3 one=>new(1,1,1);
   public float sqrMagnitude=>x*x+y*y+z*z;public float magnitude=>MathF.Sqrt(sqrMagnitude);
   public static Vector3 operator +(Vector3 a,Vector3 b)=>new(a.x+b.x,a.y+b.y,a.z+b.z);
   public static Vector3 operator -(Vector3 a,Vector3 b)=>new(a.x-b.x,a.y-b.y,a.z-b.z);
@@ -18,7 +18,8 @@ namespace UnityEngine {
  public struct Vector2{
   public float x,y;public Vector2(float a,float b){x=a;y=b;}public static Vector2 zero=>new(0,0);
  }
- public struct Quaternion{public static Quaternion identity=>new();}
+ public struct Quaternion{public static Quaternion identity=>new();public static Quaternion LookRotation(V a)=>new();public static Quaternion Euler(float x,float y,float z)=>new();public static Quaternion Slerp(Quaternion a,Quaternion b,float t)=>new();public static Quaternion Inverse(Quaternion a)=>a;public static Quaternion operator*(Quaternion a,Quaternion b)=>a;public static V operator*(Quaternion a,V b)=>b;}
+ public struct Matrix4x4{public static Matrix4x4 TRS(V a,Quaternion b,V c)=>new();public static Matrix4x4 operator*(Matrix4x4 a,Matrix4x4 b)=>a;}public static class GUI{public static Matrix4x4 matrix;}
  public static class QuaternionMath{}
  public struct Color{}public struct Color32{public Color32(byte a,byte b,byte c,byte d){}}
  public struct Rect{public Rect(float x,float y,float w,float h){}}
@@ -36,7 +37,7 @@ namespace UnityEngine {
  public static class Mathf{
   public static float Max(float a,float b)=>Math.Max(a,b);public static float Sqrt(float a)=>MathF.Sqrt(a);
   public static float Clamp(float a,float b,float c)=>Math.Clamp(a,b,c);
-  public static int RoundToInt(float a)=>(int)Math.Round(a);
+  public static int RoundToInt(float a)=>(int)Math.Round(a);public static float Abs(float a)=>Math.Abs(a);public static float Clamp01(float a)=>Math.Clamp(a,0,1);public static float Sin(float a)=>MathF.Sin(a);public static float Repeat(float a,float n)=>a-MathF.Floor(a/n)*n;public static float PingPong(float a,float n)=>n-Abs(Repeat(a,2*n)-n);public static float Lerp(float a,float b,float t)=>a+(b-a)*Clamp01(t);public static float Atan2(float a,float b)=>MathF.Atan2(a,b);public const float Rad2Deg=57.29578f;
  }
  public class Mesh{
   public string name;public V[] vertices,normals;public Color32[] colors32;public Vector2[] uv,uv2,uv3;public int[] triangles;public bool destroyed;public void RecalculateBounds(){}public void UploadMeshData(bool b){}
@@ -46,14 +47,15 @@ namespace UnityEngine {
  public class MeshRenderer:Renderer{public Material sharedMaterial;public Rendering.ShadowCastingMode shadowCastingMode;public bool receiveShadows;}
  public class GameObject{public bool activeSelf=true;public bool destroyed;public void SetActive(bool a)=>activeSelf=a;public T AddComponent<T>() where T:new()=>new();}
  public class Transform{
-  public GameObject gameObject=new();public V position,localScale;public Quaternion rotation;
+  public GameObject gameObject=new();public V position,localScale,localPosition;public Quaternion rotation,localRotation;public string name;public MeshFilter filter=new(){sharedMesh=new Mesh()};public T GetComponent<T>() where T:new()=>new();public T[] GetComponentsInChildren<T>(bool b) where T:class=>typeof(T)==typeof(MeshFilter)?new[]{filter as T}:Array.Empty<T>();
   public void SetPositionAndRotation(V p,Quaternion q){position=p;rotation=q;}
   public void LookAt(V p){}
  }
  public class Camera{public Transform transform=new();public float farClipPlane=160,fieldOfView=48,nearClipPlane=.07f;}
  namespace Rendering{public enum ShadowCastingMode{Off,On}}
 }
-public static class Form{
+public class Form{
+ public static Color Hex(int i)=>new();public void Loft(Color c,params (float,float,float,float)[] a){}public void Pipe(V a,V b,float r,float s,Color c,int n){}public void Ball(V a,V b,Color c,int n){}public void Block(V a,V b,Color c){}public Transform Finish(string n,Transform p,Material m)=>Node(n,p,V.zero);
  public static Transform Node(string name,Transform parent,V pos)=>new(){position=parent.position+pos};
 }
 // In the actual script View is used as a Unity Quaternion. A fixture
@@ -76,7 +78,7 @@ public partial class Pass {
  Vector2 stick,anchor,rollPos=new(335,104),jumpPos=new(113,319),attackPos=new(137,124);
  const int TouchRoll=1,TouchJump=2,TouchAttack=3;
  Color night,cream,gold,mint;
- TestView View=>new();
+ Quaternion View=>new();
  Transform[] shade={new(),new()};Renderer[] bands={new()};
  enum Act{Idle}
  string message,Click;V mineReturn;
@@ -93,6 +95,12 @@ public partial class Pass {
  void LoadCapitalLampBodies(GrandCapitalFullData.Manifest m,Transform t){}
  void FinishCapitalLampBodies(){}
  void ReleaseCapitalLampBodies(){}
+ class Local{public Transform body,left,right;public Renderer skin;}
+ class Venue{public string id,name;}
+ Venue location;Venue Place(string id)=>new(){id=id,name=id};
+ Color pine,redRoof,blueRoof,brown,slate,beam;Material toon=new();float time;
+ Local MakeHarborResident(int i,Transform p)=>new(){body=Form.Node("cat",p,V.zero),left=new(),right=new(),skin=new()};
+ void ProgressionEvidence(string s){message=s;}
  void Talk(string s){message=s;}
  void CancelGarden(){}void CancelFishing(){}void Halt(){}void ResetTideSkill(bool b){}void ResetGaleSkill(bool b){}
  void Play(Act a,float t){}void Sample(float dt,float rate){}
@@ -158,6 +166,24 @@ public partial class Pass {
   Verify(fxFallback.LoadCapitalNear(3)&&fxFallback.capitalNearIndex==3&&fxFallback.capitalNearMeshes.Count==6&&fxFallback.capitalGlowMaterial==null&&!fxFallback.capitalFarObjects[32].activeSelf,"unsupported transparent shader omits only rune effect, not architecture");
   Resources.NoShader=false;fxFallback.ReleaseCapitalNear();Verify(fxFallback.LoadCapitalNear(3)&&fxFallback.capitalNearMeshes.Count==7&&fxFallback.capitalGlowMaterial!=null,"FX restored when supported");
   Verify(fxFallback.LeaveCapital(),"FX fallback returns to harbor");
+  var lifePass=new Pass();
+  lifePass.capitalFullActive=true;lifePass.capitalActive=true;lifePass.capitalRoot=new();
+  lifePass.capitalGrid=GrandCapitalGrid.Parse(File.ReadAllBytes(Path.Combine(root,"SkyportUnity/Assets/Resources/GrandCapitalFull/ArtGrid.bytes")));
+  lifePass.StartCapitalLife();Verify(lifePass.capitalPeople.Count==18,"actual population controller registers 18");
+  foreach(var post in CapitalLifeRules.Posts){
+   if(!post.Service)continue;
+   lifePass.capitalGrid.TryHeight(post.X,post.Z,out float y);
+   lifePass.hero.position=CapitalOrigin+new V(post.X,y,post.Z);
+   lifePass.CapitalLifeTick();var found=lifePass.NearbyCapitalPerson();
+   Verify(found!=null&&found.post==post,"correct service at actual mapped position "+post.Id);
+   lifePass.Click="进入 "+post.Name;lifePass.CapitalNearbyInteraction();
+   Verify(lifePass.page==5&&lifePass.location.id==post.Id&&lifePass.state.cash==55,"existing Commerce panel, no new money "+post.Id);
+   lifePass.page=0;
+  }
+  lifePass.hero.position=CapitalOrigin+new V(0,0,-112);
+  Verify(lifePass.CapitalGuideVenue(new Venue{id="gear"})&&lifePass.capitalServiceGuide!=null&&lifePass.capitalServiceGuide.Count>0,"existing gear shortcut uses city grid");
+  Verify(lifePass.CapitalGuideVenue(new Venue{id="mine"})&&lifePass.capitalGuideName=="矿区入口","return-to-mine stays in capital");
+  lifePass.ReleaseCapitalLife();Verify(lifePass.capitalPeople.Count==0&&lifePass.capitalLifeMeshes.Count==0&&lifePass.capitalServiceGuide==null,"cleanup after leaving capital");
   return checks;
  }
 }

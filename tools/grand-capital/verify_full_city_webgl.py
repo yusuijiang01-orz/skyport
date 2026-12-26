@@ -153,6 +153,19 @@ try:
   page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-guide-arrived')")
   wait_marker("CAPITAL_GUIDE_ACTUAL_ENTRY_PASS",120)
   page.screenshot(path=str(out/"capital-guide-arrived.png"))
+  assert any("CAPITAL_POPULATION_READY 18 / 18" in x for x in logs),"actual city population"
+  for service in ("bar","smith","gear"):
+   scenario="capital-life-visit-"+service
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
+   page.screenshot(path=str(out/("capital-life-"+service+".png")))
+   # The same ordinary touch button opens the real, shared Commerce panel.
+   page.touchscreen.tap(width//2,round((height/scale-180)*scale))
+   wait_marker("PROGRESSION_QA open-capital-"+service,60)
+   page.screenshot(path=str(out/("capital-life-"+service+"-commerce.png")))
+   scenario="capital-life-confirm-"+service
+   page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
+   wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,90)
   page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','full-capital')")
   wait_marker("SKYPORT_LOCAL_QA_OK full-capital",180)
   assert any("FULL_MOBILE_QA_PASS" in s for s in logs)

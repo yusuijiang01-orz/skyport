@@ -55,6 +55,19 @@ class Program {
   Assert(g.TryHeight(-84,96,out float academyH)&&Math.Abs(academyH-23.055f)<.14f&&!g.TryHeight(-80,90,out _),"academy reading hall and blocked masonry");
   Assert(!g.TryHeight(-100,0,out _)&&!g.TryHeight(-118,0,out _),"tower shell and raised edge block passage");
   Assert(!g.TryHeight(138,-52,out _)&&!g.TryHeight(200,0,out _)&&!g.TryHeight(float.NaN,0,out _),"unwalkable and invalid coordinates");
+  var city=GrandCapitalGrid.Parse(File.ReadAllBytes(Path.Combine(root,"SkyportUnity/Assets/Resources/GrandCapitalFull/ArtGrid.bytes")));
+  Assert(CapitalLifeRules.Posts.Length==18&&CapitalLifeRules.Posts.Count(p=>p.Service)==6,"capital population and functional posts");
+  foreach(var post in CapitalLifeRules.Posts){
+   Assert(CapitalLifeRules.SafePost(city,post),"actor path "+post.Person);
+   var path=CapitalLifeRules.FindGuide(city,0,-112,post.X,post.Z);
+   Assert(path!=null&&path.Count>0,"arrival reachable "+post.Person);
+   float px=0,pz=-112;foreach(var point in path){
+    city.Move(ref px,ref pz,point.x-px,point.z-pz,out _);
+    Assert(Math.Abs(point.x-px)<.09f&&Math.Abs(point.z-pz)<.09f,"guide uses actual capital walker "+post.Person);
+   }
+  }
+  Assert(CapitalLifeRules.Near(1,2,8,2,3,8,.0f)==false&&!CapitalLifeRules.Near(1,2,8,1,2,22),"city interaction cannot cross terraces");
+  Assert(CapitalLifeRules.Near(1,2,8,2,2,8),"city nearby");
   Reject(new byte[18]);Reject(raw[..100]);
   using var inzip=new GZipStream(new MemoryStream(raw),CompressionMode.Decompress);
   using var mem=new MemoryStream();inzip.CopyTo(mem);var bytes=mem.ToArray();bytes[8]=0;

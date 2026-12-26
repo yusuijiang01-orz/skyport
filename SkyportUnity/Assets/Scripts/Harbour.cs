@@ -382,11 +382,10 @@ public partial class Pass {
  }
  class Local {public int place;public string line;public V home;public Transform body,left,right;public Renderer skin; public V from,to;public float phase;}
  readonly List<Local> people=new();
- void Residents(){
-  int[] keepers=Array.FindAll(Array.ConvertAll(data.venues,v=>Array.IndexOf(data.venues,v)),n=>data.venues[n].stall!=0);
-  string[] lines={"面包房在喷泉南边，我正要买早餐。","杂货店收南瓜，卖掉就能付房租。","我要去铁匠铺，三块矿石能换一件装备。","我住在南街，天黑就回家。","码头正招人，把面粉送到面包房就有工钱。"};
-  for(int i=0;i<10+keepers.Length;i++){
-   var f=new Form();Color fur=i%3==0?Hex(0xe58a41):i%3==1?ivory:Hex(0x897977);
+ // One shared authored resident rig. The starter harbor continues to use
+ // precisely its original cat geometry, coat colors and independent boots.
+ Local MakeHarborResident(int i,Transform parent){
+  var f=new Form();Color fur=i%3==0?Hex(0xe58a41):i%3==1?ivory:Hex(0x897977);
    Color coat=i%3==0?pine:i%3==1?redRoof:blueRoof;
    f.Ball(V.up*.48f,new V(.31f,.42f,.27f),coat);
    f.Ball(V.up*.99f,new V(.39f,.356f,.341f),fur);
@@ -402,8 +401,8 @@ public partial class Pass {
    f.Block(new V(0,.49f,-.27f),new V(.41f,.43f,.21f),brown);
    f.Block(new V(0,.54f,-.392f),new V(.098f,.087f,.045f),gold);
    if(i%2==0)f.Pipe(V.up*1.28f,V.up*1.42f,.48f,.23f,coat,14);
-   Transform t=f.Finish("Port courier",transform,toon);
-   Transform Foot(float side){
+   Transform t=f.Finish("Port courier",parent,toon);
+  Transform Foot(float side){
     var boot=new Form();
     boot.Ball(new V(0,-.18f,.034f),new V(.115f,.14f,.17f),beam,8);
     boot.Pipe(V.zero,V.down*.19f,.079f,.09f,slate,6);
@@ -411,13 +410,20 @@ public partial class Pass {
     leg.localPosition=new V(side*.14f,.31f,0);
     return leg;
    }
+  return new Local{body=t,skin=t.GetComponent<Renderer>(),left=Foot(-1),right=Foot(1)};
+ }
+ void Residents(){
+  int[] keepers=Array.FindAll(Array.ConvertAll(data.venues,v=>Array.IndexOf(data.venues,v)),n=>data.venues[n].stall!=0);
+  string[] lines={"面包房在喷泉南边，我正要买早餐。","杂货店收南瓜，卖掉就能付房租。","我要去铁匠铺，三块矿石能换一件装备。","我住在南街，天黑就回家。","码头正招人，把面粉送到面包房就有工钱。"};
+  for(int i=0;i<10+keepers.Length;i++){
+   var actor=MakeHarborResident(i,transform);
    float x=(i%2==0?1:-1)*(2.32f+.13f*(i%4)),z=-46+i*3.6f;
    V a=Pier(x,z),b=Pier(x,z+8);
    if(i==8){a=Pier(9,-30);b=Pier(20,-30);}
    if(i==9){a=Pier(9,-32);b=Pier(9,-32);}
    int post=i<10?0:keepers[i-10];
    if(i>=10)a=b=data.venues[post].point;
-   people.Add(new Local{place=post,line=locals[i%10]+" · "+lines[i%lines.Length],home=Pier(x,-47.7f+.15f*(i%4)),body=t,skin=t.GetComponent<Renderer>(),left=Foot(-1),right=Foot(1),from=a,to=b,phase=i*3});
+   actor.place=post;actor.line=locals[i%10]+" · "+lines[i%lines.Length];actor.home=Pier(x,-47.7f+.15f*(i%4));actor.from=a;actor.to=b;actor.phase=i*3;people.Add(actor);
   }
  }
  void TownTime(){
@@ -447,6 +453,7 @@ public partial class Pass {
    if(d.sqrMagnitude<.01f)d=V.left;
    p.body.rotation=Quaternion.Slerp(p.body.rotation,Quaternion.LookRotation(d)*Quaternion.Euler(0,0,step*5),.16f);
   }
+  CapitalLifeTick();
   ApplyWorldDayTint(CapitalExploring&&capitalFullActive);
   sail.position=new V(32,2.54f+.13f*Sin(time),-5-PingPong(time,42));
   spout.Rotate(0,Time.deltaTime*14,0);

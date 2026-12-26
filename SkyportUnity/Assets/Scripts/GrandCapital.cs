@@ -310,7 +310,9 @@ public partial class Pass {
   capitalOldAuto=autoFight;capitalOldFar=cam.farClipPlane;capitalOldNear=cam.nearClipPlane;capitalOldFov=cam.fieldOfView;capitalOldFog=RenderSettings.fogDensity;
   CancelGarden();CancelFishing();Halt();pin=null;aboard=false;autoFight=false;inspect=false;
   ClearCapitalMotion();capitalActive=true;capitalRoot.gameObject.SetActive(true);
+  StartCapitalLife();
   hero.SetPositionAndRotation(CapitalOrigin+new V(CapitalArrival.x,y,CapitalArrival.z),Quaternion.identity);
+  CapitalLifeTick();
   orbit=0;cam.farClipPlane=capitalFullActive?1100:320;cam.nearClipPlane=capitalFullActive?CapitalNearPlane:capitalOldNear;cam.fieldOfView=capitalFullActive?CapitalWideFov:capitalOldFov;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
   ApplyCapitalLighting(capitalFullActive);Follow();Talk("已抵达主城");return true;
  }
@@ -324,7 +326,7 @@ public partial class Pass {
   ClearCapitalMotion();capitalActive=false;
   hero.SetPositionAndRotation(capitalReturn,capitalReturnFacing);orbit=capitalReturnYaw;autoFight=capitalOldAuto;
   cam.farClipPlane=capitalOldFar;cam.nearClipPlane=capitalOldNear;cam.fieldOfView=capitalOldFov;RenderSettings.fogDensity=capitalOldFog;
-  ReleaseCapitalNear();
+  ReleaseCapitalLife();ReleaseCapitalNear();
   if(capitalRoot!=null){capitalRoot.gameObject.SetActive(false);Destroy(capitalRoot.gameObject);}
   foreach(var m in capitalMeshes)if(m!=null)Destroy(m);
   capitalMeshes.Clear();capitalFarObjects.Clear();ReleaseCapitalFullMaterials();if(capitalMaterial!=null)Destroy(capitalMaterial);capitalMaterial=null;capitalRoot=null;capitalGrid=null;page=0;
@@ -395,8 +397,9 @@ public partial class Pass {
   Text("金币 "+Coins(state.cash)+"  ·  生命 "+hp+"/100",35,71,18,gold,false,250);
   V local=hero.position-CapitalOrigin;
   Text("矿区 "+RoundToInt(Flat(CapitalMineDoor-local).magnitude)+" m   ·   传送门 "+RoundToInt(Flat(CapitalPortalFront-local).magnitude)+" m",w/2-230,29,19,cream,true,460);
-  if(CommissionAvailable)Text("矿业委托：返回港湾铁匠，交4矿石得18金",w/2-230,55,15,mint,true,460);
+  if(CommissionAvailable)Text("矿业委托：矿区或商贸街铁匠，交4矿石得18金",w/2-230,55,15,mint,true,460);
   if(Btn(w-172,18,146,48,"资产")){page=2;return;}
+  CapitalServiceGuideHUD();
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,w-70),Clamp(h-(anchor.y-padB)/scale,70,h-70)):new Vector2(128,h-117);
   DrawTouchJoystick(center,66,stick,drag);
   if(Circle(w-rollPos.x,h-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
@@ -406,6 +409,6 @@ public partial class Pass {
    if(Btn(w/2-145,h-208,290,56,"返回白帆码头",true))LeaveCapital();
   }else if(CapitalNear(CapitalMineDoor,5.5f)){
    if(Btn(w/2-145,h-208,290,56,CanEnterQuarry?"进入矿洞":"下一轮 "+Seconds(life.quarryReady)+" 秒",true)&&CanEnterQuarry)CapitalEnterMine();
-  }
+  }else CapitalNearbyInteraction();
  }
 }

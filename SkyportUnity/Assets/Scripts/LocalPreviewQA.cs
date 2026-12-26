@@ -490,7 +490,34 @@ public partial class Pass {
    }
    if(scenario=="capital-guide-arrived"){
     PreviewAssert(CapitalExploring&&capitalFullActive&&capitalMobileFull,"dock GUI click did not enter original capital");
+    PreviewAssert(capitalPeople.Count==CapitalLifeRules.Posts.Length&&capitalPeople.FindAll(p=>p.actor.body.gameObject.activeSelf).Count>=3,"actual arrival residents missing");
     Debug.Log("CAPITAL_GUIDE_ACTUAL_ENTRY_PASS");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario.StartsWith("capital-life-visit-",StringComparison.Ordinal)){
+    PreviewAssert(CapitalExploring&&capitalFullActive&&page==0,"city population QA needs original city");
+    string service=scenario.Substring("capital-life-visit-".Length);
+    var keeper=capitalPeople.Find(actor=>actor.post.Id==service);
+    PreviewAssert(keeper!=null,"actual keeper missing "+service);
+    var post=keeper.post;V p=hero.position-CapitalOrigin;V target=V.zero;System.Collections.Generic.List<(float x,float z)> path=null;
+    foreach(var offset in new V[]{new V(0,0,-1.5f),new V(-1.5f,0,0),new V(1.5f,0,0),new V(0,0,1.5f)}){
+     float x=post.X+offset.x,z=post.Z+offset.z;
+     if(!capitalGrid.TryHeight(x,z,out float yy))continue;
+     var candidate=CapitalLifeRules.FindGuide(capitalGrid,p.x,p.z,x,z);
+     if(candidate==null)continue;
+     target=new V(x,yy,z);path=candidate;break;
+    }
+    PreviewAssert(path!=null,"keeper approach unreachable "+service);
+    foreach(var point in path){PreviewAssert(capitalGrid.TryHeight(point.x,point.z,out float ground),"guide sample");PreviewWalkCapital(new V(point.x,ground,point.z));}
+    PreviewWalkCapital(target);
+    float yaw=Mathf.Atan2(post.X-target.x,post.Z-target.z)*Mathf.Rad2Deg;hero.rotation=Quaternion.Euler(0,yaw,0);orbit=yaw;
+    time=3;TownTime();Follow();fade=0;
+    PreviewAssert(NearbyCapitalPerson()==keeper,"actual city service nearest "+service);
+    Debug.Log("CAPITAL_POPULATION_VISIT "+service+" at "+target);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+   if(scenario.StartsWith("capital-life-confirm-",StringComparison.Ordinal)){
+    string service=scenario.Substring("capital-life-confirm-".Length);
+    PreviewAssert(CapitalExploring&&page==5&&location==Place(service),"normal GUI did not open shared commerce "+service);
+    Debug.Log("CAPITAL_POPULATION_COMMERCE_PASS "+service);page=0;fade=0;Follow();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
    if(scenario=="capital-tree-original"||scenario=="capital-tree-refined"){
     PreviewTreeCompare(scenario=="capital-tree-original");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
