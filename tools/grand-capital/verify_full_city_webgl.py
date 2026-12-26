@@ -258,7 +258,7 @@ try:
    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",scenario)
    wait_marker("SKYPORT_LOCAL_QA_OK "+scenario,120)
    page.wait_for_timeout(600);page.screenshot(path=str(out/(scenario+".png")))
-  for scenario in ("gale-locked","gale-windup","gale-strike","gale-side","gale-wall","gale-miss","gale-interrupted","gale-armor","gale-chain","gale-touch-setup","gale-touch-confirm"):
+  for scenario in ("gale-locked","gale-windup","gale-strike","gale-side","gale-pose-recover","gale-wall","gale-miss","gale-interrupted","gale-armor","gale-chain","gale-touch-setup","gale-touch-confirm"):
    if scenario=="gale-touch-confirm":
     # This controlled QA disables Update/SafeControls and uses zero pads.
     # The normal guest script separately uses the actual device safe insets.

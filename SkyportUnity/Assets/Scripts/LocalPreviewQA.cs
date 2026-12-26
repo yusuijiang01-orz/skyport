@@ -232,6 +232,8 @@ public partial class Pass {
   for(int i=0;i<60&&target.lastGale!=galeCast;i++)Tick(1/60f,Vector2.zero,false,true);
   PreviewAssert(target.lastGale==galeCast&&galeSkill.Committed&&galeDistance>.20f&&galeDistance<=GaleSkillRules.MaxTravel+.001f,"actual swept wind-step did not resolve or travel");
   PreviewAssert(V.Distance(Flat(hero.position),Flat(before))<=GaleSkillRules.MaxTravel+.02f,"physical displacement exceeded cap");
+  PreviewAssert(V.Dot(hero.forward,blade.forward)>.85f,"blade forward axis must align with actual thrust contact");
+  Debug.Log("GALE_INDEPENDENT_POSE strike sword="+hero.InverseTransformDirection(blade.forward)+" leftFoot="+hero.InverseTransformPoint(galeFootL.position)+" rightFoot="+hero.InverseTransformPoint(galeFootR.position)+" distance="+galeDistance+" t="+current.t);
   if(armor){PreviewAssert(target.hp==initial&&target.lastDamage==0&&step==0&&Flat(target.obj.position-hero.position).magnitude>=1.70f,"wind-step bypassed armored Boss or entered its model");Debug.Log("GALE_ARMOR_PASS");}
   else{PreviewAssert(galeSpectacle!=null&&galeSpectacle.renderer.enabled&&galeSpectacle.VertexCount>100,"visible layered kinetic wind ribbon missing");PreviewAssert(target.hp==0&&target.lastDamage==3&&galeRenderer!=null&&galeRenderer.enabled,"wind-step first weapon hit did not kill or render");Debug.Log("GALE_HIT_PASS damage=3 travel="+galeDistance);}
   Follow();TickImpactVfx(.04f);freeze=.9f;
@@ -629,6 +631,8 @@ public partial class Pass {
      V begin=hero.position;int initial=target.hp;RequestGaleSkill();Tick(1/60f,Vector2.zero,false,true);
      while(current.t<.13f&&act==Act.GaleSkill)Tick(1/60f,Vector2.zero,false,true);
      PreviewAssert(act==Act.GaleSkill&&!galeSkill.Committed&&target.hp==initial&&V.Distance(hero.position,begin)<.01f&&galeHip!=null&&galeHand!=null,"real wind-step load pose or pre-contact movement failed");
+     PreviewAssert(V.Dot(hero.forward,blade.forward)<-.5f,"drawn-back blade must precede dash");
+     Debug.Log("GALE_INDEPENDENT_POSE load sword="+hero.InverseTransformDirection(blade.forward)+" leftFoot="+hero.InverseTransformPoint(galeFootL.position)+" rightFoot="+hero.InverseTransformPoint(galeFootR.position));
      if(scenario=="gale-interrupted"){Injure(false,7);for(int i=0;i<45;i++)Tick(1/60f,Vector2.zero,false,true);
       PreviewAssert((galeSpectacle==null||!galeSpectacle.renderer.enabled)&&target.hp==initial&&galeCooldown>0&&V.Distance(Flat(hero.position),Flat(begin))<.02f,"interrupted wind-step moved or hit");Debug.Log("GALE_INTERRUPTION_PASS");}
      else{PreviewAssert(galeSpectacle!=null&&galeSpectacle.renderer.enabled&&galeSpectacle.VertexCount>100,"visible pooled wind gathering missing");Debug.Log("GALE_WINDUP_PASS");}
@@ -656,6 +660,12 @@ public partial class Pass {
      RequestTideSkill();Tick(1/60f,Vector2.zero,false,true);
      PreviewAssert(act==Act.TideSkill&&tideCooldown>5.4f&&galeCooldown>0&&!galeSkill.Casting,"tide cannot chain from wind-step recovery or cooldown shared");
      Debug.Log("GALE_TIDE_CHAIN_PASS");Follow();freeze=.9f;
+    }else if(scenario=="gale-pose-recover"){
+     RequestGaleSkill();int initial=target.hp;
+     for(int n=0;n<65&&(n==0||act==Act.GaleSkill&&current.t<.53f);n++)Tick(1/60f,Vector2.zero,false,true);
+     PreviewAssert(act==Act.GaleSkill&&current.t>=.53f&&galeSkill.Committed&&galeDistance>.20f&&target.hp<initial&&galeSpectacle!=null&&galeSpectacle.renderer.enabled,"real braking pose and world wake missing");
+     Debug.Log("GALE_WORLD_WAKE travel="+galeDistance+" t="+current.t+" activeDamage="+GaleSkillRules.ActiveWindow(current.t,current.t)+" sword="+hero.InverseTransformDirection(blade.forward));
+     Follow();TickImpactVfx(.12f);freeze=.9f;
     }else if(scenario=="gale-strike"||scenario=="gale-side"||armor){
      RequestGaleSkill();GaleQAContact(target,armor);
      if(scenario=="gale-side"){

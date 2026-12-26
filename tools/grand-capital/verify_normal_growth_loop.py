@@ -70,7 +70,7 @@ try:
   action();expect('open-mine',start+2*pay-20,2,False,1)
   tap(W/2,H/2-85);page.wait_for_timeout(500)
   mine_entry_start=len(logs);tap(W/2-172,H/2-142);expect('mine-entered',start+2*pay-20,2,False,1)
-  if os.environ.get('SKYPORT_QA_PURSUIT')=='1' or os.environ.get('SKYPORT_QA_SKILL_VFX')=='1':page.screenshot(path=str(out/'08-equipped-mine-entry.png'))
+  if os.environ.get('SKYPORT_QA_PURSUIT')=='1' or os.environ.get('SKYPORT_QA_SKILL_VFX')=='1' or os.environ.get('SKYPORT_QA_GALE_FIRST')=='1':page.screenshot(path=str(out/'08-equipped-mine-entry.png'))
   else:shot('08-equipped-mine-entry')
   if os.environ.get('SKYPORT_QA_MANUAL')=='1':
    # Ordinary touch input on a real guest, not a scene fixture or debug call.
@@ -87,7 +87,36 @@ try:
    def attack():tap(W-104,H-102)
    def roll():tap(W-260,H-86)
    def skill():tap(W-260,H-226)
-   if os.environ.get('SKYPORT_QA_SKILL_VFX')=='1':
+   if os.environ.get('SKYPORT_QA_GALE_FIRST')=='1':
+    # Earned sword, normal joystick aiming and actual skill command.
+    # No QA state changes. Silent recording of the actual game canvas.
+    page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+      if(!canvas)throw Error('game canvas missing');const stream=canvas.captureStream(30);const chunks=[];
+      const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:4000000});
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      window.skillQAClip={recorder,stream,chunks};recorder.start(100);}""")
+    cdp=ctx.new_cdp_session(page);x=round(l+112*scale);y=round(t+(H-108)*scale)
+    cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]})
+    try:
+     page.wait_for_timeout(35)
+     cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x-round(24*scale),'y':y-round(66*scale),'id':1}]})
+     page.wait_for_timeout(210)
+    finally:cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    gale_start=len(logs);tap(W-260,H-365)
+    gale_cast=wait_trace('play-GaleSkill',gale_start,seconds=2);assert gale_cast['auto']=='0'
+    page.wait_for_timeout(110);page.screenshot(path=str(out/'08b-gale-charge.png'))
+    page.wait_for_timeout(185);page.screenshot(path=str(out/'08b-gale-release.png'))
+    page.wait_for_timeout(550)
+    import base64
+    captured=page.evaluate("""() => new Promise(resolve=>{const {recorder,stream,chunks}=window.skillQAClip;
+       recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const r=new FileReader();
+         r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(new Blob(chunks,{type:'video/webm'}));};recorder.stop();})""")
+    (out/'gale-actual.webm').write_bytes(base64.b64decode(captured))
+    damage=[e for e in trace(gale_start) if e['event']=='gale-damage' and int(e['value'])>0]
+    (out/'gale-direct-touch.json').write_text(json.dumps({'cast':gale_cast,'damage':damage,'trace':trace(gale_start)},indent=2),encoding='utf8')
+    assert damage, 'real aimed Gale cast did not hit; footage retained, no debug retries'
+    print('NORMAL GALE DIRECT HIT PASS',json.dumps(damage),flush=True)
+   elif os.environ.get('SKYPORT_QA_SKILL_VFX')=='1':
     # Ordinary guest acceptance of the two real active-skill buttons.
     # No debug placement or changes to combat state.
     record_clip=os.environ.get('SKYPORT_QA_SKILL_CLIP')=='1'
@@ -217,7 +246,8 @@ try:
      page.wait_for_timeout(850)
   # A true normal-query mobile touch of the second ability after the
   # earned first sword. No scene-selection or gameplay QA commands.
-  if os.environ.get('SKYPORT_QA_AIR')=='1' and os.environ.get('SKYPORT_QA_MANUAL')=='1':
+  if os.environ.get('SKYPORT_QA_GALE_FIRST')=='1':pass # already cast and verified above
+  elif os.environ.get('SKYPORT_QA_AIR')=='1' and os.environ.get('SKYPORT_QA_MANUAL')=='1':
    # A live crawler can hit during landing recovery. Wait for a real
    # actionable state, then retry via normal defensive input if interrupted.
    gale_start=len(logs);gale_cast=None

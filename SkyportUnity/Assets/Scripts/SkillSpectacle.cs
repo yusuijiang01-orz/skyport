@@ -48,32 +48,6 @@ public partial class Pass {
  }
  V SkillGround(V p,float h){p.y=MineGroundWorld(p)+h;return p;}
  bool SkillVisualWalkable(V p){var local=p-MineOrigin;return MineWalkable(local.x,local.z,QuarryClear);}
- // Inward spirals and converging motes stay near the caster before contact.
- void ChargeSpectacle(Spectacle fx,V direction,float q,bool tide){
-  if(fx==null)return;fx.Begin();V right=V.Cross(V.up,direction).normalized;
-  float strength=SmoothStep(0,1,q);
-  Color glow=tide?Glow(.16f,.72f,1,.60f*strength):Glow(1,.57f,.16f,.56f*strength);
-  Color core=tide?Glow(.72f,.98f,1,.83f*strength):Glow(1,.91f,.60f,.79f*strength);
-  Color zero=glow;zero.a=0;
-  V center=hero.position;float radius=(tide?1.07f:.84f)-.42f*q;
-  for(int band=0;band<2;band++){
-   V prev=V.zero;V prevW=V.zero;float last=0;
-   for(int i=0;i<=24;i++){
-    float u=i/24f,angle=(u*1.31f-q*.70f+band*.49f)*PI*2;
-    float r=radius*(1-.44f*u),h=.14f+u*(tide?1.18f:.84f);
-    V now=center+right*(Cos(angle)*r)+direction*(Sin(angle)*r)+V.up*h;
-    V w=(V.up*.14f+right*.05f*Cos(angle)+direction*.05f*Sin(angle))*Sin(u*PI);float a=Sin(u*PI)*strength;
-    if(i>0&&SkillVisualWalkable(now)&&SkillVisualWalkable(prev))fx.Ribbon(prev,now,prevW,w,Glow(core.r,core.g,core.b,last*.78f),Glow(core.r,core.g,core.b,a*.78f),zero,zero);
-    prev=now;prevW=w;last=a;
-   }
-  }
-  for(int i=0;i<14;i++){
-   float a=i*2.39996f-q*5.2f,r=radius*(.65f+.32f*Sin(i*1.77f))*(1-.45f*q);
-   V p=center+right*(Cos(a)*r)+direction*(Sin(a)*r)+V.up*(.18f+(i%5)*.19f+.23f*q);
-   if(SkillVisualWalkable(p))fx.Diamond(p,cam.transform.right*(.035f+.025f*(i%3)),cam.transform.up*.08f,glow);
-  }
-  fx.End();
- }
  void PaintTideSpectacleCharge(float t){
   var fx=EnsureSpectacle(ref tideSpectacle,"Tide gathering and spray");if(fx==null||blade==null)return;fx.Begin();
   // Power converges along the raised weapon, not around the character's torso.
@@ -170,39 +144,57 @@ public partial class Pass {
  void HideTideSpectacle(){tideSpectacle?.Hide();}
  void ReleaseTideSpectacle(){tideSpectacle?.Dispose();tideSpectacle=null;}
  void PaintGaleSpectacleCharge(float t){
-  ChargeSpectacle(EnsureSpectacle(ref galeSpectacle,"Gale compressed wind"),galeDirection,Clamp01(t/GaleSkillRules.Start),false);
+  var fx=EnsureSpectacle(ref galeSpectacle,"Gale compressed wind");if(fx==null||blade==null)return;fx.Begin();
+  // Wind contracts along the actual drawn-back blade, never around the torso.
+  float q=Clamp01(t/GaleSkillRules.Start),gain=SmoothStep(0,1,q);
+  Color edge=Glow(1,.48f,.17f,0);
+  for(int j=0;j<2;j++){
+   V prev=V.zero,oldW=V.zero;float old=0;
+   for(int i=0;i<=18;i++){
+    float u=i/18f,phase=u*PI*2.3f+PI*j-q*PI*1.4f,r=(.085f+.05f*(1-q))*Sin(u*PI)+.025f;
+    V p=blade.TransformPoint(new V(Cos(phase)*r,Sin(phase)*r,.14f+.84f*u));
+    V w=cam.transform.up*(.025f+.025f*Sin(u*PI));float a=Sin(u*PI)*gain;
+    if(i>0)fx.Ribbon(prev,p,oldW,w,Glow(1,.78f,.40f,old*.80f),Glow(1,.93f,.69f,a*.85f),edge,edge);
+    prev=p;oldW=w;old=a;
+   }
+  }
+  for(int j=0;j<8;j++){
+   V p=blade.TransformPoint(new V(Sin(j*2.399f)*.12f,Cos(j*2.399f)*.07f,.22f+.1f*j));
+   fx.Diamond(p,cam.transform.right*.025f,cam.transform.up*.06f,Glow(1,.86f,.51f,gain*.75f));
+  }
+  fx.End();
  }
  void PaintGaleSpectacleDash(float t){
   var fx=EnsureSpectacle(ref galeSpectacle,"Gale compressed wind");if(fx==null)return;fx.Begin();
-  float span=Min(2.25f,galeDistance),f=Clamp01((GaleSkillRules.End+.19f-t)/.24f),gain=Clamp01(galeDistance*8);
-  V right=V.Cross(V.up,galeDirection).normalized;
-  Color edge=Glow(.95f,.47f,.12f,0);
-  // Twisting wake behind the actual dash, never positioned beyond its leading
-  // foot or through a wall. Warm gold contrasts with the distant blue tide.
-  for(int j=0;j<4;j++){
+  float span=Min(GaleSkillRules.MaxTravel,galeDistance),f=Clamp01((GaleSkillRules.End+.19f-t)/.25f),gain=Clamp01(galeDistance*8);
+  V side=V.Cross(V.up,galeDirection).normalized;
+  Color edge=Glow(1,.44f,.12f,0);
+  // Converging wind streaks follow the physical track instead of a vertical
+  // glowing corkscrew around Mio. They remain anchored to galeOrigin.
+  for(int j=0;j<6;j++){
    V prev=V.zero,oldW=V.zero;float old=0;
-   for(int i=0;i<=22;i++){
-    float u=i/22f,theta=j*PI*.5f-u*PI*1.88f+t*12;
-    float r=(.12f+.58f*Sin(u*PI))*(1-.42f*u);
-    float along=Max(0,galeDistance-span*(1-u));
-    V p=SkillGround(galeOrigin+galeDirection*along+right*(r*Cos(theta)),.23f+.70f*u+(r*.58f)*Sin(theta));
-    V w=(V.up*.15f+right*(.16f*Cos(theta)))*Sin(u*PI);float a=Sin(u*PI)*f*gain;
+   for(int i=0;i<=17;i++){
+    float u=i/17f,along=span*u,wing=((j%3)-1)*(.59f-.34f*u);
+    float h=j<3?.08f+.08f*Sin(u*PI):.26f+.43f*u;
+    V p=SkillGround(galeOrigin+galeDirection*along+side*(wing+Sin(u*PI*2+t*15+j)*.045f),h);
+    V w=j<3?side*(.07f+.12f*Sin(u*PI)):V.up*(.05f+.075f*Sin(u*PI));
+    float a=Sin(u*PI)*gain*f*(j<3?.78f:.87f);
     if(i>0&&SkillVisualWalkable(p)&&SkillVisualWalkable(prev)){
-     fx.Ribbon(prev,p,oldW,w,Glow(1,.58f,.19f,old*.50f),Glow(1,.58f,.19f,a*.50f),edge,edge);
-     fx.Ribbon(prev,p,oldW*.18f,w*.18f,Glow(1,1,.78f,old*.93f),Glow(1,1,.78f,a*.93f),edge,edge);
+     fx.Ribbon(prev,p,oldW,w,Glow(1,.52f,.19f,old*.65f),Glow(1,.72f,.32f,a*.72f),edge,edge);
+     if(j==0||j==2||j==4)fx.Ribbon(prev,p,oldW*.18f,w*.18f,Glow(1,1,.74f,old),Glow(1,1,.74f,a),edge,edge);
     }
     prev=p;oldW=w;old=a;
    }
   }
-  // Low kinetic wake and small directional airborne flashes, actual track only.
-  for(int j=0;j<14;j++){
-   float u=(j+.5f)/14f,along=Max(0,galeDistance-span*u);
-   V p=SkillGround(galeOrigin+galeDirection*along+right*(Sin(j*2.39996f)*.65f),.10f+.76f*(j%5)/4f);
-   V tail=p-galeDirection*Min(.45f,along);
+  // Small propelled ground fragments along actual traversed path.
+  for(int j=0;j<16;j++){
+   float u=(j+.5f)/16f,along=span*u,wing=Sin(j*2.39996f)*.65f;
+   V p=SkillGround(galeOrigin+galeDirection*along+side*wing,.08f+.32f*(j%4)/3f);
+   V tail=p-galeDirection*Min(.37f,along);
    if(SkillVisualWalkable(p)&&SkillVisualWalkable(tail)){
-    float a=(1-u)*f*gain;
-    fx.Ribbon(tail,p,V.up*.035f,V.up*.075f,Glow(1,.75f,.36f,0),Glow(1,.94f,.65f,a*.82f),edge,edge);
-    fx.Diamond(p,cam.transform.right*.055f,cam.transform.up*.09f,Glow(1,.87f,.53f,a*.75f));
+    float a=Sin(u*PI)*f*gain;
+    fx.Ribbon(tail,p,V.up*.012f,V.up*.045f,Glow(1,.75f,.36f,0),Glow(1,.94f,.65f,a*.85f),edge,edge);
+    fx.Diamond(p,cam.transform.right*.025f,cam.transform.up*.05f,Glow(1,.87f,.53f,a*.74f));
    }
   }
   fx.End();

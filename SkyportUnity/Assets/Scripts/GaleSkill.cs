@@ -16,41 +16,21 @@ public partial class Pass {
   galeLeftUpper=Bone("UpperArm.L");galeLeftFore=Bone("Forearm.L");galeLeftHand=Bone("Hand.L");
   galeThighL=Bone("Thigh.L");galeThighR=Bone("Thigh.R");galeShinL=Bone("Shin.L");galeShinR=Bone("Shin.R");galeFootL=Bone("Foot.L");galeFootR=Bone("Foot.R");
  }
- // Authored skeletal thrust on a static guard reference, not a retimed
- // normal attack. Pose is evaluated afresh after the actual rig sampling.
- void PoseGale(float time,float weight){
-  if(weight<.001f||galeUpper==null||galeFore==null||galeHand==null||galeHip==null)return;
-  float load=G.Gather(time)*weight,thrust=G.Extend(time)*weight;
-  V forward=hero.forward,right=hero.right,up=hero.up;
-  void Turn(Transform b,V axis,float deg){if(b!=null)b.rotation=Quaternion.AngleAxis(deg,axis)*b.rotation;}
-  V footL=galeFootL!=null?galeFootL.position:V.zero,footR=galeFootR!=null?galeFootR.position:V.zero;
-  Quaternion ankleL=galeFootL!=null?galeFootL.rotation:Quaternion.identity,ankleR=galeFootR!=null?galeFootR.rotation:Quaternion.identity;
-  galeHip.position+=up*(-.17f*load-.13f*thrust)+forward*(.09f*thrust);
-  Turn(galeSpine,right,23*load+31*thrust);Turn(galeChest,up,-24*load+19*thrust);
-  // Crouch, planted rear foot and advancing front foot; actual leg IK
-  // prevents the hips from floating above the original standing pose.
-  if(galeFootL!=null&&galeFootR!=null){
-   SolveGaleLimb(galeThighL,galeShinL,galeFootL,footL+forward*(.32f*thrust+.05f*load)-right*.065f*(load+thrust),forward);
-   SolveGaleLimb(galeThighR,galeShinR,galeFootR,footR-forward*(.30f*thrust+.12f*load)+right*.065f*(load+thrust),forward);
-   galeFootL.rotation=ankleL;galeFootR.rotation=ankleR;
-  }
-  Turn(galeLeftUpper,up,-19*load-25*thrust);Turn(galeLeftFore,right,15*load-18*thrust);
-  // Analytic two-bone elbow solve. Hand reaches forward on the actual
-  // assembled character; blade direction is locked to the hand.
-  float amount=Clamp01(load+thrust);if(amount<.001f)return;
-  V shoulder=galeUpper.position;
-  float a=V.Distance(shoulder,galeFore.position),b=V.Distance(galeFore.position,galeHand.position);
-  if(a<.025f||b<.025f)return;
-  V pull=shoulder-forward*(a+b)*.31f+right*(a+b)*.52f-up*(a+b)*.10f;
-  V push=shoulder+forward*(a+b)*.94f+right*(a+b)*.10f-up*(a+b)*.10f;
-  V wanted=V.Lerp(galeHand.position,V.Lerp(pull,push,thrust/(load+thrust)),amount);
-  SolveGaleLimb(galeUpper,galeFore,galeHand,wanted,right*.72f-up*.85f);
-  if(weaponGrip!=null){
-   V bladeDir=V.Lerp(-forward+right*.58f-up*.25f,forward+up*.08f,thrust/(load+thrust)).normalized;
-   var orient=Quaternion.FromToRotation(weaponGrip.forward,bladeDir)*galeHand.rotation;
-   galeHand.rotation=Quaternion.Slerp(galeHand.rotation,orient,amount);
-  }
- }
+ // Independent thrust sequence: compression, rear-foot push, actual dash,
+ // stretched sword arm and braking stride, then settled guard.
+ // Root motion/contact remain entirely owned by UpdateGale.
+ static readonly SkillPoseFrame[] galeFrames={
+  new SkillPoseFrame(0,0,0,0,0,0,new V(.30f,-.48f,.54f),new V(-.28f,-.27f,.51f),new V(26,26,0),V.zero,V.zero),
+  new SkillPoseFrame(.075f,19,-13,.09f,-.04f,4,new V(.62f,-.46f,-.24f),new V(-.20f,-.12f,.74f),new V(142,-14,-12),new V(-.11f,.05f,.16f),new V(.08f,0,-.15f)),
+  new SkillPoseFrame(.16f,26,-25,.20f,-.095f,8,new V(.60f,-.42f,-.41f),new V(-.15f,-.10f,.80f),new V(154,-11,-16),new V(-.11f,0,.22f),new V(.11f,0,-.26f)),
+  new SkillPoseFrame(.205f,34,8,.22f,.08f,-2,new V(.14f,-.20f,.90f),new V(-.29f,-.32f,-.46f),new V(18,4,8),new V(-.10f,.11f,.36f),new V(.10f,.04f,-.27f)),
+  new SkillPoseFrame(G.Contact,39,18,.20f,.14f,-6,new V(.06f,-.12f,.97f),new V(-.40f,-.31f,-.49f),new V(2,4,12),new V(-.10f,.16f,.35f),new V(.10f,.06f,-.30f)),
+  new SkillPoseFrame(.34f,36,19,.14f,.15f,-7,new V(.06f,-.15f,.97f),new V(-.34f,-.34f,-.55f),new V(1,4,10),new V(-.11f,0,.29f),new V(.10f,.14f,-.20f)),
+  new SkillPoseFrame(G.End,21,14,.18f,.09f,-3,new V(.10f,-.24f,.91f),new V(-.28f,-.34f,-.33f),new V(3,-3,10),new V(-.11f,0,.26f),new V(.11f,0,.10f)),
+  new SkillPoseFrame(.58f,10,6,.07f,.02f,0,new V(.26f,-.43f,.66f),new V(-.29f,-.29f,.06f),new V(17,11,3),new V(-.07f,0,.08f),new V(.06f,0,.05f)),
+  new SkillPoseFrame(G.Duration,0,0,0,0,0,new V(.30f,-.48f,.54f),new V(-.28f,-.27f,.51f),new V(26,26,0),V.zero,V.zero)
+ };
+ void PoseGale(float time,float weight)=>ApplySkillPose(galeFrames,time,weight,.065f,.59f,.28f);
  // Re-solve the actual rigid segment lengths against a stable elbow/knee plane.
  static void SolveGaleLimb(Transform upper,Transform lower,Transform endBone,V target,V pole){
   if(upper==null||lower==null||endBone==null)return;
@@ -117,7 +97,7 @@ public partial class Pass {
    m.lastImpact=3;EmitImpact(m,3,armor);
    if(armor){m.lastDamage=0;Talk("护甲挡住风刃");continue;}
    int damage=G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
-   if(m.lastDamage>0)EmitSkillSpectacleHit(m.obj.position+V.up*(m.bossRig!=null?.95f:.52f),galeDirection,false);
+   if(m.lastDamage>0){EmitSkillSpectacleHit(m.obj.position+V.up*(m.bossRig!=null?.95f:.52f),galeDirection,false);ManualTrace("gale-damage",m.lastDamage);}
    m.flash=.49f;Tint(m,1);kick=Max(kick,.065f);freeze=Max(freeze,.045f);
    if(m.maxHp<=5&&m.windup<=0){m.stun=Max(m.stun,.52f);m.shove=V.ClampMagnitude(m.shove+galeDirection*.22f,.44f);}
    if(m.hp==0){if(m.warning!=null)m.warning.gameObject.SetActive(false);m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=galeDirection*.84f;}
