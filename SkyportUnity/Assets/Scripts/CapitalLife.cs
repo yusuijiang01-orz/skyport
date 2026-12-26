@@ -136,8 +136,8 @@ public partial class Pass {
  void CapitalServiceGuideHUD(){
   if(!capitalFullActive||capitalPeople.Count==0)return;
   float w=W,h=Ht;V local=hero.position-CapitalOrigin;
-  if(Btn(w-172,79,146,43,capitalGuideName==null?"商贸街":"取消指引",capitalGuideName!=null)){
-   if(capitalGuideName==null)CapitalGuideTo("王城商贸街",-71,5.5f);
+  if(Btn(w-172,79,146,43,capitalGuideName==null?"王城导览":"取消指引",capitalGuideName!=null)){
+   if(capitalGuideName==null){page=12;return;}
    else{capitalGuideName=null;capitalServiceGuide=null;}
   }
   if(capitalGuideName==null||capitalServiceGuide==null)return;
@@ -155,6 +155,35 @@ public partial class Pass {
   GUI.matrix=old*Matrix4x4.TRS(new V(center.x,center.y,0),Quaternion.Euler(0,0,angle),V.one);
   Box(new Rect(-4,-26,8,16),gold,3);GUI.matrix=old;
   Text(capitalGuideName+"  "+RoundToInt(dist)+" m",w/2-185,132,17,gold,true,370);
+ }
+ bool CapitalDestination(float x,float y,float w,string name,float gx,float gz){
+  var box=new Rect(x,y,w,64);Box(box,Hex(0x203745),8);
+  Text(name,x+15,y+32,23,cream,false,w-100);
+  V local=hero.position-CapitalOrigin;
+  Text(RoundToInt(Flat(new V(gx,0,gz)-local).magnitude)+" m",x+w-90,y+32,18,reliefMuted,true,78);
+  if(!GUI.Button(box,"",GUIStyle.none))return false;
+  Cue(1);return true;
+ }
+ void CapitalGuideMenu(){
+  float x=(W-1044)/2,y=(Ht-638)/2;
+  Box(new Rect(0,0,W,Ht),new Color(.015f,.03f,.05f,.52f),0);
+  Box(new Rect(x,y,1044,638),reliefInk,15);Box(new Rect(x,y,1044,638),reliefEdge,15,1.3f);
+  Text("王城导览",x+35,y+42,34,cream,false,620);
+  Text("选择地点，沿指引前往",x+35,y+96,24,reliefMuted,false,930);
+  if(Btn(x+963,y+14,58,50,"×")){page=0;return;}
+  V local=hero.position-CapitalOrigin;
+  V back=Flat(CapitalArrival-local).sqrMagnitude<Flat(CapitalPortalFront-local).sqrMagnitude?CapitalArrival:CapitalPortalFront;
+  if(CapitalDestination(x+35,y+132,974,"矿区入口",CapitalMineDoor.x,CapitalMineDoor.z)){CapitalGuideTo("矿区入口",CapitalMineDoor.x,CapitalMineDoor.z);return;}
+  if(CapitalDestination(x+35,y+206,480,"商贸街",-71,5.5f)){CapitalGuideTo("王城商贸街",-71,5.5f);return;}
+  if(CapitalDestination(x+529,y+206,480,"返回白帆码头",back.x,back.z)){if(CapitalNear(back,6)){page=0;LeaveCapital();}else CapitalGuideTo("返回白帆码头",back.x,back.z);return;}
+  Text(CommissionAvailable?"商铺 · 矿业委托可找铁匠":"商铺",x+35,y+307,21,reliefMuted,false,974);
+  int i=0;
+  foreach(var person in capitalPeople){
+   var p=person.post;if(!p.Service)continue;
+   float u=x+35+(i%2)*494,v=y+334+(i/2)*74;i++;
+   string label=p.Name.Replace(" · 王城店","");
+   if(CapitalDestination(u,v,480,label,p.X,p.Z)){CapitalGuideTo(p.Name,p.X,p.Z);return;}
+  }
  }
  void CapitalNearbyInteraction(){
   var found=NearbyCapitalPerson();if(found==null)return;

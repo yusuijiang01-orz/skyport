@@ -154,7 +154,7 @@ public partial class Pass{
   }
   if(page==0)OfflineBanner();
   if(fade>0&&(page==0||!checking)){
-   float y=page==0?(!InQuarry&&!CapitalExploring&&Safe?14:MineFocused?Ht-235:Ht-262):14;
+   float y=page==0?(CapitalExploring||!InQuarry&&Safe?14:MineFocused?Ht-235:Ht-262):14;
    Box(new Rect(W/2-210,y,420,42),night,21);Text(message,W/2-210,y+21,18,cream,true,420);
   }
  }
@@ -217,6 +217,7 @@ public partial class Pass{
   DrawHotbar();
  }
  void Panel(){
+  if(page==12){CapitalGuideMenu();return;}
   if(page==11){DockServices();return;}
   if(page==10){ReliefBoard();return;}
   if(page==9){TrialMenu();return;}

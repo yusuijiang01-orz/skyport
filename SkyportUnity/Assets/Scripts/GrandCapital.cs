@@ -395,9 +395,6 @@ public partial class Pass {
   Box(new Rect(22,19,275,76),night,5);
   Text(CapitalDistrict(),35,42,23,cream,false,250);
   Text("金币 "+Coins(state.cash)+"  ·  生命 "+hp+"/100",35,71,18,gold,false,250);
-  V local=hero.position-CapitalOrigin;
-  Text("矿区 "+RoundToInt(Flat(CapitalMineDoor-local).magnitude)+" m   ·   传送门 "+RoundToInt(Flat(CapitalPortalFront-local).magnitude)+" m",w/2-230,29,19,cream,true,460);
-  if(CommissionAvailable)Text("矿业委托：矿区或商贸街铁匠，交4矿石得18金",w/2-230,55,15,mint,true,460);
   if(Btn(w-172,18,146,48,"资产")){page=2;return;}
   if(ReliefNotice(22,101))return;
   CapitalServiceGuideHUD();
