@@ -205,8 +205,9 @@ public partial class Pass {
     int skill=TideSkillRules.Rank(life.tideRank),tuition=TideSkillRules.TrainingCost(life.tideRank);
     int normal=WeaponProgression.Damage(rank,1,1),heavy=WeaponProgression.Damage(rank,3,1),wave=TideSkillRules.Damage(rank,false,false);
     int next=Min(rank+1,WeaponProgression.MaxRank);
-    Text(WeaponProgression.Name(rank)+" "+rank+" 阶  ·  普攻 "+normal+"  ·  终结 "+heavy+"  ·  潮刃 "+wave,x+27,y+91,18,cream,false,555);
+    Text(WeaponProgression.Name(rank)+" "+rank+" 阶  ·  普攻 "+normal+"  ·  终结 "+heavy+"  ·  潮刃 "+wave+(GaleUnlocked?"  ·  回旋刃 "+UndertowRules.Damage(rank,false,false):""),x+27,y+91,18,cream,false,555);
     string preview=price==0?"武器已满阶":"下阶伤害  "+normal+"→"+WeaponProgression.Damage(next,1,1)+"  ·  "+heavy+"→"+WeaponProgression.Damage(next,3,1)+"  ·  "+wave+"→"+TideSkillRules.Damage(next,false,false);
+    if(GaleUnlocked&&price>0)preview+="  ·  "+UndertowRules.Damage(rank,false,false)+"→"+UndertowRules.Damage(next,false,false);
     Text(preview,x+27,y+117,18,mint,false,555);
     if(Do(0,price==0?"武器已满阶":WeaponProgression.Name(rank+1)+"  ·  "+price+(rank==0?" 金 · 解锁风刃":" 金 · 升阶"))&&price>0){
      if(WeaponProgression.TryUpgrade(ref life.weaponRank,ref state.cash)){
@@ -218,7 +219,11 @@ public partial class Pass {
      else Talk("金币不足，白帆码头可以接单");
     }
     if(Do(2,"出售一件装备货物  +8 金")){if(life.gear>0){life.gear--;state.cash+=8;Finish("装备货物已售出");}else Talk("没有装备货物 · 你的武器不会出售");}
-    if(Do(3,"前往矿洞 · 试剑"))Navigate(Place("mine"));
+    if(GaleUnlocked&&Btn(x+25,y+396,250,70,undertow?"已装回旋 · 换突进":"已装突进 · 换回旋",false)){
+     undertow=!undertow;
+     Talk(undertow?"回旋刃 · 原地横扫 2 米 · 7 秒":"风刃突进 · 向前突刺 · 7 秒");
+    }
+    if(GaleUnlocked?Btn(x+285,y+396,300,70,"前往矿洞 · 试剑",false):Do(3,"前往矿洞 · 试剑"))Navigate(Place("mine"));
     break;
    case "smith":
     Info("矿石 "+life.ore+"   ·   装备货物 "+life.gear);

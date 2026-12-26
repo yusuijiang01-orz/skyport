@@ -466,6 +466,14 @@ public partial class Pass {
     Debug.Log("CRAWLER_COUNTER_GUI_PASS damage=2 hp=100 travel="+Flat(hero.position-start).magnitude);
     Follow();TickImpactVfx(.04f);freeze=.9f;Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
+   if(scenario=="gale-spin-confirm"){
+    var target=qaGaleTouchTarget;
+    PreviewAssert(undertow&&target!=null&&galeSkill.Requested,"spin GUI missing");
+    int initial=target.hp;
+    for(int i=0;i<45&&(i==0||act==Act.GaleSkill&&current.t<.36f);i++)Tick(1/60f,Vector2.zero,false,true);
+    PreviewAssert(initial-target.hp==2&&galeCooldown>6&&galeDistance==0,"GUI spin failed hp="+target.hp+" cooldown="+galeCooldown+" travel="+galeDistance);
+    qaGaleTouchTarget=null;Follow();Debug.Log("UNDERTOW_GUI_PASS");Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario=="gale-touch-confirm"){
     PreviewAssert(qaGaleTouchTarget!=null&&MineFocused&&galeSkill.Requested,"actual skill GUI action did not reach input buffer");
     GaleQAContact(qaGaleTouchTarget,false);qaGaleTouchTarget=null;
@@ -624,8 +632,52 @@ public partial class Pass {
      PreviewWalkCapital(new V(0,0,-118),new V(-80,0,-118),new V(-80,0,-116));orbit=0;Follow();
     }
    }else if(scenario.StartsWith("gale-",StringComparison.Ordinal)){
-    bool armor=scenario=="gale-armor";var target=PrepareGaleQA(scenario=="gale-locked"?0:1,armor);
-    if(scenario=="gale-touch-setup"){qaGaleTouchTarget=target;}
+    if(scenario=="gale-spin-setup")PreviewAssert(undertow,"shop selection missing");
+    undertow=scenario.StartsWith("gale-spin-",StringComparison.Ordinal);
+    bool armor=scenario=="gale-armor"||scenario=="gale-spin-armor";var target=PrepareGaleQA(scenario=="gale-locked"?0:1,armor);
+    if(scenario=="gale-spin-setup"){
+     qaGaleTouchTarget=target;target.obj.position=target.center=NaturalEncounterPoint(hero.position+hero.forward*1.45f);
+    }else if(scenario=="gale-spin-wall"||scenario=="gale-spin-interrupt"){
+     bool wall=scenario=="gale-spin-wall";
+     if(wall){
+      float z=NaturalMineNav.GateOne-.30f;
+      hero.SetPositionAndRotation(MineOrigin+new V(0,MineFloor(0,z),z),Quaternion.identity);
+      PreviewAssert(TideWallLimit(hero.position,V.forward,2)<.42f,"gate not locked");
+     }
+     target.obj.position=target.center=hero.position+hero.forward*1.35f;
+     int initial=target.hp;
+     RequestGaleSkill();
+     for(int i=0;i<65;i++){
+      Tick(1/60f,Vector2.zero,false,true);
+      if(i==6&&!wall)Injure(false,7);
+     }
+     PreviewAssert(target.hp==initial&&target.lastGale!=galeCast&&galeCooldown>5&&!galeSkill.Casting,"blocked spin or interruption failed");
+     Debug.Log("UNDERTOW_BLOCKED_PASS "+scenario);
+    }else if(undertow){
+     V f=hero.forward;
+     if(!armor)target.obj.position=target.center=NaturalEncounterPoint(hero.position+f*1.45f);
+     var rear=armor?null:quarryEnemies[1];
+     if(rear!=null)rear.obj.position=rear.center=NaturalEncounterPoint(hero.position-f*1.30f);
+     int startHp=target.hp,rearHp=rear==null?0:rear.hp,cracks=guardianCracks;
+     V origin=hero.position;
+     RequestGaleSkill();
+     for(int n=0;n<100;n++){
+      Tick(1/60f,Vector2.zero,false,true);
+      if(act!=Act.GaleSkill)break;
+      if(current.t<.17f)PreviewAssert(target.hp==startHp,"premature spin");
+      if(current.t>.35f&&current.t<.375f){
+       PreviewAssert(galeSpectacle!=null&&galeSpectacle.renderer.enabled&&V.Dot(blade.forward,hero.right)<-.5f,"spin rig or arc missing");
+       if(!armor)PreviewAssert(target.hp<startHp&&rear.hp==rearHp,"sweep did not cross front before rear");
+       if(scenario=="gale-spin-pose")break;
+      }
+     }
+     PreviewAssert(galeCooldown>5&&Flat(hero.position-origin).magnitude<.12f,"spin travel or cooldown");
+     if(armor)PreviewAssert(target.lastGale==galeCast&&target.hp==startHp&&guardianCracks==cracks,"spin armor");
+     else if(scenario!="gale-spin-pose")PreviewAssert(startHp-target.hp==2&&rearHp-rear.hp==2&&act!=Act.GaleSkill,"spin rear damage or recovery");
+     RequestGaleSkill();
+     PreviewAssert(!galeSkill.Requested,"spin accepted a cooldown recast");
+     Debug.Log("UNDERTOW_PASS "+scenario+" front="+(startHp-target.hp)+" rear="+(rear==null?0:rearHp-rear.hp)+" t="+current.t);
+    }else if(scenario=="gale-touch-setup"){qaGaleTouchTarget=target;}
     else if(scenario=="gale-locked"){
      RequestGaleSkill();Tick(1/60f,Vector2.zero,false,true);
      PreviewAssert(act!=Act.GaleSkill&&galeCooldown==0&&!galeSkill.Requested&&!MineLayout.galeUnlocked,"locked skill visible or castable");Debug.Log("GALE_LOCKED_PASS");

@@ -15,6 +15,19 @@ public static class GaleSkillRules {
   along>=Math.Max(0,from-.18f)&&along<=to+Reach+bonusReach&&Math.Abs(lateral)<=HalfWidth+bonusWidth&&Math.Abs(vertical)<=1.35f;
  public static int Damage(int rank,bool exposed,bool armor)=>armor?0:WeaponProgression.Damage(rank,3,exposed?3:2);
 }
+// Clockwise bearing is positive. The blade crosses the front first, then the back.
+public static class UndertowRules {
+ public const float Radius=2f,Start=GaleSkillRules.Start,End=.54f;
+ public static float Turn(float t)=>360f*GaleSkillRules.Smooth((t-Start)/(End-Start));
+ public static bool Swept(float before,float after,float bearing,float distance,float height,float bodyBonus){
+  if(before>=End||after<Start||distance>Radius+bodyBonus||Math.Abs(height)>1.05f)return false;
+  float phase=(75f-bearing+360f)%360f;
+  float low=Turn(before)-10f,high=Turn(after)+10f;
+  return phase>=low&&phase<=high||phase+360f<=high||phase-360f>=low;
+ }
+ public static int Damage(int rank,bool exposed,bool armor)=>armor?0:WeaponProgression.Damage(rank,1,exposed?3:2);
+}
+
 public sealed class GaleSkillState {
  public float CooldownLeft{get;private set;}
  public float RequestLeft{get;private set;}

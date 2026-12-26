@@ -211,6 +211,16 @@ public partial class Pass {
   Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref balance)&&gearRank==1&&balance==9,"insufficient second upgrade is atomic");
   float endless=float.PositiveInfinity;Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref endless)&&gearRank==1,"invalid balance never equips");
   Assert(!GaleSkillRules.Unlocked(0)&&GaleSkillRules.Unlocked(1)&&!GaleSkillRules.Unlocked(99),"earned first sword unlocks wind-step");
+  for(int a=-180;a<=180;a++){
+   Assert(UndertowRules.Swept(.10f,.65f,a,2,0,0),"long frame sweep covers all bearings");
+   bool hit=false;
+   for(int frame=0;frame<60;frame++)hit|=UndertowRules.Swept(frame/60f,(frame+1)/60f,a,2,0,0);
+   Assert(hit,"ordinary frame sweep covers all bearings");
+  }
+  Assert(!UndertowRules.Swept(0,.17f,75,1,0,0)&&!UndertowRules.Swept(.55f,.65f,75,1,0,0),"no load or recovery damage");
+  Assert(UndertowRules.Swept(.18f,.34f,0,1,0,0)&&!UndertowRules.Swept(.18f,.34f,180,1,0,0),"front before rear");
+  Assert(!UndertowRules.Swept(0,1,0,2.01f,0,0)&&!UndertowRules.Swept(0,1,0,1,1.1f,0),"range and height limits");
+  Assert(UndertowRules.Damage(1,false,false)==2&&UndertowRules.Damage(4,false,false)==4&&UndertowRules.Damage(4,true,true)==0,"weapon progression and armor");
   var gale=new GaleSkillState();gale.Request(false);Assert(!gale.TryBegin(true,false),"locked input never casts");
   gale.Request(true);Assert(!gale.TryBegin(false,true)&&gale.Requested,"buffer survives ineligible action");
   Assert(gale.TryBegin(true,true)&&gale.CooldownLeft==GaleSkillRules.Cooldown,"independent cooldown");

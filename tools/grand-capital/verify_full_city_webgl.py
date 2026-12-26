@@ -2,6 +2,7 @@ import pathlib, os, shutil, subprocess, time, json, urllib.request, re
 from PIL import Image
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[2]
+spin_only=os.environ.get("SKYPORT_QA_UNDERTOW")=="1"
 tag=os.environ.get("SKYPORT_QA_TAG","")
 assert not tag or re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",tag),"Invalid local QA tag"
 suffix="-"+tag if tag else ""
@@ -15,17 +16,21 @@ out=root/"LocalPreviewQA"/("MobileBrowser"+run_suffix);out.mkdir(parents=True,ex
 build=root/("MobilePreviewQA"+suffix)/"MioWeb"
 assert (build/"Build"/"MioWeb.data").stat().st_size>500000
 server=root/"LocalPreviewQA"/("MobileServer"+run_suffix)
+if spin_only:
+ # Keep both bundle and parent SQLite files unique to this guest run.
+ server=server/"guest"
 assert not server.exists(), "Use new isolated QA directory to preserve old test evidence"
 server.mkdir(parents=True)
 for f in (root/"server").iterdir():
  if f.is_file() and f.suffix in (".mjs",".js",".html",".png",".jpg",".txt",".json"):
   shutil.copy2(f,server/f.name)
 # Use exact real town customization, only copy non-player configuration.
-shutil.copy2(root.parent/"站点"/"town.json",server/"town.json")
+if not spin_only:shutil.copy2(root.parent/"站点"/"town.json",server/"town.json")
 shutil.copytree(build,server/"MioWeb")
 f=server/"mobile.mjs";s=f.read_text(encoding="utf8")
 src="(process.argv.includes('--preview')||process.argv.includes('--bundle-preview'))?18780:18779"
-assert src in s;f.write_text(s.replace(src,"18781"),encoding="utf8")
+port="18937" if spin_only else "18781"
+assert src in s;f.write_text(s.replace(src,port),encoding="utf8")
 # Port 18780 is an existing user's preview process, leave it untouched.
 # Intercept only browser's local test origin and forward to the independent
 # 18781 copy: no request uses the existing preview or production real DB.
@@ -35,7 +40,7 @@ try:
  revision=None
  for _ in range(90):
   try:
-   r=urllib.request.urlopen("http://127.0.0.1:18781/",timeout=2);revision=r.headers["X-Skyport"];r.close();break
+   r=urllib.request.urlopen("http://127.0.0.1:"+port+"/",timeout=2);revision=r.headers["X-Skyport"];r.close();break
   except Exception:
    if proc.poll() is not None:raise RuntimeError(proc.stdout.read())
    time.sleep(.5)
@@ -50,7 +55,7 @@ try:
   def route_proxy(route):
    url=route.request.url
    assert url.startswith("http://127.0.0.1:18780/")
-   response=route.fetch(url=url.replace("127.0.0.1:18780","127.0.0.1:18781",1),timeout=180000)
+   response=route.fetch(url=url.replace("127.0.0.1:18780","127.0.0.1:"+port,1),timeout=180000)
    route.fulfill(response=response)
   page.route("http://127.0.0.1:18780/**",route_proxy)
   r=page.goto("http://127.0.0.1:18780/?skyportQA=1",wait_until="domcontentloaded",timeout=60000)
@@ -67,6 +72,32 @@ try:
    raise AssertionError("Missing marker "+marker+" messages "+str(logs[-20:]))
   wait_marker("SKYPORT_LOCAL_QA_READY",180)
   print("Actual WebGL guest loaded",flush=True)
+  if spin_only:
+   scale=min(width/1180,height/720)
+   def scene(name):
+    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",name)
+    wait_marker("SKYPORT_LOCAL_QA_OK "+name)
+    page.wait_for_timeout(500)
+    page.screenshot(path=str(out/(name+".png")))
+    print(name,flush=True)
+   def tap(x,y):
+    page.touchscreen.tap(round(x),round(y))
+    page.wait_for_timeout(400)
+   scene("progression-gear")
+   tap(width/2,height/2-85*scale)
+   scene("progression-gear-check")
+   tap(width/2-140*scale,height/2+167*scale)
+   page.screenshot(path=str(out/"equipped.png"))
+   scene("gale-spin-setup")
+   tap(width-260*scale,height-365*scale)
+   scene("gale-spin-confirm")
+   for name in ("gale-spin-pose","gale-spin-sweep","gale-spin-armor","gale-spin-wall","gale-spin-interrupt","gale-strike","gale-armor","gale-chain","tide-upgraded"):
+    scene(name)
+   assert not errors,errors
+   (out/"result.json").write_text(json.dumps(dict(revision=revision,viewport=view,logs=logs,errors=errors),ensure_ascii=False,indent=2),encoding="utf8")
+   browser.close()
+   print("UNDERTOW MOBILE WEBGL QA PASSED",flush=True)
+   raise SystemExit(0)
   page.evaluate("window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA','capital-guide-spawn')")
   wait_marker("SKYPORT_LOCAL_QA_OK capital-guide-spawn",120)
   page.wait_for_timeout(1500)

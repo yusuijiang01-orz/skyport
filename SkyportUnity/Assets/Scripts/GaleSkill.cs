@@ -30,7 +30,10 @@ public partial class Pass {
   new SkillPoseFrame(.58f,10,6,.07f,.02f,0,new V(.26f,-.43f,.66f),new V(-.29f,-.29f,.06f),new V(17,11,3),new V(-.07f,0,.08f),new V(.06f,0,.05f)),
   new SkillPoseFrame(G.Duration,0,0,0,0,0,new V(.30f,-.48f,.54f),new V(-.28f,-.27f,.51f),new V(26,26,0),V.zero,V.zero)
  };
- void PoseGale(float time,float weight)=>ApplySkillPose(galeFrames,time,weight,.065f,.59f,.28f);
+ void PoseGale(float time,float weight){
+  if(undertow)PoseUndertow(time,weight);
+  else ApplySkillPose(galeFrames,time,weight,.065f,.59f,.28f);
+ }
  // Re-solve the actual rigid segment lengths against a stable elbow/knee plane.
  static void SolveGaleLimb(Transform upper,Transform lower,Transform endBone,V target,V pole){
   if(upper==null||lower==null||endBone==null)return;
@@ -59,10 +62,11 @@ public partial class Pass {
   if(galeDirection.sqrMagnitude<.01f)galeDirection=V.forward;
   galeOrigin=hero.position;galeDistance=0;galeLimit=0;galeCast++;
   hero.rotation=Quaternion.LookRotation(galeDirection);velocity=V.zero;attackRequest=0;chain=0;stance=3;
-  Play(Act.GaleSkill,.075f);Talk("风刃突进 · 近战突进");ProgressionEvidence("gale-cast");return true;
+  Play(Act.GaleSkill,.075f);Talk(undertow?"回旋刃":"风刃突进 · 近战突进");ProgressionEvidence(undertow?"undertow-cast":"gale-cast");return true;
  }
  void UpdateGale(float before,float after,bool simulate){
   if(act!=Act.GaleSkill||!MineFocused||page!=0||!galeSkill.Casting){HideGaleFx();return;}
+  if(undertow){UpdateUndertow(before,after,simulate);return;}
   if(galeSkill.Commit(before,after)){
    galeOrigin=hero.position;galeDistance=0;galeLimit=TideWallLimit(galeOrigin,galeDirection,G.MaxTravel);
    var right=V.Cross(V.up,galeDirection).normalized;
@@ -93,15 +97,18 @@ public partial class Pass {
    // Direct target visibility prevents narrow side hits across closed gates.
    V line=Flat(m.obj.position-hero.position);float distance=line.magnitude;
    if(distance>.15f&&TideWallLimit(hero.position,line/distance,distance)<distance-.15f)continue;
+   ResolveSecondSkill(m,galeDirection);
+  }
+ }
+ void ResolveSecondSkill(Mob m,V direction){
    m.lastGale=galeCast;bool armor=QuarryGuardian(m)&&step==0;
    m.lastImpact=3;EmitImpact(m,3,armor);
-   if(armor){m.lastDamage=0;Talk("护甲挡住风刃");continue;}
-   int damage=G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
-   if(m.lastDamage>0){EmitSkillSpectacleHit(m.obj.position+V.up*(m.bossRig!=null?.95f:.52f),galeDirection,false);ManualTrace("gale-damage",m.lastDamage);}
+   if(armor){m.lastDamage=0;Talk(undertow?"护甲挡住回旋":"护甲挡住风刃");return;}
+   int damage=undertow?UndertowRules.Damage(life.weaponRank,m.exposed,false):G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
+   if(m.lastDamage>0){EmitSkillSpectacleHit(m.obj.position+V.up*(m.bossRig!=null?.95f:.52f),direction,false);ManualTrace(undertow?"undertow-damage":"gale-damage",m.lastDamage);}
    m.flash=.49f;Tint(m,1);kick=Max(kick,.065f);freeze=Max(freeze,.045f);
-   if(m.maxHp<=5&&m.windup<=0){m.stun=Max(m.stun,.52f);m.shove=V.ClampMagnitude(m.shove+galeDirection*.22f,.44f);}
-   if(m.hp==0){if(m.warning!=null)m.warning.gameObject.SetActive(false);m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=galeDirection*.84f;}
-  }
+   if(m.maxHp<=5&&m.windup<=0){m.stun=Max(m.stun,.52f);m.shove=V.ClampMagnitude(m.shove+direction*(undertow?.43f:.22f),.44f);}
+   if(m.hp==0){if(m.warning!=null)m.warning.gameObject.SetActive(false);m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=direction*.84f;}
  }
  // A reusable, three-ribbon warm kinetic trail; actual position is bounded
  // by the collision-checked dash. No impact effects are emitted on a miss.

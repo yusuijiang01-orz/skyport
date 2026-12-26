@@ -7,7 +7,7 @@ using Rules=QuarryDuelRules;
 using V=UnityEngine.Vector3;
 public static class Form {public static Color Hex(int c)=>new Color((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f,1);}
 namespace UnityEngine {
- public struct Color {public float r,g,b,a;public Color(float r,float g,float b,float a=1)=>(this.r,this.g,this.b,this.a)=(r,g,b,a);}
+ public struct Color {public static Color white=>new Color(1,1,1);public float r,g,b,a;public Color(float r,float g,float b,float a=1)=>(this.r,this.g,this.b,this.a)=(r,g,b,a);}
  public struct Vector2 {public float x,y;public Vector2(float x,float y)=>(this.x,this.y)=(x,y);}
  public struct Vector3 {public float x,y,z;public Vector3(float x,float y,float z)=>(this.x,this.y,this.z)=(x,y,z);public static Vector3 up=>new(0,1,0);public static Vector3 operator +(Vector3 a,Vector3 b)=>new(a.x+b.x,a.y+b.y,a.z+b.z);public static Vector3 operator *(Vector3 a,float b)=>new(a.x*b,a.y*b,a.z*b);public static float Distance(Vector3 a,Vector3 b)=>MathF.Sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));}
  public struct Rect {public float x,y,width,height;public Rect(float x,float y,float width,float height)=>(this.x,this.y,this.width,this.height)=(x,y,width,height);public Vector2 center=>new(x+width/2,y+height/2);}
@@ -21,6 +21,7 @@ namespace UnityEngine {
  public class Camera {public Vector3 WorldToScreenPoint(Vector3 p)=>new(710,330,3);}
 }
 public partial class Pass {
+ bool undertow;
  record Cmd(string type,float x,float y,float w,float h,float radius,float border,float[] color,string text=null,int size=0,bool center=false,int glyph=-1);
  readonly System.Collections.Generic.List<Cmd> commands=new();
  float W,Ht;float scale=1,padL=0,padB=0,touchUntil=0,rollRequest=0,jumpRequest=0,cool=0,tideCooldown=0,galeCooldown=0;bool galeAvailable=false,drag=false,touchHeld=false,autoFight=false;
@@ -121,6 +122,11 @@ public partial class Pass {
   p.RequestGaleSkill();p.Capture();p.ExpectTile(17,p.MineLayout.GaleSkill);
   Time.unscaledTime=1.2f;p.galeCooldown=6.5f;p.Capture();p.ExpectTile(18,p.MineLayout.GaleSkill);
   if(!p.commands.Any(c=>c.type=="text"&&c.text==6.5f.ToString("0.0")))throw new Exception("gale cooldown absent");
+  p.undertow=true;p.Capture();
+  var slot=p.MineLayout.GaleSkill;
+  if(!p.commands.Any(c=>c.type=="box"&&c.x==slot.x-slot.r&&c.y==slot.y-slot.r&&c.w==2*slot.r)
+    ||p.commands.Any(c=>c.type=="touch-atlas"&&c.glyph>=16)
+    ||!p.commands.Any(c=>c.type=="text"&&c.text==6.5f.ToString("0.0")))throw new Exception("spin replacement or shared cooldown absent");
   p.galeAvailable=false;p.Capture();if(p.commands.Any(c=>c.type=="touch-atlas"&&c.glyph>=16))throw new Exception("locked button persisted");Time.unscaledTime=1;
  }
  public static void Main(string[] args){

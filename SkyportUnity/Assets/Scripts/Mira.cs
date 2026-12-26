@@ -319,7 +319,7 @@ public partial class Pass{
   }
   if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
   if(attackRequest>0&&CounterReady(axis))BeginCounter(axis);
-  if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land||act==Act.TideSkill&&tideSkill.Released||act==Act.GaleSkill&&t>=GaleSkillRules.End)){
+  if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land||act==Act.TideSkill&&tideSkill.Released||act==Act.GaleSkill&&t>=(undertow?UndertowRules.End:GaleSkillRules.End))){
    // Commit the movement at takeoff. A small joystick release must not reverse the roll.
    V requested=direction.magnitude>.32f?direction.normalized:velocity.sqrMagnitude>1?velocity.normalized:hero.forward;
    rollDir=requested.normalized;

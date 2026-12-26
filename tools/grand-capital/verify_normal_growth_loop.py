@@ -10,7 +10,11 @@ out=root/'LocalPreviewQA'/('NormalGrowthLoop-'+tag+('-'+run if run else ''));ass
 srv=out/'server';srv.mkdir()
 for f in (root/'server').iterdir():
  if f.is_file() and f.suffix in ('.mjs','.js','.html','.png','.jpg','.txt','.json'):shutil.copy2(f,srv/f.name)
-shutil.copy2(root.parent/'站点'/'town.json',srv/'town.json');shutil.copytree(build,srv/'MioWeb')
+spin=os.environ.get('SKYPORT_QA_UNDERTOW')=='1'
+if spin:
+ assert os.environ.get('SKYPORT_QA_MANUAL')=='1' and os.environ.get('SKYPORT_QA_GALE_FIRST')=='1'
+else:shutil.copy2(root.parent/'站点'/'town.json',srv/'town.json')
+shutil.copytree(build,srv/'MioWeb')
 config=json.loads((srv/'town.json').read_text(encoding='utf8-sig'));start=config['startCash'];pay=config['deliveryPay']
 assert start<20 and start+pay<20<=start+2*pay,"actual town configuration no longer has a two-delivery first upgrade"
 f=srv/'mobile.mjs';s=f.read_text(encoding='utf8');orig="(process.argv.includes('--preview')||process.argv.includes('--bundle-preview'))?18780:18779"
@@ -66,6 +70,8 @@ try:
   # Second upgrade cannot be bought with the remaining earnings; prove from
   # markers at actual arrival/entry, not from a synthetic save.
   tap(W/2,H/2-85);page.wait_for_timeout(350)
+  if spin:
+   tap(W/2-140,H/2+167);shot('07b-undertow')
   tap(W/2,H/2+167);expect('arrive-mine',start+2*pay-20,2,False,1)
   action();expect('open-mine',start+2*pay-20,2,False,1)
   tap(W/2,H/2-85);page.wait_for_timeout(500)
@@ -134,22 +140,23 @@ try:
     try:
      page.wait_for_timeout(35)
      cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x-round(24*scale),'y':y-round(66*scale),'id':1}]})
-     page.wait_for_timeout(210)
+     page.wait_for_timeout(655 if spin else 210)
     finally:cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    skill='undertow' if spin else 'gale'
     gale_start=len(logs);tap(W-260,H-365)
     gale_cast=wait_trace('play-GaleSkill',gale_start,seconds=2);assert gale_cast['auto']=='0'
-    page.wait_for_timeout(110);page.screenshot(path=str(out/'08b-gale-charge.png'))
-    page.wait_for_timeout(185);page.screenshot(path=str(out/'08b-gale-release.png'))
+    page.wait_for_timeout(110);page.screenshot(path=str(out/('08b-'+skill+'-charge.png')))
+    page.wait_for_timeout(185);page.screenshot(path=str(out/('08b-'+skill+'-release.png')))
     page.wait_for_timeout(550)
     import base64
     captured=page.evaluate("""() => new Promise(resolve=>{const {recorder,stream,chunks}=window.skillQAClip;
        recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const r=new FileReader();
          r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(new Blob(chunks,{type:'video/webm'}));};recorder.stop();})""")
-    (out/'gale-actual.webm').write_bytes(base64.b64decode(captured))
-    damage=[e for e in trace(gale_start) if e['event']=='gale-damage' and int(e['value'])>0]
-    (out/'gale-direct-touch.json').write_text(json.dumps({'cast':gale_cast,'damage':damage,'trace':trace(gale_start)},indent=2),encoding='utf8')
-    assert damage, 'real aimed Gale cast did not hit; footage retained, no debug retries'
-    print('NORMAL GALE DIRECT HIT PASS',json.dumps(damage),flush=True)
+    (out/(skill+'-actual.webm')).write_bytes(base64.b64decode(captured))
+    damage=[e for e in trace(gale_start) if e['event']==skill+'-damage' and int(e['value'])>0]
+    (out/(skill+'-direct-touch.json')).write_text(json.dumps({'cast':gale_cast,'damage':damage,'trace':trace(gale_start)},indent=2),encoding='utf8')
+    assert damage, skill+' missed, footage retained'
+    print('NORMAL '+skill+' DIRECT HIT PASS',json.dumps(damage),flush=True)
    elif os.environ.get('SKYPORT_QA_SKILL_VFX')=='1':
     # Ordinary guest acceptance of the two real active-skill buttons.
     # No debug placement or changes to combat state.
@@ -294,11 +301,11 @@ try:
      roll();page.wait_for_timeout(850)
    assert gale_cast is not None,trace(gale_start)
   else:tap(W-260,H-365)
-  expect('gale-cast',start+2*pay-20,2,False,1)
+  expect('undertow-cast' if spin else 'gale-cast',start+2*pay-20,2,False,1)
   if os.environ.get('SKYPORT_QA_SKILL_VFX')=='1':
    page.wait_for_timeout(115);page.screenshot(path=str(out/'08b-gale-charge.png'))
    page.wait_for_timeout(170);page.screenshot(path=str(out/'08b-gale-release.png'))
-  else:shot('08b-earned-wind-step')
+  else:shot('08b-undertow' if spin else '08b-earned-wind-step')
 
   # Reload the same guest during the instance. A safe exterior mine checkpoint,
   # rather than the starter house or a live fight, must resume. Opening the
