@@ -27,7 +27,12 @@ for f in (root/"server").iterdir():
  if f.is_file() and f.suffix in (".mjs",".js",".html",".png",".jpg",".txt",".json"):
   shutil.copy2(f,server/f.name)
 # Use exact real town customization, only copy non-player configuration.
-if not spin_only or os.environ.get("SKYPORT_QA_USE_TOWN_CONFIG")=="1":shutil.copy2(root.parent/"站点"/"town.json",server/"town.json")
+config_override=os.environ.get("SKYPORT_QA_TOWN_CONFIG")
+if config_override or not spin_only or os.environ.get("SKYPORT_QA_USE_TOWN_CONFIG")=="1":
+ config_source=pathlib.Path(config_override) if config_override else root.parent/"站点"/"town.json"
+ assert config_source.is_file(),"explicit QA config missing"
+ shutil.copy2(config_source,server/"town.json")
+print("QA town config SHA256",__import__("hashlib").sha256((server/"town.json").read_bytes()).hexdigest(),flush=True)
 shutil.copytree(build,server/"MioWeb")
 f=server/"mobile.mjs";s=f.read_text(encoding="utf8")
 src="(process.argv.includes('--preview')||process.argv.includes('--bundle-preview'))?18780:18779"

@@ -14,7 +14,12 @@ spin=os.environ.get('SKYPORT_QA_UNDERTOW')=='1'
 miss=spin and os.environ.get('SKYPORT_QA_SPIN_MISS')=='1'
 if spin:
  assert os.environ.get('SKYPORT_QA_MANUAL')=='1' and os.environ.get('SKYPORT_QA_GALE_FIRST')=='1'
-if not spin or os.environ.get('SKYPORT_QA_USE_TOWN_CONFIG')=='1':shutil.copy2(root.parent/'站点'/'town.json',srv/'town.json')
+config_override=os.environ.get('SKYPORT_QA_TOWN_CONFIG')
+if config_override or not spin or os.environ.get('SKYPORT_QA_USE_TOWN_CONFIG')=='1':
+ config_source=pathlib.Path(config_override) if config_override else root.parent/'站点'/'town.json'
+ assert config_source.is_file(),'explicit QA config missing'
+ shutil.copy2(config_source,srv/'town.json')
+print('QA town config SHA256',__import__('hashlib').sha256((srv/'town.json').read_bytes()).hexdigest(),flush=True)
 shutil.copytree(build,srv/'MioWeb')
 config=json.loads((srv/'town.json').read_text(encoding='utf8-sig'));start=config['startCash'];pay=config['deliveryPay']
 assert start<20 and start+pay<20<=start+2*pay,"actual town configuration no longer has a two-delivery first upgrade"

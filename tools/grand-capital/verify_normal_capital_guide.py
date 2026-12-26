@@ -11,7 +11,11 @@ out=root/'LocalPreviewQA'/('NormalCapitalGuide-'+tag);assert not out.exists();ou
 srv=out/'server';srv.mkdir()
 for f in (root/'server').iterdir():
  if f.is_file() and f.suffix in ('.mjs','.js','.html','.png','.jpg','.txt','.json'):shutil.copy2(f,srv/f.name)
-shutil.copy2(root.parent/'站点'/'town.json',srv/'town.json');shutil.copytree(build,srv/'MioWeb')
+config_source=pathlib.Path(os.environ['SKYPORT_QA_TOWN_CONFIG']) if os.environ.get('SKYPORT_QA_TOWN_CONFIG') else root.parent/'站点'/'town.json'
+assert config_source.is_file(),'explicit QA config missing'
+shutil.copy2(config_source,srv/'town.json')
+print('QA town config SHA256',__import__('hashlib').sha256((srv/'town.json').read_bytes()).hexdigest(),flush=True)
+shutil.copytree(build,srv/'MioWeb')
 f=srv/'mobile.mjs';s=f.read_text(encoding='utf8');orig="(process.argv.includes('--preview')||process.argv.includes('--bundle-preview'))?18780:18779"
 assert orig in s;f.write_text(s.replace(orig,'18783'),encoding='utf8')
 with socket.socket() as sock:sock.bind(('127.0.0.1',18783))
