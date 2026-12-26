@@ -144,7 +144,7 @@ public partial class Pass {
   V p=hero.position;
   bool Near(float x,float z,float r=2.6f)=>Abs(p.x-x)<r&&Abs(p.z-z)<r;
   bool Action(string s)=>Btn(w/2-115,h-208,230,56,s,true);
-  if(!DockContext&&(Safe||pin!=null)){
+  if(!DockContext&&!DeliveryAtDestination&&(Safe||pin!=null)){
    V target=state.delivery?Pier(0,-6):state.parcel?Pier(-3.7f,-42):Pier(8,-31);
    if(Inside)target=Pier(0,-48);
    else if(!state.delivery&&!state.parcel&&p.z< -35&&p.x< -3)target=Pier(-2,-35);
@@ -176,7 +176,7 @@ public partial class Pass {
     Text(name,u-61,v,16,cream,true,122);
    }
    if(!Inside)foreach(var shop in data.venues){
-    if((shop.point-p).sqrMagnitude<114&&shop.z<0)Label(shop.x,shop.z,shop.name);
+    if((!state.parcel||shop.id=="bread")&&(shop.point-p).sqrMagnitude<114&&shop.z<0)Label(shop.x,shop.z,shop.name);
    }
   }
   if(walking!=null){if(Action("停止导航"))Halt();return;}
