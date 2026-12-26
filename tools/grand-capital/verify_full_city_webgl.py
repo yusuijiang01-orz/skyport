@@ -4,7 +4,8 @@ from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[2]
 spin_only=os.environ.get("SKYPORT_QA_UNDERTOW")=="1"
 beast_only=os.environ.get("SKYPORT_QA_BEAST")=="1"
-assert not (spin_only and beast_only)
+quarry_only=os.environ.get("SKYPORT_QA_QUARRY")=="1"
+assert sum((spin_only,beast_only,quarry_only))<=1
 tag=os.environ.get("SKYPORT_QA_TAG","")
 assert not tag or re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",tag),"Invalid local QA tag"
 suffix="-"+tag if tag else ""
@@ -18,7 +19,7 @@ out=root/"LocalPreviewQA"/("MobileBrowser"+run_suffix);out.mkdir(parents=True,ex
 build=root/("MobilePreviewQA"+suffix)/"MioWeb"
 assert (build/"Build"/"MioWeb.data").stat().st_size>500000
 server=root/"LocalPreviewQA"/("MobileServer"+run_suffix)
-if spin_only:
+if spin_only or quarry_only:
  # Keep both bundle and parent SQLite files unique to this guest run.
  server=server/"guest"
 assert not server.exists(), "Use new isolated QA directory to preserve old test evidence"
@@ -36,7 +37,7 @@ print("QA town config SHA256",__import__("hashlib").sha256((server/"town.json").
 shutil.copytree(build,server/"MioWeb")
 f=server/"mobile.mjs";s=f.read_text(encoding="utf8")
 src="(process.argv.includes('--preview')||process.argv.includes('--bundle-preview'))?18780:18779"
-port="18937" if spin_only else "18938" if beast_only else "18781"
+port="18987" if quarry_only else "18937" if spin_only else "18938" if beast_only else "18781"
 assert src in s;f.write_text(s.replace(src,port),encoding="utf8")
 # Port 18780 is an existing user's preview process, leave it untouched.
 # Intercept only browser's local test origin and forward to the independent
@@ -79,6 +80,26 @@ try:
    raise AssertionError("Missing marker "+marker+" messages "+str(logs[-20:]))
   wait_marker("SKYPORT_LOCAL_QA_READY",180)
   print("Actual WebGL guest loaded",flush=True)
+  if quarry_only:
+   # Isolated fixtures check the gate and retries. The timed run starts from
+   # a fresh rank-one loadout and advances solely by controller frames.
+   entry="mine-run-spin-entry" if os.environ.get("SKYPORT_QA_MINE_UNDERTOW")=="1" else "mine-run-entry"
+   for name in ("duel-test","relay-view",entry,"mine-run-middle","mine-run-boss","mine-run-payout"):
+    page.evaluate("(n)=>window.instance.SendMessage('Skyport • Mountain Pass','LocalPreviewQA',n)",name)
+    wait_marker("SKYPORT_LOCAL_QA_OK "+name,300)
+    page.wait_for_timeout(400);page.screenshot(path=str(out/(name+".png")))
+   payouts=[x for x in logs if "MINE_CONTINUOUS_PAYOUT " in x]
+   assert len(payouts)==1,payouts
+   elapsed=float(re.search(r"elapsed=([0-9.]+)",payouts[0]).group(1))
+   assert 18*60<=elapsed<=22*60,("controller duration outside target",elapsed)
+   assert not errors,errors
+   exceptions=[x[:200] for x in logs if "Exception:" in x]
+   assert not exceptions,exceptions[:3]
+   result=dict(revision=revision,entry=entry,simulated_seconds=elapsed,payout=payouts[0],viewport=view)
+   (out/"quarry.json").write_text(json.dumps(result,indent=2),encoding="utf8")
+   print("QUARRY WEBGL CONTROLLER PASS",result,flush=True)
+   browser.close()
+   raise SystemExit(0)
   if beast_only:
    import base64
    def scene(name,shot=True):

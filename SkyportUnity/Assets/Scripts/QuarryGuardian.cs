@@ -314,6 +314,7 @@ public partial class Pass {
  void SetupQuarryRock(){
   rockWait=2.15f;rockTime=rockFade=0;rockWarn=rockFall=rockDrop=null;
  }
+ partial void RelayRockImpact(V center);
  void QuarryRockTick(float dt){
   if(page!=0)return;
   if(QuarryClear||hp<=0){ClearMarker(ref rockWarn);ClearMarker(ref rockDrop);ClearMarker(ref rockFall);rockTime=rockFade=0;return;}
@@ -332,6 +333,7 @@ public partial class Pass {
    }
    if(rockTime<=0){
     ClearMarker(ref rockWarn);ClearMarker(ref rockDrop);
+    RelayRockImpact(rockTarget);
     V p=Flat(TrialPosition);
     if(Rules.Disk(p.x,p.z,rockTarget.x,rockTarget.z,Rules.RockRadius)){
      if(DodgeWindow)Talk("精准闪避 · 落石无伤");

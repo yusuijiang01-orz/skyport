@@ -48,3 +48,35 @@ public static class QuarryDuelRules {
  }
  public static int Damage(bool exposed, int impact) => exposed?(impact==3?3:2):1;
 }
+
+// Two gates, three encounters per gate. Each relay needs three distinct
+// activations. Once lit, players can leave the ring to fight or dodge.
+public sealed class QuarryRelay {
+ public const int Packs=5, PerGate=3*Packs, Lights=3, Seconds=12;
+ public int Pack {get;private set;}=-1;
+ public int Light {get;private set;}
+ public float Charge {get;private set;}
+ public bool Active=>Pack>=0&&Pack<PerGate;
+ public bool Done=>Pack==PerGate;
+ public bool Lit=>Charge>0;
+ public float Hold {get;private set;}
+ public bool Heal(float dt,bool inside){
+  if(!Lit||!inside||Hold>=3)return false;
+  Hold+=dt;return Hold>=3;
+ }
+ public void Offset(out float x,out float z){
+  int i=(Light+Pack/Packs)%3;
+  x=(i==0?-1.5f:i==1?1.5f:0)*(Pack%2==0?1:-1);
+  z=i==2?2:0;
+ }
+ public bool Ready=>Light==Lights;
+ public void Reset(){Pack=-1;Retry();}
+ public void Retry(){Light=0;Charge=Hold=0;}
+ public void Next(){if(!Done){Pack++;Retry();}}
+ public bool Tick(float dt,bool inside,bool clear){
+  if(!Active||Ready||dt<=0||!Lit&&!inside)return false;
+  Charge=Math.Min(Seconds,Charge+dt*(clear?1.15f:1f));
+  if(Charge<Seconds)return false;
+  Light++;Charge=Hold=0;return true;
+ }
+}

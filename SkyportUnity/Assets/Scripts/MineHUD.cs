@@ -56,7 +56,11 @@ public partial class Pass {
   else{
    Text(quarryStage==1?"旧采石场 · 入口":"旧采石场 · 矿脉",heading.x,heading.y+29,27,minePaper,true,heading.w);
    string progress=QuarryClear?MineRouteHint():quarryStage==1?"清理碎岩虫":MineRouteHint();
-   if(quarryStage==2&&!QuarryClear&&quarryEnemies.Length>2&&quarryEnemies[2].hp>0){
+   if(relay.Active){
+    Text(relayNames[RelayPhase]+"  "+(RelayPhase+1)+"/6   "+(relay.Pack%QuarryRelay.Packs+1)+"/"+QuarryRelay.Packs,heading.x,heading.y+57,20,mineBronze,true,heading.w);
+    MineGauge(w/2-162,heading.y+76,324,(relay.Light+relay.Charge/QuarryRelay.Seconds)/QuarryRelay.Lights,mineBronze,11);
+    Text(RelayHint()+"   "+relay.Light+"/3",heading.x,heading.y+101,19,minePaper,true,heading.w);
+   }else if(quarryStage==2&&!QuarryClear&&quarryEnemies.Length>2&&quarryEnemies[2].hp>0){
     var elite=quarryEnemies[2];
     Text("矮人符文守护者",heading.x,heading.y+57,20,mineBronze,true,heading.w);
     MineGauge(w/2-162,heading.y+76,324,elite.hp/(float)elite.maxHp,mineHealth,11);
