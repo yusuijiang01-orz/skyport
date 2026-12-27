@@ -768,6 +768,13 @@ public partial class Pass {
    hp=100;lift=0;velocity=V.zero;orbit=0;page=0;inspect=false;hidden=false;freeze=0;Halt();ResetImpactVfx();
    Play(Act.Idle,0);Sample(0,1);
 #if UNITY_EDITOR
+   if(scenario.StartsWith("village-",StringComparison.Ordinal)){
+    bool lane=scenario.Contains("lane"),wall=scenario.Contains("wall"),east=scenario.Contains("east"),angle=scenario.Contains("angle"),old=scenario.EndsWith("-old"),near=scenario.Contains("near");
+    V start=lane?Pier(-6.15f,-36.25f):wall?Pier(-3.65f,-41.5f):east?Pier(3.65f,-41.5f):angle?Pier(-1.5f,-37.3f):Pier(0,near?-36.8f:-43.5f);
+    orbit=lane||wall?-90:east?90:angle?28:0;cameraPitch=east||angle?-12:0;time=0;fade=0;hero.SetPositionAndRotation(start,View);TownTime();Follow();
+    PreviewAssert(Free(start.x,start.z),"village camera player not on walkable ground");PreviewVillageSurface(!old);
+    Debug.Log("VILLAGE_NATIVE_TEST "+scenario+" player="+start+" materialGroups="+villageSurfaces.Count);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario=="harbor-people-check"||scenario=="harbor-talk"||scenario=="harbor-walk"||scenario=="harbor-bread"){PreviewHarborPeople(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(grocerLOD!=null){
     var previous=transform.Find("Grocer SKF1 QA");

@@ -1,0 +1,79 @@
+{
+  "materials": [
+    {
+      "asset": "cobblestone_floor_08",
+      "source": "https://polyhaven.com/a/cobblestone_floor_08",
+      "license": "CC0",
+      "source_sha256": {
+        "diffuse.jpg": "ec131f7a99a1e7f9df25d4725609c55a6dad1df487630685e9a66ecbf41ec33a",
+        "nor_gl.jpg": "26bfff70b266a4e86983814c7e56a9b48daf93cd34dcdc16a5db13e4fabcfbb6",
+        "rough.jpg": "f92bcaf897cd98bc3cf11e6409b3e42145e7d0f659eaaad8807dfb0c5d16afc6"
+      },
+      "atlas_offset_top_left": [
+        0,
+        1024
+      ]
+    },
+    {
+      "asset": "worn_plaster_wall",
+      "source": "https://polyhaven.com/a/worn_plaster_wall",
+      "license": "CC0",
+      "source_sha256": {
+        "diffuse.jpg": "f769bee35504ff713e89e89d2b64c1eb3c373dd184973ac8706310f19fd63efe",
+        "nor_gl.jpg": "5d1dc80a354fc7de3f0ada286176b56d50067c85c9f95140aadf7d5db15adee1",
+        "rough.jpg": "383584ed24edd4dd6e6a675fd822ec04152684ba15f4b0eda1f0dbe31979a7c6"
+      },
+      "atlas_offset_top_left": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "asset": "seaworn_sandstone_brick",
+      "source": "https://polyhaven.com/a/seaworn_sandstone_brick",
+      "license": "CC0",
+      "source_sha256": {
+        "diffuse.jpg": "96639b45ce8582420ea91801922c61ed3201b82cecc1487d51cb203f85c9499e",
+        "nor_gl.jpg": "09fea7d7b77ee0941a915c0f5add59b681a09270e42b6c0de9fcb9190588910f",
+        "rough.jpg": "faaeb650af1bd47ea1aca11056536bb7622ce5a4bf1219a773d6a2788efceb08"
+      },
+      "atlas_offset_top_left": [
+        0,
+        0
+      ]
+    },
+    {
+      "asset": "fine_grained_wood",
+      "source": "https://polyhaven.com/a/fine_grained_wood",
+      "license": "CC0",
+      "source_sha256": {
+        "diffuse.jpg": "d171f45ef01bc6e239b00dfaa4961bcd27f7d8e93e3962da3bd3d0ce703d802c",
+        "nor_gl.jpg": "ba95eadc009818e161d0f753191f1bacc3fc861e593be0bc6d82b437f9ec8044",
+        "rough.jpg": "f281f682e62fe322303dfeaa13dac18b5cb9e113617fe0aca43605b49161d82b"
+      },
+      "atlas_offset_top_left": [
+        1024,
+        0
+      ]
+    }
+  ],
+  "atlas_size": 2048,
+  "actual_tile_pixels": 1000,
+  "padding": 12,
+  "color_srgb": true,
+  "normal_roughness_linear": true,
+  "atlas_hashes": {
+    "color.jpg": "08a4ce0ac901647ec5e6a6562e475b829b51bd6a0cf0341690639e4c149e66bd",
+    "surface.png": "33aee05360cf976b0d951cb3a7fe6f1a95e12ba14e3ffa481d72c17919c7a8f9"
+  },
+  "linen": {
+    "asset": "rough_linen",
+    "source": "https://polyhaven.com/a/rough_linen",
+    "license": "CC0",
+    "source_sha256": {
+      "diffuse.jpg": "04897d7611d7390ddf5b2c6f7273f448dfc48341fdbd1f4f207fa30b331d7f57",
+      "nor_gl.jpg": "e2402166d1a489f7414814e69e1836ab672aa24e30bec2d41fea356f81687e53",
+      "rough.jpg": "734ad6718841a6e296aacaa6e9ee2e1686eed5f62bb8d71c915c5605e162bcb4"
+    }
+  }
+}

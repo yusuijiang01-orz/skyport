@@ -19,7 +19,7 @@ public partial class Pass {
  }
  void Section(string name,V origin,float yaw=0){
   var t=town.Finish(name,transform,earth);t.SetPositionAndRotation(origin,Quaternion.Euler(0,yaw,0));
-  blocks.Add(t.GetComponent<Renderer>());town=new();
+  blocks.Add(t.GetComponent<Renderer>());TryApplyVillageSurface(t,name);town=new();
  }
  void B(float x,float y,float z,float w,float h,float d,Color c)=>town.Block(new V(x,y,z),new V(w,h,d),c);
  void Cottage(float x,float z,float yaw,int style,bool tall=true){
