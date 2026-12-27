@@ -169,7 +169,7 @@ public partial class Pass {
   }
  }
  void ReleaseNaturalMineMaterials(){foreach(var m in naturalMineMaterials)if(m!=null)Destroy(m);naturalMineMaterials.Clear();}
- float MineFloor(float localX,float localZ)=>naturalMine&&naturalNav.TryHeight(localX,localZ,out float y)?y:0;
+ float MineFloor(float localX,float localZ)=>OnMineSpan(localX,localZ)?SpanHeight(localX):naturalMine&&naturalNav.TryHeight(localX,localZ,out float y)?y:0;
  float MineGroundWorld(V world)=>MineOrigin.y+MineFloor(world.x-MineOrigin.x,world.z-MineOrigin.z);
  float MineEntryZ=>naturalMine?NaturalMineNav.EntryZ:QuarryRouteRules.EntryZ;
  float MineSecondEntry=>naturalMine?NaturalMineNav.SecondEntry:QuarryRouteRules.SecondEntry;

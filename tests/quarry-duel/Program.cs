@@ -4,6 +4,10 @@ using V=UnityEngine.Vector3;
 using Rules=QuarryDuelRules;
 
 public partial class Pass {
+ float cameraPitch;
+ bool CapitalExploring,capitalFullActive;
+ void SetCapitalSky(bool on){}
+ bool TryBuildGrocer(string name,V center,float yaw)=>false;
  class Mob {
   public Transform obj,warning;public Renderer surface;public V center,baseScale,aim;public MineBossRig bossRig;public int pattern,dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap,windup,radius,recovery;
   public int kind,hp,maxHp,lastDamage,lastImpact;public float cool,death,flash;public bool exposed;
@@ -95,6 +99,7 @@ public partial class Pass {
   Resources.NaturalEnabled=true;
   var p=new Pass(1);p.BuildMineRoute();
   Assert(p.naturalMine&&p.naturalNav!=null&&p.naturalMineMaterials.Count==24+6&&p.mineCache.name=="Native mine supply","native mesh, texture and nav resources parse");
+  Assert(p.naturalMineMaterials.FindAll(m=>m.GetFloat("_CrystalMode")>.5f).Count==5,"all five active crystal material groups");
   var n=p.naturalNav;
   bool Reach(float ax,float az,float bx,float bz,int stage,bool clear){
    (int,int) Cell(float x,float z)=>((int)Math.Round((x-n.X0)/n.Pitch),(int)Math.Round((z-n.Z0)/n.Pitch));
@@ -115,18 +120,17 @@ public partial class Pass {
    Assert(n.Walkable(vein.x+i*.1f,vein.z,2,false),"straight dodge east from amber");
    Assert(n.Walkable(vein.x,vein.z-i*.1f,2,false),"straight retreat from amber");
   }
-  for(int room=1;room<=2;room++){
-   var r=new QuarryRelay();r.Next();
-   for(int pack=0;pack<QuarryRelay.PerGate;pack++){
-    for(int light=0;light<3;light++){
-     r.Offset(out float x,out float z);
-     x+=NaturalMineNav.CenterX(room);z+=NaturalMineNav.CenterZ(room);
-     Assert(n.Walkable(x,z,room,false)&&Reach(0,-13,x,z,room,false),"sealed room reachable from entry");
-     r.Tick(12,true,false);
-    }
-    r.Next();
-   }
-  }
+  p.quarryStage=2;p.quarryEnemies=new[]{p.QuarryEnemy(1,0,0),p.QuarryEnemy(1,1,1),p.QuarryEnemy(2,2,2)};
+  p.SetupMineFork();
+  Assert(p.ForkPending&&!p.MineWalkable(0,4,false)&&!p.MineWalkable(3,2.5f,false),"closed span and east grille");
+  p.hero.position=MineOrigin+new V(-3,0,4);
+  p.UseExpeditionAction();
+  Assert(p.packedKit&&p.PreparedCracks==0&&!p.ForkPending&&p.bridgeDown&&!p.veinBroken&&p.MineWalkable(0,4,false)&&p.MineWalkable(3,2.5f,false),"west opens span and return path");
+  for(int i=-30;i<=30;i++)Assert(p.MineWalkable(i*.1f,4,false),"continuous bridge");
+  Assert(p.quarryEnemies[1].hp==0&&p.quarryEnemies[2].hp>0,"bridge bypasses ranged guard only");
+  p.bridgeDown=false;p.veinBroken=true;p.SetupMineFork();
+  Assert(!p.MineWalkable(0,4,false)&&p.MineWalkable(3,2.5f,false),"east route");
+  p.ResetExpedition();p.quarryStage=1;
   Assert(Reach(0,-13,0,-7,1,false),"entrance to first fight");
   Assert(!Reach(0,-13,4,4,1,false),"first gate physically blocks crossing");
   Assert(Reach(0,-13,-3.1f,4.1f,1,true),"actual bridge can be reached");
@@ -376,40 +380,7 @@ public partial class Pass {
    Assert(l.Status.x+l.Status.w<l.Heading.x&&l.Heading.x+l.Heading.w<l.Leave.x,"header, player HP and withdrawal do not overlap");
   }
  }
- static void RelayTests(){
-  var r=new QuarryRelay();
-  int seconds=0;
-  for(int gate=0;gate<2;gate++){
-   r.Reset();
-   Assert(!r.Active&&!r.Done,"opening fight");
-   r.Next();
-   for(int pack=0;pack<15;pack++){
-    Assert(r.Pack==pack&&r.Active,"unique checkpoint");
-    r.Tick(4,true,true);r.Retry();
-    Assert(!r.Lit&&r.Light==0&&r.Pack==pack,"retry same pack");
-    for(int light=0;light<3;light++){
-     Assert(!r.Tick(99,false,true)&&!r.Lit,"cannot idle through a ring");
-     Assert(!r.Tick(0,true,false)&&!r.Lit,"paused");
-     for(int t=1;t<=12;t++){
-      Assert(r.Tick(1,t==1,false)==(t==12),"charge outside after activation");
-      seconds++;
-     }
-     Assert(r.Light==light+1,"distinct activation");
-    }
-    Assert(r.Ready&&!r.Tick(10,true,false),"wait for clear");
-    r.Next();
-   }
-   Assert(!r.Active&&r.Done,"gate finished");
-  }
-  Assert(seconds==1080,"18 minutes of base defense before movement and bosses");
-  r.Reset();r.Next();
-  Assert(r.Tick(11,true,true),"clear speed bonus");
-  r.Tick(1,true,false);
-  Assert(!r.Heal(1,true)&&!r.Heal(3,false)&&r.Heal(2,true)&&!r.Heal(5,true),"optional heal only once per light");
-  Console.WriteLine("PASS 90 relay activations, 1080 base seconds, retry, pause and clear bonus");
- }
  public static void Main(){
-  RelayTests();
   MineHudTests();Console.WriteLine("PASS mine touch geometry across five safe-area layouts");
   RouteTests();Console.WriteLine("PASS connected floor, gates, bend, optional cache, steam and walk-in stage progression");
   ExpeditionTests();Console.WriteLine("PASS crawler clock, amber impact, wedge trade, guardian armor and one-use kit");

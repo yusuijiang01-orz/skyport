@@ -104,6 +104,9 @@ public partial class Pass {
  }
  void ResolveSecondSkill(Mob m,V direction){
    m.lastGale=galeCast;bool armor=QuarryGuardian(m)&&step==0;
+   if(armor&&!undertow&&guardianMove==QuarryDuelRules.Move.Recovery){
+    GuardianArmoredHit(m,3);return;
+   }
    m.lastImpact=3;EmitImpact(m,3,armor);
    if(armor){if(!galeBlocked){galeBlocked=true;Cue(11);}m.lastDamage=0;Talk(undertow?"护甲挡住回旋":"护甲挡住风刃");return;}
    int damage=undertow?UndertowRules.Damage(life.weaponRank,m.exposed,false):G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);

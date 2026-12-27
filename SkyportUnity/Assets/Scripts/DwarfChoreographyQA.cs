@@ -10,7 +10,7 @@ public partial class Pass {
   if(InQuarry)ExitQuarry("Controlled native dwarf fixture");
   if(CapitalExploring)LeaveCapital();
   life.quarryReady=0;trial=0;hp=100;immune=0;hurt=0;freeze=0;lift=0;velocity=V.zero;orbit=0;Halt();
-  EnterQuarry();LoadQuarryRoom(2);
+  EnterQuarry();veinBroken=true;LoadQuarryRoom(2);
   PreviewAssert(naturalMine&&quarryEnemies.Length==3&&quarryEnemies[2].bossRig!=null,"native dwarf missing");
   foreach(var e in quarryEnemies){e.cool=99;e.stun=9;}
   qaDwarfMotion=quarryEnemies[2];qaDwarfAttack=attack;qaDwarfMode=DwarfVisualMode(attack,0);

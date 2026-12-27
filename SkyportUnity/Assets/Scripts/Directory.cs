@@ -183,7 +183,7 @@ public partial class Pass {
   Text("金币",x+42,y+116,24,reliefMuted);
   Text(Coins(state.cash)+" 金",x+42,y+159,40,gold);
   Text("武器  "+WeaponProgression.Name(life.weaponRank),x+42,y+226,24,cream);
-  Text("矿石 "+life.ore+"    装备货物 "+life.gear,x+42,y+278,23,cream,false,540);
+  Text("矿石 "+life.ore+"    琥珀 "+life.amber+"    装备货物 "+life.gear,x+42,y+278,23,cream,false,540);
   Text("食物 "+life.food+"    面包 "+life.bread,x+42,y+322,23,cream,false,540);
   if(Btn(x+42,y+357,310,65,"食用一份  +45")){
    if(life.food<=0)Talk("请先到餐厅购买食物");else if(hp>=100)Talk("体力充足");else{life.food--;hp=Min(100,hp+45);Persist();}

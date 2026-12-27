@@ -45,6 +45,7 @@ public partial class Pass {
   }
  }
  bool MineContactPoint(V p,out float height){
+  if(OnMineSpan(p.x-MineOrigin.x,p.z-MineOrigin.z)){height=MineGroundWorld(p);return true;}
   bool valid=naturalNav.TryHeight(p.x-MineOrigin.x,p.z-MineOrigin.z,out height);
   height+=MineOrigin.y;return valid;
  }

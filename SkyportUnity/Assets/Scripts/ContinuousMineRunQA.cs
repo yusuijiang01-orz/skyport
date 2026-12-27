@@ -117,7 +117,7 @@ public partial class Pass {
   while(qaMineElapsed-since<(goal==4?150:950)&&quarryStage<goal){
    if(QuarryClear&&quarryStage==3){
     PreviewAssert(goal==4&&step>0&&qaMineArmorVerified,"armored boss not legitimately defeated");int old=life.quarryClears;int ore=life.ore;float cash=state.cash;
-    QuarryAdvance();PreviewAssert(!InQuarry&&life.quarryClears==old+1&&life.ore==ore+8&&Mathf.Abs(state.cash-cash-12)<.001f&&life.weaponRank==1&&!CanEnterQuarry&&!mineBackdropActive&&harborSkyActive&&!legacyCloudline.enabled&&cam.clearFlags==CameraClearFlags.Skybox,"wrong payout or cooldown");
+    QuarryAdvance();PreviewAssert(!InQuarry&&life.quarryClears==old+1&&life.ore==ore+8&&life.amber==2&&Mathf.Abs(state.cash-cash-12)<.001f&&life.weaponRank==1&&!CanEnterQuarry&&!mineBackdropActive&&harborSkyActive&&!legacyCloudline.enabled&&cam.clearFlags==CameraClearFlags.Skybox,"wrong payout or cooldown");
     PreviewAssert(CommissionJourney&&Destination(hero.position,Place("mine")),"actual returned player must see mine commission guide");Debug.Log("MINE_COMMISSION_GUIDE_READY");
     if(undertow){PreviewAssert(qaMineUndertowHits>0,"equipped Undertow never hit in continuous route");Debug.Log("MINE_CONTINUOUS_UNDERTOW_PASS hits="+qaMineUndertowHits+" casts="+qaMineGales);}
     qaMineRunActive=false;qaMineStage=4;Follow();PreviewAssert(!mineContactsVisible&&Array.TrueForAll(mineContacts,p=>!p.renderer.enabled),"mine shadows survived exit");fade=0;Debug.Log("MINE_CONTINUOUS_PAYOUT hp="+hp+" lowest="+qaMineLowestHp+" elapsed="+qaMineElapsed+" distance="+qaMineDistance+" cash="+state.cash+" ore="+life.ore+" attacks="+qaMineAttacks+" rolls="+qaMineRolls+" tide="+qaMineTides+" gale="+qaMineGales);return;
@@ -125,10 +125,12 @@ public partial class Pass {
    Mob enemy=null;float nearest=999;
    foreach(var m in quarryEnemies)if(m.hp>0){float dist=V.Distance(Flat(m.obj.position),Flat(hero.position));if(dist<nearest){nearest=dist;enemy=m;}}
    Vector2 axis=Vector2.zero;bool attack=false;
-   if(enemy==null){
-    if(relay.Active&&relayRing!=null){
-     axis=QAMineAxis(relayRing.position-MineOrigin);replan=0;
-    }else if(QuarryClear){var dest=new V(0,0,(quarryStage==1?MineSecondEntry:MineThirdEntry)+.35f);if(replan--<=0){waypoint=QAMineWaypoint(dest,.07f);replan=8;}axis=QAMineAxis(waypoint);}
+   if(ForkPending){
+    var dest=QuarryCenter+VeinOffset-MineOrigin;
+    if(replan--<=0){waypoint=QAMineWaypoint(dest,.3f);replan=5;}
+    axis=QAMineAxis(waypoint);
+   }else if(enemy==null){
+    if(QuarryClear){var dest=new V(0,0,(quarryStage==1?MineSecondEntry:MineThirdEntry)+.35f);if(replan--<=0){waypoint=QAMineWaypoint(dest,.07f);replan=8;}axis=QAMineAxis(waypoint);}
    }else{
     V dest=Flat(enemy.obj.position-MineOrigin);V toward=dest-MinePosition;float facing=V.Dot(hero.forward,toward.normalized);
     bool beast=QuarryDuel;float range=beast?2.2f:1.75f;
@@ -149,15 +151,24 @@ public partial class Pass {
     else if(nearest<=range){axis=QAMineAxis(dest);}
     else {if(replan--<=0){waypoint=QAMineWaypoint(dest,range*.75f);replan=8;}axis=QAMineAxis(waypoint);}
    }
-   if(enemy==null&&relay.Active&&rockTime>0&&rockTime<.32f&&cool<=0&&act!=Act.Roll&&V.Distance(Flat(rockTarget),Flat(TrialPosition))<1.65f){
+   if(ForkPending&&rockTime>0&&rockTime<.32f&&cool<=0&&act!=Act.Roll&&V.Distance(Flat(rockTarget),Flat(TrialPosition))<1.65f){
     axis=QAMineAxis(MinePosition+(TrialPosition.x>0?V.left:V.right)*2);RequestRoll(.18f);qaMineRolls++;
    }
+   bool locked=ForkPending;
    QAMineFrame(axis,attack);
+   if(locked&&!ForkPending){
+    PreviewAssert(veinBroken&&!bridgeDown,"east encounter must start on impact");
+    CheckBossContact(2);
+   }
   }
   PreviewAssert(quarryStage==goal,"mine run checkpoint timed out stage="+quarryStage+" local="+MinePosition+" hp="+hp+" remaining="+string.Join(",",Array.ConvertAll(quarryEnemies,m=>m.hp))+" armor="+step+" cracks="+guardianCracks+" elapsed="+qaMineElapsed);
-  if(goal==2){PreviewAssert(mineCache!=null&&mineCache.name=="Native mine supply"&&mineCache.GetComponentsInChildren<MeshRenderer>().Length>=6,"authored supply prop fallback");PreviewAssert(naturalMineMaterials.Exists(m=>m!=null&&m.mainTexture!=null&&m.mainTexture.name=="slate-detail-base"),"refined rock texture fallback");Debug.Log("MINE_NATIVE_SUPPLY_PASS");int crystals=naturalMineMaterials.FindAll(m=>m!=null&&m.GetFloat("_CrystalMode")>.5f).Count;PreviewAssert(crystals==4,"four authored crystal facet materials must use optical detail");Debug.Log("MINE_CRYSTAL_OPTICAL_PASS groups="+crystals);}
+  if(goal==2){PreviewAssert(mineCache!=null&&mineCache.name=="Native mine supply"&&mineCache.GetComponentsInChildren<MeshRenderer>().Length>=6,"authored supply prop fallback");PreviewAssert(naturalMineMaterials.Exists(m=>m!=null&&m.mainTexture!=null&&m.mainTexture.name=="slate-detail-base"),"refined rock texture fallback");Debug.Log("MINE_NATIVE_SUPPLY_PASS");int crystals=naturalMineMaterials.FindAll(m=>m!=null&&m.GetFloat("_CrystalMode")>.5f).Count;PreviewAssert(crystals==5,"four cave facets and the siding crystal must use optical detail");Debug.Log("MINE_CRYSTAL_OPTICAL_PASS groups="+crystals);}
   if(goal==3){PreviewAssert(nodes[0].name=="Native mine support"&&nodes[1].name=="Native mine support"&&nodes[0].GetComponentsInChildren<MeshRenderer>().Length>=8,"authored support prop fallback");PreviewAssert(naturalMineMaterials[0].GetVector("_MineLampA").w==1&&naturalMineMaterials[0].GetVector("_MineLampB").w==1,"support lamp activation");Debug.Log("MINE_NATIVE_SUPPORT_PASS");}
   qaMineStage=goal;PreviewAssert(goal==2?quarryEnemies[2].bossRig!=null&&!quarryEnemies[2].bossRig.beast:quarryEnemies[0].bossRig!=null&&quarryEnemies[0].bossRig.beast,"real boss rig unavailable");Follow();fade=0;
+  if(ForkPending)return;
+  CheckBossContact(goal);
+ }
+ void CheckBossContact(int goal){
   var bossPatch=mineContacts[goal==2?5:3];
   PreviewAssert(bossPatch.renderer.enabled&&bossPatch.indices.Count>0&&bossPatch.mesh.bounds.size.z>(goal==2?1.1f:2.2f),"native boss ground contact missing stage="+goal+" enabled="+bossPatch.renderer.enabled+" triangles="+bossPatch.indices.Count/3+" bounds="+bossPatch.mesh.bounds.size+" origin="+bossPatch.root.position+" boss="+quarryEnemies[goal==2?2:0].obj.position+" hp="+quarryEnemies[goal==2?2:0].hp+" hero="+hero.position);
   Debug.Log("MINE_CONTACT_BOSS_PASS stage="+goal+" bounds="+bossPatch.mesh.bounds.size+" triangles="+bossPatch.indices.Count/3);

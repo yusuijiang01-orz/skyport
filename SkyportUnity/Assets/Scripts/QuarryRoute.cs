@@ -166,6 +166,11 @@ public partial class Pass {
   hero.position=MineOrigin+new V(p.x,MineFloor(p.x,p.z)+lift,p.z);
  }
  bool MineWalkable(float x,float z,bool clear){
+  if(naturalMine&&quarryStage==2){
+   if(OnMineSpan(x,z))return true;
+   if(!clear&&x<0&&z>5.28f&&z<5.85f)return false;
+   if(ForkPending&&x>0&&z>2.36f&&z<2.8f)return false;
+  }
   if(naturalMine?!naturalNav.Walkable(x,z,quarryStage,clear):!RouteRules.Walkable(x,z,quarryStage,clear))return false;
   if(quarryStage==3&&nodes!=null)foreach(var pillar in nodes){
    if(pillar==null||!pillar.gameObject.activeSelf)continue;
@@ -178,14 +183,14 @@ public partial class Pass {
   if(quarryStage==1&&hp>0)TrackCrawlerPair(dt);
   bool clear=QuarryClear;
   if(quarryStage==1&&clear&&firstGate.gameObject.activeSelf){firstGate.gameObject.SetActive(false);Talk("矿道铁闸升起 · 沿矿轨向深处探索");}
-  if(quarryStage==2&&clear&&secondGate.gameObject.activeSelf){secondGate.gameObject.SetActive(false);Talk("第二道铁闸升起 · 前往深井");}
+  if(quarryStage==2&&clear&&secondGate.gameObject.activeSelf){if(westRail!=null)westRail.gameObject.SetActive(false);secondGate.gameObject.SetActive(false);Talk("第二道铁闸升起 · 前往深井");}
   if(MineForwardStage(quarryStage,clear,MinePosition.z)!=quarryStage)QuarryAdvance();
   MineBridgeTick(dt);
  }
  void MineBridgeTick(float dt){
   // The cycle starts when approaching. It pauses outside this area and
   // never follows the player; the displayed rectangle is the exact hit region.
-  bool near=naturalMine?quarryStage==2&&MinePosition.z>=.8f&&MinePosition.z<=9.0f:quarryStage==1&&QuarryClear&&MinePosition.z>=10&&MinePosition.z<=17.5f;
+  bool near=naturalMine?!bridgeDown&&quarryStage==2&&MinePosition.z>=.8f&&MinePosition.z<=9.0f:quarryStage==1&&QuarryClear&&MinePosition.z>=10&&MinePosition.z<=17.5f;
   if(!near){mineSteamWarning.gameObject.SetActive(false);mineSteam.gameObject.SetActive(false);return;}
   float before=mineSteamClock;
   mineSteamClock=Repeat(mineSteamClock+dt,5f);
@@ -224,7 +229,7 @@ public partial class Pass {
   float distance=4.8f;
   for(float t=.3f;t<=4.8f;t+=.25f){
    V p=MinePosition+back*t;
-   if(naturalMine?!naturalNav.Surface(p.x,p.z,.05f):!RouteRules.FloorAt(p.x,p.z)){distance=Max(1.45f,t-.2f);break;}
+   if(naturalMine?!OnMineSpan(p.x,p.z)&&!naturalNav.Surface(p.x,p.z,.05f):!RouteRules.FloorAt(p.x,p.z)){distance=Max(1.45f,t-.2f);break;}
   }
   // A jump must not drag the third-person eye into the low timber ceiling.
   // Follow part of the lift with the aim, but keep the eye close to its ground height.

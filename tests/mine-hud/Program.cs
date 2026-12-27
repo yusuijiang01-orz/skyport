@@ -34,10 +34,10 @@ public partial class Pass {
  float W,Ht;float scale=1,padL=0,padB=0,touchUntil=0,rollRequest=0,jumpRequest=0,cool=0,tideCooldown=0,galeCooldown=0;bool galeAvailable=false,drag=false,touchHeld=false,autoFight=false;
  Vector2 anchor=new(),stick=new();
  class Life {public int weaponRank=1,tideRank=0;} Life life=new();
- class Mob {public bool spinLift=false;public int hp=17,maxHp=22;public float down=0;public bool exposed=false;public object bossRig=new();public Transform obj=new();}
+ class Mob {public bool spinLift=false;public int hp=17,maxHp=22;public float windup=0,dwarfDuration=0,down=0;public bool exposed=false;public object bossRig=new();public Transform obj=new();}
  Mob[] quarryEnemies;Mob[] ActiveEnemies=>quarryEnemies;
  Transform hero=new();Camera cam=new();int hp=83,quarryStage,guardianCracks=1,step=0;bool QuarryDuel=>quarryStage==3;
- QuarryRelay relay=new();int RelayPhase=>0;string RelayHint()=>"测试提示";string[] relayNames={"守住矿轨"};
+ bool ForkPending,veinBroken;
  bool QuarryClear=false,MineCacheNear=false,guardianEnraged=false;bool MineInteractVisible=>MineCacheNear||QuarryClear&&quarryStage==3;
  Rules.Move guardianMove=Rules.Move.ChargeWarning;float guardianTimer=.67f,guardianDuration=1.22f;
  static readonly string[] QuarryRooms={"入口 · 碎岩虫","矿脉 · 落石区","深井 · 矿晶巨兽"};
@@ -143,11 +143,8 @@ public partial class Pass {
  public static void Main(string[] args){
   if(args.Length==4){var p=new Pass(float.Parse(args[0],System.Globalization.CultureInfo.InvariantCulture),float.Parse(args[1],System.Globalization.CultureInfo.InvariantCulture),int.Parse(args[2]));Verify(p);System.IO.File.WriteAllText(args[3],JsonSerializer.Serialize(p.commands));}
   else{
-   var relayHud=new Pass(1558,720,1);
-   relayHud.relay.Next();relayHud.Capture();
-   if(!relayHud.commands.Any(c=>c.text?.Contains("守住矿轨")==true))throw new Exception("missing relay prompt");
-   relayHud.relay.Tick(12,true,false);relayHud.Capture();
-   if(!relayHud.commands.Any(c=>c.text?.Contains("测试提示   1/3")==true))throw new Exception("relay timer");
+   var fork=new Pass(1558,720,2){ForkPending=true};fork.Capture();
+   if(!fork.commands.Any(c=>c.text=="旧采石场 · 断桥")||fork.commands.Any(c=>c.text=="矮人符文守护者"))throw new Exception("fork HUD");
    VerifyTouchStates();VerifyGale();VerifyTideRankPips();VerifyCounterCue();VerifyPursuitCue();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
  }
 }

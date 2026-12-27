@@ -11,7 +11,7 @@ export function stores(a,b,now){
   }
   return list
  }
- let cash=0,used=0,sales=0,changes=0
+ let cash=0,used=0,sales=0,changes=0,amber=0
  const prior=read(a)
  read(b).forEach((s,i)=>{
   const p=prior[i]
@@ -28,10 +28,11 @@ export function stores(a,b,now){
    cash=sales-(p.staff?sold:0)
   }else if(flags)check(flags===1&&!expense&&!restock)
   else if(expense){check(expense===9&&restock===3);cash=-9}
+  else if(restock===3){check(a.amber>0&&b.amber===a.amber-1);amber=1}
   else{check(restock===1&&a.bread>0&&b.bread===a.bread-1);used=1}
   if(!s.stock||!s.open)check(s.next===0)
   else if(restock&&p.next)check(s.next===p.next)
   else check(Math.abs(s.next-now-12000)<3500)
  })
- return {cash,used,sales}
+ return {cash,used,sales,amber}
 }

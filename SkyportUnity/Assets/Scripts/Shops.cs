@@ -95,7 +95,10 @@ public partial class Pass {
   if(ShopButton(x+538,y+405,312,54,"亲自收银",!b.staff&&t>=1)&&Serve(b,now,true)==0)Talk(hint);
   Box(new Rect(x+24,y+474,832,1),line,0);
   Text("开店投入 "+opening+" 金 · 标准进货 3 金/份 · 自制商品成本未计",x+27,y+499,19,muted,false,826);
-  Text(receipt,x+27,y+536,20,gold,false,826);
+  Text(receipt,x+27,y+536,20,gold,false,life.amber>0?475:826);
+  if(life.amber>0&&ShopButton(x+538,y+515,312,44,"琥珀 "+life.amber+" · 用 1 枚进货 3 份")&&b.stock<=9996){
+   life.amber--;b.stock+=3;if(b.next==0)ResetOrder(b);Persist();
+  }
  }
 }
 #if UNITY_STANDALONE
