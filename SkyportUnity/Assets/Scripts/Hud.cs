@@ -88,7 +88,7 @@ public partial class Pass{
  int moveFinger=-1;float touchUntil;
  bool MineFocused=>InQuarry&&trial==0;
  MineHudLayout MineLayout=>new MineHudLayout(W,Ht,GaleUnlocked);
- bool MineInteractVisible=>MineCacheNear||QuarryClear&&quarryStage==3;
+ bool MineInteractVisible=>MineCacheNear||ExpeditionAction||QuarryClear&&quarryStage==3;
  readonly Vector2 attackPos=new Vector2(114,132),jumpPos=new Vector2(111,315),rollPos=new Vector2(295,109);
  void Controls(){
   SafeControls();

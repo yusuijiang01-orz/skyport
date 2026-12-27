@@ -55,12 +55,12 @@ public partial class Pass {
   if(QuarryDuel){GuardianHUD();}
   else{
    Text(quarryStage==1?"旧采石场 · 入口":"旧采石场 · 矿脉",heading.x,heading.y+29,27,minePaper,true,heading.w);
-   string progress=QuarryClear?MineRouteHint():quarryStage==1?"清理碎岩虫":MineRouteHint();
+   string progress=MineRouteHint();
    if(quarryStage==2&&!QuarryClear&&quarryEnemies.Length>2&&quarryEnemies[2].hp>0){
     var elite=quarryEnemies[2];
     Text("矮人符文守护者",heading.x,heading.y+57,20,mineBronze,true,heading.w);
     MineGauge(w/2-162,heading.y+76,324,elite.hp/(float)elite.maxHp,mineHealth,11);
-    Text("留意盾击连招与落石",heading.x,heading.y+101,19,minePaper,true,heading.w);
+    Text(progress,heading.x,heading.y+101,19,minePaper,true,heading.w);
    }else Text(progress,heading.x,heading.y+68,22,minePaper,true,heading.w);
   }
   for(int i=1;i<=3;i++)Box(new Rect(w/2-44+(i-1)*32,heading.y+heading.h-7,24,3),i<=quarryStage?mineBronze:new Color(.67f,.66f,.64f,.26f),0);
@@ -103,8 +103,11 @@ public partial class Pass {
    Text(m.obj.name,q.x-52,q.y-17,15,minePaper,true,104);
    MineGauge(q.x-38,q.y,76,m.hp/(float)m.maxHp,mineHealth,8);
   }
-  if(MineCacheNear&&MineGuiButton(l.Interact,"调查矿工补给",true))MineCacheUse();
-  if(QuarryClear&&quarryStage==3&&MineGuiButton(l.Interact,"结算并返回",true))QuarryAdvance();
+  if(MineCacheNear){
+   if(MineGuiButton(l.Interact,"补给 +20 · F",true))MineCacheUse();
+  }else if(ExpeditionAction){
+   if(MineGuiButton(l.Interact,ExpeditionButton,true))UseExpeditionAction();
+  }else if(QuarryClear&&quarryStage==3&&MineGuiButton(l.Interact,"结算并返回 · F",true))QuarryAdvance();
  }
  void GuardianHUD(){
   var boss=quarryEnemies[0];
@@ -114,7 +117,9 @@ public partial class Pass {
   Text(phase,w/2-230,72,17,cream,true,460);
   Box(new Rect(w/2-164,85,328,11),night,5);
   Box(new Rect(w/2-162,87,324f*boss.hp/boss.maxHp,7),boss.exposed?mint:hot,3);
-  string hint=guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.Charge?"冲锋 · 横向离开红区":guardianMove==Rules.Move.SlamWarning?"震地 · 离开红圈":guardianMove==Rules.Move.SweepWarning?"横扫 · 侧滚":guardianMove==Rules.Move.Recovery?(step==0?"落空硬直 · 三段重击破甲":boss.exposed?"反击时机 · 第三击伤害更高":"硬直 · 抓紧输出"):"观察动作，不要贪刀";
+  string hint=guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.Charge?"冲锋 · 横向离开红区":guardianMove==Rules.Move.SlamWarning?"震地 · 离开红圈":guardianMove==Rules.Move.SweepWarning?"横扫 · 侧滚":guardianMove==Rules.Move.Recovery?(step==0?"硬直 · 连击第三刀加一道裂纹":boss.exposed?"反击时机 · 第三击伤害更高":"硬直 · 抓紧输出"):"观察动作，不要贪刀";
+  if(QuarryClear)hint="返回后去铁匠铺 · 4 矿石换 18 金";
+  else if(step==0&&guardianMove==Rules.Move.Wait)hint="让巨兽对准支柱 · 锁定后侧闪";
   Text(hint,w/2-200,111,17,gold,true,400);
   if(guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.SlamWarning||guardianMove==Rules.Move.SweepWarning||guardianMove==Rules.Move.Recovery){
    float t=Clamp01(guardianTimer/Max(.01f,guardianDuration));

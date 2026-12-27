@@ -109,6 +109,12 @@ public partial class Pass {
    }
    return false;
   }
+  V vein=VeinOffset+new V(NaturalMineNav.CenterX(2),0,NaturalMineNav.CenterZ(2));
+  Assert(Reach(0,-2.5f,vein.x,vein.z,2,false),"ore can be reached with gate two shut");
+  for(int i=0;i<=20;i++){
+   Assert(n.Walkable(vein.x+i*.1f,vein.z,2,false),"straight dodge east from amber");
+   Assert(n.Walkable(vein.x,vein.z-i*.1f,2,false),"straight retreat from amber");
+  }
   Assert(Reach(0,-13,0,-7,1,false),"entrance to first fight");
   Assert(!Reach(0,-13,4,4,1,false),"first gate physically blocks crossing");
   Assert(Reach(0,-13,-3.1f,4.1f,1,true),"actual bridge can be reached");
@@ -361,6 +367,7 @@ public partial class Pass {
  public static void Main(){
   MineHudTests();Console.WriteLine("PASS mine touch geometry across five safe-area layouts");
   RouteTests();Console.WriteLine("PASS connected floor, gates, bend, optional cache, steam and walk-in stage progression");
+  ExpeditionTests();Console.WriteLine("PASS crawler clock, amber impact, wedge trade, guardian armor and one-use kit");
   NaturalTests();Console.WriteLine("PASS actual mine binary asset import, bridge and right path, terrain heights, gates, hazard and guardian");
   BeastCombo();BossAssetsAndDwarf();Console.WriteLine("PASS original rig resource decode, contact curve, shield combo, dodge and rune slam");
   FountainTests();Console.WriteLine("PASS landmark native resource decode and missing-resource fallback");

@@ -57,6 +57,8 @@ public partial class Pass {
   if(trial==0&&stage<3)quarryEnemies=stage==1?new[]{QuarryEnemy(1,-1.2f,0),QuarryEnemy(1,1.2f,2)}
     :new[]{QuarryEnemy(1,-1.6f,.3f),CrystalSpitter(1.6f,.3f),BuildDwarfElite()};
   if(trial==10)SetupReef();else SetupTrial();
+  if(trial==0&&stage==2)BuildAmberVein();
+  if(trial==0&&stage==3)ApplyMinePreparation();
   page=0;aboard=inspect=false;
   if(!walkIn){
    velocity=V.zero;lift=0;orbit=0;
@@ -114,7 +116,7 @@ public partial class Pass {
   if(trial==4&&dockJourney)life.harborRescued=true;
   life.quarryClears++;life.ore+=8;state.cash+=12;
   life.quarryReady=Now+Ticks(30);
-  ExitQuarry("通关 · 矿石 +8 · 金币 +12");
+  ExitQuarry(trial==0?"矿石 +8 · 金币 +12 · 铁匠委托 4 矿换 18 金":"通关 · 矿石 +8 · 金币 +12");
   Persist();
  }
  void ExitQuarry(string text){
@@ -148,12 +150,13 @@ public partial class Pass {
   if(trial==10){ReefTick(dt);return;}
   if(page==0&&Input.GetKeyDown(KeyCode.F)){
    if(MineCacheNear)MineCacheUse();
+   else if(ExpeditionAction)UseExpeditionAction();
    else if(QuarryClear)QuarryAdvance();else InteractTrial();
   }
   if(!InQuarry)return;
   if(ContinuousMine&&page==0)MineRouteTick(dt);
   if(trial!=0||quarryStage==3){TrialTick(dt);return;}
-  if(quarryStage==2)QuarryRockTick(dt);
+  if(quarryStage==2)ExpeditionRockTick(dt);
  }
  bool QuarryCommission(){
   if(!QuarryCommissionRules.Claim(life.quarryClears,ref life.quarryOrders,ref life.ore,ref state.cash))return false;

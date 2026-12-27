@@ -14,6 +14,7 @@ public partial class Pass {
  V MineRoomCenter(int stage)=>MineOrigin+new V(naturalMine?NaturalMineNav.CenterX(stage):RouteRules.CenterX(stage),0,naturalMine?NaturalMineNav.CenterZ(stage):RouteRules.CenterZ(stage));
  void BuildMineRoute(){
   mineRouteRoot=Node("旧采石场 · 连续矿井",transform,MineOrigin);
+  ResetExpedition();
   mineCacheUsed=mineSteamHit=false;mineSteamClock=0;naturalMine=false;naturalNav=null;
   if(!TryBuildNaturalMine()){
   var f=new Form();
@@ -174,6 +175,7 @@ public partial class Pass {
   return true;
  }
  void MineRouteTick(float dt){
+  if(quarryStage==1&&hp>0)TrackCrawlerPair(dt);
   bool clear=QuarryClear;
   if(quarryStage==1&&clear&&firstGate.gameObject.activeSelf){firstGate.gameObject.SetActive(false);Talk("矿道铁闸升起 · 沿矿轨向深处探索");}
   if(quarryStage==2&&clear&&secondGate.gameObject.activeSelf){secondGate.gameObject.SetActive(false);Talk("第二道铁闸升起 · 前往深井");}
@@ -233,8 +235,7 @@ public partial class Pass {
   cam.transform.LookAt(focus+View*V.forward*(.52f*arc));
  }
  string MineRouteHint(){
-  if(quarryStage==1)return QuarryClear?((naturalMine?MinePosition.z>=-3:MinePosition.z>=10)?"废弃矿道 · 观察蒸汽间隙":"穿过铁闸 · 沿矿道前往矿脉"):"入口矿区 · 清理碎岩虫";
-  if(quarryStage==2)return QuarryClear?"穿过铁闸 · 沿矿道前往深井":"矿脉 · 清理敌人，闪避落石";
+  if(quarryStage<3)return ExpeditionHint();
   return QuarryClear?"守卫已击败 · 结算返回":"深井 · 击破矿晶巨兽";
  }
 }
