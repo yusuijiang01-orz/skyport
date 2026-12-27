@@ -1,4 +1,5 @@
 Shader "Port/CapitalMountain" {
+ Properties { _DistantFog ("Distant fog density override", Float) = 0 }
  SubShader {
  Tags { "RenderType"="Opaque" "Queue"="Geometry" }
  Cull Off
@@ -10,7 +11,7 @@ Shader "Port/CapitalMountain" {
  #pragma target 3.0
  #include "UnityCG.cginc"
  float4 _CapitalSkySun,_CapitalSkyMoon;
- float _CapitalSkyNight,_CapitalSkyTwilight;
+ float _CapitalSkyNight,_CapitalSkyTwilight,_DistantFog;
  struct appdata {float4 vertex:POSITION;float3 normal:NORMAL;fixed4 color:COLOR;};
  struct v2f {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;fixed4 color:COLOR;UNITY_FOG_COORDS(2)};
  v2f vert(appdata v){v2f o;o.pos=UnityObjectToClipPos(v.vertex);o.world=mul(unity_ObjectToWorld,v.vertex).xyz;o.normal=UnityObjectToWorldNormal(v.normal);o.color=v.color;UNITY_TRANSFER_FOG(o,o.pos);return o;}
@@ -22,7 +23,7 @@ Shader "Port/CapitalMountain" {
   float grain=.90+.19*noise(i.world.xz*.34+i.world.y*.11)+.06*noise(i.world.xz*1.2+i.world.y*.36);
   float3 day=i.color.rgb*lit*grain;
   float3 tint=lerp(float3(1,1,1),float3(.43,.52,.79),_CapitalSkyNight)*lerp(float3(1,1,1),float3(1,.83,.69),_CapitalSkyTwilight*.34);
-  float4 col=float4(day*tint,1);UNITY_APPLY_FOG(i.fogCoord,col);return col;
+  float4 col=float4(day*tint,1);if(_DistantFog>0){float d=distance(i.world,_WorldSpaceCameraPos);col.rgb=lerp(unity_FogColor.rgb,col.rgb,exp(-d*d*_DistantFog*_DistantFog));}else{UNITY_APPLY_FOG(i.fogCoord,col);}return col;
  }
  ENDCG
  }

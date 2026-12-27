@@ -192,7 +192,7 @@ public partial class Pass {
    var back=(V[])route.points.Clone();Array.Reverse(back);PreviewWalkCapital(back);
   }
   PreviewAssert(state.cash==cash&&LeaveCapital()&&!capitalActive&&V.Distance(hero.position,old)<.10f&&Math.Abs(cam.fieldOfView-originalFov)<.01f&&sun.shadows==LightShadows.None,"old dock/coins/camera invariant failed");
-  PreviewAssert(!capitalSkyActive&&legacyCloudline.enabled&&Shader.GetGlobalFloat("_HarbourDusk")>.99f&&RenderSettings.fogColor==Form.Hex(0x494e82),"harbour night not restored on leaving capital");
+  PreviewAssert(!capitalSkyActive&&harborSkyActive&&!legacyCloudline.enabled&&cam.clearFlags==CameraClearFlags.Skybox&&Shader.GetGlobalFloat("_HarbourDusk")>.99f&&RenderSettings.fogColor==Form.Hex(0x253856),"harbour night not restored on leaving capital");
   PreviewAssert(EnterCapital()&&capitalMobileFull,"full city second entry failed");
   PreviewAssert(capitalSkyActive&&capitalNight>.99f,"second city entry lost synchronized night");
   time=0;TownTime();PreviewAssert(capitalNight==0&&Shader.GetGlobalFloat("_HarbourDusk")==0,"noon is not daylight");

@@ -160,11 +160,12 @@ public partial class Pass {
  void SetMineBackdrop(bool inside){
   if(inside){
    if(!mineBackdropActive){minePreviousBackground=cam.backgroundColor;mineBackdropActive=true;}
+   SetCapitalSky(false);
    if(legacyCloudline!=null)legacyCloudline.enabled=false;
    cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.025f,.043f,.068f,1);
   }else if(mineBackdropActive){
    mineBackdropActive=false;cam.backgroundColor=minePreviousBackground;
-   if(legacyCloudline!=null)legacyCloudline.enabled=!capitalSkyActive;
+   SetCapitalSky(CapitalExploring&&capitalFullActive);
   }
  }
  void ReleaseNaturalMineMaterials(){foreach(var m in naturalMineMaterials)if(m!=null)Destroy(m);naturalMineMaterials.Clear();}

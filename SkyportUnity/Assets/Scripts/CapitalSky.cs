@@ -15,20 +15,27 @@ public partial class Pass {
  CameraClearFlags capitalPreviousClear;
  V capitalSunDir,capitalMoonDir;
  float capitalNight,capitalTwilight;
+ // The outdoor sky is shared throughout the world. The capital flag remains
+ // specific to the capital for lamp/landmark logic and its existing callers.
+ Transform harborAlpineRoot;
+ Material harborMountainMaterial;
+ bool harborSkyActive;
+ bool WorldSkyActive=>capitalSkyActive||harborSkyActive;
  void SetCapitalSky(bool active){
-  if(active&&!capitalSkyActive){
-   if(!capitalSkyAttempted){capitalSkyAttempted=true;var sh=Resources.Load<Shader>("CapitalSky");if(sh!=null&&sh.isSupported)capitalSkyMaterial=new Material(sh);}
-   if(capitalSkyMaterial==null){Debug.LogWarning("CAPITAL_SKY_FALLBACK");return;}
-   capitalPreviousSkybox=RenderSettings.skybox;capitalPreviousClear=cam.clearFlags;
-   RenderSettings.skybox=capitalSkyMaterial;cam.clearFlags=CameraClearFlags.Skybox;
-   if(legacyCloudline!=null)legacyCloudline.enabled=false;
-   capitalSkyActive=true;
-   if(capitalRoot!=null&&capitalAlpineRoot!=capitalRoot){BuildCapitalAlpineRanges(capitalRoot);capitalAlpineRoot=capitalRoot;}
-  }else if(!active&&capitalSkyActive){
-   RenderSettings.skybox=capitalPreviousSkybox;cam.clearFlags=capitalPreviousClear;
-   if(legacyCloudline!=null)legacyCloudline.enabled=true;
-   capitalSkyActive=false;
+  bool outdoor=!InQuarry&&!mineBackdropActive;
+  if(!capitalSkyAttempted){capitalSkyAttempted=true;var sh=Resources.Load<Shader>("CapitalSky");if(sh!=null&&sh.isSupported)capitalSkyMaterial=new Material(sh);}
+  if(capitalSkyMaterial==null){Debug.LogWarning("WORLD_SKY_FALLBACK");return;}
+  if(!WorldSkyActive&&outdoor){capitalPreviousSkybox=RenderSettings.skybox;capitalPreviousClear=cam.clearFlags;}
+  capitalSkyActive=active&&outdoor;harborSkyActive=!active&&outdoor;
+  if(outdoor){RenderSettings.skybox=capitalSkyMaterial;cam.clearFlags=CameraClearFlags.Skybox;}
+  else{RenderSettings.skybox=capitalPreviousSkybox;cam.clearFlags=CameraClearFlags.SolidColor;}
+  if(legacyCloudline!=null)legacyCloudline.enabled=false;
+  if(capitalSkyActive&&capitalRoot!=null&&capitalAlpineRoot!=capitalRoot){BuildCapitalAlpineRanges(capitalRoot);capitalAlpineRoot=capitalRoot;}
+  if(harborSkyActive&&harborAlpineRoot==null){
+   harborAlpineRoot=Node("Harbor world-space alpine ranges",transform,new V(0,-18,-20));
+   harborAlpineRoot.localScale=V.one*.50f;BuildCapitalAlpineRanges(harborAlpineRoot,true);cam.farClipPlane=650;
   }
+  if(harborAlpineRoot!=null)harborAlpineRoot.gameObject.SetActive(harborSkyActive);
  }
  // Noon coincides with the approved authored key light. The sun travels
  // along a tilted great circle, and the moon is opposite it.
@@ -52,14 +59,15 @@ public partial class Pass {
   sun.transform.rotation=Quaternion.LookRotation(-luminary,V.up);
   sun.color=Color.Lerp(Color.Lerp(Color.white,Hex(0xffc197),capitalTwilight*.8f),Hex(0xc1d4ff),capitalNight);
   sun.intensity=Lerp(1,.28f,capitalNight);
-  UpdateCapitalLamps();
+  if(capitalSkyActive)UpdateCapitalLamps();else ClearCapitalLamps();
  }
  // Two bounded, continuous 3D alpine ranges, built around the actual city
  // coordinate system. They are non-playable scenery, no change to navigation.
  // Smooth ridges, erosion gullies and varied snowlines are deterministic.
- void BuildCapitalAlpineRanges(Transform parent){
+ void BuildCapitalAlpineRanges(Transform parent,bool harbor=false){
   var shader=Resources.Load<Shader>("CapitalMountain");if(shader==null||!shader.isSupported)return;
   if(capitalMountainMaterial==null)capitalMountainMaterial=new Material(shader);
+  if(harbor&&harborMountainMaterial==null){harborMountainMaterial=new Material(shader);harborMountainMaterial.SetFloat("_DistantFog",.0036f);}
   const int az=256,rad=25;
   for(int ring=0;ring<2;ring++){
    int count=(az+1)*(rad+1);var verts=new V[count];var cols=new Color[count];var ids=new int[az*rad*6];int k=0;
@@ -88,8 +96,8 @@ public partial class Pass {
    // Close the duplicated angular seam's normals without changing positions.
    var normals=mesh.normals;for(int j=0;j<=rad;j++){int l=j*(az+1),r=l+az;V n=(normals[l]+normals[r]).normalized;normals[l]=normals[r]=n;}mesh.normals=normals;
    Transform node=Node(mesh.name,parent,V.zero);node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-   var mr=node.gameObject.AddComponent<MeshRenderer>();mr.sharedMaterial=capitalMountainMaterial;mr.receiveShadows=false;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-   capitalMeshes.Add(mesh);mesh.UploadMeshData(true);
+   var mr=node.gameObject.AddComponent<MeshRenderer>();mr.sharedMaterial=harbor?harborMountainMaterial:capitalMountainMaterial;mr.receiveShadows=false;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   if(!harbor)capitalMeshes.Add(mesh);mesh.UploadMeshData(true);
   }
   Debug.Log("CAPITAL_ALPINE_WORLD_READY "+(2*az*rad*2)+" triangles, 360 degrees, independent of camera");
  }

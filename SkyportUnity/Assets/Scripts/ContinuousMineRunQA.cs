@@ -117,7 +117,7 @@ public partial class Pass {
   while(qaMineElapsed-since<(goal==4?150:950)&&quarryStage<goal){
    if(QuarryClear&&quarryStage==3){
     PreviewAssert(goal==4&&step>0&&qaMineArmorVerified,"armored boss not legitimately defeated");int old=life.quarryClears;int ore=life.ore;float cash=state.cash;
-    QuarryAdvance();PreviewAssert(!InQuarry&&life.quarryClears==old+1&&life.ore==ore+8&&Mathf.Abs(state.cash-cash-12)<.001f&&life.weaponRank==1&&!CanEnterQuarry&&!mineBackdropActive&&legacyCloudline.enabled,"wrong payout or cooldown");
+    QuarryAdvance();PreviewAssert(!InQuarry&&life.quarryClears==old+1&&life.ore==ore+8&&Mathf.Abs(state.cash-cash-12)<.001f&&life.weaponRank==1&&!CanEnterQuarry&&!mineBackdropActive&&harborSkyActive&&!legacyCloudline.enabled&&cam.clearFlags==CameraClearFlags.Skybox,"wrong payout or cooldown");
     PreviewAssert(CommissionJourney&&Destination(hero.position,Place("mine")),"actual returned player must see mine commission guide");Debug.Log("MINE_COMMISSION_GUIDE_READY");
     if(undertow){PreviewAssert(qaMineUndertowHits>0,"equipped Undertow never hit in continuous route");Debug.Log("MINE_CONTINUOUS_UNDERTOW_PASS hits="+qaMineUndertowHits+" casts="+qaMineGales);}
     qaMineRunActive=false;qaMineStage=4;Follow();PreviewAssert(!mineContactsVisible&&Array.TrueForAll(mineContacts,p=>!p.renderer.enabled),"mine shadows survived exit");fade=0;Debug.Log("MINE_CONTINUOUS_PAYOUT hp="+hp+" lowest="+qaMineLowestHp+" elapsed="+qaMineElapsed+" distance="+qaMineDistance+" cash="+state.cash+" ore="+life.ore+" attacks="+qaMineAttacks+" rolls="+qaMineRolls+" tide="+qaMineTides+" gale="+qaMineGales);return;

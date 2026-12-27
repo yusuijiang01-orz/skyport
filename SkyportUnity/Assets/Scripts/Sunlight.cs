@@ -30,7 +30,7 @@ public partial class Pass{
  // locations keep their original time-of-day logic; the approved daytime
  // atlas stays exact at noon and receives the common time-of-day modulation.
  void ApplyWorldDayTint(bool fullCity){
-  if(fullCity&&capitalSkyActive){UpdateCapitalSky();return;}
+  if(WorldSkyActive&&!InQuarry){UpdateCapitalSky();return;}
   float dusk=fullCity?0:SmoothStep(0,1,(-Cos(cycle*PI*2)-.1f)*1.6f);
   Shader.SetGlobalFloat("_HarbourDusk",dusk);
   Shader.SetGlobalFloat("_CapitalSkyNight",0);Shader.SetGlobalFloat("_CapitalSkyTwilight",0);
