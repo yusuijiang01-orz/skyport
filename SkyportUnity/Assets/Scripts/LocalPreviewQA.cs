@@ -361,14 +361,6 @@ public partial class Pass {
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
    if(scenario.StartsWith("camera-gesture-",StringComparison.Ordinal)){PreviewCameraGesture(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
-   if(scenario=="relay-view"){
-    if(InQuarry)ExitQuarry("");
-    trial=0;hp=100;state=new Save();EnterQuarry();
-    foreach(var mob in quarryEnemies)mob.hp=0;
-    RelayTick(.01f);
-    hero.SetPositionAndRotation(NaturalEncounterPoint(QuarryCenter+Vector3.back*3),Quaternion.identity);
-    Follow();fade=0;Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
-   }
    if(scenario.StartsWith("prologue-flow-",StringComparison.Ordinal)){PreviewPrologueFlow(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario.StartsWith("prologue-",StringComparison.Ordinal)){PreviewPrologue(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="mine-commission-walk-smith"||scenario=="mine-commission-walk-gear"){
@@ -461,7 +453,7 @@ public partial class Pass {
     Follow();Debug.Log("SPITTER_DODGE_GUI_PASS hp="+hp);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
    if(scenario.StartsWith("spitter-",StringComparison.Ordinal)){
-    if(InQuarry)ExitQuarry("Close previous isolated encounter");life.quarryReady=0;trial=0;time=0;hp=100;freeze=0;hurt=0;immune=0;lift=0;velocity=V.zero;EnterQuarry();LoadQuarryRoom(2);
+    if(InQuarry)ExitQuarry("Close previous isolated encounter");life.quarryReady=0;trial=0;time=0;hp=100;freeze=0;hurt=0;immune=0;lift=0;velocity=V.zero;EnterQuarry();veinBroken=true;LoadQuarryRoom(2);
     PreviewAssert(naturalMine&&quarryEnemies.Length==3&&quarryEnemies[1].spitter&&quarryEnemies[1].crawlerRig!=null&&quarryEnemies[2].bossRig!=null,"stage-two ranged native rig missing");
     var m=quarryEnemies[1];foreach(var other in quarryEnemies){other.cool=99;other.recovery=3;}
     if(scenario=="spitter-wall"){

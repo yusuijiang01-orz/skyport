@@ -122,6 +122,7 @@ public partial class Pass {
   Text(shared?"全服交易所  ·  "+feed.online+" 人":"单机交易所",x+25,y+36,26,cream);
   Text("净值  "+Balance(total)+Currency,x+270,y+36,18,Color.white);
   Text("可用  "+Balance(Available)+Currency,x+543,y+36,18,mint);
+  if(life.amber>0&&!shared&&Btn(x+830,y+10,184,50,"卖琥珀 +10 金",true)){SellAmber();return;}
   if(shared&&Btn(x+830,y+10,184,50,"金币 / 钻石兑换",true)){Wallet();return;}
   if(Btn(x+1030,y+10,60,50,"×")){page=keypad=0;return;}
   for(int i=0;i<3;i++)if(Btn(x+23+i*201,y+78,194,48,guilds[i],contract==i)){

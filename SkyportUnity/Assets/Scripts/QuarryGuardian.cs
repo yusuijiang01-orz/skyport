@@ -66,7 +66,11 @@ public partial class Pass {
    f.Quad(V.zero,a*.92f,b*.92f,V.zero,fill);
    f.Quad(a*.92f,a,b,b*.92f,edge);
   }
-  var t=f.Finish(name,quarryRoot,toon);t.localPosition=p+V.up*(naturalMine?MineGroundWorld(QuarryCenter+p)-QuarryCenter.y+.115f:.055f);t.localScale=new V(radius,1,radius);
+  // Sample the real floor under the same XZ disk used at contact.
+  if(naturalMine)for(int i=0;i<f.pts.Count;i++){
+   V v=f.pts[i];v.y=MineGroundWorld(QuarryCenter+p+v*radius)-QuarryCenter.y;f.pts[i]=v;
+  }
+  var t=f.Finish(name,quarryRoot,toon);t.localPosition=p+V.up*.075f;t.localScale=new V(radius,1,radius);
   var r=t.GetComponent<Renderer>();r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
   return t;
  }
@@ -178,7 +182,9 @@ public partial class Pass {
  void GuardianPose(Mob boss,Rules.Move before,float dt){
   float u=1-Clamp01(guardianTimer/Max(.01f,guardianDuration));
   V facing=guardianMove==Rules.Move.Wait||guardianMove==Rules.Move.Recovery?Flat(TrialPosition-(boss.center-QuarryCenter)):guardianDirection;
-  if(facing.sqrMagnitude>.01f)boss.obj.rotation=Quaternion.RotateTowards(boss.obj.rotation,Quaternion.LookRotation(-facing),Time.deltaTime*430);
+  // Finish the contacting claw before turning toward the next locked lane.
+  if(guardianImpact<=0&&facing.sqrMagnitude>.01f)
+   boss.obj.rotation=Quaternion.RotateTowards(boss.obj.rotation,Quaternion.LookRotation(-facing),dt*580);
   if(boss.bossRig!=null){bool posed=false;GuardianNativePose(boss,before,dt,ref posed);if(!posed)boss.bossRig.BeastPose(guardianMove,u,guardianImpact,guardianLastStrike,guardianClaw,guardianLastClaw,time,boss.exposed);return;}
   float bend=guardianMove==Rules.Move.ChargeWarning?Lerp(0,-58,u):guardianMove==Rules.Move.SlamWarning?Lerp(0,-125,u):guardianMove==Rules.Move.SweepWarning?Lerp(0,-78,u):guardianMove==Rules.Move.Charge?-65:guardianMove==Rules.Move.Recovery?20:0;
   guardianLeft.localRotation=Quaternion.Euler(bend,0,guardianMove==Rules.Move.SweepWarning?-45:10);
@@ -205,7 +211,7 @@ public partial class Pass {
 #endif
    boss.flash=.40f;boss.lastDamage=0;Tint(boss,.8f);kick=.04f;freeze=.04f;
    if(guardianCracks>=3)ExposeGuardian(boss,false);
-   else Talk("护甲裂纹 "+guardianCracks+"/3 · 再用连击第三段");
+   else Talk("护甲裂纹 "+guardianCracks+"/3 · 用风刃或连击第三段");
   }else Talk("护甲挡住攻击 · 引冲锋撞柱");
   return true;
  }
@@ -228,7 +234,7 @@ public partial class Pass {
    float distance=Rules.RayLimit(guardianFrom.x,guardianFrom.z,guardianDirection.x,guardianDirection.z);
    if(naturalMine)for(float t=.14f;t<=distance;t+=.14f){
     V p=QuarryCenter-MineOrigin+guardianFrom+guardianDirection*t;
-    if(!naturalNav.Surface(p.x,p.z,.48f)){distance=Max(0,t-.14f);break;}
+    if(p.z<NaturalMineNav.ThirdEntry+.45f||!naturalNav.Surface(p.x,p.z,.48f)){distance=Max(0,t-.14f);break;}
    }
    for(int i=0;i<2;i++){
     if(nodes[i]==null||!nodes[i].gameObject.activeSelf)continue;
@@ -278,7 +284,7 @@ public partial class Pass {
      }else{
       boss.exposed=step>0&&boss.exposed;
       if(boss.exposed)GuardianPhase(Rules.Move.Recovery,Rules.ExposedTime(false));
-      else {GuardianPhase(Rules.Move.Recovery,step==0?2.65f:Rules.RecoveryTime(guardianEnraged));if(step==0)Talk("冲锋落空 · 三段重击可裂甲");}
+      else {GuardianPhase(Rules.Move.Recovery,step==0?2.65f:Rules.RecoveryTime(guardianEnraged));if(step==0)Talk("冲锋落空 · 风刃或三段重击裂甲");}
      }
     }
     break;
@@ -314,7 +320,6 @@ public partial class Pass {
  void SetupQuarryRock(){
   rockWait=2.15f;rockTime=rockFade=0;rockWarn=rockFall=rockDrop=null;
  }
- partial void RelayRockImpact(V center);
  void QuarryRockTick(float dt){
   if(page!=0)return;
   if(QuarryClear||hp<=0){ClearMarker(ref rockWarn);ClearMarker(ref rockDrop);ClearMarker(ref rockFall);rockTime=rockFade=0;return;}
@@ -333,7 +338,6 @@ public partial class Pass {
    }
    if(rockTime<=0){
     ClearMarker(ref rockWarn);ClearMarker(ref rockDrop);
-    RelayRockImpact(rockTarget);
     V p=Flat(TrialPosition);
     if(Rules.Disk(p.x,p.z,rockTarget.x,rockTarget.z,Rules.RockRadius)){
      if(DodgeWindow)Talk("精准闪避 · 落石无伤");

@@ -1,4 +1,5 @@
-"""Actual ordinary guest touch-only economy -> equipment -> mine entry.
+"""Ordinary guest touchscreen economy -> equipment -> mine entry.
+Optional SKYPORT_QUARRY_ROUTE=bridge or amber continues via keyboard combat.
 No QA gameplay commands, no starting money injection, isolated private server copy.
 """
 import pathlib,os,shutil,subprocess,time,json,urllib.request,re,socket
@@ -66,11 +67,11 @@ try:
   tap(W-61,32);page.wait_for_timeout(800)
   assert any('PROLOGUE_STAGE complete skip' in x for x in logs),logs[-20:]
   shot('01-new-guest')
-  tap(88,305);expect('arrive-dock',start,0,False);shot('02-dock')
-  action();expect('parcel-accepted',start,0,True);expect('arrive-bread',start,0,True);shot('03-bread')
+  shot('02-dock')
+  action();page.wait_for_timeout(450);tap(W/2,H/2-126);expect('parcel-accepted',start,0,True);expect('arrive-bread',start,0,True);shot('03-bread')
   action();expect('parcel-delivered',start+pay,1,False);shot('04-first-pay')
   tap(88,305);expect('arrive-dock',start+pay,1,False)
-  action();expect('parcel-accepted',start+pay,1,True);expect('arrive-bread',start+pay,1,True)
+  action();page.wait_for_timeout(450);tap(W/2,H/2-126);expect('parcel-accepted',start+pay,1,True);expect('arrive-bread',start+pay,1,True)
   action();expect('parcel-delivered',start+2*pay,2,False);shot('05-two-wages')
   tap(88,305);expect('arrive-gear',start+2*pay,2,False)
   action();expect('open-gear',start+2*pay,2,False);shot('06-gear-before')
@@ -95,6 +96,11 @@ try:
      window.skillQAClip={recorder,stream,chunks};window.clipStart=performance.now();recorder.start(100);}""")
    page.wait_for_timeout(1600)
   mine_entry_start=len(logs);tap(W/2-172,H/2-142);expect('mine-entered',start+2*pay-20,2,False,1)
+  if os.environ.get('SKYPORT_QUARRY_ROUTE'):
+   from play_quarry import play_quarry
+   play_quarry(page,logs,errors,out,os.environ['SKYPORT_QUARRY_ROUTE'],revision,tap,W,H)
+   browser.close()
+   raise SystemExit(0)
   if os.environ.get('SKYPORT_QA_PURSUIT')=='1' or os.environ.get('SKYPORT_QA_SKILL_VFX')=='1' or os.environ.get('SKYPORT_QA_GALE_FIRST')=='1':page.screenshot(path=str(out/'08-equipped-mine-entry.png'))
   else:shot('08-equipped-mine-entry')
   if os.environ.get('SKYPORT_QA_MANUAL')=='1':

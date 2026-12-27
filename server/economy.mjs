@@ -186,7 +186,7 @@ function townChange(old,next,now){
  }
  for(const key of ['nextMine','nextRuin'])requireOk(!a[key]||b[key]>=a[key])
  const mine=Number(timer('nextMine',40)),ruin=Number(timer('nextRuin',120))
- for(const key of ['quarryClears','quarryOrders','quarryReady'])if(!(key in b)&&key in a)b[key]=a[key]
+ for(const key of ['quarryClears','quarryOrders','quarryReady','amber'])if(!(key in b)&&key in a)b[key]=a[key]
  const clears=d('quarryClears'),commissions=d('quarryOrders')
  if(!Object.hasOwn(b,'harborRescued')&&a.harborRescued)b.harborRescued=true
  requireOk(typeof (b.harborRescued??false)==='boolean'&&(!a.harborRescued||b.harborRescued),'码头航线状态无效')
@@ -194,6 +194,10 @@ function townChange(old,next,now){
  requireOk([b.quarryClears??0,b.quarryOrders??0].every(integer)&&
   (b.quarryOrders??0)<=(b.quarryClears??0)&&[0,1].includes(clears)&&[0,1].includes(commissions)&&clears+commissions<=1,
   '采石场结算次数不正确')
+ // Legacy saves lack amber. Only a clear can yield it, and each spend
+ // has exactly one destination (stock, weapon, or a sale).
+ const amber=d('amber')
+ requireOk(integer(b.amber===undefined?0:b.amber)&&(clears?[0,1,2]:[-1,0]).includes(amber),'琥珀数量无效')
  if(clears){
   const ready=due(b.quarryReady)
   requireOk(now>=due(a.quarryReady)-1500&&ready>=now+25000&&ready<=now+45000,'采石场仍在冷却')
@@ -213,7 +217,7 @@ function townChange(old,next,now){
  let trainingCost=0
  requireOk(Number.isSafeInteger(previousWeapon)&&previousWeapon>=0&&previousWeapon<=4&&Number.isSafeInteger(weapon)&&weapon>=0&&weapon<=4&&[0,1].includes(weapon-previousWeapon),'武器阶级无效')
  if(weapon>previousWeapon){
-  const cost=weaponPrices[previousWeapon]
+  const cost=weaponPrices[previousWeapon]-(amber===-1&&!shop.amber?15:0)
   requireOk(old.cash>=cost,'武器升阶金币不足')
   trainingCost+=cost
  }
@@ -224,6 +228,7 @@ function townChange(old,next,now){
  requireOk(Number.isSafeInteger(previousTide)&&previousTide>=0&&previousTide<=2&&Number.isSafeInteger(tide)&&tide>=0&&tide<=2&&[0,1].includes(tide-previousTide),'潮刃阶级无效')
  if(tide>previousTide)trainingCost+=tidePrices[previousTide]
  requireOk(trainingCost<=old.cash,'升阶金币不足')
+ if(amber===-1&&!shop.amber&&weapon===previousWeapon)delta+=10
  delta-=trainingCost
 
  const listing=Number(timer('auctionEnd',30)),auction=!!a.auctionEnd&&!b.auctionEnd

@@ -54,17 +54,14 @@ public partial class Pass {
   MineLine(heading.x+20,heading.y+6,heading.w-40,mineBronze);
   if(QuarryDuel){GuardianHUD();}
   else{
-   Text(quarryStage==1?"旧采石场 · 入口":"旧采石场 · 矿脉",heading.x,heading.y+29,27,minePaper,true,heading.w);
+   Text(quarryStage==1?"旧采石场 · 入口":ForkPending?"旧采石场 · 断桥":"旧采石场 · 矿脉",heading.x,heading.y+29,27,minePaper,true,heading.w);
    string progress=MineRouteHint();
-   if(relay.Active){
-    Text(relayNames[RelayPhase]+"  "+(RelayPhase+1)+"/6   "+(relay.Pack%QuarryRelay.Packs+1)+"/"+QuarryRelay.Packs,heading.x,heading.y+57,20,mineBronze,true,heading.w);
-    MineGauge(w/2-162,heading.y+76,324,(relay.Light+relay.Charge/QuarryRelay.Seconds)/QuarryRelay.Lights,mineBronze,11);
-    Text(RelayHint()+"   "+relay.Light+"/3",heading.x,heading.y+101,19,minePaper,true,heading.w);
-   }else if(quarryStage==2&&!QuarryClear&&quarryEnemies.Length>2&&quarryEnemies[2].hp>0){
+   if(quarryStage==2&&!ForkPending&&!QuarryClear&&quarryEnemies.Length>2&&quarryEnemies[2].hp>0){
     var elite=quarryEnemies[2];
     Text("矮人符文守护者",heading.x,heading.y+57,20,mineBronze,true,heading.w);
     MineGauge(w/2-162,heading.y+76,324,elite.hp/(float)elite.maxHp,mineHealth,11);
-    Text(progress,heading.x,heading.y+101,19,minePaper,true,heading.w);
+    if(elite.windup>0)MineGauge(w/2-162,heading.y+88,324,elite.windup/Max(.01f,elite.dwarfDuration),mineBronze,6);
+    Text(progress,heading.x,heading.y+105,19,minePaper,true,heading.w);
    }else Text(progress,heading.x,heading.y+68,22,minePaper,true,heading.w);
   }
   for(int i=1;i<=3;i++)Box(new Rect(w/2-44+(i-1)*32,heading.y+heading.h-7,24,3),i<=quarryStage?mineBronze:new Color(.67f,.66f,.64f,.26f),0);
@@ -121,8 +118,8 @@ public partial class Pass {
   Text(phase,w/2-230,72,17,cream,true,460);
   Box(new Rect(w/2-164,85,328,11),night,5);
   Box(new Rect(w/2-162,87,324f*boss.hp/boss.maxHp,7),boss.exposed?mint:hot,3);
-  string hint=guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.Charge?"冲锋 · 横向离开红区":guardianMove==Rules.Move.SlamWarning?"震地 · 离开红圈":guardianMove==Rules.Move.SweepWarning?"横扫 · 侧滚":guardianMove==Rules.Move.Recovery?(step==0?"趁硬直打出连击第三刀":boss.exposed?"反击时机 · 第三击伤害更高":"硬直 · 抓紧输出"):"观察动作，不要贪刀";
-  if(QuarryClear)hint="回城找铁匠交矿石";
+  string hint=guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.Charge?"冲锋 · 横向离开红区":guardianMove==Rules.Move.SlamWarning?"震地 · 离开红圈":guardianMove==Rules.Move.SweepWarning?"横扫 · 侧滚":guardianMove==Rules.Move.Recovery?(step==0?"硬直 · 风刃或第三刀裂甲":boss.exposed?"反击时机 · 第三击伤害更高":"硬直 · 抓紧输出"):"观察动作，不要贪刀";
+  if(QuarryClear)hint=veinBroken?"琥珀 ×2 · 可强化武器或进货":"琥珀 ×1 · 可强化武器或进货";
   else if(step==0&&guardianMove==Rules.Move.Wait)hint="引巨兽撞柱，锁定后侧闪";
   Text(hint,w/2-200,111,17,gold,true,400);
   if(guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.SlamWarning||guardianMove==Rules.Move.SweepWarning||guardianMove==Rules.Move.Recovery){

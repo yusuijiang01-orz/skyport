@@ -38,6 +38,7 @@ public partial class Pass {
   public FishSave fishing=new FishSave();
   public bool starterClaimed;
   public int ore,gear,food,kills,shops,inventory,sold;
+  public int amber;
   public int weaponRank; // equipped weapon, separate from sellable gear
   public int tideRank; // permanent active skill training, old saves default to zero
   public bool yacht;
@@ -141,7 +142,11 @@ public partial class Pass {
   void MerchantEvidence(string step){
    if(!shared){var b=life.branches[0];Debug.Log("MERCHANT_QA "+step+" cash="+Coins(state.cash)+" shops="+life.shops+" stock="+b.stock+" gross="+b.gross+" wages="+b.wages+" cost="+b.cost+" open="+b.open+" staff="+b.staff+" weapon="+life.weaponRank);}
   }
-  void Commerce(){
+  void SellAmber(){
+  if(life.amber<=0)return;
+  life.amber--;state.cash+=10;Persist();Talk("琥珀售出 · +10 金");
+ }
+ void Commerce(){
 
   float x=(W-610)/2,y=(Ht-528)/2;
   Box(new Rect(0,0,W,Ht),new Color(0,.04f,.07f,.48f),0);
@@ -166,6 +171,7 @@ public partial class Pass {
     if(Do(1,"指引到杂货店")){pin=Place("shop");page=0;}break;
    case "shop":
     Info(life.shops==0?"开店 "+data.shop+" 金 · 第一批进货 9 金":"农货价值 "+Merchandise()+" 金   ·   已开 "+life.shops+" 家店");
+    if(life.amber>0&&Btn(x+25,y+473,560,46,"琥珀 "+life.amber+" · 出售 1 枚 +10 金",true)){SellAmber();return;}
     if(Do(0,"按收购价卖出全部农货"))Consign(false);
     int cost=data.shop*(life.shops+1);
     if(Do(1,life.shops==3?"已开满三家店":(life.shops==0?"开店":"开分店")+"  ·  "+cost+" 金")&&life.shops<3&&Spend(cost)){life.shops++;Finish("店铺已开张");MerchantEvidence("shop-opened");}
@@ -209,6 +215,9 @@ public partial class Pass {
     string preview=price==0?"武器已满阶":"下阶伤害  "+normal+"→"+WeaponProgression.Damage(next,1,1)+"  ·  "+heavy+"→"+WeaponProgression.Damage(next,3,1)+"  ·  "+wave+"→"+TideSkillRules.Damage(next,false,false);
     if(GaleUnlocked&&price>0)preview+="  ·  "+UndertowRules.Damage(rank,false,false)+"→"+UndertowRules.Damage(next,false,false);
     Text(preview,x+27,y+117,18,mint,false,555);
+    if(life.amber>0&&price>0&&Btn(x+25,y+473,560,46,"琥珀 "+life.amber+" · 用 1 枚升阶，另付 "+(price-15)+" 金",true)&&Spend(price-15)){
+     life.amber--;life.weaponRank=rank+1;RefreshWeaponVisual();Finish("琥珀强化 · "+WeaponProgression.Name(rank+1));return;
+    }
     if(Do(0,price==0?"武器已满阶":WeaponProgression.Name(rank+1)+"  ·  "+price+(rank==0?" 金 · 解锁风刃":" 金 · 升阶"))&&price>0){
      if(WeaponProgression.TryUpgrade(ref life.weaponRank,ref state.cash)){
       RefreshWeaponVisual();Finish("已装备 "+WeaponProgression.Name(life.weaponRank)+" · 攻击强化");ProgressionEvidence("weapon-upgraded");

@@ -345,7 +345,7 @@ public partial class Pass{
   if(act==Act.Fall&&t>=current.length){
    hp=100;
    if(InQuarry&&trial==4&&dockJourney){LoadQuarryRoom(1);Talk("船坞重试 · 货船已安全");}
-   else if(ContinuousMine&&(relay.Active||quarryStage>=2))RetryMineFight();
+   else if(ContinuousMine&&quarryStage>=2)RetryMineFight();
    else if(InQuarry)ExitQuarry("挑战失败 · 已撤回入口");
    else if(CapitalExploring||OnCauseway)Talk("原地休整");
    else{hero.position=At(0,-53);orbit=0;Talk("已回到公寓休整");}
