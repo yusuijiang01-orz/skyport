@@ -186,6 +186,13 @@ public partial class Pass {
   Resources.NaturalEnabled=true;
   var p=new Pass();p.SetupQuarryDuel();var m=p.quarryEnemies[0];
   Assert(m.bossRig!=null&&m.bossRig.surface.sharedMesh.boneWeights.Length>50000,"original beast rigid mesh loaded");
+  int stoneDetail=0,crystalOptics=0;
+  foreach(var mat in m.bossRig.surface.sharedMaterials){
+   if(mat.GetFloat("_RockDetail")>0){stoneDetail++;Assert(mat.mainTexture.name=="slate-detail-base","beast uses the existing scanned surface");}
+   if(mat.GetFloat("_CrystalOptics")>0)crystalOptics++;
+  }
+  Assert(stoneDetail==7&&crystalOptics==4,"stone and crystal material modes are independently scoped");
+
   p.step=1;p.guardianTimer=0;p.Place(m.center-p.QuarryCenter+V.back);
   p.Frame(m);Assert(p.guardianMove==Rules.Move.SweepWarning&&p.guardianCombo==1&&p.hp==100,"first claw warns without damage");
   p.Frame(m,.85f);Assert(p.guardianCombo==2&&p.guardianMove==Rules.Move.SweepWarning&&p.hp==85,"first claw strikes once and warns next");
@@ -246,6 +253,13 @@ public partial class Pass {
   int gearRank=0;float balance=5+2*12;
   Assert(WeaponProgression.TryUpgrade(ref gearRank,ref balance)&&gearRank==1&&balance==9,"two job wages fund first upgrade with nine coins remaining");
   Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref balance)&&gearRank==1&&balance==9,"insufficient second upgrade is atomic");
+  Assert(WeaponProgression.AmberCost(1)==40&&WeaponProgression.AmberShortfall(1,39)==1,"first quarry commission leaves one coin difference");
+  Assert(WeaponProgression.AmberPlan(1,39,1,35)==WeaponProgression.AmberGuide.Train,"one amber retained when skill is affordable");
+  Assert(WeaponProgression.AmberPlan(1,39,2,35)==WeaponProgression.AmberGuide.SellSpare,"two amber: one sale funds upgrade without sacrificing discount");
+  Assert(WeaponProgression.AmberPlan(1,49,1,35)==WeaponProgression.AmberGuide.Upgrade,"sale proceeds fund actual discounted weapon");
+  Assert(WeaponProgression.AmberPlan(1,20,1,35)==WeaponProgression.AmberGuide.Earn,"insufficient balance guides earnings instead of blind repeats");
+  Assert(WeaponProgression.AmberPlan(4,100,2,35)==WeaponProgression.AmberGuide.None&&WeaponProgression.AmberPlan(1,float.NaN,2,35)==WeaponProgression.AmberGuide.None,"max rank and malformed state do not recommend amber spending");
+
   float endless=float.PositiveInfinity;Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref endless)&&gearRank==1,"invalid balance never equips");
   Assert(UndertowRules.CanLift(1,3,.4f,false)&&UndertowRules.CanLift(1,3,0,false),"lift on early warning or idle");
   Assert(!UndertowRules.CanLift(0,3,0,false)&&!UndertowRules.CanLift(1,6,0,false)&&

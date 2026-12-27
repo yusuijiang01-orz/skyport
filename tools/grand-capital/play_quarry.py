@@ -1,5 +1,5 @@
 """Drive a running WebGL guest via browser inputs. No scene selection or state writes."""
-import math, time, json
+import math, time, json, os
 
 def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
     assert route in ('bridge','amber')
@@ -32,6 +32,35 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             page.wait_for_timeout(900)
             photo("10-payout")
             assert ('amber=1 bridge=True vein=False' if west else 'amber=2 bridge=False vein=True') in reward and 'ore=8 cash=21' in reward,reward
+            if os.environ.get('SKYPORT_QA_AMBER_GUIDE')=='1':
+                # Follow the primary HUD action only. No fixture state changes.
+                def marker(step,cash,rank=1,tide=0,seconds=90):
+                    wanted=f"PROGRESSION_QA {step} cash={cash:.2f} jobs=2 parcel=False weapon={rank} tide={tide}"
+                    limit=time.monotonic()+seconds
+                    while time.monotonic()<limit:
+                        if any(wanted in x for x in logs):return
+                        page.wait_for_timeout(250)
+                    photo('post-guide-failure')
+                    raise AssertionError((wanted,logs[-12:]))
+                def goal():tap(88,305)
+                def interact():tap(width/2,height-180)
+                def close():tap(width/2+249,height/2-221);page.wait_for_timeout(450)
+                def record(name):page.wait_for_timeout(450);photo(name)
+                goal();marker('arrive-smith',21);interact();marker('open-smith',21)
+                tap(width/2,height/2+167);marker('mine-commission',39)
+                record('post-01-commission');close();record('post-02-amber-guide')
+                if west:
+                    goal();marker('arrive-gear',39);interact();marker('open-gear',39)
+                    tap(width/2,height/2-1);marker('skill-trained',4,tide=1)
+                    record('post-03-west-skill');close();record('post-04-west-next')
+                else:
+                    goal();marker('arrive-shop',39);interact();marker('open-shop',39)
+                    tap(width/2,height/2+232);marker('amber-sold',49)
+                    record('post-03-east-sale');close();record('post-04-east-gear-guide')
+                    goal();marker('arrive-gear',49);interact();marker('open-gear',49)
+                    tap(width/2,height/2+232);marker('amber-upgraded',9,rank=2)
+                    record('post-05-east-weapon');close();record('post-06-merchant-guide')
+                print('POST QUARRY AMBER GUIDE PASS',route,flush=True)
             # Re-enter the same guest through the login page, then open
             # the town map and bag for visual persistence evidence.
             page.wait_for_timeout(1700)

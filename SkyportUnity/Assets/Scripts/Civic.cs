@@ -144,7 +144,7 @@ public partial class Pass {
   }
   void SellAmber(){
   if(life.amber<=0)return;
-  life.amber--;state.cash+=10;Persist();Talk("琥珀售出 · +10 金");
+  life.amber--;state.cash+=WeaponProgression.AmberSaleValue;Persist();Talk("琥珀售出 · +10 金");ProgressionEvidence("amber-sold");
  }
  void Commerce(){
 
@@ -215,8 +215,8 @@ public partial class Pass {
     string preview=price==0?"武器已满阶":"下阶伤害  "+normal+"→"+WeaponProgression.Damage(next,1,1)+"  ·  "+heavy+"→"+WeaponProgression.Damage(next,3,1)+"  ·  "+wave+"→"+TideSkillRules.Damage(next,false,false);
     if(GaleUnlocked&&price>0)preview+="  ·  "+UndertowRules.Damage(rank,false,false)+"→"+UndertowRules.Damage(next,false,false);
     Text(preview,x+27,y+117,18,mint,false,555);
-    if(life.amber>0&&price>0&&Btn(x+25,y+473,560,46,"琥珀 "+life.amber+" · 用 1 枚升阶，另付 "+(price-15)+" 金",true)&&Spend(price-15)){
-     life.amber--;life.weaponRank=rank+1;RefreshWeaponVisual();Finish("琥珀强化 · "+WeaponProgression.Name(rank+1));return;
+    if(life.amber>0&&price>0&&Btn(x+25,y+473,560,46,"琥珀 "+life.amber+" · 用 1 枚升阶，另付 "+WeaponProgression.AmberCost(rank)+" 金",true)&&Spend(WeaponProgression.AmberCost(rank))){
+     life.amber--;life.weaponRank=rank+1;RefreshWeaponVisual();Finish("琥珀强化 · "+WeaponProgression.Name(rank+1));ProgressionEvidence("amber-upgraded");return;
     }
     if(Do(0,price==0?"武器已满阶":WeaponProgression.Name(rank+1)+"  ·  "+price+(rank==0?" 金 · 解锁风刃":" 金 · 升阶"))&&price>0){
      if(WeaponProgression.TryUpgrade(ref life.weaponRank,ref state.cash)){

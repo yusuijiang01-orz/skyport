@@ -111,6 +111,18 @@ public partial class Pass {
     mat.SetColor("_Tint",new Color(c.x,c.y,c.z,1));
     mat.SetColor("_EmissionTint",new Color(e.x,e.y,e.z,1));
     if(tex.Length>0){var image=Resources.Load<Texture2D>("MineBosses/"+tex);if(image==null)throw new InvalidDataException("missing "+tex);mat.mainTexture=image;}
+    // Reuse the authored scanned strata and matched packed normal/roughness
+    // already resident in this mine. No additional texture download or rig.
+    if(beast&&tex=="beast-slate-base"){
+     var rock=Resources.Load<Texture2D>("NaturalMine/slate-detail-base");
+     var relief=Resources.Load<Texture2D>("NaturalMine/slate-relief");
+     if(rock!=null&&relief!=null){
+      mat.mainTexture=rock;mat.SetTexture("_RockRelief",relief);
+      mat.SetFloat("_RockDetail",name.Contains("horn")||name.Contains("claws")?.42f:.72f);
+     }
+    }
+    if(beast&&name.Contains("Crystal")&&!name.Contains("armor"))mat.SetFloat("_CrystalOptics",1);
+
    }
    var vertices=new V[nv];var normals=new V[nv];var uv=new Vector2[nv];var weights=new BoneWeight[nv];
    for(int i=0;i<nv;i++){
@@ -128,6 +140,7 @@ public partial class Pass {
    }
    if(total!=nt*3||r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException("bad mesh length");
    mesh.RecalculateBounds();
+   if(beast)mesh.RecalculateTangents();
    var skin=model.gameObject.AddComponent<SkinnedMeshRenderer>();
    skin.sharedMesh=mesh;skin.bones=bone;skin.rootBone=model;skin.sharedMaterials=mats.ToArray();
    skin.quality=SkinQuality.Bone1;
