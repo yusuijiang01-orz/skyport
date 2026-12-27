@@ -105,9 +105,9 @@ public partial class Pass {
  }
  System.Collections.IEnumerator PreviewEdgeBenchmark(string scenario){
   // Freeze world simulation and keep tier, resolution, lights and camera equal.
-  PreviewMasonryCompare(false,true);SetTier(1);time=0;TownTime();fade=0;cam.allowMSAA=true;
+  PreviewMasonryCompare(false,true);SetTier(1);time=0;TownTime();fade=0;
   int mode=scenario.EndsWith("-msaa2",StringComparison.Ordinal)?2:scenario.EndsWith("-msaa4",StringComparison.Ordinal)?4:0;
-  QualitySettings.antiAliasing=mode;
+  SetEdgeSamples(mode);
   for(int k=0;k<24;k++)yield return null;
   var frames=new System.Collections.Generic.List<double>();double t=Time.realtimeSinceStartupAsDouble,start=t;
   while(frames.Count<120&&Time.realtimeSinceStartupAsDouble-start<7){yield return null;double now=Time.realtimeSinceStartupAsDouble;frames.Add((now-t)*1000);t=now;}
@@ -118,21 +118,29 @@ public partial class Pass {
  void PreviewEdgePolicy(){
   PreviewMasonryCompare(false,true);SetTier(1);
   PreviewAssert(QualitySettings.antiAliasing==2&&cam.allowMSAA,"balanced capital MSAA missing");
-  for(int i=0;i<4;i++)CapitalEdgeSample(30,true);
+  for(int i=0;i<4;i++)EdgeSample(30,true);
   PreviewAssert(QualitySettings.antiAliasing==2,"premature edge fallback");
-  CapitalEdgeSample(60,true);for(int i=0;i<4;i++)CapitalEdgeSample(30,true);
+  EdgeSample(60,true);for(int i=0;i<4;i++)EdgeSample(30,true);
   PreviewAssert(QualitySettings.antiAliasing==2,"healthy frame did not reset edge fallback");
-  CapitalEdgeSample(30,false);for(int i=0;i<4;i++)CapitalEdgeSample(30,true);
+  EdgeSample(30,false);for(int i=0;i<4;i++)EdgeSample(30,true);
   PreviewAssert(QualitySettings.antiAliasing==2,"unfocused sample counted");
-  CapitalEdgeSample(30,true);PreviewAssert(QualitySettings.antiAliasing==0&&!cam.allowMSAA,"sustained slow edge fallback missing");
-  for(int i=0;i<12;i++)CapitalEdgeSample(60,true);
+  EdgeSample(30,true);PreviewAssert(QualitySettings.antiAliasing==0&&!cam.allowMSAA,"sustained slow edge fallback missing");
+  for(int i=0;i<12;i++)EdgeSample(60,true);
   PreviewAssert(QualitySettings.antiAliasing==0,"edge fallback oscillates");
+  PreviewAssert(LeaveCapital()&&QualitySettings.antiAliasing==0&&!cam.allowMSAA,"map transition rearmed dropped AA");
   SetTier(2);PreviewAssert(QualitySettings.antiAliasing==4&&cam.allowMSAA,"high AA regressed");
   SetTier(0);PreviewAssert(QualitySettings.antiAliasing==0&&!cam.allowMSAA,"low AA regressed");
   SetTier(1);PreviewAssert(QualitySettings.antiAliasing==2&&cam.allowMSAA,"explicit tier reset failed");
-  PreviewAssert(LeaveCapital()&&QualitySettings.antiAliasing==0&&!cam.allowMSAA,"harbor AA not restored");
-  Debug.Log("CAPITAL_EDGE_POLICY_PASS balanced2 high4 low0 fallback5 focus reset no oscillation harbor0");
+  PreviewMasonryCompare(false,true);
+  PreviewAssert(LeaveCapital()&&QualitySettings.antiAliasing==2&&cam.allowMSAA,"harbor AA not restored");
+  Debug.Log("CAPITAL_EDGE_POLICY_PASS balanced2 high4 low0 fallback5 focus reset no oscillation harbor2");
  }
+ #if UNITY_EDITOR
+ public void PreviewEdgeSamples(int samples){
+  PreviewAssert(checking&&!shared&&SkyportLocalQAAllowed()!=0,"edge comparison outside QA");
+  SetEdgeSamples(samples); // Hold shadows, simulation and lighting constant.
+ }
+ #endif
  void PreviewCheckpointRestore(){
   if(InQuarry)ExitQuarry("location QA");if(CapitalExploring)LeaveCapital();
   var original=state.checkpoint;float before=state.cash;

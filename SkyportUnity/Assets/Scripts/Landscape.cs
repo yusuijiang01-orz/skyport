@@ -36,7 +36,7 @@ public partial class Pass{
  void World(){
   R.InitState(1803);
   QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowResolution=ShadowResolution.Medium;
-  QualitySettings.shadowCascades=0;QualitySettings.shadowDistance=22;QualitySettings.antiAliasing=0;
+  QualitySettings.shadowCascades=0;QualitySettings.shadowDistance=22;
   sun=Node("Juniper sun",transform,V.zero).gameObject.AddComponent<Light>();
   sun.type=LightType.Directional;sun.shadows=LightShadows.Hard;sun.shadowStrength=.73f;sun.shadowBias=.025f;sun.shadowNormalBias=.24f;
   sun.transform.rotation=Quaternion.Euler(41,119,0);

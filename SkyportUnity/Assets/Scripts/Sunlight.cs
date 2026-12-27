@@ -7,13 +7,14 @@ public partial class Pass{
  readonly Renderer[] bands=new Renderer[7];
  readonly string[] tiers={"流畅","均衡","高清"};
  int tier;
- int capitalAaSlowSamples; float capitalAaWarmUntil;
+ int aaSlowSamples; float aaWarmUntil;
  Transform[] shade;
  #if UNITY_WEBGL && !UNITY_EDITOR
  [System.Runtime.InteropServices.DllImport("__Internal")] static extern void MioResolution(int width);
  #endif
  void SetTier(int value){
   tier=Clamp(value,0,2);
+  SetEdgeSamples(tier==2?4:tier==1?2:0);
   ApplyCapitalLighting(CapitalExploring&&capitalFullActive);
   pixelBudget=tier==0?840:tier==1?1080:1440;
   slow=fast=0;
@@ -36,23 +37,24 @@ public partial class Pass{
   ClearCapitalLamps();
   RenderSettings.fogColor=Color.Lerp(Hex(0x94bfd6),Hex(0x494e82),dusk);
  }
- // Keep the already proven quality mapping local to the complete capital.
- // Balance uses 2x, high retains 4x, low and all legacy maps remain off.
- void ApplyCapitalEdgeQuality(bool fullCity){
-  int samples=fullCity?(tier==2?4:tier==1?2:0):0;
-  QualitySettings.antiAliasing=samples;cam.allowMSAA=samples>0;
-  capitalAaSlowSamples=0;capitalAaWarmUntil=Time.unscaledTime+4;
+ // Only tier changes re-arm MSAA. Map lighting changes restart warmup
+ // without reallocating buffers or undoing a sustained performance drop.
+ void SetEdgeSamples(int samples){
+  if(QualitySettings.antiAliasing!=samples)QualitySettings.antiAliasing=samples;
+  bool enabled=samples>0;
+  if(cam.allowMSAA!=enabled)cam.allowMSAA=enabled;
+  // WebGL canvas attributes are fixed at context creation. Request an
+  // intermediate camera target for dynamic MSAA on the forward path.
+  if(Application.platform==RuntimePlatform.WebGLPlayer&&cam.forceIntoRenderTexture!=enabled)
+   cam.forceIntoRenderTexture=enabled;
  }
- // Five consecutive sustained slow HUD meter samples, not a loading spike.
- // Do not oscillate: once dropped, retain the fallback for this city visit
- // or until the player explicitly changes the quality tier.
- void CapitalEdgeSample(int frameRate,bool eligible){
-  if(!eligible||tier!=1||QualitySettings.antiAliasing!=2){capitalAaSlowSamples=0;return;}
-  capitalAaSlowSamples=frameRate<42?capitalAaSlowSamples+1:0;
-  if(capitalAaSlowSamples>=5){QualitySettings.antiAliasing=0;cam.allowMSAA=false;capitalAaSlowSamples=0;}
+ void EdgeSample(int frameRate,bool eligible){
+  if(!eligible||tier!=1||QualitySettings.antiAliasing!=2){aaSlowSamples=0;return;}
+  aaSlowSamples=frameRate<42?aaSlowSamples+1:0;
+  if(aaSlowSamples>=5){SetEdgeSamples(0);aaSlowSamples=0;}
  }
- void CapitalEdgeMeter(){
-  CapitalEdgeSample(fps,CapitalExploring&&capitalFullActive&&page==0&&!walletOpen&&Application.isFocused&&Time.unscaledTime>=capitalAaWarmUntil);
+ void EdgeMeter(){
+  EdgeSample(fps,page==0&&!walletOpen&&Application.isFocused&&Time.unscaledTime>=aaWarmUntil);
  }
  void ApplyCapitalLighting(bool fullCity,bool disableShadows=false){
   SetCapitalSky(fullCity);
@@ -66,7 +68,7 @@ public partial class Pass{
   QualitySettings.shadowResolution=shadows&&tier==2?ShadowResolution.High:ShadowResolution.Medium;
   QualitySettings.shadowDistance=shadows?(tier==2?52:36):22;
   QualitySettings.shadowCascades=shadows&&tier==2?2:0;
-  ApplyCapitalEdgeQuality(fullCity);
+  aaSlowSamples=0;aaWarmUntil=Time.unscaledTime+4;
   sun.shadows=shadows?(tier==2?LightShadows.Soft:LightShadows.Hard):LightShadows.None;
   sun.shadowStrength=fullCity?.80f:.73f;
  }

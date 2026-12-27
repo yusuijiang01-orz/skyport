@@ -68,19 +68,31 @@ public static class SkyportFastPreview {
    if(pendingScene==null&&sceneIndex<previewScenes.Length){
     string name=previewScenes[sceneIndex];
     if(!System.Text.RegularExpressions.Regex.IsMatch(name,"^[a-z0-9-]{1,48}$"))throw new Exception("Invalid scene name");
-    var game=UnityEngine.Object.FindFirstObjectByType<Pass>();if(game==null)throw new Exception("Actual game object absent");
+    var game=UnityEngine.Object.FindAnyObjectByType<Pass>();if(game==null)throw new Exception("Actual game object absent");
+    pendingScene=name;
+    if(name.EndsWith("-aa",StringComparison.Ordinal))name=name.Substring(0,name.Length-3);
     marker=error=null;game.LocalPreviewQA(name);
     if(error!=null||marker!="SKYPORT_LOCAL_QA_OK "+name)throw new Exception("Actual scene validation failed: "+name+" "+error);
-    pendingScene=name;
     // Yield actual editor frames before camera capture so skinned animation
     // matrices and render resources have one real render/update to settle.
     captureAfter=EditorApplication.timeSinceStartup+.35;return;
    }
    if(pendingScene!=null){
     if(EditorApplication.timeSinceStartup<captureAfter)return;
-    var cam=UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).FirstOrDefault(x=>x.name=="Landscape camera");
+    var cam=UnityEngine.Object.FindObjectsByType<Camera>().FirstOrDefault(x=>x.name=="Landscape camera");
     if(cam==null)throw new Exception("Actual Landscape camera unavailable");
-    RenderFrame(cam,Path.Combine(outputDir,pendingScene+".png"));
+    string stem=Path.Combine(outputDir,pendingScene);
+    if(pendingScene.EndsWith("-aa",StringComparison.Ordinal)){
+     var game=UnityEngine.Object.FindAnyObjectByType<Pass>();
+     if(QualitySettings.antiAliasing!=2||!cam.allowMSAA)throw new Exception("Expected balanced MSAA on "+pendingScene);
+     try{
+      foreach(int samples in new[]{0,2,4}){
+       game.PreviewEdgeSamples(samples);
+       RenderFrame(cam,stem+samples+".png",true);
+      }
+      File.Copy(stem+"2.png",stem+".png",true);
+     }finally{game.PreviewEdgeSamples(2);}
+    }else RenderFrame(cam,stem+".png");
     Debug.Log("SKYPORT_FAST_FRAME "+pendingScene);pendingScene=null;sceneIndex++;return;
    }
    File.WriteAllText(Path.Combine(outputDir,"result.txt"),"PASS "+DateTime.UtcNow.ToString("O"));
@@ -90,16 +102,32 @@ public static class SkyportFastPreview {
    }else Finish(0,"SKYPORT_FAST_PREVIEW_DONE");
   }catch(Exception e){Finish(1,e.ToString());}
  }
- static void RenderFrame(Camera cam,string path){
+ static void RenderFrame(Camera cam,string path,bool compare=false){
   var old=cam.targetTexture;var active=RenderTexture.active;
-  var rt=new RenderTexture(1280,720,24,RenderTextureFormat.ARGB32);rt.Create();
+  int aa=QualitySettings.antiAliasing;
+  var desc=new RenderTextureDescriptor(1280,720,RenderTextureFormat.ARGB32,24){
+   msaaSamples=cam.allowMSAA?Math.Max(1,aa):1,sRGB=QualitySettings.activeColorSpace==ColorSpace.Linear};
+  int supported=SystemInfo.GetRenderTextureSupportedMSAASampleCount(desc);
+  var rt=new RenderTexture(desc);
+  RenderTexture resolved=null;
   var tex=new Texture2D(1280,720,TextureFormat.RGB24,false);
   try{
-   cam.targetTexture=rt;cam.Render();RenderTexture.active=rt;
+   if(!rt.Create())throw new Exception("Camera target creation failed");
+   cam.targetTexture=rt;cam.Render();
+   Debug.Log($"EDGE_RT {Path.GetFileName(path)} device={SystemInfo.graphicsDeviceType} path={cam.actualRenderingPath} allow={cam.allowMSAA} requested={aa} supported={supported} actual={rt.antiAliasing} size={rt.width}x{rt.height} pos={cam.transform.position} rot={cam.transform.eulerAngles} fov={cam.fieldOfView}");
+   if(compare&&(cam.actualRenderingPath!=RenderingPath.Forward||cam.allowMSAA!=(aa>0)||supported!=Math.Max(1,aa)||rt.antiAliasing!=supported))
+    throw new Exception("Requested forward MSAA unavailable");
+   if(rt.antiAliasing>1){
+    resolved=RenderTexture.GetTemporary(rt.width,rt.height,0,rt.format);
+    Graphics.Blit(rt,resolved);
+   }
+   RenderTexture.active=resolved!=null?resolved:rt;
    tex.ReadPixels(new Rect(0,0,1280,720),0,0);tex.Apply();
    File.WriteAllBytes(path,tex.EncodeToPNG());
   }finally{
-   cam.targetTexture=old;RenderTexture.active=active;UnityEngine.Object.DestroyImmediate(tex);rt.Release();UnityEngine.Object.DestroyImmediate(rt);
+   cam.targetTexture=old;RenderTexture.active=active;
+   if(resolved!=null)RenderTexture.ReleaseTemporary(resolved);
+   UnityEngine.Object.DestroyImmediate(tex);rt.Release();UnityEngine.Object.DestroyImmediate(rt);
   }
  }
  static void Finish(int code,string description){
