@@ -92,6 +92,7 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
                 press('a' if x>1.75 else '');photo('04-vein');continue
             press(move(tx-x,tz-z))
             continue
+        if room==2 and bridge and -3.45<x<2.45 and abs(z-4)<.9:photo('04-bridge-deck')
         if clear:
             if room==1:press(move(-x,-1.6-z));continue
             if room==3:
@@ -119,6 +120,7 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             press(move(2.85-x,15.25-z,.23));continue
         if room==3 and boss=='ChargeWarning':photo('07-charge')
         if room==3 and armor:photo('08-broken')
+        if room==3 and armor and d<1.8:photo('08-close-hero')
         if room==2 and wind>0 and len(foes)==1:photo("06-elite")
         if room==2 and not west and 0<rock<.32 and act in ("Run","Idle","Guard"):
             page.keyboard.press("Space")

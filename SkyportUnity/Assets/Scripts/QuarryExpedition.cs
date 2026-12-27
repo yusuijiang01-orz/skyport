@@ -25,8 +25,10 @@ public partial class Pass {
   if(westRail==null){
    westRail=MineGate(-2.6f,5.55f,2.4f);
    eastRail=MineGate(3.55f,2.62f,4);
-   var f=new Form();
    var brass=Hex(0xe4ac51);var steel=Hex(0x465b68);
+   winch=LoadNaturalMineProp("winch",mineRouteRoot);
+   if(winch==null){
+   var f=new Form();
    f.Block(new V(0,.42f,0),new V(.39f,.84f,.36f),steel);
    f.Block(new V(0,.1f,0),new V(.65f,.2f,.58f),brass);
    for(int i=0;i<12;i++){
@@ -37,7 +39,10 @@ public partial class Pass {
    }
    f.RoundProp(new V(0,.91f,-.27f),V.one*.13f,Hex(0x64ffe1),8);
    winch=f.Finish("木桥转轮",mineRouteRoot,toon);
+   }
    winch.localPosition=new V(-3.6f,MineFloor(-3.6f,4.35f),4.45f);
+   spanDeck=LoadNaturalMineProp("bridge",mineRouteRoot);
+   if(spanDeck==null){
    var deck=new Form();
    for(int i=0;i<20;i++){
     float x=-3.3f+i*.295f;
@@ -53,6 +58,7 @@ public partial class Pass {
     }
    }
    spanDeck=deck.Finish("矿道木桥",mineRouteRoot,toon);
+   }
   }
   spanDeck.gameObject.SetActive(bridgeDown);
   winch.gameObject.SetActive(ForkPending);

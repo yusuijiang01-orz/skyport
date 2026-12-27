@@ -1,0 +1,21 @@
+{
+  "bridge": {
+    "triangles": 5560,
+    "vertices": 10944,
+    "materials": 7,
+    "textures": [
+      "iron",
+      "timber"
+    ]
+  },
+  "winch": {
+    "triangles": 2392,
+    "vertices": 4416,
+    "materials": 8,
+    "textures": [
+      "iron",
+      "slate",
+      "timber"
+    ]
+  }
+}

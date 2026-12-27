@@ -123,12 +123,16 @@ public partial class Pass {
   }
   p.quarryStage=2;p.quarryEnemies=new[]{p.QuarryEnemy(1,0,0),p.QuarryEnemy(1,1,1),p.QuarryEnemy(2,2,2)};
   p.SetupMineFork();
+  Assert(p.winch.name=="Native mine winch"&&p.spanDeck.name=="Native mine bridge","fork props load native original assets");
+  Assert(p.naturalMineMaterials.Count==24+6+7+8,"native props load bounded material groups");
+  Assert(p.winch.gameObject.activeSelf&&!p.spanDeck.gameObject.activeSelf,"winch and deck are mutually exclusive");
   Assert(p.ForkPending&&!p.MineWalkable(0,4,false)&&!p.MineWalkable(3,2.5f,false),"closed span and east grille");
   p.hero.position=MineOrigin+new V(-3,0,4);
   p.UseExpeditionAction();
   Assert(p.packedKit&&p.PreparedCracks==0&&!p.ForkPending&&p.bridgeDown&&!p.veinBroken&&p.MineWalkable(0,4,false)&&p.MineWalkable(3,2.5f,false),"west opens span and return path");
   for(int i=-30;i<=30;i++)Assert(p.MineWalkable(i*.1f,4,false),"continuous bridge");
   Assert(p.quarryEnemies[1].hp==0&&p.quarryEnemies[2].hp>0,"bridge bypasses ranged guard only");
+  Assert(!p.winch.gameObject.activeSelf&&p.spanDeck.gameObject.activeSelf,"lowered bridge is visible and winch hidden");
   p.bridgeDown=false;p.veinBroken=true;p.SetupMineFork();
   Assert(!p.MineWalkable(0,4,false)&&p.MineWalkable(3,2.5f,false),"east route");
   p.ResetExpedition();p.quarryStage=1;

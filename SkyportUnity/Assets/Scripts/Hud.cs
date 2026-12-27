@@ -208,7 +208,7 @@ public partial class Pass{
   }
   if(page==0)OfflineBanner();
   if(fade>0&&(page==0||!checking)){
-   float y=page==0?(CapitalExploring?14:!InQuarry&&Safe?124:MineFocused?Ht-235:Ht-262):14;
+   float y=page==0?(CapitalExploring?14:!InQuarry&&Safe?124:MineFocused?Ht-56:Ht-262):14;
    Box(new Rect(W/2-210,y,420,42),night,21);Text(message,W/2-210,y+21,18,cream,true,420);
   }
  }
