@@ -40,6 +40,9 @@ public partial class Pass:MonoBehaviour{
   LoadPatch();
   bool tour=Array.IndexOf(Environment.GetCommandLineArgs(),"-townQA")>=0;
   checking|=tour;
+#if UNITY_STANDALONE
+  bool celestialQA=Array.IndexOf(Environment.GetCommandLineArgs(),"-celestialQA")>=0;checking|=celestialQA;
+#endif
 #if UNITY_STANDALONE || UNITY_EDITOR
   bool fullCapitalQA=Array.IndexOf(Environment.GetCommandLineArgs(),"-capitalFullQA")>=0;checking|=fullCapitalQA;
 #endif
@@ -78,6 +81,7 @@ public partial class Pass:MonoBehaviour{
   if(fastPreview){Debug.Log("SKYPORT_FAST_PREVIEW_READY");return;}
 #endif
 #if UNITY_STANDALONE
+  if(celestialQA){StartCoroutine(CelestialQA());return;}
   if(tour){StartCoroutine(TownQA());return;}
 #endif
   if(Array.IndexOf(Environment.GetCommandLineArgs(),"-panel")>=0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-preview")<0)page=1;

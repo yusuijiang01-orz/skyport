@@ -1,0 +1,1 @@
+Moon albedo: NASA Scientific Visualization Studio, CGI Moon Kit (2025 LRO color map); Ernie Wright and Noah Petro, source https://science.nasa.gov/svs/cgi-moon-kit/ ; public-domain SVS content unless otherwise noted: https://science.nasa.gov/svs/svs-faq/ ; no implied NASA endorsement. File SHA256 f7130a1822681fa7512d7dcfd40db8c10b9ba4f06777910348698260ed7a2170.

@@ -23,7 +23,7 @@ public partial class Pass {
  bool WorldSkyActive=>capitalSkyActive||harborSkyActive;
  void SetCapitalSky(bool active){
   bool outdoor=!InQuarry&&!mineBackdropActive;
-  if(!capitalSkyAttempted){capitalSkyAttempted=true;var sh=Resources.Load<Shader>("CapitalSky");if(sh!=null&&sh.isSupported)capitalSkyMaterial=new Material(sh);}
+  if(!capitalSkyAttempted){capitalSkyAttempted=true;var sh=Resources.Load<Shader>("CapitalSky");if(sh!=null&&sh.isSupported)capitalSkyMaterial=new Material(sh);if(capitalSkyMaterial){var moonMap=Resources.Load<Texture2D>("Celestial/lunar-albedo");if(moonMap)capitalSkyMaterial.SetTexture("_LunarAlbedo",moonMap);}}
   if(capitalSkyMaterial==null){Debug.LogWarning("WORLD_SKY_FALLBACK");return;}
   if(!WorldSkyActive&&outdoor){capitalPreviousSkybox=RenderSettings.skybox;capitalPreviousClear=cam.clearFlags;}
   capitalSkyActive=active&&outdoor;harborSkyActive=!active&&outdoor;
@@ -38,13 +38,14 @@ public partial class Pass {
   if(harborAlpineRoot!=null)harborAlpineRoot.gameObject.SetActive(harborSkyActive);
  }
  // Noon coincides with the approved authored key light. The sun travels
- // along a tilted great circle, and the moon is opposite it.
+ // along a tilted great circle; the moon advances relative to it across a lunar month.
  void UpdateCapitalSky(){
   float a=cycle*2*PI;
   V noon=new V(-.578f,.766f,-.280f).normalized;
   V east=V.Cross(V.up,noon).normalized;
   capitalSunDir=(noon*Cos(a)+east*Sin(a)).normalized;
-  capitalMoonDir=-capitalSunDir;
+  float phase=2*PI*Repeat(time/(Max(1,data.daySeconds)*29.53f),1);
+  float ma=a+PI+phase;capitalMoonDir=(noon*Cos(ma)+east*Sin(ma)+V.up*(.035f*Sin(phase))).normalized;
   float daylight=SmoothStep(0,1,InverseLerp(-.16f,.15f,capitalSunDir.y));
   capitalNight=1-daylight;
   capitalTwilight=1-SmoothStep(0,1,InverseLerp(.02f,.32f,Abs(capitalSunDir.y)));
@@ -55,10 +56,12 @@ public partial class Pass {
   Shader.SetGlobalFloat("_HarbourDusk",capitalNight);
   Color fog=Color.Lerp(Hex(0x94bfd6),Hex(0x253856),capitalNight);
   RenderSettings.fogColor=Color.Lerp(fog,Hex(0xe6a983),capitalTwilight*.26f);
-  V luminary=capitalNight>.65f?capitalMoonDir:capitalSunDir;
+  V moonKey=capitalMoonDir.y>.04f?capitalMoonDir:-capitalSunDir;
+  V luminary=capitalNight>.65f?moonKey:capitalSunDir;
   sun.transform.rotation=Quaternion.LookRotation(-luminary,V.up);
   sun.color=Color.Lerp(Color.Lerp(Color.white,Hex(0xffc197),capitalTwilight*.8f),Hex(0xc1d4ff),capitalNight);
-  sun.intensity=Lerp(1,.28f,capitalNight);
+  float moonPhase=(1-V.Dot(capitalSunDir,capitalMoonDir))*.5f;
+  sun.intensity=Lerp(1,Lerp(.16f,.28f,moonPhase*SmoothStep(0,1,InverseLerp(0,.18f,capitalMoonDir.y))),capitalNight);
   if(capitalSkyActive)UpdateCapitalLamps();else ClearCapitalLamps();
  }
  // Two bounded, continuous 3D alpine ranges, built around the actual city
@@ -102,3 +105,4 @@ public partial class Pass {
   Debug.Log("CAPITAL_ALPINE_WORLD_READY "+(2*az*rad*2)+" triangles, 360 degrees, independent of camera");
  }
 }
+
