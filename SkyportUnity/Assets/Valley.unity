@@ -119,6 +119,57 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &928243974
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 928243976}
+  - component: {fileID: 928243975}
+  m_Layer: 0
+  m_Name: Merchant residence assets
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &928243975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 928243974}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 633664fcad85a154184cec38c8e52eb0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::RoomLabStage
+  roomPrefab: {fileID: 8866818064419042377, guid: df1653289acd70e4f8553ac0ea102271, type: 3}
+  postShader: {fileID: 4800000, guid: 32d54d3e326348043a26ec1048c35add, type: 3}
+  characterShader: {fileID: 4800000, guid: 45362e0f37b0fbc4ab8cd7a7d4ee3393, type: 3}
+  ready: 0
+  localPlayer: {x: 0, y: 0, z: 0}
+  cameraMode: 3
+  fps: 0
+--- !u!4 &928243976
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 928243974}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1126887724
 GameObject:
   m_ObjectHideFlags: 0
@@ -146,7 +197,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 26ab76f5d06cf9642bb03a39532436f2, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Pass
 --- !u!4 &1126887726
 Transform:
@@ -168,3 +219,4 @@ SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 1126887726}
+  - {fileID: 928243976}

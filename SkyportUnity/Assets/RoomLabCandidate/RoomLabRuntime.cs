@@ -1,0 +1,70 @@
+using UnityEngine;using UnityEngine.Rendering;using System.Collections.Generic;using V=UnityEngine.Vector3;
+public partial class Pass {
+ bool roomLabActive;RoomLabStage roomLabStage;const int RoomLayer=25;static readonly V RoomOrigin=new V(1000,0,1000);GameObject roomLabObject;float roomYaw=45,roomPitch;int roomMode=3,labStickId=-1,labLookId=-1;Vector2 labStickStart,labTouchAxis;
+ void RoomLabLayer(Transform root){root.gameObject.layer=RoomLayer;foreach(Transform child in root)RoomLabLayer(child);}
+ Light RoomLabLight(string n,LightType type,V position,V target,Color color,float power,float range,bool shadow=true){var go=new GameObject(n);roomLabExtras.Add(go);go.layer=RoomLayer;go.transform.position=RoomOrigin+position;go.transform.rotation=Quaternion.LookRotation(target-position,V.up);var l=go.AddComponent<Light>();l.type=type;l.color=color;l.intensity=power;l.range=range;l.cullingMask=1<<RoomLayer;l.shadows=shadow?LightShadows.Soft:LightShadows.None;l.shadowBias=.035f;l.shadowNormalBias=.22f;l.shadowStrength=.91f;l.shadowResolution=LightShadowResolution.VeryHigh;return l;}
+ V roomLabReturn;Quaternion roomLabReturnFacing;float roomLabOldYaw,roomLabOldPitch,roomLabOldFov,roomLabOldNear,roomLabOldFar;int roomLabMask,roomLabOldLights,roomLabOldAA,roomLabOldCascades;float roomLabOldShadowDistance,roomLabOldReflection;bool roomLabOldFog,roomLabOldHDR,roomLabOldMSAA,roomLabOldAuto;Color roomLabOldBackground,roomLabOldAmbient;CameraClearFlags roomLabOldClear;AmbientMode roomLabOldAmbientMode;SphericalHarmonicsL2 roomLabOldProbe;ShadowQuality roomLabOldShadows;ShadowResolution roomLabOldShadowRes;Light roomLabOldSun;RenderingPath roomLabOldPath;DepthTextureMode roomLabOldDepth;RoomLabPostEffect roomLabPost;readonly List<GameObject> roomLabExtras=new();readonly Dictionary<Light,bool> roomLabLightStates=new();readonly Dictionary<Renderer,Material[]> roomLabMaterials=new();readonly Dictionary<Transform,int> roomLabLayers=new();
+ bool roomLabAttempted,roomLabExitLock;float roomLabReenterAfter;
+ bool RoomLabExitInputHeld(){if(!roomLabExitLock)return false;if(Input.touchCount>0||Input.GetMouseButton(0)||Mathf.Abs(Input.GetAxisRaw("Horizontal"))>.05f||Mathf.Abs(Input.GetAxisRaw("Vertical"))>.05f)return true;roomLabExitLock=false;roomLabReenterAfter=Time.unscaledTime+.20f;return false;}
+ bool RoomLabStart(){
+  if(Time.unscaledTime<roomLabReenterAfter)return false;
+  if(!roomLabStage&&!roomLabAttempted){roomLabAttempted=true;roomLabStage=FindAnyObjectByType<RoomLabStage>();}
+  if(!roomLabStage||!roomLabStage.roomPrefab)return false;
+  roomLabReturn=At(0,-48.15f);roomLabReturnFacing=Quaternion.identity;roomLabOldYaw=orbit;roomLabOldPitch=cameraPitch;roomLabOldAuto=autoFight;
+  roomLabOldFov=cam.fieldOfView;roomLabOldNear=cam.nearClipPlane;roomLabOldFar=cam.farClipPlane;roomLabMask=cam.cullingMask;roomLabOldClear=cam.clearFlags;roomLabOldBackground=cam.backgroundColor;roomLabOldHDR=cam.allowHDR;roomLabOldMSAA=cam.allowMSAA;roomLabOldPath=cam.renderingPath;roomLabOldDepth=cam.depthTextureMode;
+  roomLabOldFog=RenderSettings.fog;roomLabOldAmbientMode=RenderSettings.ambientMode;roomLabOldAmbient=RenderSettings.ambientLight;roomLabOldProbe=RenderSettings.ambientProbe;roomLabOldSun=RenderSettings.sun;roomLabOldReflection=RenderSettings.reflectionIntensity;roomLabOldLights=QualitySettings.pixelLightCount;roomLabOldAA=QualitySettings.antiAliasing;roomLabOldShadows=QualitySettings.shadows;roomLabOldShadowRes=QualitySettings.shadowResolution;roomLabOldShadowDistance=QualitySettings.shadowDistance;roomLabOldCascades=QualitySettings.shadowCascades;
+  foreach(var tr in hero.GetComponentsInChildren<Transform>(true))roomLabLayers[tr]=tr.gameObject.layer;foreach(var rend in hero.GetComponentsInChildren<Renderer>(true))roomLabMaterials[rend]=rend.sharedMaterials;
+  Halt();ClearCapitalMotion();page=0;inspect=aboard=false;autoFight=false;cameraPitch=0;orbit=0;roomYaw=45;roomMode=3;roomPitch=0;roomLabActive=true;
+
+
+  roomLabObject=Instantiate(roomLabStage.roomPrefab);roomLabObject.transform.position=RoomOrigin;RoomLabLayer(roomLabObject.transform);RoomLabLayer(hero);hero.position=RoomOrigin+new V(-.55f,0,-.65f);hero.rotation=Quaternion.identity;
+  foreach(var l in FindObjectsByType<Light>(FindObjectsSortMode.None)){roomLabLightStates[l]=l.enabled;l.enabled=false;}RenderSettings.fog=false;RenderSettings.ambientMode=AmbientMode.Flat;RenderSettings.ambientLight=new Color(.40f,.42f,.45f);var sh=new SphericalHarmonicsL2();sh.AddAmbientLight(new Color(.25f,.26f,.28f));RenderSettings.ambientProbe=sh;RenderSettings.reflectionIntensity=.65f;QualitySettings.pixelLightCount=8;QualitySettings.antiAliasing=4;QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowResolution=ShadowResolution.VeryHigh;QualitySettings.shadowDistance=30;QualitySettings.shadowCascades=2;
+  var key=RoomLabLight("Lab sunlight",LightType.Directional,new V(5,6,-1),new V(-2,.5f,.4f),new Color(1,.83f,.65f),QualitySettings.activeColorSpace==ColorSpace.Linear?1.9f:1.55f,40);RenderSettings.sun=key;var fill=RoomLabLight("Lab casement sky",LightType.Spot,new V(2.84f,1.95f,.46f),new V(-.6f,.7f,.5f),new Color(.86f,.91f,1),1.35f,9);fill.spotAngle=115;RoomLabLight("Lab amber lamp",LightType.Point,new V(-1.35f,1.49f,1.80f),new V(-1.35f,1.49f,1.3f),new Color(1,.52f,.20f),1,2.4f,false);RoomLabLight("Lab ceiling diffuse bounce",LightType.Point,new V(.15f,2.70f,-.15f),new V(.15f,.7f,-.15f),new Color(.95f,.89f,.78f),.38f,5.6f,false);RoomLabLight("Lab plaster wall bounce",LightType.Point,new V(-2.10f,1.90f,-.90f),new V(0,.8f,.55f),new Color(.84f,.90f,1),.30f,5,false);
+  foreach(var rend in roomLabObject.GetComponentsInChildren<MeshRenderer>()){var mat=rend.material;string name=mat.name;if(name.Contains("jug_01")||name.Contains("ceramic_vase"))mat.SetFloat("_GlossMapScale",.60f);if(name.Contains("WoodenTable_01"))mat.SetFloat("_GlossMapScale",.67f);}
+  // Retain original animated rig, replace only preview skin lighting rather than brightening geometry indiscriminately.
+  if(roomLabStage.characterShader)foreach(var rend in hero.GetComponentsInChildren<SkinnedMeshRenderer>(true)){var mats=rend.materials;for(int i=0;i<mats.Length;i++){var n=new Material(roomLabStage.characterShader);if(mats[i]&&mats[i].HasProperty("_MainTex"))n.SetTexture("_MainTex",mats[i].GetTexture("_MainTex"));mats[i]=n;}rend.materials=mats;}
+  if(moving!=null)cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque,moving);cam.cullingMask=1<<RoomLayer;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.62f,.72f,.81f);cam.allowHDR=true;cam.allowMSAA=true;cam.nearClipPlane=.04f;cam.farClipPlane=35;cam.renderingPath=RenderingPath.Forward;roomLabPost=cam.gameObject.AddComponent<RoomLabPostEffect>();roomLabPost.sourceShader=roomLabStage.postShader;roomLabPost.exposure=QualitySettings.activeColorSpace==ColorSpace.Linear?1.32f:1.42f;roomLabPost.ao=.78f;roomLabPost.radius=.24f;cam.fieldOfView=55;
+  var po=new GameObject("Lab reflection probe");roomLabExtras.Add(po);po.transform.position=RoomOrigin+new V(0,1.55f,0);var rp=po.AddComponent<ReflectionProbe>();rp.mode=ReflectionProbeMode.Realtime;rp.refreshMode=ReflectionProbeRefreshMode.ViaScripting;rp.resolution=128;rp.size=new V(6,3.2f,5);rp.cullingMask=1<<RoomLayer;rp.clearFlags=ReflectionProbeClearFlags.SolidColor;rp.backgroundColor=new Color(.5f,.56f,.62f);rp.hdr=true;try{rp.RenderProbe();}catch{}roomLabStage.ready=true;RoomLabCamera();Debug.Log("MERCHANT_ROOM_ENTER actual-avatar=Mio actual-camera=Landscape camera color="+QualitySettings.activeColorSpace);return true;
+ }
+ bool RoomLabFree(V p){float x=p.x-RoomOrigin.x,z=p.z-RoomOrigin.z,r=.23f;if(x< -2.63f||x>2.63f||z< -3.30f||z>2.15f)return false;if(z< -2.15f&&(x< -1.08f||x>-.01f))return false;
+  bool Box(float x0,float x1,float z0,float z1)=>x>x0-r&&x<x1+r&&z>z0-r&&z<z1+r;
+  return !Box(.695f,1.665f,-1.178f,1.478f)&&!Box(-.05f,.29f,.075f,.425f)&&!Box(-2.161f,-1.199f,1.464f,2.096f)&&!Box(1.372f,2.488f,1.645f,2.254f)&&!Box(-2.726f,-2.094f,-.968f,-.332f)&&!Box(-2.788f,-1.913f,.047f,1.432f)&&!Box(-2.216f,-1.544f,-1.684f,-1.116f);}
+ // Clamp the lens to physical walls, but allow it to follow through the real
+ // open doorway. If the desired eye collides, choose a nearby clear side view,
+ // never a lens inside Mio's head. Controls use requested orbit, not clipped eye.
+ void RoomLabCamera(){
+  var local=hero.position-RoomOrigin;var target=local+V.up*.95f;float wanted=roomYaw;V best=target+V.up;float score=float.NegativeInfinity;
+  for(int i=0;i<13;i++){
+   float shift=i==0?0:((i%2==1)?1:-1)*((i+1)/2)*15;float angle=wanted+shift;
+   V p=target+Quaternion.Euler(0,angle,0)*new V(0,.72f+roomPitch,-2.70f);
+   p.x=Mathf.Clamp(p.x,-2.64f,2.64f);p.y=Mathf.Clamp(p.y,1.30f,2.75f);
+   bool portal=local.x> -1.08f&&local.x<-.01f&&p.x> -1.10f&&p.x<.02f&&local.z< -1.25f;
+   p.z=Mathf.Clamp(p.z,portal?-3.93f:-2.18f,2.18f);
+   float distance=V.Distance(p,target);if(distance<1.6f)continue;float fit=distance-Mathf.Abs(shift)*.009f;
+   if(fit>score){best=p;score=fit;}
+  }
+  if(float.IsNegativeInfinity(score)){best=new V(Mathf.Clamp(local.x,-2.5f,2.5f),2.68f,Mathf.Clamp(local.z-.65f,-2.1f,2.1f));}
+  cam.transform.position=RoomOrigin+best;cam.transform.LookAt(RoomOrigin+target);
+ }
+ void RoomLabExit(){
+  roomLabActive=false;roomLabExitLock=true;roomLabReenterAfter=Time.unscaledTime+1;roomLabStage.ready=false;ClearCapitalMotion();
+  foreach(var a in roomLabLightStates)if(a.Key)a.Key.enabled=a.Value;roomLabLightStates.Clear();foreach(var a in roomLabLayers)if(a.Key)a.Key.gameObject.layer=a.Value;roomLabLayers.Clear();foreach(var a in roomLabMaterials)if(a.Key){var temp=a.Key.sharedMaterials;a.Key.sharedMaterials=a.Value;foreach(var m in temp)if(m&&m.shader==roomLabStage.characterShader)Destroy(m);}roomLabMaterials.Clear();
+  if(roomLabObject){roomLabObject.SetActive(false);Destroy(roomLabObject);}foreach(var go in roomLabExtras)if(go){go.SetActive(false);Destroy(go);}roomLabExtras.Clear();
+  if(roomLabPost){roomLabPost.enabled=false;Destroy(roomLabPost);}cam.depthTextureMode=roomLabOldDepth;cam.cullingMask=roomLabMask;cam.clearFlags=roomLabOldClear;cam.backgroundColor=roomLabOldBackground;cam.allowHDR=roomLabOldHDR;cam.allowMSAA=roomLabOldMSAA;cam.renderingPath=roomLabOldPath;cam.nearClipPlane=roomLabOldNear;cam.farClipPlane=roomLabOldFar;cam.fieldOfView=roomLabOldFov;if(moving!=null)cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque,moving);
+  RenderSettings.fog=roomLabOldFog;RenderSettings.ambientMode=roomLabOldAmbientMode;RenderSettings.ambientLight=roomLabOldAmbient;RenderSettings.ambientProbe=roomLabOldProbe;RenderSettings.sun=roomLabOldSun;RenderSettings.reflectionIntensity=roomLabOldReflection;QualitySettings.pixelLightCount=roomLabOldLights;QualitySettings.antiAliasing=roomLabOldAA;QualitySettings.shadows=roomLabOldShadows;QualitySettings.shadowResolution=roomLabOldShadowRes;QualitySettings.shadowDistance=roomLabOldShadowDistance;QualitySettings.shadowCascades=roomLabOldCascades;
+  autoFight=roomLabOldAuto;hero.SetPositionAndRotation(roomLabReturn,roomLabReturnFacing);orbit=roomLabOldYaw;cameraPitch=roomLabOldPitch;labStickId=labLookId=-1;ResetCameraPinch();TownTime();Follow();Persist();Debug.Log("MERCHANT_ROOM_EXIT harbor="+hero.position);
+ }
+ void RoomLabHUD(){
+  float x=W*.5f-210;Box(new Rect(x,12,420,72),night,12);Text("商人住宅",x+8,31,23,cream,false,220);Text("从敞开的门走出去",x+8,60,17,mint,false,250);if(Btn(x+290,23,118,48,"出门")){RoomLabExit();return;}
+  DrawTouchJoystick(new Vector2(128,Ht-117),96,labTouchAxis,labStickId>=0);
+ }
+ void RoomLabTick(){float dt=Mathf.Min(Time.deltaTime,.065f);time+=dt;SafeControls();
+  if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15;Persist();}if(shared)ReadMarket();else MarketUpdate();
+  if(Input.GetKeyDown(KeyCode.R)){roomYaw=roomPitch=0;cam.fieldOfView=55;ResetCameraPinch();}
+  if(Input.GetMouseButton(1)&&Input.touchCount==0){roomYaw+=Input.GetAxis("Mouse X")*4;roomPitch=Mathf.Clamp(roomPitch-Input.GetAxis("Mouse Y")*.045f,-.25f,.65f);}if(Input.touchCount==0&&Mathf.Abs(Input.mouseScrollDelta.y)>.001f)ZoomCamera(Mathf.Pow(1.13f,Input.mouseScrollDelta.y));
+  labTouchAxis=Vector2.zero;bool pinch=CameraPinchInput();if(!pinch)foreach(var t in Input.touches){var q=MapTouch(t.position);if(t.phase==TouchPhase.Began){if(q.y>Ht*.40f&&q.x<W*.35f&&labStickId<0){labStickId=moveFinger=t.fingerId;labStickStart=t.position;}else if(q.y>100&&labLookId<0)labLookId=t.fingerId;}if(t.fingerId==labStickId)labTouchAxis=Vector2.ClampMagnitude((t.position-labStickStart)/(scale*74),1);if(t.fingerId==labLookId&&t.phase==TouchPhase.Moved){roomYaw+=t.deltaPosition.x*.26f;roomPitch=Mathf.Clamp(roomPitch-t.deltaPosition.y*.003f,-.25f,.65f);}if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==labStickId)labStickId=moveFinger=-1;if(t.fingerId==labLookId)labLookId=-1;}}else if(moveFinger<0)labStickId=-1;
+  var axis=Vector2.ClampMagnitude(new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"))+labTouchAxis,1);var forward=Quaternion.Euler(0,roomYaw,0)*V.forward;var right=V.Cross(V.up,forward);var dir=(right*axis.x+forward*axis.y).normalized;
+  var p=hero.position;var prev=p;V wish=axis.sqrMagnitude>.015f?dir*(1.55f*axis.magnitude):V.zero;velocity=V.MoveTowards(velocity,wish,dt*(wish==V.zero?18:11));var d=velocity*dt;if(RoomLabFree(p+new V(d.x,0,0)))p.x+=d.x;else velocity.x=0;if(RoomLabFree(p+new V(0,0,d.z)))p.z+=d.z;else velocity.z=0;hero.position=p;var moved=p-prev;float actual=dt>.0001f?moved.magnitude/dt:0;if(actual>.015f){Face(moved,dt);if(act!=Act.Walk)Play(Act.Walk,.10f);Sample(dt,Mathf.Clamp(actual*current.length/Mathf.Max(.1f,current.travel.Evaluate(current.length)),0,2.4f));}else{if(act!=Act.Idle)Play(Act.Idle,.09f);Sample(dt,1);}
+  if(p.z-RoomOrigin.z< -3.02f){Debug.Log("MERCHANT_ROOM_DOOR_CROSSED local="+(p-RoomOrigin));RoomLabExit();return;}RoomLabCamera();roomLabStage.localPlayer=hero.position-RoomOrigin;roomLabStage.cameraMode=roomMode;
+ }
+}

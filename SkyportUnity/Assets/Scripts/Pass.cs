@@ -188,6 +188,9 @@ public partial class Pass:MonoBehaviour{
   cam.transform.position+=strength*(cam.transform.right*(kick*Sin(kick*93))+V.up*(kick*.55f*Cos(kick*124)));
  }
  void Update(){
+  if(roomLabActive){RoomLabTick();return;}
+  if(RoomLabExitInputHeld())return;
+  if(!checking&&!walletOpen&&!PrologueActive&&page==0&&roomLayout==null&&!InQuarry&&!CapitalExploring&&Inside&&Mathf.Abs(hero.position.x)<1.25f&&hero.position.z< -49.4f){if(RoomLabStart())return;}
   if(reliefPending){ReceiveRelief();return;}
   if(checking||probe||walletOpen)return;
   float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}
