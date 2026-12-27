@@ -28,4 +28,25 @@ float4 frag(v2f_img i):SV_Target{
  #endif
  return float4(col,1);
 }
-ENDCG}} Fallback Off}
+ENDCG}
+ // Browser/mobile: one color sample with filmic exposure, no depth texture or AO taps.
+ Pass{CGPROGRAM
+ #pragma vertex vert_img
+ #pragma fragment fragLite
+ #include "UnityCG.cginc"
+ sampler2D _MainTex;float _Exposure;
+ float4 fragLite(v2f_img i):SV_Target{
+  float3 col=tex2D(_MainTex,i.uv).rgb;
+  #ifdef UNITY_COLORSPACE_GAMMA
+  col=GammaToLinearSpace(col);
+  #endif
+  col=max(col,0)*_Exposure;
+  col=saturate((col*(2.51*col+.03))/(col*(2.43*col+.59)+.14));
+  float lum=dot(col,float3(.2126,.7152,.0722));col=saturate(lerp(lum.xxx,col,1.10));
+  #ifdef UNITY_COLORSPACE_GAMMA
+  col=LinearToGammaSpace(col);
+  #endif
+  return float4(col,1);
+ }
+ ENDCG}
+} Fallback Off}

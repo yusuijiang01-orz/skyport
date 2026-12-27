@@ -1,0 +1,94 @@
+{
+  "original": 721961,
+  "optimized": 250186,
+  "groups": [
+    {
+      "group": 13,
+      "name": "WoodenChair_01",
+      "old": 19992,
+      "new": 8996,
+      "error_m": 0.0007542907842434943,
+      "vertices": 6706
+    },
+    {
+      "group": 15,
+      "name": "ceramic_vase_01",
+      "old": 20592,
+      "new": 8236,
+      "error_m": 0.0007597336079925299,
+      "vertices": 5755
+    },
+    {
+      "group": 16,
+      "name": "wooden_lantern_01",
+      "old": 16546,
+      "new": 8273,
+      "error_m": 0.0006893103709444404,
+      "vertices": 7492
+    },
+    {
+      "group": 18,
+      "name": "treasure_chest",
+      "old": 103330,
+      "new": 20666,
+      "error_m": 0.001491523114964366,
+      "vertices": 16766
+    },
+    {
+      "group": 21,
+      "name": "wicker_basket_01",
+      "old": 22276,
+      "new": 8910,
+      "error_m": 0.004209720995277166,
+      "vertices": 6930
+    },
+    {
+      "group": 23,
+      "name": "book_encyclopedia_set_01_cover",
+      "old": 45198,
+      "new": 13558,
+      "error_m": 0.0002659653255250305,
+      "vertices": 9521
+    },
+    {
+      "group": 24,
+      "name": "book_encyclopedia_set_01_paper",
+      "old": 22108,
+      "new": 7737,
+      "error_m": 0.00010527061385801062,
+      "vertices": 6503
+    },
+    {
+      "group": 29,
+      "name": "brass_candleholders_03",
+      "old": 32104,
+      "new": 12841,
+      "error_m": 0.0003122795606032014,
+      "vertices": 9127
+    },
+    {
+      "group": 30,
+      "name": "food_apple_01",
+      "old": 14024,
+      "new": 6310,
+      "error_m": 0.00031950572156347334,
+      "vertices": 3726
+    },
+    {
+      "group": 31,
+      "name": "fern_02",
+      "old": 99712,
+      "new": 55534,
+      "error_m": 0.011986258439719677,
+      "vertices": 40132
+    },
+    {
+      "group": 32,
+      "name": "nettle_plant",
+      "old": 250432,
+      "new": 23478,
+      "error_m": 0.004873011726886034,
+      "vertices": 18254
+    }
+  ]
+}
