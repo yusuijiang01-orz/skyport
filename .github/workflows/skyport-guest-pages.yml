@@ -1,0 +1,39 @@
+name: Publish verified cloud guest preview
+on:
+  push:
+    branches: [codex/cloud-guest-preview]
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: skyport-guest-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: skyport-patch-candidate-d961c0b5758efa0cb1cac400a3d466f3b7d394c9
+          run-id: 52135450047
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: candidate
+      - name: Reassemble and verify the earlier cloud build
+        run: python3 tools/cloud-patch/guest_pages.py candidate server site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
