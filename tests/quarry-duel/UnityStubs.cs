@@ -68,7 +68,9 @@ namespace UnityEngine {
   public void RecalculateBounds(){} public void MarkDynamic(){}public void RecalculateNormals(){}public void SetVertices(System.Collections.Generic.List<V> v)=>vertices=v.ToArray();public void SetUVs(int channel,System.Collections.Generic.List<Vector2> v)=>uv=v.ToArray();public void SetColors(System.Collections.Generic.List<Color> v)=>colors=v.ToArray();public void SetTriangles(System.Collections.Generic.List<int> v,int submesh)=>triangles=v.ToArray();
  }
  public class MeshFilter {public Mesh sharedMesh=new();}
- public static class Time{public static float deltaTime=.05f;}
+ public static class Time{public static float deltaTime=.05f,unscaledDeltaTime=.05f,unscaledTime=0;}
+ public enum KeyCode{Q,E,R}
+ public static class Input{public static bool rightMouse;public static bool GetMouseButton(int n)=>n==1&&rightMouse;public static bool GetKey(KeyCode k)=>false;public static bool GetKeyDown(KeyCode k)=>false;}
  public static class Mathf {
   public static float Clamp(float x,float a,float b)=>System.Math.Clamp(x,a,b);
   public const float Deg2Rad=0.017453293f; public static float Tan(float angle)=>System.MathF.Tan(angle);
@@ -94,6 +96,7 @@ namespace UnityEngine {
  public class MeshRenderer:Renderer{public Material sharedMaterial;public bool enabled;}
  public class SkinnedMeshRenderer:Renderer{public Mesh sharedMesh;public Transform[] bones;public Transform rootBone;public Material[] sharedMaterials;public SkinQuality quality;public Bounds localBounds;public bool updateWhenOffscreen;}
  public class Transform {
+  public static implicit operator bool(Transform t)=>t!=null;
   public V TransformPoint(V p)=>position+p; // Translation only, like InverseTransformPoint below.
   readonly Renderer renderer=new();
   readonly MeshFilter meshFilter=new();

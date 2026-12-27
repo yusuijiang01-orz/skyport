@@ -216,30 +216,70 @@ public partial class Pass {
   if(mineCache!=null)mineCache.gameObject.SetActive(false);
   Talk("矿工的补给 · 生命恢复 20");
  }
- float pursuitView;
+ float pursuitView,mineBossCameraYaw,mineBossCameraGoal,mineBossCameraNext,mineBossManualUntil;
+ static readonly float[] mineBossCameraAngles={0,-25,25,-48,48,-68,68};
+ float MineCameraDistance(V back,float limit){
+  for(float t=.3f;t<=limit;t+=.25f){
+   V p=MinePosition+back*t;
+   if(naturalMine?!OnMineSpan(p.x,p.z)&&!naturalNav.Surface(p.x,p.z,.05f):!RouteRules.FloorAt(p.x,p.z))return Max(1.45f,t-.2f);
+  }
+  return limit;
+ }
+ float MineBossCameraScore(V back,V toBoss,float angle){
+  float d=MineCameraDistance(back,5.65f);
+  // A body in the hero-to-camera corridor can cover the player even when
+  // the eye is technically outside its mesh. Score that corridor, not HP.
+  float along=V.Dot(back,toBoss),segment=Clamp(along,0,d);
+  float clearance=(toBoss-back*segment).magnitude;
+  float overlap=along>.15f?1-SmoothStep(0,1,Clamp01(clearance/1.4f)):0;
+  float tooNear=1-Clamp01((toBoss-back*d).magnitude/2.0f);
+  float lateral=Abs(V.Dot(V.Cross(V.up,back),toBoss));
+  return d-6.5f*overlap-3f*tooNear+.40f*Min(lateral,2.4f)-Abs(angle)*.023f;
+ }
  void MineCamera(){
   if(naturalMine)SetMineBackdrop(true);
   V focus=hero.position+V.up*.88f,back=View*V.back;
-  // Offset only on a confirmed nearby launch. Keep the existing wall
-  // probe on the rotated sight line and leave joystick aim unchanged.
+  // Existing pursuit shoulder move is kept. Assist never changes View,
+  // attack direction or input; deliberate manual orbit takes priority.
   bool chase=naturalMine&&(SpinPursuit||spinJump&&Flying);
   pursuitView=MoveTowards(pursuitView,chase?1:0,Time.deltaTime*(chase?2.45f:3.2f));
   float arc=SmoothStep(0,1,pursuitView);
   back=Quaternion.AngleAxis(27*arc,V.up)*back;
-  float distance=4.8f;
-  for(float t=.3f;t<=4.8f;t+=.25f){
-   V p=MinePosition+back*t;
-   if(naturalMine?!OnMineSpan(p.x,p.z)&&!naturalNav.Surface(p.x,p.z,.05f):!RouteRules.FloorAt(p.x,p.z)){distance=Max(1.45f,t-.2f);break;}
+  bool manual=lookFinger>=0||Input.GetMouseButton(1)||Input.GetKey(KeyCode.Q)||Input.GetKey(KeyCode.E)||Input.GetKeyDown(KeyCode.R)||cameraPinchedThisFrame;
+  if(manual)mineBossManualUntil=Time.unscaledTime+1.25f;
+  Mob boss=null;
+  if(naturalMine&&quarryStage==3&&QuarryDuel&&quarryEnemies!=null)
+   foreach(var m in quarryEnemies)if(m!=null&&m.hp>0&&m.maxHp>5&&m.obj){boss=m;break;}
+  V toBoss=boss==null?V.zero:Flat(boss.center-hero.position);
+  bool assist=boss!=null&&toBoss.sqrMagnitude<36&&Time.unscaledTime>=mineBossManualUntil&&!chase;
+  if(!assist){mineBossCameraGoal=0;mineBossCameraNext=0;}
+  else if(Time.unscaledTime>=mineBossCameraNext){
+   mineBossCameraNext=Time.unscaledTime+.17f;
+   float normal=MineBossCameraScore(back,toBoss,0);
+   float best=MineBossCameraScore(Quaternion.AngleAxis(mineBossCameraGoal,V.up)*back,toBoss,mineBossCameraGoal);
+   float goal=mineBossCameraGoal;
+   foreach(float angle in mineBossCameraAngles){
+    float score=MineBossCameraScore(Quaternion.AngleAxis(angle,V.up)*back,toBoss,angle);
+    if(score>best+.35f){best=score;goal=angle;}
+   }
+   // Avoid swinging the camera just to gain a fraction of a metre.
+   mineBossCameraGoal=best>normal+.65f?goal:0;
   }
-  // A jump must not drag the third-person eye into the low timber ceiling.
-  // Follow part of the lift with the aim, but keep the eye close to its ground height.
+  mineBossCameraYaw=MoveTowards(mineBossCameraYaw,mineBossCameraGoal,Time.unscaledDeltaTime*(manual?300:125));
+  back=Quaternion.AngleAxis(mineBossCameraYaw,V.up)*back;
+  float distance=MineCameraDistance(back,boss!=null?5.65f:4.8f);
+  // The jump must not pull the eye into the low timber ceiling.
   float jumpLift=naturalMine?Mathf.Max(0,lift):0f;
   V eyeFocus=focus-V.up*(jumpLift*.88f);
   focus-=V.up*(jumpLift*.62f);
-  float h=naturalMine?(distance<2.6f?1.85f:1.45f):(distance<2.6f?2.65f:2.5f);float pitch=CameraGestureRules.ConfinedPitch(cameraPitch);
+  float h=naturalMine?(distance<2.6f?1.85f:boss!=null?1.75f:1.45f):(distance<2.6f?2.65f:2.5f);float pitch=CameraGestureRules.ConfinedPitch(cameraPitch);
   h=Clamp(h+Tan(pitch*Deg2Rad)*distance,.42f,naturalMine?1.85f:3.3f);
+  // Only nudge the target toward the opponent, leaving the hero central
+  // enough to read attacks and maintaining the player-controlled lens.
+  V aim=focus+View*V.forward*(.52f*arc)-V.up*(pitch*.017f);
+  if(assist)aim+=V.ClampMagnitude(toBoss*.24f,.85f)+V.up*.1f;
   cam.transform.position=eyeFocus+back*distance+V.up*h;
-  cam.transform.LookAt(focus+View*V.forward*(.52f*arc)-V.up*(pitch*.017f));
+  cam.transform.LookAt(aim);
  }
  string MineRouteHint(){
   if(quarryStage<3)return ExpeditionHint();

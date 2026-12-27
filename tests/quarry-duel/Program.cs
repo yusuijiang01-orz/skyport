@@ -5,6 +5,7 @@ using Rules=QuarryDuelRules;
 
 public partial class Pass {
  float cameraPitch;
+ int lookFinger=-1;bool cameraPinchedThisFrame;
  bool CapitalExploring,capitalFullActive;
  void SetCapitalSky(bool on){}
  bool TryBuildGrocer(string name,V center,float yaw)=>false;
@@ -159,6 +160,15 @@ public partial class Pass {
   var boss=p.quarryEnemies[0];
   Assert(boss.bossRig!=null&&boss.bossRig.beast&&boss.bossRig.joints.Count==22,"final fight binds original beast skin");
   Assert(n.Surface(boss.center.x-MineOrigin.x,boss.center.z-MineOrigin.z,.4f),"guardian spawn is on real floor");
+  p.hero.position=MineOrigin+new V(0,p.MineFloor(0,18),18);
+  V blocking=V.back*2.4f;
+  float direct=p.MineBossCameraScore(V.back,blocking,0);
+  float flank=Math.Max(p.MineBossCameraScore(Quaternion.AngleAxis(48,V.up)*V.back,blocking,48),p.MineBossCameraScore(Quaternion.AngleAxis(-48,V.up)*V.back,blocking,-48));
+  Assert(flank>direct,"boss between camera and hero favors an unobstructed shoulder");
+  boss.center=p.hero.position+blocking;
+  Time.unscaledTime=10;p.MineCamera();Assert(Math.Abs(p.mineBossCameraGoal)>0,"obstructed nearby boss triggers camera assistance");
+  Input.rightMouse=true;p.MineCamera();Assert(p.mineBossCameraGoal==0,"manual orbit immediately suppresses assist");Input.rightMouse=false;
+  boss.center=boss.obj.position;
   V d=Flat(p.nodes[0].position-boss.center).normalized;
   p.hero.position=p.nodes[0].position+d*.3f;
   p.AdvanceTo(boss,Rules.Move.ChargeWarning);
