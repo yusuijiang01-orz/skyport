@@ -117,9 +117,9 @@ public partial class Pass {
   Text(phase,w/2-230,72,17,cream,true,460);
   Box(new Rect(w/2-164,85,328,11),night,5);
   Box(new Rect(w/2-162,87,324f*boss.hp/boss.maxHp,7),boss.exposed?mint:hot,3);
-  string hint=guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.Charge?"冲锋 · 横向离开红区":guardianMove==Rules.Move.SlamWarning?"震地 · 离开红圈":guardianMove==Rules.Move.SweepWarning?"横扫 · 侧滚":guardianMove==Rules.Move.Recovery?(step==0?"硬直 · 连击第三刀加一道裂纹":boss.exposed?"反击时机 · 第三击伤害更高":"硬直 · 抓紧输出"):"观察动作，不要贪刀";
-  if(QuarryClear)hint="返回后去铁匠铺 · 4 矿石换 18 金";
-  else if(step==0&&guardianMove==Rules.Move.Wait)hint="让巨兽对准支柱 · 锁定后侧闪";
+  string hint=guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.Charge?"冲锋 · 横向离开红区":guardianMove==Rules.Move.SlamWarning?"震地 · 离开红圈":guardianMove==Rules.Move.SweepWarning?"横扫 · 侧滚":guardianMove==Rules.Move.Recovery?(step==0?"趁硬直打出连击第三刀":boss.exposed?"反击时机 · 第三击伤害更高":"硬直 · 抓紧输出"):"观察动作，不要贪刀";
+  if(QuarryClear)hint="回城找铁匠交矿石";
+  else if(step==0&&guardianMove==Rules.Move.Wait)hint="引巨兽撞柱，锁定后侧闪";
   Text(hint,w/2-200,111,17,gold,true,400);
   if(guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.SlamWarning||guardianMove==Rules.Move.SweepWarning||guardianMove==Rules.Move.Recovery){
    float t=Clamp01(guardianTimer/Max(.01f,guardianDuration));

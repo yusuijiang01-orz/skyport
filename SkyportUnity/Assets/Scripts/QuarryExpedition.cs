@@ -75,17 +75,18 @@ public partial class Pass {
  }
  string ExpeditionHint(){
   if(quarryStage==1){
-   if(QuarryClear)return (pairWon?"破甲楔 +1":"铁闸已开")+(naturalMine?" · 左侧补给，右路找琥珀":" · 右侧补给，留意蒸汽");
-   if(!pairStarted)return "首杀后 7 秒内再杀一虫得破甲楔";
-   if(pairWon)return "双杀成功 · 破甲楔 +1";
-   return pairRemaining>0?"再杀一虫得破甲楔 · "+CeilToInt(pairRemaining)+" 秒":"清理碎岩虫 · 矿脉还有破甲楔";
+   if(QuarryClear)return naturalMine?"走右路找琥珀，左侧有补给":"过桥时避开蒸汽";
+   if(!pairStarted)return "首杀后 7 秒内击杀另一只虫";
+   if(pairWon)return "双杀成功，取得破甲楔";
+   return pairRemaining>0?CeilToInt(pairRemaining)+" 秒内击杀碎岩虫得楔":"击杀剩下的碎岩虫";
   }
   if(QuarryClear){
-   if(MineWedges==0)return "过闸回血 25 · 引巨兽冲撞支柱";
-   return "过闸回血 25 · 裂纹 "+PreparedCracks+"/3"+(packedKit?" · 急救 ×1":" · 硬直时补重击");
+   if(MineWedges==0)return "进深井后引巨兽撞柱";
+   if(packedKit)return PreparedCracks==0?"带急救包进深井":"带急救包和一枚楔进深井";
+   return "带 "+PreparedCracks+" 枚破甲楔进深井";
   }
-  if(veinBroken)return rockTime>0?"琥珀已碎 · 离开落石区！":"已取破甲楔 · 躲开盾击，清理敌人";
-  if(rockTime>0)return RockOnVein?"已瞄准琥珀 · 快离开落石区！":"离开落石区 · 下次靠近琥珀";
-  return naturalMine?"右路琥珀旁等落石，锁定后闪开得楔":"琥珀旁等落石，锁定后闪开得楔";
+  if(rockTime>0)return !veinBroken&&RockOnVein?"已瞄准琥珀，快闪开！":"快离开落石区！";
+  if(veinBroken)return "躲开盾击，清理敌人";
+  return naturalMine?"引落石砸碎右路琥珀":"引落石砸碎琥珀";
  }
 }
