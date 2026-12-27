@@ -73,7 +73,9 @@ public partial class Pass{
   bool DockContext=>hero!=null&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&DockEntranceNear(Place("dock"));
   Rect DockTalkRect=>new Rect(W/2-145,Ht-229,290,64);
   bool DeliveryAtDestination=>state.parcel&&DockEntranceNear(Place("bread"));
-  bool TownGoalVisible=>!bridgeHint&&!DockContext&&!InQuarry&&!CapitalExploring&&page==0&&(DeliveryRouteVisible&&!DeliveryAtDestination||!state.parcel&&!state.delivery&&(JourneyChoices||MerchantGuideVisible||CapitalGuideVisible));
+  bool GardenContext=>hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&(InBed||aim==-2);
+  bool GardenSaleGuide=>GardenContext&&Merchandise()>0;
+  bool TownGoalVisible=>GardenContext?GardenSaleGuide:!bridgeHint&&!DockContext&&!InQuarry&&!CapitalExploring&&page==0&&(DeliveryRouteVisible&&!DeliveryAtDestination||!state.parcel&&!state.delivery&&(JourneyChoices||MerchantGuideVisible||CapitalGuideVisible));
   bool MerchantGuideVisible=>hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&pin==null&&!state.parcel&&!state.delivery;
   int MerchantOpeningCapital=>data.shop+9;
   string MerchantGuideLabel=>life.shops>0?"经营商铺  >":state.cash>=MerchantOpeningCapital?"开店 · 第一批进货  >":"开店资金  "+Coins(state.cash)+" / "+MerchantOpeningCapital+" 金";
@@ -257,6 +259,9 @@ public partial class Pass{
   if(DeliveryAtDestination&&!DockContext){title="送货 · "+data.deliveryPay+" 金币";note="与店员交付面粉";}
   if(bridgeHint&&!InQuarry){title="白帆长桥 · 主城";note="沿码头向东走，到桥头向北";}
   else if(DockContext){title=state.parcel?"送货 · "+data.deliveryPay+" 金币":"码头委托";note=state.parcel?"将面粉送到面包房":"与领班交谈，领取工作";}
+  if(GardenContext){
+   title="农场经营";note=GardenSaleGuide?"收成价值 "+Merchandise()+" 金":aim==-2?"补水后可继续灌溉":aim>=0?GardenVerb(aim):"面向地块，种植或收获";
+  }
   bool goal=TownGoalVisible;
   Paint(Trim.Quest,new Rect(2,189,346,goal?157:100));
   Text(title,67,goal?224:219,Min(28,219/Max(1,title.Length)),cream,false,224);
@@ -266,7 +271,8 @@ public partial class Pass{
   // One primary objective; alternate locations remain on the minimap guide and at each NPC.
   if(goal){
    var r=townGoalRect;
-   if(DeliveryRouteVisible&&!DeliveryAtDestination){if(PortAction(r,"前往面包房  >"))Navigate(Place("bread"));}
+   if(GardenSaleGuide){if(PortAction(r,"出售收成  >"))Navigate(Place("shop"));}
+   else if(DeliveryRouteVisible&&!DeliveryAtDestination){if(PortAction(r,"前往面包房  >"))Navigate(Place("bread"));}
    else if(JourneyChoices){
     var plan=amberGuide;
     if(plan!=WeaponProgression.AmberGuide.None){
