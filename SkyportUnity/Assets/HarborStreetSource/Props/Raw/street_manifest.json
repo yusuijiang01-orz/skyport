@@ -1,0 +1,116 @@
+{
+  "materials": [
+    {
+      "name": "Weathered oak | CC0",
+      "base": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "albedo": "Assets/HarborStreetSource/Props/Textures/base_d171f45ef01bc6e2.jpg",
+      "normal": "Assets/HarborStreetSource/Props/Textures/normal_ba95eadc009818e1.jpg",
+      "normalScale": 0.6200000047683716,
+      "mask": "Assets/HarborStreetSource/Props/Textures/mask_74578882fb512106.png",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Cut sandstone trim | CC0 cropped stone",
+      "base": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "albedo": "Assets/HarborStreetSource/Props/Textures/base_288bf6c16d7d8e2c.png",
+      "normal": "Assets/HarborStreetSource/Props/Textures/normal_a60982a2c0f7a2d7.png",
+      "normalScale": 0.4300000071525574,
+      "mask": "Assets/HarborStreetSource/Props/Textures/mask_508e888721bf9b93.png",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "oxidised iron",
+      "base": [
+        0.10000000149011612,
+        0.09000000357627869,
+        0.07000000029802322,
+        1
+      ],
+      "albedo": "",
+      "normal": "",
+      "normalScale": 1,
+      "mask": "",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0.4700000286102295,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    }
+  ],
+  "meshes": [
+    {
+      "material": 0,
+      "path": "Assets/HarborStreetSource/Props/Raw/mesh_00.bytes",
+      "vertices": 8474,
+      "triangles": 6704,
+      "boundsMin": [
+        -7.23799991607666,
+        -0.005000010132789612,
+        -4.489590167999268
+      ],
+      "boundsMax": [
+        -5.00537109375,
+        0.8550000190734863,
+        -3.8784122467041016
+      ]
+    },
+    {
+      "material": 1,
+      "path": "Assets/HarborStreetSource/Props/Raw/mesh_01.bytes",
+      "vertices": 1800,
+      "triangles": 1080,
+      "boundsMin": [
+        -4.569999694824219,
+        0.0,
+        -6.400000095367432
+      ],
+      "boundsMax": [
+        -4.329999923706055,
+        0.09000000357627869,
+        16.149999618530273
+      ]
+    },
+    {
+      "material": 2,
+      "path": "Assets/HarborStreetSource/Props/Raw/mesh_02.bytes",
+      "vertices": 4512,
+      "triangles": 2688,
+      "boundsMin": [
+        -6.292399883270264,
+        0.0744115486741066,
+        -4.512399673461914
+      ],
+      "boundsMax": [
+        -4.974600315093994,
+        0.6655884385108948,
+        -3.854599952697754
+      ]
+    }
+  ],
+  "sourceTriangles": 10472,
+  "importTriangles": 10472,
+  "meshGroups": 3,
+  "textureFiles": 6,
+  "sourceSha256": "8b115c96b5a239b57cf4f7f5ecc35fafaefd9d35bd0543ad79d3e193ee3fdbdb"
+}

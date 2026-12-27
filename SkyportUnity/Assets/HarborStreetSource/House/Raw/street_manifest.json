@@ -1,0 +1,466 @@
+{
+  "materials": [
+    {
+      "name": "Seaworn sandstone | CC0",
+      "base": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "albedo": "Assets/HarborStreetSource/House/Textures/base_96639b45ce858242.jpg",
+      "normal": "Assets/HarborStreetSource/House/Textures/normal_09fea7d7b77ee094.jpg",
+      "normalScale": 0.7200000286102295,
+      "mask": "Assets/HarborStreetSource/House/Textures/mask_19c8599b90ee3cc5.png",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Weathered oak | CC0",
+      "base": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "albedo": "Assets/HarborStreetSource/House/Textures/base_d171f45ef01bc6e2.jpg",
+      "normal": "Assets/HarborStreetSource/House/Textures/normal_ba95eadc009818e1.jpg",
+      "normalScale": 0.6200000047683716,
+      "mask": "Assets/HarborStreetSource/House/Textures/mask_74578882fb512106.png",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Window glass deep smoke",
+      "base": [
+        0.020999999716877937,
+        0.04100000113248825,
+        0.05000000074505806,
+        1
+      ],
+      "albedo": "",
+      "normal": "",
+      "normalScale": 1,
+      "mask": "",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0.019999999552965164,
+      "smooth": 0.8100000023841858,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Weathered teal stained oak | CC0 derivative",
+      "base": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "albedo": "Assets/HarborStreetSource/House/Textures/base_d980fe58c37d5482.png",
+      "normal": "Assets/HarborStreetSource/House/Textures/normal_ba95eadc009818e1.jpg",
+      "normalScale": 0.6200000047683716,
+      "mask": "Assets/HarborStreetSource/House/Textures/mask_74578882fb512106.png",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Aged bronze",
+      "base": [
+        0.23000000417232513,
+        0.11999999731779099,
+        0.04500000178813934,
+        1
+      ],
+      "albedo": "",
+      "normal": "",
+      "normalScale": 1,
+      "mask": "",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0.6499999761581421,
+      "smooth": 0.4300000071525574,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Cut sandstone trim | CC0 cropped stone",
+      "base": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "albedo": "Assets/HarborStreetSource/House/Textures/base_288bf6c16d7d8e2c.png",
+      "normal": "Assets/HarborStreetSource/House/Textures/normal_a60982a2c0f7a2d7.png",
+      "normalScale": 0.4300000071525574,
+      "mask": "Assets/HarborStreetSource/House/Textures/mask_508e888721bf9b93.png",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Warm interior",
+      "base": [
+        0.20000000298023224,
+        0.0949999988079071,
+        0.03200000151991844,
+        1
+      ],
+      "albedo": "",
+      "normal": "",
+      "normalScale": 1,
+      "mask": "",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0.3199999928474426,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Aged plaster | CC0",
+      "base": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "albedo": "Assets/HarborStreetSource/House/Textures/base_9021e2d0b64dd59a.jpg",
+      "normal": "Assets/HarborStreetSource/House/Textures/normal_0dcada42431a9494.jpg",
+      "normalScale": 0.4399999976158142,
+      "mask": "Assets/HarborStreetSource/House/Textures/mask_bdf9cf6ffb73c9c8.png",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Weathered terracotta | CC0",
+      "base": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "albedo": "Assets/HarborStreetSource/House/Textures/base_570e1878985993bf.jpg",
+      "normal": "Assets/HarborStreetSource/House/Textures/normal_762e2f18ba063fe3.jpg",
+      "normalScale": 0.8600000143051147,
+      "mask": "Assets/HarborStreetSource/House/Textures/mask_dce0aa48dfdbe76d.png",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Weathered oak | CC0.001",
+      "base": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "albedo": "Assets/HarborStreetSource/House/Textures/base_d171f45ef01bc6e2.jpg",
+      "normal": "Assets/HarborStreetSource/House/Textures/normal_ba95eadc009818e1.jpg",
+      "normalScale": 0.550000011920929,
+      "mask": "Assets/HarborStreetSource/House/Textures/mask_74578882fb512106.png",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Terracotta ridge cap",
+      "base": [
+        0.30000001192092896,
+        0.0949999988079071,
+        0.03999999910593033,
+        1
+      ],
+      "albedo": "",
+      "normal": "",
+      "normalScale": 1,
+      "mask": "",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0.1600000262260437,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Seaworn sandstone | CC0.001",
+      "base": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "albedo": "Assets/HarborStreetSource/House/Textures/base_96639b45ce858242.jpg",
+      "normal": "Assets/HarborStreetSource/House/Textures/normal_09fea7d7b77ee094.jpg",
+      "normalScale": 0.6800000071525574,
+      "mask": "Assets/HarborStreetSource/House/Textures/mask_19c8599b90ee3cc5.png",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    },
+    {
+      "name": "Dark interior",
+      "base": [
+        0.07000000029802322,
+        0.035999998450279236,
+        0.02199999988079071,
+        1
+      ],
+      "albedo": "",
+      "normal": "",
+      "normalScale": 1,
+      "mask": "",
+      "occlusion": "",
+      "occlusionStrength": 1,
+      "metal": 0,
+      "smooth": 0.1600000262260437,
+      "alpha": "OPAQUE",
+      "cutoff": 0.5
+    }
+  ],
+  "meshes": [
+    {
+      "material": 0,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_00.bytes",
+      "vertices": 8338,
+      "triangles": 5412,
+      "boundsMin": [
+        -3.3600001335144043,
+        0.0,
+        -3.0450000762939453
+      ],
+      "boundsMax": [
+        3.3600001335144043,
+        5.25,
+        2.890000104904175
+      ]
+    },
+    {
+      "material": 1,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_01.bytes",
+      "vertices": 14865,
+      "triangles": 8108,
+      "boundsMin": [
+        -3.252000093460083,
+        0.0,
+        -2.696499824523926
+      ],
+      "boundsMax": [
+        3.2330000400543213,
+        5.215000152587891,
+        2.691999912261963
+      ]
+    },
+    {
+      "material": 2,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_02.bytes",
+      "vertices": 1345,
+      "triangles": 704,
+      "boundsMin": [
+        -3.125499963760376,
+        1.1600000858306885,
+        -2.5350000858306885
+      ],
+      "boundsMax": [
+        3.11899995803833,
+        4.494999885559082,
+        2.567499876022339
+      ]
+    },
+    {
+      "material": 3,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_03.bytes",
+      "vertices": 2452,
+      "triangles": 1452,
+      "boundsMin": [
+        -3.1540000438690186,
+        1.125,
+        -3.0774998664855957
+      ],
+      "boundsMax": [
+        3.1649999618530273,
+        4.585000038146973,
+        2.140000104904175
+      ]
+    },
+    {
+      "material": 4,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_04.bytes",
+      "vertices": 4043,
+      "triangles": 2180,
+      "boundsMin": [
+        -3.4200000762939453,
+        0.2055661678314209,
+        -3.1075000762939453
+      ],
+      "boundsMax": [
+        3.4200000762939453,
+        5.044029712677002,
+        3.2489230632781982
+      ]
+    },
+    {
+      "material": 5,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_05.bytes",
+      "vertices": 15528,
+      "triangles": 7756,
+      "boundsMin": [
+        -3.0999999046325684,
+        1.0199999809265137,
+        -2.8400001525878906
+      ],
+      "boundsMax": [
+        3.0999999046325684,
+        5.139821529388428,
+        -2.440000057220459
+      ]
+    },
+    {
+      "material": 6,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_06.bytes",
+      "vertices": 576,
+      "triangles": 264,
+      "boundsMin": [
+        -2.5350000858306885,
+        0.0,
+        -2.5149998664855957
+      ],
+      "boundsMax": [
+        2.5350000858306885,
+        4.654999732971191,
+        -2.3350000381469727
+      ]
+    },
+    {
+      "material": 7,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_07.bytes",
+      "vertices": 96,
+      "triangles": 44,
+      "boundsMin": [
+        -3.0,
+        0.0,
+        -2.380000114440918
+      ],
+      "boundsMax": [
+        3.0,
+        5.25,
+        -2.059999942779541
+      ]
+    },
+    {
+      "material": 8,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_08.bytes",
+      "vertices": 4418,
+      "triangles": 2056,
+      "boundsMin": [
+        -3.4810683727264404,
+        5.014441967010498,
+        -3.1050000190734863
+      ],
+      "boundsMax": [
+        3.4810683727264404,
+        7.349999904632568,
+        3.1050000190734863
+      ]
+    },
+    {
+      "material": 9,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_09.bytes",
+      "vertices": 8614,
+      "triangles": 7176,
+      "boundsMin": [
+        -3.5,
+        4.784999847412109,
+        -3.162583827972412
+      ],
+      "boundsMax": [
+        3.5,
+        7.363048076629639,
+        3.162583827972412
+      ]
+    },
+    {
+      "material": 10,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_10.bytes",
+      "vertices": 828,
+      "triangles": 1564,
+      "boundsMin": [
+        -3.4760000705718994,
+        7.329807758331299,
+        -0.1899999976158142
+      ],
+      "boundsMax": [
+        3.4760000705718994,
+        7.517000198364258,
+        0.1899999976158142
+      ]
+    },
+    {
+      "material": 11,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_11.bytes",
+      "vertices": 6,
+      "triangles": 2,
+      "boundsMin": [
+        -3.005000114440918,
+        5.25,
+        -2.4000000953674316
+      ],
+      "boundsMax": [
+        3.005000114440918,
+        7.269999980926514,
+        2.4000000953674316
+      ]
+    },
+    {
+      "material": 12,
+      "path": "Assets/HarborStreetSource/House/Raw/mesh_12.bytes",
+      "vertices": 282,
+      "triangles": 216,
+      "boundsMin": [
+        -3.125,
+        5.864999771118164,
+        0.3499999940395355
+      ],
+      "boundsMax": [
+        3.125,
+        6.394999980926514,
+        0.9900000095367432
+      ]
+    }
+  ],
+  "sourceTriangles": 36934,
+  "importTriangles": 36934,
+  "meshGroups": 13,
+  "textureFiles": 16,
+  "sourceSha256": "6e9dd53140bf20fc04fdb2c5de8600c5c5531dad17b48f7a2245185b3b80b5c1"
+}

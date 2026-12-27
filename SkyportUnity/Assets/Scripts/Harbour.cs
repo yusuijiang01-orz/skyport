@@ -97,6 +97,7 @@ public partial class Pass {
    glass.Block(o,new V(1.1f,1.32f,.018f),Hex(0xffcd82),Quaternion.Euler(0,yaw,0));
   }
   Section("Gabled shop "+style,Pier(x,z),yaw);
+  if(TryReplaceStreetHouse(style,blocks[blocks.Count-1])){var render=blocks[blocks.Count-1];shopScreens.Add(screens.Count,(render,render));FenceBox(x,z,3.74f,3.36f,true);return;}
   shopScreens.Add(screens.Count,(blocks[blocks.Count-1],glass.Finish("Lit panes",transform,lamps).GetComponent<Renderer>()));
   FenceBox(x,z,3.74f,3.36f,true);
  }
@@ -196,7 +197,7 @@ public partial class Pass {
    if(Abs(x)>3&&Abs(z)>4&&Abs(z+16)>1&&x<10)continue;
    for(int k=0;k<4;k++){
     V p=new V(x+k%2,.017f,z+k/2),a=V.right*.492f,b=V.forward*.492f;
-    town.Quad(p-a-b,p-a+b,p+a+b,p+a-b,Hex(0xffe5bf)*F(.79f,1.04f));
+    var tint=Hex(0xffe5bf)*F(.79f,1.04f);if(!StreetPatchTile(p.x,p.z))town.Quad(p-a-b,p-a+b,p+a+b,p+a-b,tint);
    }
   }
   for(int i=-28;i<=28;i++){
@@ -379,7 +380,7 @@ public partial class Pass {
 
   glow.Finish("Lanterns",transform,lamps);
   flag.position=Pier(9.6f,-53)+V.up*7.6f;
-  StreetDetails();Residents();
+  StreetDetails();BuildHarborStreetArt();Residents();
  }
  class Local {public int place;public string line;public V home;public Transform body,left,right;public Renderer skin; public V from,to;public float phase;
   public CapitalImportedActor imported;

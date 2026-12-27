@@ -38,7 +38,7 @@ public partial class Pass{
    cb.SetRenderTarget(fixedField);
    cb.ClearRenderTarget(false,true,Color.clear);
    cb.SetGlobalVector("_CastRect",field);
-   foreach(var b in blocks)if(b.transform!=roomRoof)cb.DrawRenderer(b,stamp,0,0);
+   foreach(var b in blocks)if(b&&b.transform!=roomRoof){var f=b.GetComponent<MeshFilter>();int count=f&&f.sharedMesh?f.sharedMesh.subMeshCount:1;for(int sub=0;sub<count;sub++)cb.DrawRenderer(b,stamp,sub,0);}
    cb.DrawRenderer(buildings,stamp,0,0);
    cb.DrawRenderer(crowns,cutout,0,0);
    Graphics.ExecuteCommandBuffer(cb);
