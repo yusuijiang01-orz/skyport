@@ -15,7 +15,9 @@ public partial class Pass {
  bool InQuarry=>quarryStage!=0;
  Mob[] ActiveEnemies=>InQuarry?quarryEnemies:CapitalExploring?capitalEnemies:mobs;
  V QuarryCenter=>trial==0?MineRoomCenter(quarryStage):new V(220,0,(quarryStage-1)*22);
- bool QuarryClear=>trial!=0?finished:System.Array.TrueForAll(quarryEnemies,m=>m.hp<=0&&m.death<=0);
+ readonly QuarryRelay relay=new QuarryRelay();
+ bool QuarryClear=>trial!=0?finished:(quarryStage==3||relay.Done)&&PackClear;
+ bool PackClear=>System.Array.TrueForAll(quarryEnemies,m=>m.hp<=0&&m.death<=0);
  bool CanEnterQuarry=>Now>=life.quarryReady;
 
  void EnterQuarry(){
@@ -32,6 +34,7 @@ public partial class Pass {
   bool walkIn=trial==0&&quarryStage>0;
   ResetTideSkill(false);ResetGaleSkill(false);ResetSkillSpectacleHits();ResetNativeDwarfVisual();ResetBeastEffects();if(act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep)Play(Act.Idle,.10f);
   if(quarryRoot!=null){if(trial==0){ClearQuarryMarkers();DestroyMineObject(quarryRoot);}else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}}
+  relay.Reset();relayRing=null;
   quarryStage=stage;counterTarget=null;counterTime=0;
   quarryRoot=Node("Old quarry · "+stage,trial==0?mineRouteRoot:transform,trial==0?QuarryCenter-MineOrigin:QuarryCenter);
   if(trial!=0){
@@ -57,7 +60,7 @@ public partial class Pass {
   if(trial==0&&stage<3)quarryEnemies=stage==1?new[]{QuarryEnemy(1,-1.2f,0),QuarryEnemy(1,1.2f,2)}
     :new[]{QuarryEnemy(1,-1.6f,.3f),CrystalSpitter(1.6f,.3f),BuildDwarfElite()};
   if(trial==10)SetupReef();else SetupTrial();
-  if(trial==0&&stage==2)BuildAmberVein();
+  if(trial==0&&stage==2&&!veinBroken)BuildAmberVein();
   if(trial==0&&stage==3)ApplyMinePreparation();
   page=0;aboard=inspect=false;
   if(!walkIn){
@@ -124,7 +127,7 @@ public partial class Pass {
   ResetTideSkill(true);ResetGaleSkill(true);ResetSkillSpectacleHits();ResetNativeDwarfVisual();ResetBeastEffects();if(act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep)Play(Act.Idle,.10f);
   dockJourney=false;counterTarget=null;counterTime=0;
   if(quarryManualSaved){ClearQuarryMarkers();autoFight=quarryOldAuto;quarryManualSaved=false;}
-  trial=0;quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();
+  relay.Reset();relayRing=null;trial=0;quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();
   if(mineRouteRoot!=null){DestroyMineObject(mineRouteRoot);mineRouteRoot=null;ReleaseNaturalMineMaterials();naturalMine=false;naturalNav=null;}
   else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}
   quarryRoot=null;
@@ -144,6 +147,94 @@ public partial class Pass {
   if(MineCacheNear&&Btn(w/2-136,h-208,272,56,"调查矿工补给 · F",true))MineCacheUse();
   if(QuarryClear&&(!ContinuousMine||quarryStage==3)&&Btn(w/2-150,h-208,300,56,trial==2&&dockJourney?"前往废弃船坞":"结算并返回",true))QuarryAdvance();
  }
+ Transform relayRing;
+ int RelayPhase=>(quarryStage-1)*3+relay.Pack/QuarryRelay.Packs;
+ static readonly string[] relayNames={"守住矿轨","晶刺交火","落石突围","双线守卫","矿脉反击","深井前线"};
+ // Alternate the path and flank at each checkpoint. Keep the three positions
+ // on the encounter floor, away from both the gate and the bridge.
+ int RelaySide=>relay.Pack%2==0?1:-1;
+ void PlaceRelay(){
+  ClearMarker(ref relayRing);
+  if(relay.Ready)return;
+  relay.Offset(out float x,out float z);
+  V p=new V(x,0,z);
+  relayRing=QuarryDisk("矿轨能量",p,1.28f,Hex(0x87ffef),Hex(0x167b85));
+ }
+ bool AtRelay=>relayRing!=null&&Flat(hero.position-relayRing.position).sqrMagnitude<=1.28f*1.28f;
+ string RelayHint(){
+  if(relay.Ready)return "清理剩余敌人";
+  if(!relay.Lit&&relayRing!=null){
+   V d=Quaternion.Inverse(View)*Flat(relayRing.position-hero.position);
+   string dir=Abs(d.x)>Abs(d.z)?(d.x>0?"右":"左"):(d.z>0?"前":"后");
+   return "进入青色光圈 · "+dir+CeilToInt(d.magnitude)+" 米";
+  }
+  string hint=quarryStage==2&&!veinBroken&&rockTime>0?ExpeditionHint():relay.Hold<3&&hp<100?"圈内停留可恢复":PackClear?"清场加速":RelayPhase>=4?"引落石击破矿虫":RelayPhase>=2?"注意落石":"可离开光圈反击";
+  return hint+"  "+CeilToInt(QuarryRelay.Seconds-relay.Charge)+" 秒";
+ }
+ void StartRelayPack(){
+  if(quarryStage==1&&!pairClosed){TrackCrawlerPair(0);pairClosed=true;}
+  ResetNativeDwarfVisual();ClearQuarryMarkers();DestroyMineObject(quarryRoot);
+  quarryRoot=Node("守住矿轨",mineRouteRoot,QuarryCenter-MineOrigin);
+  counterTarget=null;counterTime=0;relayRing=null;
+  SetupQuarryRock();
+  amberVein=null;
+  if(quarryStage==2&&!veinBroken)BuildAmberVein();
+  int phase=RelayPhase,side=RelaySide;
+  Mob left=phase==3||phase==5?CrystalSpitter(-1.5f*side,.6f):QuarryEnemy(1,-1.5f*side,.6f);
+  Mob right=phase==0||phase==2?QuarryEnemy(1,1.5f*side,.6f):CrystalSpitter(1.5f*side,.6f);
+  quarryEnemies=phase==4||phase==5||relay.Pack%QuarryRelay.Packs==QuarryRelay.Packs-1
+   ?new[]{left,right,QuarryEnemy(1,0,-1.7f)}:new[]{left,right};
+  for(int j=0;j<quarryEnemies.Length;j++)quarryEnemies[j].cool=1.3f+j*.52f;
+  PlaceRelay();
+  if(relay.Pack%QuarryRelay.Packs==0)Talk(relayNames[phase]+(phase>=4?" · 引落石击破矿虫":" · 进入青色光圈"));
+ }
+ void RelayTick(float dt){
+  if(relay.Done)return;
+  bool clear=PackClear;
+  if(!relay.Active||relay.Ready){
+   if(!clear)return;
+   relay.Next();hp=Min(100,hp+14);
+   if(!relay.Done)StartRelayPack();
+   return;
+  }
+  if(relay.Heal(dt,AtRelay)){
+   int gain=Min(6,100-hp);hp+=gain;ClearMarker(ref relayRing);
+   if(gain>0)Talk("光圈恢复 · 生命 +"+gain);
+  }
+  if(relay.Tick(dt,AtRelay,clear)){
+   PlaceRelay();Cue(1);
+   // Reinforce only a cleared arena. Slower parties never accumulate extra
+   // waves. Keep defeated rigs under this pack's root until its checkpoint.
+   if(clear&&!relay.Ready){
+    float x=RelaySide*(relay.Light==1?1.5f:-1.5f);
+    Mob guard=(RelayPhase+relay.Light)%2==0?CrystalSpitter(x,1):QuarryEnemy(1,x,1);
+    guard.cool=1.35f;
+    quarryEnemies=new[]{guard};
+   }
+  }
+ }
+ // Deep seams allow the same locked rockfall that threatens the hero to
+ // break a crawler. The player still has to dodge the impact.
+ partial void RelayRockImpact(V center){
+  if(!relay.Active||RelayPhase<4)return;
+  foreach(var m in quarryEnemies){
+   if(m.hp<=0||m.kind!=1||m.air>.1f)continue;
+   V p=Flat(m.obj.position-QuarryCenter);
+   if(!Rules.Disk(p.x,p.z,center.x,center.z,Rules.RockRadius))continue;
+   StopSpit(m);
+   m.lastDamage=m.hp;m.hp=0;m.death=.68f;m.anchor=m.obj.position;
+   m.shove=V.zero;m.crawlerLaunch=false;
+   Talk("落石击破矿虫");
+  }
+ }
+ void RetryMineFight(){
+  velocity=V.zero;lift=0;immune=2;
+  if(relay.Done)return;
+  if(relay.Active){relay.Retry();StartRelayPack();}
+  else LoadQuarryRoom(quarryStage);
+  hero.position=NaturalEncounterPoint(QuarryCenter+V.back*2);
+  Talk("原地重试 · 已保留本轮进度");
+ }
  void QuarryTick(float dt){
   counterTime=Max(0,counterTime-dt);
   if(!InQuarry)return;
@@ -154,9 +245,13 @@ public partial class Pass {
    else if(QuarryClear)QuarryAdvance();else InteractTrial();
   }
   if(!InQuarry)return;
-  if(ContinuousMine&&page==0)MineRouteTick(dt);
+  if(ContinuousMine&&page==0){
+   if(quarryStage<3&&hp>0&&!inspect)RelayTick(dt);
+   MineRouteTick(dt);
+  }
   if(trial!=0||quarryStage==3){TrialTick(dt);return;}
   if(quarryStage==2)ExpeditionRockTick(dt);
+  else if(relay.Active&&RelayPhase==2)QuarryRockTick(dt);
  }
  bool QuarryCommission(){
   if(!QuarryCommissionRules.Claim(life.quarryClears,ref life.quarryOrders,ref life.ore,ref state.cash))return false;
@@ -238,6 +333,30 @@ public partial class Pass {
       Check(m.death>0,"real combat enters death state");
      }
      Enemies(.75f);
+     if(stage<3){
+      Check(!QuarryClear&&PackClear,"opening pack alone cannot open gate");
+      RelayTick(.01f);
+      for(int pack=0;pack<QuarryRelay.PerGate;pack++){
+       Check(relay.Active&&relay.Pack==pack&&!QuarryClear,"relay checkpoint");
+       if(pack==5){
+        hero.position=relayRing.position;RelayTick(1);
+        Check(relay.Lit,"activate before retry");
+        RetryMineFight();
+        Check(relay.Pack==pack&&!relay.Lit&&relayRing!=null,"retry checkpoint");
+        var target=quarryEnemies[0];
+        RelayRockImpact(Flat(target.obj.position-QuarryCenter));
+        Check((target.hp==0)==(stage==2),"deep rockfall can hit guards");
+       }
+       for(int light=0;light<3;light++){
+        hero.position=relayRing.position;
+        Check(MineWalkable(MinePosition.x,MinePosition.z,false),"accessible relay "+stage+" "+MinePosition);
+        RelayTick(QuarryRelay.Seconds);
+       }
+       Check(relay.Ready&&!QuarryClear,"live guards block gate");
+       foreach(var guard in quarryEnemies){guard.hp=0;guard.death=0;}
+       RelayTick(.01f);
+      }
+     }
      Check(QuarryClear,"clear after death animation");
      if(stage<3){
       V before=hero.position;QuarryAdvance();

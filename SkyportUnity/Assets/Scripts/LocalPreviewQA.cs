@@ -248,6 +248,14 @@ public partial class Pass {
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
+   if(scenario=="relay-view"){
+    if(InQuarry)ExitQuarry("");
+    trial=0;hp=100;state=new Save();EnterQuarry();
+    foreach(var mob in quarryEnemies)mob.hp=0;
+    RelayTick(.01f);
+    hero.SetPositionAndRotation(NaturalEncounterPoint(QuarryCenter+Vector3.back*3),Quaternion.identity);
+    Follow();fade=0;Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
    if(scenario.StartsWith("prologue-flow-",StringComparison.Ordinal)){PreviewPrologueFlow(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario.StartsWith("prologue-",StringComparison.Ordinal)){PreviewPrologue(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="mine-commission-walk-smith"||scenario=="mine-commission-walk-gear"){

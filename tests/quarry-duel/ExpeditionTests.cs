@@ -54,6 +54,8 @@ public partial class Pass {
   p.hp=0;p.UseExpeditionAction();Assert(p.hp==0,"kit never revives");
   p.hp=65;p.UseExpeditionAction();p.UseExpeditionAction();
   Assert(p.hp==85&&!p.MineKitReady&&p.guardianCracks==1,"single heal never refunds boss crack");
+  p.ApplyMinePreparation();Assert(p.guardianCracks==1,"retry cannot refund a consumed kit crack");
+  p.pairClosed=true;p.pairWon=false;p.quarryEnemies=new[]{p.QuarryEnemy(1,0,0),p.QuarryEnemy(1,1,0)};p.quarryEnemies[0].hp=p.quarryEnemies[1].hp=0;p.TrackCrawlerPair(.05f);Assert(!p.pairWon,"later relay packs do not award opening double kill");
   p.BuildMineRoute();Assert(!p.packedKit&&p.MineWedges==0&&!p.pairStarted,"new expedition clears run state");
  }
 }

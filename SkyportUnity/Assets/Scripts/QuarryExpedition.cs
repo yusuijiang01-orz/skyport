@@ -8,19 +8,19 @@ public partial class Pass {
  // Only the two optional feats yield wedges. Neither writes to inventory.
  const float PairSeconds=7f;
  float pairRemaining;
- bool pairStarted,pairWon,veinBroken,packedKit;
+ bool pairStarted,pairWon,pairClosed,veinBroken,packedKit,kitSpent;
  Transform amberVein;
  static readonly V VeinOffset=new V(-1.6f,0,-2.6f);
  int MineWedges=>(pairWon?1:0)+(veinBroken?1:0);
- int PreparedCracks=>MineWedges-(packedKit?1:0);
+ int PreparedCracks=>MineWedges-(packedKit||kitSpent?1:0);
 
  void ResetExpedition(){
   pairRemaining=0;
-  pairStarted=pairWon=veinBroken=packedKit=false;
+  pairStarted=pairWon=pairClosed=veinBroken=packedKit=kitSpent=false;
   amberVein=null;
  }
  void TrackCrawlerPair(float dt){
-  if(pairWon||quarryEnemies==null||quarryEnemies.Length!=2)return;
+  if(pairClosed||pairWon||quarryEnemies==null||quarryEnemies.Length!=2)return;
   int alive=(quarryEnemies[0].hp>0?1:0)+(quarryEnemies[1].hp>0?1:0);
   if(alive==2)return;
   if(!pairStarted){pairStarted=true;pairRemaining=PairSeconds;}
@@ -65,7 +65,7 @@ public partial class Pass {
   if(!MineKitReady)return;
   if(hp>=100){Talk("生命已满 · 急救包保留");return;}
   int heal=Min(20,100-hp);
-  hp+=heal;packedKit=false;
+  hp+=heal;packedKit=false;kitSpent=true;
   Talk("急救包 · 生命 +"+heal);
  }
  void ApplyMinePreparation(){

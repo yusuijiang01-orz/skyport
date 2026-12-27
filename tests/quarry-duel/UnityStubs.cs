@@ -47,7 +47,7 @@ namespace UnityEngine {
  public struct BoneWeight{public int boneIndex0;public float weight0;}
  public struct Bounds{public Bounds(V center,V size){}}
  public enum SkinQuality{Bone1}
- public class Material{public string name;public void SetFloat(string n,float v){}public Material(){}public Material(Shader s){}public Texture2D mainTexture;public void SetColor(string n,Color c){} readonly System.Collections.Generic.Dictionary<string,Vector4> vec=new();public void SetVector(string n,Vector4 v)=>vec[n]=v;public Vector4 GetVector(string n)=>vec.TryGetValue(n,out var v)?v:Vector4.zero;}
+ public class Material{public void SetTexture(string name,Texture2D texture){}public string name;public void SetFloat(string n,float v){}public Material(){}public Material(Shader s){}public Texture2D mainTexture;public void SetColor(string n,Color c){} readonly System.Collections.Generic.Dictionary<string,Vector4> vec=new();public void SetVector(string n,Vector4 v)=>vec[n]=v;public Vector4 GetVector(string n)=>vec.TryGetValue(n,out var v)?v:Vector4.zero;}
  public static class Debug{public static void LogWarning(string s)=>Console.WriteLine(s);public static void LogError(string s)=>Console.WriteLine(s);}
  public static class Resources{
   public static bool NaturalEnabled;
@@ -61,6 +61,7 @@ namespace UnityEngine {
   }
  }
  public class Mesh{
+  public void RecalculateTangents(){}
   public string name;public Rendering.IndexFormat indexFormat;public V[] vertices,normals;public Color[] colors;public Color32[] colors32;public Vector2[] uv;public int[] triangles;
   public BoneWeight[] boneWeights;public Matrix4x4[] bindposes;public int subMeshCount;
   public void SetTriangles(int[] indices,int submesh,bool bounds){}
@@ -91,6 +92,7 @@ namespace UnityEngine {
  public class MeshRenderer:Renderer{public Material sharedMaterial;public bool enabled;}
  public class SkinnedMeshRenderer:Renderer{public Mesh sharedMesh;public Transform[] bones;public Transform rootBone;public Material[] sharedMaterials;public SkinQuality quality;public Bounds localBounds;public bool updateWhenOffscreen;}
  public class Transform {
+  public V TransformPoint(V p)=>position+p; // Translation only, like InverseTransformPoint below.
   readonly Renderer renderer=new();
   readonly MeshFilter meshFilter=new();
   readonly Transform parent;

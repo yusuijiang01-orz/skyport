@@ -37,12 +37,14 @@ public partial class Pass {
  class Mob {public bool spinLift=false;public int hp=17,maxHp=22;public float down=0;public bool exposed=false;public object bossRig=new();public Transform obj=new();}
  Mob[] quarryEnemies;Mob[] ActiveEnemies=>quarryEnemies;
  Transform hero=new();Camera cam=new();int hp=83,quarryStage,guardianCracks=1,step=0;bool QuarryDuel=>quarryStage==3;
+ QuarryRelay relay=new();int RelayPhase=>0;string RelayHint()=>"测试提示";string[] relayNames={"守住矿轨"};
  bool QuarryClear=false,MineCacheNear=false,guardianEnraged=false;bool MineInteractVisible=>MineCacheNear||QuarryClear&&quarryStage==3;
  Rules.Move guardianMove=Rules.Move.ChargeWarning;float guardianTimer=.67f,guardianDuration=1.22f;
  static readonly string[] QuarryRooms={"入口 · 碎岩虫","矿脉 · 落石区","深井 · 矿晶巨兽"};
  readonly Color cream=Hex(0xffefd0),mint=Hex(0x76efc2),hot=Hex(0xff936c),gold=Hex(0xffd999),night=new(.035f,.112f,.164f,.79f);
  MineHudLayout MineLayout=>new(W,Ht,galeAvailable);
  string MineRouteHint()=>quarryStage==1?"入口矿区 · 清理碎岩虫":"矿脉 · 清理敌人，闪避落石";
+ bool ExpeditionAction=>false;string ExpeditionButton=>"急救";void UseExpeditionAction(){}
  void Talk(string s){} void Cue(int n){} void ExitQuarry(string s){} void Strike(){} void RequestTideSkill(){FlashTouch(TouchTideSkill);} void RequestGaleSkill(){FlashTouch(TouchGaleSkill);} void MineCacheUse(){} void QuarryAdvance(){} void DamageLabels(){}
  bool counterCue;Vector2 Axis()=>stick;bool CounterReady(Vector2 axis)=>counterCue; bool PursuitJumpReady,PursuitStrikeReady;
  Vector2 MapTouch(V p)=>new(p.x,p.y);
@@ -140,6 +142,12 @@ public partial class Pass {
  }
  public static void Main(string[] args){
   if(args.Length==4){var p=new Pass(float.Parse(args[0],System.Globalization.CultureInfo.InvariantCulture),float.Parse(args[1],System.Globalization.CultureInfo.InvariantCulture),int.Parse(args[2]));Verify(p);System.IO.File.WriteAllText(args[3],JsonSerializer.Serialize(p.commands));}
-  else{VerifyTouchStates();VerifyGale();VerifyTideRankPips();VerifyCounterCue();VerifyPursuitCue();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
+  else{
+   var relayHud=new Pass(1558,720,1);
+   relayHud.relay.Next();relayHud.Capture();
+   if(!relayHud.commands.Any(c=>c.text?.Contains("守住矿轨")==true))throw new Exception("missing relay prompt");
+   relayHud.relay.Tick(12,true,false);relayHud.Capture();
+   if(!relayHud.commands.Any(c=>c.text?.Contains("测试提示   1/3")==true))throw new Exception("relay timer");
+   VerifyTouchStates();VerifyGale();VerifyTideRankPips();VerifyCounterCue();VerifyPursuitCue();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}
  }
 }

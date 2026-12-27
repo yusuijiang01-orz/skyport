@@ -54,7 +54,12 @@ public partial class Pass {
    Debug.Log(FormattableString.Invariant($"COMBAT_TIMING stage={oldStage} t={qaMineElapsed+dt:F3} prev={timingAct} act={act} clip={current.t:F3} impact={impacts} attack={(attack?1:0)} rollRequest={(timingRollRequested?1:0)} dodge={(DodgeWindow?1:0)} ready={(Ready?1:0)} frozen={(freeze>0?1:0)} damage={timingEnemyHp-afterEnemyHp} playerDamage={timingHeroHp-hp}"));
   }
   qaMineElapsed+=dt;qaMineLowestHp=Math.Min(qaMineLowestHp,hp);
-  if(InQuarry){float dist=V.Distance(Flat(hero.position),Flat(before));PreviewAssert(dist<.65f,"discontinuous movement "+dist);qaMineDistance+=dist;
+  if(InQuarry){float dist=V.Distance(Flat(hero.position),Flat(before));// Wind-step uses a 1.18x smoothstep. Check its actual displacement
+   // budget at this clip time, while retaining the ordinary movement bound.
+   float limit=.65f;
+   if(act==Act.GaleSkill&&!undertow&&timingAct==act)
+    limit=Mathf.Max(limit,GaleSkillRules.TravelAt(current.t)-GaleSkillRules.TravelAt(current.t-dt*1.18f)+.001f);
+   PreviewAssert(dist<limit,"discontinuous movement "+dist+" limit="+limit+" act="+act);qaMineDistance+=dist;
    PreviewAssert(naturalNav.Surface(MinePosition.x,MinePosition.z),"controller left walkable cave floor at "+MinePosition+" from "+Flat(before-MineOrigin)+" stage="+quarryStage+" act="+act);}
   PreviewAssert(hp>0&&InQuarry,"mine run failed without payout; stage "+oldStage+" elapsed "+qaMineElapsed+" lowest "+qaMineLowestHp);
   if(oldStage==3&&armorStep==0&&step>0){qaMineArmorVerified=true;Debug.Log("MINE_CONTINUOUS_ARMOR cracks="+guardianCracks+" pillar="+guardianPillar+" hp="+hp);}
@@ -109,7 +114,7 @@ public partial class Pass {
   int goal=scenario=="mine-run-middle"?2:scenario=="mine-run-boss"?3:scenario=="mine-run-payout"?4:0;
   PreviewAssert(goal>0&&goal==qaMineStage+1,"invalid continuous checkpoint order");
   V waypoint=MinePosition;int replan=0;float since=qaMineElapsed;
-  while(qaMineElapsed-since<150&&quarryStage<goal){
+  while(qaMineElapsed-since<(goal==4?150:950)&&quarryStage<goal){
    if(QuarryClear&&quarryStage==3){
     PreviewAssert(goal==4&&step>0&&qaMineArmorVerified,"armored boss not legitimately defeated");int old=life.quarryClears;int ore=life.ore;float cash=state.cash;
     QuarryAdvance();PreviewAssert(!InQuarry&&life.quarryClears==old+1&&life.ore==ore+8&&Mathf.Abs(state.cash-cash-12)<.001f&&life.weaponRank==1&&!CanEnterQuarry&&!mineBackdropActive&&legacyCloudline.enabled,"wrong payout or cooldown");
@@ -121,13 +126,15 @@ public partial class Pass {
    foreach(var m in quarryEnemies)if(m.hp>0){float dist=V.Distance(Flat(m.obj.position),Flat(hero.position));if(dist<nearest){nearest=dist;enemy=m;}}
    Vector2 axis=Vector2.zero;bool attack=false;
    if(enemy==null){
-    if(QuarryClear){var dest=new V(0,0,(quarryStage==1?MineSecondEntry:MineThirdEntry)+.35f);if(replan--<=0){waypoint=QAMineWaypoint(dest,.07f);replan=8;}axis=QAMineAxis(waypoint);}
+    if(relay.Active&&relayRing!=null){
+     axis=QAMineAxis(relayRing.position-MineOrigin);replan=0;
+    }else if(QuarryClear){var dest=new V(0,0,(quarryStage==1?MineSecondEntry:MineThirdEntry)+.35f);if(replan--<=0){waypoint=QAMineWaypoint(dest,.07f);replan=8;}axis=QAMineAxis(waypoint);}
    }else{
     V dest=Flat(enemy.obj.position-MineOrigin);V toward=dest-MinePosition;float facing=V.Dot(hero.forward,toward.normalized);
     bool beast=QuarryDuel;float range=beast?2.2f:1.75f;
     // Avoid locked timed hazards using ordinary dodge input; don't modify
     // cooldown or immunity. When possible walk away from the charge line.
-    bool rock=rockTime>0&&rockTime<.31f&&quarryStage==2&&V.Distance(Flat(rockTarget),Flat(TrialPosition))<1.65f;
+    bool rock=rockTime>0&&rockTime<.31f&&V.Distance(Flat(rockTarget),Flat(TrialPosition))<1.65f;
     bool warning=enemy.windup>0&&enemy.windup<.26f&&V.Distance(Flat(enemy.aim),Flat(hero.position))<2f;
     if(beast&&(guardianMove==R.Move.ChargeWarning&&guardianTimer<.40f||guardianMove==R.Move.SlamWarning&&guardianTimer<.28f||guardianMove==R.Move.SweepWarning&&guardianTimer<.28f))warning=true;
     if((rock||warning)&&cool<=0&&act!=Act.Roll){
@@ -141,6 +148,9 @@ public partial class Pass {
     }else if(nearest<=range&&facing>-.1f){attack=true;if(Ready)qaMineAttacks++;}
     else if(nearest<=range){axis=QAMineAxis(dest);}
     else {if(replan--<=0){waypoint=QAMineWaypoint(dest,range*.75f);replan=8;}axis=QAMineAxis(waypoint);}
+   }
+   if(enemy==null&&relay.Active&&rockTime>0&&rockTime<.32f&&cool<=0&&act!=Act.Roll&&V.Distance(Flat(rockTarget),Flat(TrialPosition))<1.65f){
+    axis=QAMineAxis(MinePosition+(TrialPosition.x>0?V.left:V.right)*2);RequestRoll(.18f);qaMineRolls++;
    }
    QAMineFrame(axis,attack);
   }
