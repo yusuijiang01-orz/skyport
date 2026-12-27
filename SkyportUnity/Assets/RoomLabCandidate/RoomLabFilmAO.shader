@@ -1,4 +1,4 @@
-Shader "Hidden/RoomLabFilmAO" {Properties{_MainTex("Source",2D)="white"{} _Exposure("Exposure",Float)=1 _AO("AO",Float)=.65 _Radius("Radius",Float)=.20} SubShader{Cull Off ZWrite Off ZTest Always Pass{CGPROGRAM
+Shader "Hidden/RoomLabFilmAO" {Properties{_MainTex("Source",2D)="white"{} _Exposure("Exposure",Float)=1 _AO("AO",Float)=.65 _Radius("Radius",Float)=.20 _EdgeAA("Edge AA",Float)=0} SubShader{Cull Off ZWrite Off ZTest Always Pass{CGPROGRAM
 #pragma vertex vert_img
 #pragma fragment frag
 #include "UnityCG.cginc"
@@ -34,9 +34,24 @@ ENDCG}
  #pragma vertex vert_img
  #pragma fragment fragLite
  #include "UnityCG.cginc"
- sampler2D _MainTex;float _Exposure;
+ sampler2D _MainTex;float4 _MainTex_TexelSize;float _Exposure,_EdgeAA;
+ float Luma(float3 c){return dot(c,float3(.299,.587,.114));}
+ float3 EdgeAA(float2 uv,float3 center){
+  float2 d=abs(_MainTex_TexelSize.xy);
+  float l= Luma(center);
+  float nw=Luma(tex2D(_MainTex,uv+d*float2(-1,-1)).rgb),ne=Luma(tex2D(_MainTex,uv+d*float2(1,-1)).rgb);
+  float sw=Luma(tex2D(_MainTex,uv+d*float2(-1,1)).rgb),se=Luma(tex2D(_MainTex,uv+d*float2(1,1)).rgb);
+  float lo=min(l,min(min(nw,ne),min(sw,se))),hi=max(l,max(max(nw,ne),max(sw,se)));
+  if(hi-lo<max(.045,hi*.16))return center;
+  float2 dir=float2(-(nw+ne-sw-se),nw+sw-ne-se);
+  float reduce=max((nw+ne+sw+se)*.03125,.0078125);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+reduce),-4,4)*d;
+  float3 a=.5*(tex2D(_MainTex,uv+dir*(-.1667)).rgb+tex2D(_MainTex,uv+dir*.1667).rgb);
+  return lerp(center,a,.82);
+ }
  float4 fragLite(v2f_img i):SV_Target{
   float3 col=tex2D(_MainTex,i.uv).rgb;
+  if(_EdgeAA>.5)col=EdgeAA(i.uv,col);
   #ifdef UNITY_COLORSPACE_GAMMA
   col=GammaToLinearSpace(col);
   #endif

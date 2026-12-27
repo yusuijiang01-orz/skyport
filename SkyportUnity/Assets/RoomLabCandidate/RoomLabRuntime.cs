@@ -5,6 +5,7 @@ public partial class Pass {
  Light RoomLabLight(string n,LightType type,V position,V target,Color color,float power,float range,bool shadow=true){var go=new GameObject(n);roomLabExtras.Add(go);go.layer=RoomLayer;go.transform.position=RoomOrigin+position;go.transform.rotation=Quaternion.LookRotation(target-position,V.up);var l=go.AddComponent<Light>();l.type=type;l.color=color;l.intensity=power;l.range=range;l.cullingMask=1<<RoomLayer;l.shadows=shadow?LightShadows.Soft:LightShadows.None;l.shadowBias=.035f;l.shadowNormalBias=.22f;l.shadowStrength=.91f;l.shadowResolution=LightShadowResolution.VeryHigh;return l;}
  V roomLabReturn;Quaternion roomLabReturnFacing;float roomLabOldYaw,roomLabOldPitch,roomLabOldFov,roomLabOldNear,roomLabOldFar;int roomLabMask,roomLabOldLights,roomLabOldAA,roomLabOldCascades;float roomLabOldShadowDistance,roomLabOldReflection;bool roomLabOldFog,roomLabOldHDR,roomLabOldMSAA,roomLabOldAuto;Color roomLabOldBackground,roomLabOldAmbient;CameraClearFlags roomLabOldClear;AmbientMode roomLabOldAmbientMode;SphericalHarmonicsL2 roomLabOldProbe;ShadowQuality roomLabOldShadows;ShadowResolution roomLabOldShadowRes;Light roomLabOldSun;RenderingPath roomLabOldPath;DepthTextureMode roomLabOldDepth;RoomLabPostEffect roomLabPost;readonly List<GameObject> roomLabExtras=new();readonly List<Material> roomLabOwnedMaterials=new();float roomLabRestUntil;readonly Dictionary<Light,bool> roomLabLightStates=new();readonly Dictionary<Renderer,Material[]> roomLabMaterials=new();readonly Dictionary<Transform,int> roomLabLayers=new();
  bool roomLabAttempted,roomLabExitLock;float roomLabReenterAfter;
+ float roomLabSampleTime;int roomLabFrames,roomLabFast,roomLabSlow;
  bool RoomLabExitInputHeld(){if(!roomLabExitLock)return false;if(Input.touchCount>0||Input.GetMouseButton(0)||Mathf.Abs(Input.GetAxisRaw("Horizontal"))>.05f||Mathf.Abs(Input.GetAxisRaw("Vertical"))>.05f)return true;roomLabExitLock=false;roomLabReenterAfter=Time.unscaledTime+.20f;return false;}
  bool RoomLabStart(){
   if(Time.unscaledTime<roomLabReenterAfter)return false;
@@ -27,7 +28,7 @@ public partial class Pass {
   if(moving!=null)cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque,moving);cam.cullingMask=1<<RoomLayer;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.62f,.72f,.81f);cam.allowHDR=!roomLabLite;cam.allowMSAA=!roomLabLite;cam.forceIntoRenderTexture=!roomLabLite&&roomLabOldForceRT;cam.nearClipPlane=.04f;cam.farClipPlane=35;cam.renderingPath=RenderingPath.Forward;roomLabPost=cam.gameObject.AddComponent<RoomLabPostEffect>();roomLabPost.sourceShader=roomLabStage.postShader;roomLabPost.exposure=QualitySettings.activeColorSpace==ColorSpace.Linear?1.32f:1.42f;roomLabPost.ao=roomLabLite?0:.78f;roomLabPost.radius=.24f;roomLabPost.SetLite(roomLabLite);cam.fieldOfView=55;
   if(!roomLabLite){var po=new GameObject("Lab reflection probe");roomLabExtras.Add(po);po.transform.position=RoomOrigin+new V(0,1.55f,0);var rp=po.AddComponent<ReflectionProbe>();rp.mode=ReflectionProbeMode.Realtime;rp.refreshMode=ReflectionProbeRefreshMode.ViaScripting;rp.resolution=128;rp.size=new V(6,3.2f,5);rp.cullingMask=1<<RoomLayer;rp.clearFlags=ReflectionProbeClearFlags.SolidColor;rp.backgroundColor=new Color(.5f,.56f,.62f);rp.hdr=true;try{rp.RenderProbe();}catch{}}
   #if UNITY_WEBGL && !UNITY_EDITOR
-  if(roomLabLite){pixelBudget=Mathf.Min(roomLabOldBudget,840);MioResolution(pixelBudget);}
+  if(roomLabLite){roomLabSampleTime=0;roomLabFrames=roomLabFast=roomLabSlow=0;pixelBudget=Mathf.Min(roomLabOldBudget,840);MioResolution(pixelBudget);}
   #endif
   roomLabStage.ready=true;RoomLabCamera();Debug.Log("MERCHANT_ROOM_ENTER actual-avatar=Mio actual-camera=Landscape camera color="+QualitySettings.activeColorSpace+" lite="+roomLabLite+" pixels="+pixelBudget);return true;
  }
@@ -67,7 +68,24 @@ public partial class Pass {
   float x=W*.5f-265;Box(new Rect(x,12,530,72),night,12);Text("商人住宅",x+8,31,23,cream,false,220);Text(Time.unscaledTime<roomLabRestUntil?"体力已恢复":"从敞开的门走出去",x+8,60,17,mint,false,250);if(Btn(x+278,23,118,48,"休息")){hp=100;roomLabRestUntil=Time.unscaledTime+2;Persist();Debug.Log("MERCHANT_ROOM_REST hp="+hp);}if(Btn(x+404,23,114,48,"出门")){RoomLabExit();return;}
   DrawTouchJoystick(new Vector2(128,Ht-117),96,labTouchAxis,labStickId>=0);
  }
- void RoomLabTick(){float dt=Mathf.Min(Time.deltaTime,.065f);time+=dt;SafeControls();
+ // Room tick bypasses the combat frame meter. Start at the proven light budget;
+ // lift clarity only after sustained fast frames, and drop it before reducing resolution.
+ void RoomLabAdaptive(){
+ #if UNITY_WEBGL && !UNITY_EDITOR
+  if(!roomLabLite||!Application.isFocused||Time.unscaledDeltaTime>1f){roomLabSampleTime=0;roomLabFrames=roomLabFast=roomLabSlow=0;return;}
+  roomLabFrames++;roomLabSampleTime+=Time.unscaledDeltaTime;
+  if(roomLabSampleTime<2f)return;
+  float rate=roomLabFrames/roomLabSampleTime;roomLabSampleTime=0;roomLabFrames=0;
+  roomLabSlow=rate<43?roomLabSlow+1:0;roomLabFast=rate>=56?roomLabFast+1:0;
+  int old=pixelBudget;bool oldAA=roomLabPost&&roomLabPost.edgeAA;
+  int max=Mathf.Min(roomLabOldBudget,tier==0?840:tier==1?1080:1200);
+  if(roomLabSlow>=2){roomLabSlow=0;if(oldAA)roomLabPost.edgeAA=false;else pixelBudget=Mathf.Max(Mathf.Min(max,600),pixelBudget-120);}
+  else if(roomLabFast>=3){roomLabFast=0;if(tier>0&&roomLabPost&&!oldAA)roomLabPost.edgeAA=true;else pixelBudget=Mathf.Min(max,pixelBudget+120);}
+  if(old!=pixelBudget)MioResolution(pixelBudget);
+  if(old!=pixelBudget||oldAA!=(roomLabPost&&roomLabPost.edgeAA))Debug.Log("MERCHANT_ROOM_ADAPT fps="+rate.ToString("F1")+" pixels="+pixelBudget+" edge="+(roomLabPost&&roomLabPost.edgeAA));
+ #endif
+ }
+ void RoomLabTick(){float dt=Mathf.Min(Time.deltaTime,.065f);time+=dt;SafeControls();RoomLabAdaptive();
   if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15;Persist();}if(shared)ReadMarket();else MarketUpdate();
   if(Input.GetKeyDown(KeyCode.R)){roomYaw=roomPitch=0;cam.fieldOfView=55;ResetCameraPinch();}
   if(Input.GetMouseButton(1)&&Input.touchCount==0){roomYaw+=Input.GetAxis("Mouse X")*4;roomPitch=Mathf.Clamp(roomPitch-Input.GetAxis("Mouse Y")*.045f,-.25f,.65f);}if(Input.touchCount==0&&Mathf.Abs(Input.mouseScrollDelta.y)>.001f)ZoomCamera(Mathf.Pow(1.13f,Input.mouseScrollDelta.y));
