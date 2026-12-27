@@ -20,7 +20,7 @@ existing server. The previous full WebGL download is the fallback.
 4. Serve patch-sw.js from the staging origin root. Register it and wait
    until it controls the page. Configure the four Unity asset URLs to
    /patch/COMMIT/file/MioWeb.loader.js, framework.js, data and wasm.
-   The worker reads that version's manifest and reconstructs the files
+   The worker requests extensionless `b-HASH` byte endpoints (the GitHub Release asset remains `b-HASH.gz`); these are content-addressed and SHA-256 checked. The worker reads that version's manifest and reconstructs the files
    using verified cached gzip chunks. Browser cache may be evicted; the
    player can recover by re-fetching the missing blocks. The game and
    auth APIs still require a separately hosted Node.js + persistent SQLite
@@ -47,3 +47,9 @@ Next release: 153,245,082 bytes total; 143,201,750 already cached;
 10,043,332 new bytes (93.45% reused), assuming all old chunks retained.
 The rate depends on the change; large engine updates may invalidate many
 chunks. Neither build is the latest sky revision.
+
+## 2026-12-28 actual cloud browser verification
+
+Actual cloud versions d961c0b5758e and 36e388c79062: archive digests verified. Chrome on Bubble loaded ordinary Unity guest into prologue from the worker under `/skyport/` in a fresh profile, then the next build, then same build again. Network chunk bytes 181,051,542 -> 16,280,761 -> 0; the second build would download 167,810,606 bytes without cache, 90.30% reused. 8.55 s / 7.28 s / 6.91 s on loopback including 3.5-second observation; not internet or iPhone performance. Zero page errors. Previous two QA versions independently reassembled four full file SHA-256 hashes; 153,241,399 -> 10,043,332 -> 0 network bytes.
+
+Local diagnostic: direct browser requests to extensionless paths on the loopback fixture arrived in ~13ms; several arbitrary dot-suffixed paths took exactly 45s before reaching the local server. The endpoint now uses ordinary extensionless content-addressed byte URLs, maintaining gzip decode and hash verification; no system/browser security settings were changed.
