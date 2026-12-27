@@ -381,10 +381,14 @@ public partial class Pass {
   flag.position=Pier(9.6f,-53)+V.up*7.6f;
   StreetDetails();Residents();
  }
- class Local {public int place;public string line;public V home;public Transform body,left,right;public Renderer skin; public V from,to;public float phase;}
+ class Local {public int place;public string line;public V home;public Transform body,left,right;public Renderer skin; public V from,to;public float phase;
+  public CapitalImportedActor imported;
+  public SkinnedMeshRenderer[] casters;
+  public bool positioned;
+  public float pause;
+ }
  readonly List<Local> people=new();
- // One shared authored resident rig. The starter harbor continues to use
- // precisely its original cat geometry, coat colors and independent boots.
+ // Keep the original cat and its separate boots for all remaining residents and fallback.
  Local MakeHarborResident(int i,Transform parent){
   var f=new Form();Color fur=i%3==0?Hex(0xe58a41):i%3==1?ivory:Hex(0x897977);
    Color coat=i%3==0?pine:i%3==1?redRoof:blueRoof;
@@ -413,21 +417,47 @@ public partial class Pass {
    }
   return new Local{body=t,skin=t.GetComponent<Renderer>(),left=Foot(-1),right=Foot(1)};
  }
+ Local grocerKeeper;
+ Local MarketResident(int i,int post){
+  bool keeper=i>=10&&data.venues[post].stall==2;
+  if(!keeper&&i!=1&&i!=3)return MakeHarborResident(i,transform);
+  var anchor=Node(keeper?"Harbor grocer":"Market courier "+i,transform,V.zero);
+  if(!CapitalImportedActor.TryCreate(anchor,keeper?0:i==3?1:2,out var actor)){
+   Destroy(anchor.gameObject);return MakeHarborResident(i,transform);
+  }
+  actor.UseHarborLighting();
+  HarborFootShade(actor.transform);
+  // Keep the original interaction anchor. Only the visible keeper steps out
+  // from the counter, leaving room for the delivery stop and hand gestures.
+  if(keeper)actor.transform.localPosition=V.forward*.69f;
+  var parts=actor.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+  var local=new Local{body=anchor,imported=actor,casters=Array.FindAll(parts,r=>
+   r.sharedMesh!=null&&!r.name.StartsWith("Eye",StringComparison.OrdinalIgnoreCase))};
+  if(keeper)grocerKeeper=local;
+  return local;
+ }
  void Residents(){
   int[] keepers=Array.FindAll(Array.ConvertAll(data.venues,v=>Array.IndexOf(data.venues,v)),n=>data.venues[n].stall!=0);
   string[] lines={"面包房在喷泉南边，我正要买早餐。","杂货店收南瓜，卖掉就能付房租。","我要去铁匠铺，三块矿石能换一件装备。","我住在南街，天黑就回家。","码头正招人，把面粉送到面包房就有工钱。"};
   for(int i=0;i<10+keepers.Length;i++){
-   var actor=MakeHarborResident(i,transform);
+   int post=i<10?0:keepers[i-10];
+   var actor=MarketResident(i,post);
    float x=(i%2==0?1:-1)*(2.32f+.13f*(i%4)),z=-46+i*3.6f;
    V a=Pier(x,z),b=Pier(x,z+8);
    if(i==8){a=Pier(9,-30);b=Pier(20,-30);}
    if(i==9){a=Pier(9,-32);b=Pier(9,-32);}
-   int post=i<10?0:keepers[i-10];
    if(i>=10)a=b=data.venues[post].point;
    actor.place=post;actor.line=locals[i%10]+" · "+lines[i%lines.Length];actor.home=Pier(x,-47.7f+.15f*(i%4));actor.from=a;actor.to=b;actor.phase=i*3;people.Add(actor);
   }
  }
  void TownTime(){
+  TickHarborResidents(Min(Time.deltaTime,.08f));
+  CapitalLifeTick();
+  ApplyWorldDayTint(CapitalExploring&&capitalFullActive);
+  sail.position=new V(32,2.54f+.13f*Sin(time),-5-PingPong(time,17));
+  spout.Rotate(0,Time.deltaTime*14,0);
+ }
+ void TickHarborResidents(float dt){
   int index=-1;
   foreach(var p in people){
    index++;
@@ -436,7 +466,9 @@ public partial class Pass {
    float step=Sin((time+p.phase)*9)*(u>2&&u<10?1:0);
    V pos=V.Lerp(p.from,p.to,walk);
    V d=u>2&&u<10?(p.to-p.from)*(Repeat(time+p.phase,24)>12?-1:1):V.left*Sign(pos.x);
-   Shopkeeper(p,index,u,ref pos,ref d,ref step);
+   bool speaking=p.imported!=null&&p.imported.Speaking;
+   if(speaking&&index<10)p.pause+=dt;
+   bool walking=Shopkeeper(p,index,u,ref pos,ref d,ref step);
    float homeward=SmoothStep(0,1,Clamp01((.22f-Abs(cycle-.51f)-.004f*(index%4))/.091f));
    if(index<8&&homeward>0){
     pos=V.Lerp(pos,p.home,homeward);
@@ -446,7 +478,32 @@ public partial class Pass {
    bool asleep=index!=9&&homeward>.998f&&index!=8;
    bool close=!asleep&&(pos-hero.position).sqrMagnitude<625;
    if(p.body.gameObject.activeSelf!=close)p.body.gameObject.SetActive(close);
-   if(!close)continue;
+   if(!close){
+    if(p.positioned&&p.imported!=null)p.imported.RestHarborPose();
+    p.positioned=false;continue;
+   }
+   if(p.imported!=null){
+    pos.y=Floor(pos.x,pos.z);
+    // Keep the original interaction anchor and delivery clock. The visible
+    // courier skirts the planter at (-3.94,-37) and rejoins before the stall.
+    V visual=pos;
+    if(index==3&&Abs(Place("shop").z+37)<.55f){
+     float enter=SmoothStep(0,1,(-pos.x-2.1f)/1.07f);
+     float leave=SmoothStep(0,1,(6.27f+pos.x)/1.42f);
+     visual.z+=.89f*enter*leave*(1-homeward);
+    }
+    V delta=Flat(visual-(index<10?p.imported.transform.position:p.body.position));
+    bool continuous=p.positioned&&delta.sqrMagnitude<.25f;
+    if(continuous&&delta.sqrMagnitude>.000001f&&(homeward>0||walking)){d=delta;walking=true;}
+    if(speaking&&index<10&&homeward==0)d=Flat(hero.position-pos);
+    if(d.sqrMagnitude<.0001f)d=V.left;
+    var target=Quaternion.LookRotation(d);
+    p.body.SetPositionAndRotation(pos,continuous?Quaternion.RotateTowards(p.body.rotation,target,dt*550):target);
+    if(index<10)p.imported.transform.position=visual;
+    p.imported.SetMotion(walking&&!speaking,dt,continuous&&walking&&!speaking?delta.magnitude:0);
+    p.positioned=true;
+    continue;
+   }
    if(p.from==p.to)step=0;
    p.left.localRotation=Quaternion.Euler(step*32,0,0);
    p.right.localRotation=Quaternion.Euler(-step*32,0,0);
@@ -454,14 +511,5 @@ public partial class Pass {
    if(d.sqrMagnitude<.01f)d=V.left;
    p.body.rotation=Quaternion.Slerp(p.body.rotation,Quaternion.LookRotation(d)*Quaternion.Euler(0,0,step*5),.16f);
   }
-  CapitalLifeTick();
-  ApplyWorldDayTint(CapitalExploring&&capitalFullActive);
-  sail.position=new V(32,2.54f+.13f*Sin(time),-5-PingPong(time,17));
-  spout.Rotate(0,Time.deltaTime*14,0);
-
  }
 }
-
-
-
-

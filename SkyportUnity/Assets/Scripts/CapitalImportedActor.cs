@@ -113,13 +113,27 @@ public sealed class CapitalImportedActor : MonoBehaviour {
   var output=AnimationPlayableOutput.Create(graph,"Capital resident",animator);output.SetSourcePlayable(mixer);
   graph.Play();graph.Evaluate(0);
  }
- public void SetMotion(bool walking,float dt){
+ float gait;
+ bool harbor;
+ public bool Speaking=>speaking>0;
+ public void RestHarborPose(){
+  speaking=0;walkWeight=0;talkWeight=0;
+ }
+ public void UseHarborLighting(){
+  harbor=true;
+  foreach(var m in appearanceMaterials)m.SetFloat("_HarborResident",1);
+ }
+ public void SetMotion(bool walking,float dt,float travel=-1){
   if(!graph.IsValid())return;
   dt=Mathf.Clamp(dt,0,.10f);clock+=dt;speaking=Mathf.Max(0,speaking-dt);
   talkWeight=Mathf.MoveTowards(talkWeight,speaking>0?1:0,dt*7);
   walkWeight=Mathf.MoveTowards(walkWeight,walking&&speaking<=0?1:0,dt*7);
   float walk=walkWeight*(1-talkWeight);mixer.SetInputWeight(0,1-walk-talkWeight);mixer.SetInputWeight(1,walk);mixer.SetInputWeight(2,talkWeight);
-  for(int i=0;i<motions.Length;i++)motions[i].SetTime(Mathf.Repeat(clock,clips[i].length));
+  // The CC0 gait travels about 0.635 m per half-cycle. Only harbor
+  // couriers pass distance. Capital schedules keep their original time base.
+  if(travel>=0)gait=Mathf.Repeat(gait+travel/1.27f,1);
+  for(int i=0;i<motions.Length;i++)
+   motions[i].SetTime(i==1&&travel>=0?gait*clips[i].length:Mathf.Repeat(clock,clips[i].length));
   graph.Evaluate(0);
  }
  // Called only by controlled mobile QA. Inspect two *native Animator*
@@ -139,7 +153,7 @@ public sealed class CapitalImportedActor : MonoBehaviour {
    return excursion>.10f&&excursion<1.4f;
   }finally{
    clock=oldClock;walkWeight=oldWalk;talkWeight=oldTalk;speaking=oldSpeaking;
-   SetMotion(false,0);
+   SetMotion(false,0,harbor?0:-1);
   }
  }
  #endif

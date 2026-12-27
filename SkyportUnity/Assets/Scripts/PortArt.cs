@@ -115,23 +115,26 @@ public partial class Pass {
   for(int i=0;i<3;i++)displays[i].gameObject.SetActive(life.farm.plots[i].Status(FarmNow())==FarmStatus.Mature);
   Retail();Auction();
  }
- void Shopkeeper(Local actor,int i,float u,ref V pos,ref V facing,ref float step){
+ bool Shopkeeper(Local actor,int i,float u,ref V pos,ref V facing,ref float step){
   // Shift workers stay by their counter. Walkers pause to look at nearby stalls.
   if(i>=10){
    var v=data.venues[actor.place];pos=v.point+new V(Sign(v.x)*.51f,0,.85f);
-   facing=new V(-Sign(v.x),0,0);step=0;
+   facing=new V(-Sign(v.x),0,0);step=0;return false;
   }else if(i==1||i==3){
    // Deliver purchases at the grocer and the bakery, away from the central fountain.
    V counter=Place(i==1?"bread":"shop").point;
-   float f=PingPong(time+actor.phase,14);
+   float route=time+actor.phase-actor.pause;
+   float f=PingPong(route,14);
    float walk=Clamp01((f-1)/6);
    V start=Pier(-2.1f,counter.z);
    pos=V.Lerp(start,counter,walk);
-   facing=(Repeat(time+actor.phase,28)>21?V.right:V.left);
+   facing=(Repeat(route,28)>21?V.right:V.left);
    step=f>1&&f<7?Sin(time*9):0;
+   return f>1&&f<7;
   }else if(i<8&&(u<2||u>10)){
    facing=V.right*Sign(pos.x);step=0;
   }
+  return actor.from!=actor.to&&u>2&&u<10;
  }
 }
 

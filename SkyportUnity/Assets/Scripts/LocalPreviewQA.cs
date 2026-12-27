@@ -245,6 +245,110 @@ public partial class Pass {
   PreviewAssert(armor?(skillImpactSpectacle==null||!skillImpactSpectacle.renderer.enabled):(skillImpactSpectacle!=null&&skillImpactSpectacle.renderer.enabled),"actual gale hit-only elemental impact");
  }
  [UnityEngine.Scripting.Preserve]
+#if UNITY_EDITOR
+ void PreviewHarborPeople(string scene){
+  PreviewAssert(grocerKeeper!=null&&grocerLOD!=null&&people.FindAll(p=>p.imported!=null).Count==3,"harbor resident fallback");
+  var stall=grocerLOD.transform;
+  var courier=people[3];
+  var keeper=grocerKeeper;
+  var shop=Place("shop");
+  var originalPoint=shop.point;
+  float wallet=state.cash;
+  hero.position=At(-5,-36.3f);
+  time=3;TownTime();
+  void Advance(int frames){
+   for(int i=0;i<frames;i++){time+=1/60f;TickHarborResidents(1/60f);}
+  }
+  void CameraAt(V location,V focus){
+   cam.transform.position=stall.TransformPoint(location);
+   cam.transform.LookAt(stall.TransformPoint(focus));
+   cam.fieldOfView=40;
+  }
+  if(scene=="harbor-bread"){
+   time=26;TickHarborResidents(0);Advance(103);
+   var rider=people[1].body.position;
+   hero.position=At(-2.1f,-46.2f);
+   cam.transform.position=rider+new V(.76f,1.48f,-3.54f);
+   cam.transform.LookAt(rider+V.up*.89f);
+   cam.fieldOfView=40;return;
+  }
+  if(scene=="harbor-talk"){
+   keeper.imported.Speak();Advance(41);
+   CameraAt(new V(-1.15f,2.72f,-3.88f),new V(0,1.32f,0));
+   return;
+  }
+  time=20;TickHarborResidents(0);Advance(101);
+  hero.position=At(-1,-33);
+  CameraAt(new V(3.21f,1.48f,-7.56f),new V(.6f,.92f,-5.58f));
+  if(scene=="harbor-walk")return;
+  foreach(var p in people)if(p.imported!=null){
+   PreviewAssert(p.body.gameObject.activeSelf&&p.imported.VerifyAppearance()&&p.imported.VerifyWalkMotion(),"native harbor actor");
+   int drawn=0;
+   foreach(var r in p.casters)if(r.enabled)drawn+=r.sharedMesh.subMeshCount;
+   Debug.Log("HARBOR_PARTS "+p.body.name+" draws="+drawn+" count="+p.casters.Length);
+   PreviewAssert(drawn>=5&&drawn<=7,"invalid shadow silhouette");
+  }
+  Transform Bone(Local p,string name)=>Array.Find(p.casters[0].bones,b=>b!=null&&b.name==name)
+   ??Array.Find(p.body.GetComponentsInChildren<Transform>(true),b=>b.name==name);
+  var planter=courier.imported.transform.position;
+  PreviewAssert(Mathf.Abs(planter.x+3.94f)<.73f&&planter.z>-36.05f,"visual courier intersects planter");
+  time=24.12f;TickHarborResidents(0);Advance(28); // straight approach after the lamp
+  var foot=Bone(courier,"foot_l");
+  var other=Bone(courier,"foot_r");
+  var before=foot.position;
+  var from=courier.body.position;
+  float slip=0,peak=0,drift=0;int samples=0;
+  for(int frame=0;frame<78;frame++){
+   var low=foot.position.y<other.position.y?foot:other;
+   var last=low.position;Advance(1);
+   if(last.y<quay+.14f&&Mathf.Abs(last.y-low.position.y)<.0015f){
+    float speed=Flat(last-low.position).magnitude*60;
+    drift+=(low.position.x-last.x)*60;samples++;slip+=speed;peak=Mathf.Max(peak,speed);
+   }
+  }
+  Debug.Log("HARBOR_CONTACT samples="+samples+" meanSpeed="+slip/Mathf.Max(1,samples)+" peak="+peak+" signed="+drift/Mathf.Max(1,samples));
+  Debug.Log("HARBOR_STEP foot="+(foot.position-before)+" root="+(courier.body.position-from));
+  PreviewAssert(samples>=12&&slip/samples<.28f&&Mathf.Abs(drift/samples)<.1f,"courier stance drift");
+  PreviewAssert(V.Distance(from,courier.body.position)>1.2f&&
+   V.Distance(foot.position-before,courier.body.position-from)<.08f,"delivery gait did not match route");
+  time=21;TickHarborResidents(0);Advance(28);
+  courier.imported.Speak();var stop=courier.body.position;Advance(72);
+  PreviewAssert(V.Distance(stop,courier.body.position)<.001f,"delivery moved during conversation");
+  Advance(130);
+  PreviewAssert(V.Distance(stop,courier.body.position)>.3f,"delivery did not resume");
+  time=3;courier.pause=0;TickHarborResidents(0);Advance(30);
+  var hand=Bone(keeper,"hand_l");var handStart=hand.position;
+  float handDelta=0,clearance=100,ground=100,head=-100;
+  var temp=new Mesh();
+  try{
+   for(int j=0;j<20;j++){
+    if(j==5)keeper.imported.Speak();
+    Advance(7);
+    if(j>=5)handDelta=Mathf.Max(handDelta,V.Distance(handStart,hand.position));
+    foreach(var p in new[]{keeper,courier})foreach(var part in p.imported.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+     if(!part.enabled||!part.gameObject.activeInHierarchy)continue;
+     part.BakeMesh(temp);
+     foreach(var v in temp.vertices){
+      var q=stall.InverseTransformPoint(part.transform.TransformPoint(v));
+      clearance=Mathf.Min(clearance,-.847f-q.z);
+      ground=Mathf.Min(ground,q.y);
+      head=Mathf.Max(head,q.y);
+     }
+    }
+   }
+  }finally{Destroy(temp);}
+  Debug.Log("HARBOR_BOUNDS clearance="+clearance+" low="+ground+" high="+head+" talk="+handDelta);
+  PreviewAssert(clearance>0&&ground>-.035f&&ground<.11f&&head>1.3f&&head<2.3f&&handDelta>.03f,"harbor pose bounds");
+  time=data.daySeconds*.51f;TickHarborResidents(0);
+  PreviewAssert(!keeper.body.gameObject.activeSelf&&!courier.body.gameObject.activeSelf,"harbor home schedule");
+  time=3;hero.position=At(32,-5);TickHarborResidents(0);
+  PreviewAssert(!keeper.body.gameObject.activeSelf,"harbor far cull");
+  hero.position=originalPoint;TickHarborResidents(0);
+  PreviewAssert(keeper.body.gameObject.activeSelf&&shop.point==originalPoint&&wallet==state.cash,"harbor wake or service");
+  hero.position=At(.35f,-36.3f);
+  CameraAt(new V(1.45f,1.6f,-5.05f),new V(0,1.05f,0));
+ }
+#endif
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
@@ -655,6 +759,7 @@ public partial class Pass {
    hp=100;lift=0;velocity=V.zero;orbit=0;page=0;inspect=false;hidden=false;freeze=0;Halt();ResetImpactVfx();
    Play(Act.Idle,0);Sample(0,1);
 #if UNITY_EDITOR
+   if(scenario=="harbor-people-check"||scenario=="harbor-talk"||scenario=="harbor-walk"||scenario=="harbor-bread"){PreviewHarborPeople(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(grocerLOD!=null){
     var previous=transform.Find("Grocer SKF1 QA");
     if(previous!=null)previous.gameObject.SetActive(false);

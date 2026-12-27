@@ -61,12 +61,45 @@ public partial class Pass{
   moving.DrawRenderer(playerSkin,stamp,0,0);
   moving.DrawRenderer(playerSkin,stamp,1,0);
   if(sword!=null&&sword.gameObject.activeSelf)moving.DrawRenderer(sword,stamp,0,0);
-  foreach(var npc in people)if((npc.body.position-p).sqrMagnitude<size*size*.43f) moving.DrawRenderer(npc.skin,stamp,0,0);
+  foreach(var npc in people){
+   if(!npc.body.gameObject.activeInHierarchy||(npc.body.position-p).sqrMagnitude>=size*size*.43f)continue;
+   if(npc.imported==null){moving.DrawRenderer(npc.skin,stamp,0,0);continue;}
+   // The first FBX renderer may only contain eyebrows. Stamp the nearby
+   // body, clothing and hair without drawing separate tiny facial features.
+   foreach(var part in npc.casters){
+    if(!part.enabled||!part.gameObject.activeInHierarchy)continue;
+    for(int sub=0;sub<part.sharedMesh.subMeshCount;sub++)moving.DrawRenderer(part,stamp,sub,0);
+   }
+  }
   foreach(var m in mobs)if(m.down<=0&&(m.obj.position-p).sqrMagnitude<size*size*.43f) moving.DrawRenderer(m.surface,stamp,0,0);
   moving.SetGlobalTexture("_Actors",movingField);
   moving.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
  }
+ // The canopy already occludes the direct sun. Keep a soft foot contact
+ // in shade too, with one shared two-triangle patch for these three actors.
+ Mesh harborFootMesh;
+ Material harborFootMaterial;
+ void HarborFootShade(Transform actor){
+  if(!harborFootMaterial){
+   var shader=Resources.Load<Shader>("NaturalMine/ContactOcclusion");
+   if(!shader||!shader.isSupported)return;
+   harborFootMaterial=new Material(shader);
+   var tint=new Color32(0,0,0,118);
+   harborFootMesh=new Mesh{name="Harbor foot contact",
+    vertices=new[]{new V(-.5f,.008f,-.55f),new V(.5f,.008f,-.55f),new V(.5f,.008f,.55f),new V(-.5f,.008f,.55f)},
+    uv=new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up},
+    colors32=new[]{tint,tint,tint,tint},triangles=new[]{0,2,1,0,3,2}};
+  }
+  var patch=Form.Node("Foot contact",actor,V.zero);
+  patch.localScale=V.one/actor.localScale.x;
+  patch.gameObject.AddComponent<MeshFilter>().sharedMesh=harborFootMesh;
+  var surface=patch.gameObject.AddComponent<MeshRenderer>();
+  surface.sharedMaterial=harborFootMaterial;
+  surface.shadowCastingMode=ShadowCastingMode.Off;surface.receiveShadows=false;
+ }
  void ReleaseFields(){
+  if(harborFootMesh)Destroy(harborFootMesh);
+  if(harborFootMaterial)Destroy(harborFootMaterial);
   if(moving==null)return;
   if(cam)cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque,moving);
   moving.Release();fixedField.Release();movingField.Release();

@@ -218,12 +218,12 @@ public partial class Pass {
     if(Action("交付面粉  +"+data.deliveryPay)){TownJob();pin=null;}return;
    }
    if(nearest.id!="guild"){
-    if(Action(nearest.name)){location=nearest;page=nearest.id=="desk"?1:nearest.id=="bank"?2:5;ProgressionEvidence("open-"+nearest.id);}
+    if(Action(nearest.name)){if(nearest.stall==2&&grocerKeeper!=null&&grocerKeeper.body.gameObject.activeSelf)grocerKeeper.imported.Speak();location=nearest;page=nearest.id=="desk"?1:nearest.id=="bank"?2:5;ProgressionEvidence("open-"+nearest.id);}
     return;
    }
   }
   if(Safe&&!Near(-4,-21))foreach(var local in people)if(local.body.gameObject.activeSelf&&V.Distance(local.body.position,p)<1.82f){
-    if(Action("和居民聊聊"))Talk(local.line);return;
+    if(Action("和居民聊聊")){if(local.imported!=null)local.imported.Speak();Talk(local.line);}return;
   }
   if(!state.delivery&&(Near(-4,-21)||p.z>=-6&&p.z<5)&&Action("接取药箱")){state.delivery=true;hp=100;Talk("出北门过桥，靠左到药店");Persist();}
   if(state.delivery&&p.z>20&&p.z<29&&p.x<0&&Action("交付药箱")){state.delivery=false;Reward();}
