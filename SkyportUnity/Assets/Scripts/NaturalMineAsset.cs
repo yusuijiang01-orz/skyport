@@ -30,6 +30,12 @@ public partial class Pass {
    LoadNaturalMineMesh(raw,model,shader);
    naturalNav=map;naturalMine=true;
    BuildMineRockEnclosure(model,shader,map);
+   var siding=LoadNaturalMineProp("siding",model);
+   if(siding!=null){
+    var lamp=siding.TransformPoint(new V(-3.329f,1.160f,-9.116f));
+    foreach(var material in naturalMineMaterials)
+     material.SetVector("_WagonLamp",new V4(lamp.x,lamp.y,lamp.z,1));
+   }
    return true;
   }catch(Exception e){
    Debug.LogWarning("Natural mine unavailable; use existing route: "+e.Message);
@@ -59,6 +65,19 @@ public partial class Pass {
      // into saturated cobalt. Retain the authored local irradiance and shadows.
      if(texture=="slate"){float l=baked[i].r*.26f+baked[i].g*.48f+baked[i].b*.26f;baked[i]=Color.Lerp(baked[i],new Color(l,l,l,1),.38f)*.91f;}
     }
+    // Soil has split vertices per triangle. Average only coincident normals
+    // before tangent generation so wet highlights cross the original seams.
+    if(texture=="earth"){
+     var sum=new Dictionary<V,V>();
+     for(int i=0;i<nv;i++){
+      sum.TryGetValue(verts[i],out var previous);
+      sum[verts[i]]=previous+normals[i];
+     }
+     for(int i=0;i<nv;i++){
+      V smooth=sum[verts[i]];
+      if(smooth.sqrMagnitude>.001f)normals[i]=smooth.normalized;
+     }
+    }
     var indices=new int[ni];for(int i=0;i<ni;i++){
      int at=r.ReadInt32();if(at<0||at>=nv)throw new InvalidDataException("mesh index");indices[i]=at;
     }
@@ -68,12 +87,21 @@ public partial class Pass {
     filter.sharedMesh=mesh;
     var mat=new Material(shader);naturalMineMaterials.Add(mat);
     mat.SetColor("_Tint",tintColor);mat.SetColor("_EmissionTint",emission);
+    if(name=="Rail_worn"||name=="Iron_oxidized"||texture=="iron")mat.SetFloat("_MetalMode",1);
     mat.SetFloat("_CrystalMode",name.StartsWith("Crystal_cyan_facet_",StringComparison.Ordinal)?1:0);
     if(!string.IsNullOrEmpty(texture)){
      var refined=texture=="slate"?Resources.Load<Texture2D>("NaturalMine/slate-detail-base"):texture=="earth"?Resources.Load<Texture2D>("NaturalMine/earth-detail-base"):null;
      var tex=refined!=null?refined:Resources.Load<Texture2D>("NaturalMine/"+texture+"-base");
      if(tex==null)throw new InvalidDataException("mine texture missing: "+texture);
      mat.mainTexture=tex;
+     if(refined!=null){
+      var relief=Resources.Load<Texture2D>("NaturalMine/"+texture+"-relief");
+      if(relief!=null){
+       mesh.RecalculateTangents();
+       mat.SetTexture("_Relief",relief);
+       mat.SetFloat("_ReliefScale",texture=="earth" ? .42f : .86f);
+      }
+     }
      if(texture=="earth"&&refined!=null)mat.SetFloat("_GroundMode",1);
     }
     var renderer=t.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mat;

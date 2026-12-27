@@ -1,9 +1,13 @@
 Shader "Skyport/NaturalMineLit" {
  Properties{
   _MainTex("Albedo",2D)="white"{}
+  _Relief("Normal XY and roughness",2D)="gray"{}
+  _ReliefScale("Surface relief",Float)=0
+  _WagonLamp("Ore wagon lamp",Vector)=(0,0,0,0)
   _Tint("Tint",Color)=(1,1,1,1)
   _EmissionTint("Emission",Color)=(0,0,0,1)
   _CrystalMode("Crystal optical detail",Float)=0
+  _MetalMode("Worn iron",Float)=0
   _GroundMode("Weathered mine floor",Float)=0
   _MineLampA("Support lamp A",Vector)=(0,0,0,0)
   _MineLampB("Support lamp B",Vector)=(0,0,0,0)
@@ -15,15 +19,16 @@ Shader "Skyport/NaturalMineLit" {
    CGPROGRAM
    #pragma vertex vert
    #pragma fragment frag
-   #pragma target 2.0
+   #pragma target 3.0
    #include "UnityCG.cginc"
-   sampler2D _MainTex;
-   float4 _MainTex_ST,_Tint,_EmissionTint,_MineLampA,_MineLampB;
-   half _CrystalMode,_GroundMode;
-   struct appdata{float4 vertex:POSITION;float3 normal:NORMAL;float2 uv:TEXCOORD0;float4 color:COLOR;};
-   struct v2f{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;half3 light:COLOR;float distanceFog:TEXCOORD1;float3 world:TEXCOORD2;half3 normal:TEXCOORD3;};
+   sampler2D _MainTex,_Relief;
+   float4 _MainTex_ST,_Tint,_EmissionTint,_MineLampA,_MineLampB,_WagonLamp;
+   half _MetalMode,_ReliefScale,_CrystalMode,_GroundMode;
+   struct appdata{float4 vertex:POSITION;float3 normal:NORMAL;float4 tangent:TANGENT;float2 uv:TEXCOORD0;float4 color:COLOR;};
+   struct v2f{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;half3 light:COLOR;float distanceFog:TEXCOORD1;float3 world:TEXCOORD2;half3 normal:TEXCOORD3;half4 tangent:TEXCOORD4;};
    v2f vert(appdata v){
     v2f o;o.pos=UnityObjectToClipPos(v.vertex);o.uv=TRANSFORM_TEX(v.uv,_MainTex);
+    o.tangent=half4(mul((float3x3)unity_ObjectToWorld,v.tangent.xyz),v.tangent.w*unity_WorldTransformParams.w);
     o.light=v.color.rgb;o.world=mul(unity_ObjectToWorld,v.vertex).xyz;o.normal=UnityObjectToWorldNormal(v.normal);o.distanceFog=length(UnityObjectToViewPos(v.vertex));return o;
    }
    half Lamp(float4 lamp,float3 p,half3 n){
@@ -33,7 +38,25 @@ Shader "Skyport/NaturalMineLit" {
    }
    fixed4 frag(v2f i):SV_Target{
     half3 albedo=tex2D(_MainTex,i.uv).rgb*_Tint.rgb;
-    half3 n=normalize(i.normal);half warm=Lamp(_MineLampA,i.world,n)+Lamp(_MineLampB,i.world,n);
+    half3 n=normalize(i.normal);
+    half3 viewDir=normalize(_WorldSpaceCameraPos.xyz-i.world);
+    half rough=.72;
+    half film=0;
+    if(_ReliefScale>0){
+     half3 sampleN=tex2D(_Relief,i.uv).rgb;
+     rough=sampleN.b;
+     // Second scale follows the strata across individual soil triangles.
+     if(_GroundMode>.5){
+      half basin=tex2D(_Relief,i.uv*.29+float2(.31,.14)).b;
+      film=1-smoothstep(.44,.68,basin*.76+rough*.24);
+     }
+     half2 xy=(sampleN.rg*2-1)*_ReliefScale*(1-.67*film);
+     half3 t=i.tangent.xyz;
+     half3 b=cross(n,t)*i.tangent.w;
+     n=normalize(n*sqrt(max(.08,1-dot(xy,xy)))+xy.x*t+xy.y*b);
+    }
+    half wagon=Lamp(_WagonLamp,i.world,n);
+    half warm=Lamp(_MineLampA,i.world,n)+Lamp(_MineLampB,i.world,n)+wagon*1.45;
     half3 irradiance=max(i.light,half3(.12,.14,.19));
     // Only dirt receives this soft reflected-light lift. Keep original
     // vertex light variation, and avoid making stones blue or uniformly flat.
@@ -41,16 +64,35 @@ Shader "Skyport/NaturalMineLit" {
      half l=dot(irradiance,half3(.26,.48,.26));
      irradiance=lerp(irradiance,half3(l,l,l),.58);
      irradiance=max(irradiance,half3(.34,.35,.37));
-     half damp=sin(i.world.x*1.28+sin(i.world.z*.82))*sin(i.world.z*1.63-i.world.x*.55);
-     albedo*=.96+.12*damp;
+     float2 wagonFoot=(i.world.xz-_WagonLamp.xz+float2(.486,-.396))*float2(1.7,1.3);
+     half contact=saturate(1-dot(wagonFoot,wagonFoot))*_WagonLamp.w;
+     albedo*=(1-.21*film)*(1-.68*contact);
+    }
+    half3 keyDir=normalize(half3(.46,.71,-.49));
+    if(_ReliefScale>0){
+     irradiance*=.81+.52*saturate(dot(n,keyDir))+.19*(.6-rough);
     }
     half3 c=albedo*(irradiance+half3(1,.53,.23)*warm)+_EmissionTint.rgb;
+    if(_ReliefScale>0){
+     half grazing=1-saturate(dot(n,viewDir));
+     half sheen=.04+.30*film+.09*(1-rough);
+     half specular=pow(saturate(dot(n,normalize(viewDir+keyDir))),24);
+     c+=half3(.36,.66,.86)*sheen*(specular+.54*grazing*grazing);
+     float3 d=_WagonLamp.xyz-i.world;
+     half3 hLamp=normalize(viewDir+d*rsqrt(max(.001,dot(d,d))));
+     c+=half3(1,.52,.17)*wagon*pow(saturate(dot(n,hLamp)),32)*(.32+film);
+    }
+    if(_MetalMode>.5){
+     half grazing=1-saturate(dot(n,viewDir));
+     half polish=pow(saturate(dot(n,normalize(viewDir+keyDir))),38);
+     c+=half3(.42,.64,.76)*(.11*grazing*grazing+.26*polish);
+    }
     // Opaque, mobile-friendly approximation: existing facets remain real
     // geometry, while growth bands, internal density and view-dependent
     // reflections are continuous in world coordinates across material seams.
     // No transparent sorting, screen grabs, or extra lights/passes.
     if(_CrystalMode>.5){
-     float3 p=i.world;half3 view=normalize(_WorldSpaceCameraPos.xyz-p);
+     float3 p=i.world;half3 view=viewDir;
      half face=saturate(dot(n,view));half edge=1-face;edge=edge*edge;
      half density=saturate(_Tint.b*.70+_Tint.g*.43);
      float phase=p.y*11.8+p.x*2.6-p.z*1.5;
@@ -63,6 +105,8 @@ Shader "Skyport/NaturalMineLit" {
      half3 h=normalize(view+normalize(half3(-.44,.84,.32)));
      half spec=saturate(dot(n,h));spec=spec*spec;spec=spec*spec;spec=spec*spec;spec=spec*spec;
      c=body*(.69+.66*internalGlow)+half3(.035,.24,.30)*internalGlow*density;
+     half split=pow(saturate(dot(n,normalize(view+half3(.81,.47,-.35)))),48);
+     c+=half3(.55,.92,1)*split*(.46+.35*band);
      c+=pale*(.30*edge+.22*hair*internalGlow+.67*spec)+half3(.22,.10,.025)*warm;
     }
     half fog=saturate((i.distanceFog-10)*.018);
