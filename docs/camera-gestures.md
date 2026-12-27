@@ -1,0 +1,8 @@
+# Camera controls (local candidate 2026-12-27)
+
+- Existing right-side drag now accepts horizontal and vertical movement with a shared 16-logical-pixel deadzone. Horizontal sensitivity is unchanged; vertical pitch is limited to -22/+35 degrees in open areas and -12/+20 in confined spaces. Mine camera retains existing path/ceiling/wall constraints. Player movement still uses yaw only.
+- Two unclaimed touches in the central free world area pinch FOV, from 30 to 75 degrees. Fingers spread to zoom in, close to widen. An actual active joystick/attack/hotbar finger retains ownership; a still, central first finger can be handed off when the second arrives a frame later. Inputs over interface controls are excluded. No cumulative camera-distance offsets, no save-schema change.
+- Desktop: hold right mouse button and drag vertically/horizontally, scroll to zoom, R resets camera. Prologue scripted camera remains unchanged.
+- `tests/camera-gestures` exercises pure gesture math (10 assertions). Unity editor actual player/camera captures on walkable harbor floor and inside starter room passed. The first mobile browser test caught a staggered touch assigning the first finger to the joystick; the revised candidate explicitly guards this path and has QA-only trace output for actual pitch/FOV. The standalone room lab is deliberately excluded from this candidate.
+
+Browser verification (QA WebGL revision 75a8a9460a3f, ordinary local account, 844x390 touch viewport): actual optical spread 48 -> 30 degrees, staggered close 30 -> 56.574 degrees; upward pitch -22 and downward 26.077; player position remained (9,-31) for every gesture; zero page errors. Native editor four camera views and 10 pure assertions passed. Physical phone hardware remains untested.

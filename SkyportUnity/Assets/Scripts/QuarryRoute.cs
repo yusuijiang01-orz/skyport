@@ -231,8 +231,10 @@ public partial class Pass {
   float jumpLift=naturalMine?Mathf.Max(0,lift):0f;
   V eyeFocus=focus-V.up*(jumpLift*.88f);
   focus-=V.up*(jumpLift*.62f);
-  cam.transform.position=eyeFocus+back*distance+V.up*(naturalMine?(distance<2.6f?1.85f:1.45f):(distance<2.6f?2.65f:2.5f));
-  cam.transform.LookAt(focus+View*V.forward*(.52f*arc));
+  float h=naturalMine?(distance<2.6f?1.85f:1.45f):(distance<2.6f?2.65f:2.5f);float pitch=CameraGestureRules.ConfinedPitch(cameraPitch);
+  h=Clamp(h+Tan(pitch*Deg2Rad)*distance,.42f,naturalMine?1.85f:3.3f);
+  cam.transform.position=eyeFocus+back*distance+V.up*h;
+  cam.transform.LookAt(focus+View*V.forward*(.52f*arc)-V.up*(pitch*.017f));
  }
  string MineRouteHint(){
   if(quarryStage<3)return ExpeditionHint();

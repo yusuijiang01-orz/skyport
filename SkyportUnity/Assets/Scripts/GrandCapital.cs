@@ -374,7 +374,7 @@ public partial class Pass {
  void CapitalCamera(V p){
   CapitalUpdateNear();
   V focus=p+V.up*1.13f;
-  V offset=View*new V(.37f,1.38f,-5.02f);float factor=1;
+  V localOffset=CameraOrbitOffset(new V(.37f,1.38f,-5.02f));V offset=View*localOffset;float factor=1;
   // Keep the lens out of the conservatively blocked ground envelopes.
   // The player remains visible beside a building or on a narrow stair.
   for(float f=.24f;f<=1;f+=.08f){
@@ -384,7 +384,7 @@ public partial class Pass {
    if(capitalGrid==null||!capitalGrid.TryHeight(q.x,q.z,out float y)||y>q.y-.3f){factor=Max(.24f,f-.10f);break;}
   }
   cam.transform.position=focus+offset*factor+V.up*(1-factor)*.8f;
-  cam.transform.rotation=View*Quaternion.Euler(Atan2(offset.y*factor+.8f*(1-factor),5.02f*factor)*Rad2Deg-1.4f,0,0);
+  cam.transform.rotation=View*Quaternion.Euler(Atan2(offset.y*factor+.8f*(1-factor),CameraBackDistance(localOffset)*factor)*Rad2Deg-1.4f,0,0);
   if(shade!=null&&shade.Length>0){
    for(int i=1;i<shade.Length;i++)shade[i].gameObject.SetActive(false);
    for(int i=0;i<bands.Length;i++)if(bands[i]!=null)bands[i].enabled=false;

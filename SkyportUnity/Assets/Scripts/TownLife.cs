@@ -11,7 +11,7 @@ public partial class Pass {
  int lookFinger=-1;
  Quaternion View=>Quaternion.Euler(0,orbit,0);
  Vector2 lookStart;
- float lookLast;
+ Vector2 lookLast;
  bool lookActive;
  void BeginLook(int finger,Vector2 q){
   if(lookFinger!=-1||q.x<W*.56f||q.x>=W-195||q.y<=210||q.y>=Ht-115)return;
@@ -22,22 +22,23 @@ public partial class Pass {
  void MoveLook(Vector2 q){
   if(!lookActive){
    Vector2 delta=q-lookStart;
-   if(Abs(delta.x)<16||Abs(delta.x)<Abs(delta.y))return;
-   lookActive=true;
-   lookLast=lookStart.x+Sign(delta.x)*16;
+   float fraction=CameraGestureRules.DragFraction(delta.x,delta.y);if(fraction<=0)return;
+   lookActive=true;lookLast=lookStart+delta*(1-fraction);
   }
-  orbit+=(q.x-lookLast)*.21f;
-  lookLast=q.x;
+  Vector2 deltaLook=q-lookLast;orbit+=deltaLook.x*CameraGestureRules.HorizontalRate;cameraPitch=CameraGestureRules.Pitch(cameraPitch,deltaLook.y);if(Abs(deltaLook.y)>.01f)CameraGestureTrace("look");
+  lookLast=q;
  }
  void Look(){
-  if(page!=0||inspect){lookFinger=-1;return;}
+  if(page!=0||inspect||cameraPinchedThisFrame){lookFinger=-1;return;}
   // Unity can emulate a held right mouse button from the second finger.
   // Never treat that mouse event as a camera drag.
   int count=Input.touchCount;
-  if(count==0&&Time.unscaledTime>=touchUntil&&Input.GetMouseButton(1))
-   orbit+=Input.GetAxis("Mouse X")*4;
+  if(count==0&&Time.unscaledTime>=touchUntil){
+   if(Input.GetMouseButton(1)){orbit+=Input.GetAxis("Mouse X")*4;cameraPitch=CameraGestureRules.Pitch(cameraPitch,Input.GetAxis("Mouse Y")*22);}
+   float wheel=Input.mouseScrollDelta.y;if(Abs(wheel)>.001f)ZoomCamera(Pow(1.13f,wheel));
+  }
   if(Input.GetKey(KeyCode.E))orbit+=Time.deltaTime*103;
-  if(Input.GetKeyDown(KeyCode.R)){orbit=0;lookFinger=-1;}
+  if(Input.GetKeyDown(KeyCode.R)){orbit=0;cameraPitch=0;cam.fieldOfView=48;lookFinger=-1;ResetCameraPinch();}
   bool present=false;
   for(int i=0;i<count;i++){
    var t=Input.GetTouch(i);
@@ -54,19 +55,19 @@ public partial class Pass {
  }
  void HarbourCamera(V p){
   V focus=p+V.up*1.13f;
-  V offset=View*new V(.37f,1.38f,-5.02f);
+  V localOffset=CameraOrbitOffset(new V(.37f,1.38f,-5.02f));V offset=View*localOffset;
   float limit=Lerp(.71f,1,SmoothStep(0,1,(p.z+49.5f)/3));
   if(Inside){
    // Keep the camera inside the room, even when turning against the back wall.
    focus.y=quay+1.2f+lift*.17f;
-   offset=View*new V(.37f,1.38f,-5.02f)*.71f;
+   offset=View*CameraOrbitOffset(new V(.37f,1.38f,-5.02f),true)*.71f;
    V eye=focus+offset;
    eye.x=Clamp(eye.x,-3.56f,3.56f);
    eye.z=Max(eye.z,-56.56f);
    if(Abs(eye.x)>1.32f||Abs(p.x)>1.32f)eye.z=Min(eye.z,-49.56f);
    float distance=Vector2.Distance(new Vector2(eye.x,eye.z),new Vector2(p.x,p.z));
    float close=1-SmoothStep(0,1,distance/3.2f);
-   eye.y=Lerp(eye.y,quay+3.28f,close);
+   eye.y=Clamp(Lerp(eye.y,quay+3.28f,close),quay+.45f,quay+3.45f);
    V target=focus+View*new V(.263f,.09f,0)*(1-close)-V.up*(close*.28f);
    cam.transform.position=eye;
    cam.transform.rotation=View*Quaternion.Euler(Atan2(eye.y-target.y,Max(.05f,distance))*Rad2Deg,0,0);
@@ -99,7 +100,7 @@ public partial class Pass {
   float squeeze=1-SmoothStep(0,1,(limit-.21f)/.39f);
   focus.y-=.25f*squeeze;
   cam.transform.position=focus+offset*limit+V.up*(2.22f*squeeze);
-  cam.transform.rotation=View*Quaternion.Euler(Atan2(offset.y*limit+2.22f*squeeze,5.02f*limit)*Rad2Deg-1.4f,0,0);
+  cam.transform.rotation=View*Quaternion.Euler(Atan2(offset.y*limit+2.22f*squeeze,CameraBackDistance(localOffset)*limit)*Rad2Deg-1.4f,0,0);
  }
  string District(){
   V p=hero.position;

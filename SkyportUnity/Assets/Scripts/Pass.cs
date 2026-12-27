@@ -134,14 +134,13 @@ public partial class Pass:MonoBehaviour{
   V p=hero.position-V.up*lift*.68f;
   if(ContinuousMine){MineCamera();CombatCameraFeedback(.65f);return;}
   if(InQuarry){
-   V back=View*V.back;
-   cam.transform.position=p+back*4.9f+V.up*3.35f;
-   cam.transform.LookAt(p+V.up*.74f);
+   V focus=p+V.up*.74f;V lookOffset=CameraOrbitOffset(new V(0,2.61f,-4.9f));
+   cam.transform.position=focus+View*lookOffset;cam.transform.LookAt(focus);
    CombatCameraFeedback(.65f);return;
   }
   if(CapitalExploring){CapitalCamera(p);return;}
   HarbourCamera(p);
-  if(!OnCauseway&&p.z>=-2&&orbit==0){cam.transform.position=p+new V(.98f,2.38f+Max(0,Floor(p.x,p.z-5)-p.y)*.44f,-5.16f);cam.transform.rotation=Quaternion.Euler(12.4f,1.3f,0);}
+  if(!OnCauseway&&p.z>=-2&&orbit==0&&Abs(cameraPitch)<.001f){cam.transform.position=p+new V(.98f,2.38f+Max(0,Floor(p.x,p.z-5)-p.y)*.44f,-5.16f);cam.transform.rotation=Quaternion.Euler(12.4f,1.3f,0);}
   if(inspect&&(!Inside||p.z> -55.1f)){
 
    cam.transform.position=p+new V(.035f,1.32f,-1.53f);

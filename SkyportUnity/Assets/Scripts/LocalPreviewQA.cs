@@ -360,6 +360,7 @@ public partial class Pass {
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
+   if(scenario.StartsWith("camera-gesture-",StringComparison.Ordinal)){PreviewCameraGesture(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="relay-view"){
     if(InQuarry)ExitQuarry("");
     trial=0;hp=100;state=new Save();EnterQuarry();

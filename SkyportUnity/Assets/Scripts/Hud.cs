@@ -92,6 +92,7 @@ public partial class Pass{
  readonly Vector2 attackPos=new Vector2(114,132),jumpPos=new Vector2(111,315),rollPos=new Vector2(295,109);
  void Controls(){
   SafeControls();
+  if(CameraPinchInput()){touchUntil=Time.unscaledTime+.32f;drag=false;stick=Vector2.zero;touchHeld=false;return;}
   if(MineFocused)hotbarFinger=-1;else HotbarInput();
   if(page!=1)keypad=0;
   touchHeld=false;
