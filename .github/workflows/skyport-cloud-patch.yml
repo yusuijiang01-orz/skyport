@@ -1,0 +1,75 @@
+name: Skyport cloud patch candidate (staging)
+on:
+  push:
+    branches: [codex/cloud-patch-preview]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloud-patch-preview
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/codex/cloud-patch-preview'
+    runs-on: ubuntu-24.04
+    outputs:
+      unity_configured: ${{ steps.license.outputs.configured }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node --test tools/cloud-patch/pack.test.mjs server/tests/*.test.mjs
+      - id: license
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        shell: bash
+        run: |
+          if [[ -n "$UNITY_EMAIL" && -n "$UNITY_PASSWORD" && ( -n "$UNITY_LICENSE" || -n "$UNITY_SERIAL" ) ]]; then
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+            echo 'Unity license secret names configured; build will run.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+            echo 'Unity cloud license not configured; build skipped, no release published.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+  build:
+    needs: check
+    if: needs.check.outputs.unity_configured == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build exact WebGL version (ordinary gameplay, no QA flag)
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          projectPath: SkyportUnity
+          unityVersion: 6000.7.1f1
+          targetPlatform: WebGL
+          buildMethod: WebForge.BuildCloudCandidate
+          buildName: MioWeb
+          buildsPath: build
+          customImage: unityci/editor:ubuntu-6000.7.1f1-webgl-4.0.0@sha256:2dc1e6e766fdc1cb391d1fb824d398fccdcbd45e3662530f43bf0bc5f18e0c44
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Build and verify versioned patch candidate
+        run: node tools/cloud-patch/pack.mjs pack build/WebGL/MioWeb/Build candidate "${GITHUB_SHA}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: skyport-patch-candidate-${{ github.sha }}
+          path: candidate
+          retention-days: 3
+          if-no-files-found: error
