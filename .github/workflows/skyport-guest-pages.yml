@@ -19,8 +19,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: skyport-patch-candidate-d961c0b5758efa0cb1cac400a3d466f3b7d394c9
-          run-id: 52135450047
+          name: skyport-patch-candidate-36e388c790624210dea235949f62876743c240b8
+          run-id: 52144127534
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: candidate
       - name: Reassemble and verify the earlier cloud build
