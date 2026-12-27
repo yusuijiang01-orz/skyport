@@ -654,6 +654,51 @@ public partial class Pass {
    if(CapitalExploring)LeaveCapital();
    hp=100;lift=0;velocity=V.zero;orbit=0;page=0;inspect=false;hidden=false;freeze=0;Halt();ResetImpactVfx();
    Play(Act.Idle,0);Sample(0,1);
+#if UNITY_EDITOR
+   if(grocerLOD!=null){
+    var previous=transform.Find("Grocer SKF1 QA");
+    if(previous!=null)previous.gameObject.SetActive(false);
+    grocerLOD.gameObject.SetActive(true);grocerLOD.ForceLOD(-1);
+   }
+   if(scenario=="grocer-original"||scenario=="grocer-near"||scenario=="grocer-far"||
+      scenario=="grocer-counter-original"||scenario=="grocer-counter"){
+    PreviewAssert(grocerLOD!=null&&marketLandmarks==5&&grocerLOD.lodCount==2,"grocer fallback or LOD failure");
+    if(scenario=="grocer-near"){
+     void Reject(byte[] bytes){
+      try{var invalid=ReadGrocer(bytes,true);Destroy(invalid);}
+      catch(System.IO.InvalidDataException){return;}
+      throw new InvalidOperationException("invalid SGP1 accepted");
+     }
+     var broken=Resources.Load<TextAsset>(GrocerPath+"near").bytes;
+     broken[0]=0;Reject(broken);
+     broken[0]=(byte)'S';
+     int vertices=BitConverter.ToInt32(broken,12);
+     for(int k=0;k<vertices;k++)Array.Clear(broken,48+48*k+40,8);
+     Reject(broken);
+     Debug.Log("GROCER_INVALID_HEADER_AND_UV_REJECTED");
+    }
+    var stand=grocerLOD.transform;
+    PreviewAssert(stand.GetComponentsInChildren<Collider>(true).Length==0,"unexpected stall collider");
+    PreviewAssert(grocerNear.vertexCount==13589&&grocerFar.vertexCount==8379,"unexpected SGP1 geometry");
+    var old=transform.Find("Grocer SKF1 QA");
+    bool legacy=scenario.EndsWith("-original",StringComparison.Ordinal);
+    if(legacy&&old==null){
+     PreviewAssert(TryBuildTownLandmark("market-2","Grocer SKF1 QA",stand.position,stand.eulerAngles.y,1.61f,.87f,2.75f,0),"missing SKF1 fallback");
+     old=transform.Find("Grocer SKF1 QA");
+    }
+    if(old!=null)old.gameObject.SetActive(legacy);
+    stand.gameObject.SetActive(!legacy);
+    grocerLOD.ForceLOD(scenario=="grocer-far"?1:-1);
+    time=3;TownTime();fade=0;
+    hero.SetPositionAndRotation(At(.35f,-36.3f),Quaternion.identity);
+    bool counterView=scenario.StartsWith("grocer-counter",StringComparison.Ordinal);
+    cam.transform.position=stand.TransformPoint(counterView?new V(-1.15f,2.72f,-3.88f):new V(1.65f,1.76f,-4.3f));
+    cam.transform.LookAt(stand.TransformPoint(new V(0,1.32f,0)));
+    cam.fieldOfView=40;
+    Debug.Log("GROCER_EDITOR_PASS "+scenario+" "+stand.position+" "+grocerMaterial.shader.name);
+    Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
+   }
+#endif
    if(scenario=="capital-guide-spawn"){
     hero.SetPositionAndRotation(At(0,-53),Quaternion.identity);orbit=0;Follow();fade=0;
     PreviewAssert(CapitalGuideVisible&&Inside&&Place("dock")!=null,"spawn guide not available");

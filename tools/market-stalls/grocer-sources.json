@@ -1,0 +1,238 @@
+{
+  "license_reference": "https://polyhaven.com/license",
+  "assets": [
+    {
+      "asset": "fine_grained_wood",
+      "kind": "material",
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/fine_grained_wood",
+      "files": [
+        {
+          "path": "fine_grained_wood\\diffuse.jpg",
+          "bytes": 336305,
+          "sha256": "d171f45ef01bc6e239b00dfaa4961bcd27f7d8e93e3962da3bd3d0ce703d802c",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_col_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "fine_grained_wood\\nor_gl.jpg",
+          "bytes": 193626,
+          "sha256": "ba95eadc009818e161d0f753191f1bacc3fc861e593be0bc6d82b437f9ec8044",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_nor_gl_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "fine_grained_wood\\rough.jpg",
+          "bytes": 215155,
+          "sha256": "f281f682e62fe322303dfeaa13dac18b5cb9e113617fe0aca43605b49161d82b",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_rough_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "asset": "food_apple_01",
+      "kind": "model",
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/food_apple_01",
+      "triangles": 7012,
+      "files": [
+        {
+          "path": "food_apple_01\\food_apple_01.gltf",
+          "bytes": 2705,
+          "sha256": "6a7dc1cda1271c8b08e36e2b9fd44371b7149cca6262c71bc36d971cdac4325f",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/food_apple_01/food_apple_01_1k.gltf"
+        },
+        {
+          "path": "food_apple_01\\textures\\food_apple_01_diff_1k.jpg",
+          "bytes": 183791,
+          "sha256": "b7fc17cfb5013958167bbc089ea4d1c193fb1c61ea4f3c974a9894ed9ba82e8a",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_apple_01/food_apple_01_diff_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "food_apple_01\\food_apple_01.bin",
+          "bytes": 170680,
+          "sha256": "f14ff9647fdd9f5a59ef325f94154e91f1f14cc2563cd3fb572c4fe9ce5756ca",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/food_apple_01/food_apple_01.bin"
+        },
+        {
+          "path": "food_apple_01\\textures\\food_apple_01_nor_gl_1k.jpg",
+          "bytes": 63513,
+          "sha256": "c81b1e51ce7e789b65bfde2f046dcb5ba5773b5c6be3e572313be0600c51721b",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_apple_01/food_apple_01_nor_gl_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "food_apple_01\\textures\\food_apple_01_rough_1k.jpg",
+          "bytes": 53123,
+          "sha256": "2e5a503af38df7b570b0e81cc9563125f0913b466e01140d4e24ea5ebdbec587",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_apple_01/food_apple_01_rough_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "asset": "lemon",
+      "kind": "model",
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/lemon",
+      "triangles": 4012,
+      "files": [
+        {
+          "path": "lemon\\lemon.gltf",
+          "bytes": 3036,
+          "sha256": "b9cbb0cda757eee2e8f76b9fe9021b0ef208d10a61bae4ac73d5f2c1c20865e3",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/lemon/lemon_1k.gltf"
+        },
+        {
+          "path": "lemon\\textures\\lemon_nor_gl_1k.jpg",
+          "bytes": 900796,
+          "sha256": "6b82679555281f5addc4b8ba8c89aa0a44163354bb3db906aeec79ff6ce478a4",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lemon/lemon_nor_gl_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "lemon\\textures\\lemon_arm_1k.jpg",
+          "bytes": 441578,
+          "sha256": "35e70eae295a4ce3a2572101740da2db00d28ecfc59d529588ea167b99e58491",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lemon/lemon_arm_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "lemon\\textures\\lemon_diff_1k.jpg",
+          "bytes": 410970,
+          "sha256": "8b77be29d3032852bc6c1e327aefcc83377c405dcd437f85d2aac8b33f921618",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lemon/lemon_diff_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "lemon\\lemon.bin",
+          "bytes": 95464,
+          "sha256": "af5a040a7c14cf7d3537ed387ba2d2257feed2dbafb2f922ee566bf01abb859e",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/lemon/lemon.bin"
+        }
+      ]
+    },
+    {
+      "asset": "rough_linen",
+      "kind": "material",
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/rough_linen",
+      "files": [
+        {
+          "path": "rough_linen\\diffuse.jpg",
+          "bytes": 835801,
+          "sha256": "04897d7611d7390ddf5b2c6f7273f448dfc48341fdbd1f4f207fa30b331d7f57",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_diff_1k.jpg",
+          "dimensions": [
+            1024,
+            1026
+          ]
+        },
+        {
+          "path": "rough_linen\\nor_gl.jpg",
+          "bytes": 916843,
+          "sha256": "e2402166d1a489f7414814e69e1836ab672aa24e30bec2d41fea356f81687e53",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_nor_gl_1k.jpg",
+          "dimensions": [
+            1024,
+            1026
+          ]
+        },
+        {
+          "path": "rough_linen\\rough.jpg",
+          "bytes": 1083725,
+          "sha256": "734ad6718841a6e296aacaa6e9ee2e1686eed5f62bb8d71c915c5605e162bcb4",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_rough_1k.jpg",
+          "dimensions": [
+            1024,
+            1026
+          ]
+        }
+      ]
+    },
+    {
+      "asset": "food_lime_01",
+      "kind": "model",
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/food_lime_01",
+      "triangles": 8100,
+      "files": [
+        {
+          "path": "food_lime_01\\food_lime_01.gltf",
+          "bytes": 2696,
+          "sha256": "a3287904a7b56acb806c00803b9c8e0b71163649e2c87a5db3d18ac23c68e3ce",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/food_lime_01/food_lime_01_1k.gltf"
+        },
+        {
+          "path": "food_lime_01\\textures\\food_lime_01_rough_1k.jpg",
+          "bytes": 104346,
+          "sha256": "d3cfc62bd5337f5bdafe5a07d8b550636b661c81a4f16e5221c43a0ceafe40fc",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lime_01/food_lime_01_rough_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "food_lime_01\\textures\\food_lime_01_nor_gl_1k.jpg",
+          "bytes": 132792,
+          "sha256": "badf6365c08a237dcb99dc881de4e697022db22d090496e9533aeb9216b30d6d",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lime_01/food_lime_01_nor_gl_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "food_lime_01\\food_lime_01.bin",
+          "bytes": 188600,
+          "sha256": "a504f452f8f94c3017e46e03851c4941efed4f5f4020afa3945fdf824d47aa8a",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/food_lime_01/food_lime_01.bin"
+        },
+        {
+          "path": "food_lime_01\\textures\\food_lime_01_diff_1k.jpg",
+          "bytes": 150868,
+          "sha256": "7091c1a130c317f13ff6c43c60b13d23b3303b687c90845f2d9d87e5bc043cc3",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lime_01/food_lime_01_diff_1k.jpg",
+          "dimensions": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    }
+  ],
+  "glb_sha256": {
+    "market-grocer-near.glb": "f4fb76fe1b3108d770415aff0b5a9b95c5a6117cc56b8035b82e42ed4d951bb5",
+    "market-grocer-far.glb": "30de056fe16461881439d0b932f548254b3853d42e9de21e9c0ab26756b2431d"
+  }
+}
