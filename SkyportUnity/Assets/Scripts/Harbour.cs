@@ -420,21 +420,26 @@ public partial class Pass {
  }
  Local grocerKeeper;
  Local MarketResident(int i,int post){
-  bool keeper=i>=10&&data.venues[post].stall==2;
+  bool grocer=i>=10&&data.venues[post].stall==2;
+  bool artisan=i>=10&&(data.venues[post].stall==4||data.venues[post].stall==5);
+  bool keeper=grocer||artisan;
   if(!keeper&&i!=1&&i!=3)return MakeHarborResident(i,transform);
-  var anchor=Node(keeper?"Harbor grocer":"Market courier "+i,transform,V.zero);
-  if(!CapitalImportedActor.TryCreate(anchor,keeper?0:i==3?1:2,out var actor)){
+  string role=grocer?"Harbor grocer":artisan?(data.venues[post].stall==4?"Harbor smith":"Harbor outfitter"):"Market courier "+i;
+  var anchor=Node(role,transform,V.zero);
+  int variant=grocer?0:artisan?(data.venues[post].stall==4?4:5):i==3?1:2;
+  if(!CapitalImportedActor.TryCreate(anchor,variant,out var actor)){
    Destroy(anchor.gameObject);return MakeHarborResident(i,transform);
   }
-  actor.UseHarborLighting();
+  actor.UseHarborLighting(artisan);
+  if(artisan)Debug.Log("HARBOR_ARTISAN_NATIVE "+role);
   HarborFootShade(actor.transform);
   // Keep the original interaction anchor. Only the visible keeper steps out
   // from the counter, leaving room for the delivery stop and hand gestures.
-  if(keeper)actor.transform.localPosition=V.forward*.69f;
+  if(keeper)actor.transform.localPosition=V.forward*(artisan?.78f:.69f);
   var parts=actor.GetComponentsInChildren<SkinnedMeshRenderer>(true);
   var local=new Local{body=anchor,imported=actor,casters=Array.FindAll(parts,r=>
    r.sharedMesh!=null&&!r.name.StartsWith("Eye",StringComparison.OrdinalIgnoreCase))};
-  if(keeper)grocerKeeper=local;
+  if(grocer)grocerKeeper=local;
   return local;
  }
  void Residents(){

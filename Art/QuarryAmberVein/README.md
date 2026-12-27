@@ -1,0 +1,1 @@
+Original amber ore model. Blender source and offline preview; Unity SKM1 data exported through tools/natural-mine/build_amber_vein.py. Existing slate CC0 map; 17 crystal roots each raycast into host rock by at least 0.035m. Runtime visual replacement only; unchanged VeinOffset / RockOnVein / navigation / rewards.

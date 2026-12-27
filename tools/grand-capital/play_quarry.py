@@ -3,6 +3,10 @@ import math, time, json, os
 
 def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
     assert route in ('bridge','amber')
+    if os.environ.get('SKYPORT_QA_TRADE_ART')=='1':
+        for value in ('TRADE_STALL_NATIVE_PASS smith','TRADE_STALL_NATIVE_PASS gear','HARBOR_ARTISAN_NATIVE Harbor smith','HARBOR_ARTISAN_NATIVE Harbor outfitter'):
+            assert any(value in x for x in logs),value
+
     keys=set()
     photos=[]
     def press(want):
@@ -32,6 +36,8 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             page.wait_for_timeout(900)
             photo("10-payout")
             assert ('amber=1 bridge=True vein=False' if west else 'amber=2 bridge=False vein=True') in reward and 'ore=8 cash=21' in reward,reward
+            if os.environ.get('SKYPORT_QA_AMBER_ART')=='1':
+                assert any('AMBER_NATIVE_PASS' in line for line in logs),'native amber asset missing'
             if os.environ.get('SKYPORT_QA_AMBER_GUIDE')=='1':
                 # Follow the primary HUD action only. No fixture state changes.
                 def marker(step,cash,rank=1,tide=0,seconds=90):
@@ -46,18 +52,26 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
                 def interact():tap(width/2,height-180)
                 def close():tap(width/2+249,height/2-221);page.wait_for_timeout(450)
                 def record(name):page.wait_for_timeout(450);photo(name)
-                goal();marker('arrive-smith',21);interact();marker('open-smith',21)
+                render_checks={}
+                def measure(name):
+                    if os.environ.get('SKYPORT_QA_RENDER_COUNTERS')!='1':return
+                    page.wait_for_timeout(500)
+                    render_checks[name]=page.evaluate("""()=>new Promise(resolve=>{let n=0,t=performance.now(),prev=t,ds=[],c=window.__skyportRenderQA.calls,i=window.__skyportRenderQA.indices;function tick(now){ds.push(now-prev);prev=now;n++;if(now-t<3000)requestAnimationFrame(tick);else{ds.sort((a,b)=>a-b);resolve({fps:n*1000/(now-t),median:ds[Math.floor(ds.length*.5)],p95:ds[Math.floor(ds.length*.95)],drawsPerRaf:(window.__skyportRenderQA.calls-c)/n,submittedIndicesPerRaf:(window.__skyportRenderQA.indices-i)/n})}}requestAnimationFrame(tick)})""")
+                    (out/'post-render.json').write_text(json.dumps(render_checks,indent=2))
+                    record('render-'+name)
+
+                goal();marker('arrive-smith',21);measure('smith');interact();marker('open-smith',21)
                 tap(width/2,height/2+167);marker('mine-commission',39)
                 record('post-01-commission');close();record('post-02-amber-guide')
                 if west:
-                    goal();marker('arrive-gear',39);interact();marker('open-gear',39)
+                    goal();marker('arrive-gear',39);measure('gear');interact();marker('open-gear',39)
                     tap(width/2,height/2-1);marker('skill-trained',4,tide=1)
                     record('post-03-west-skill');close();record('post-04-west-next')
                 else:
-                    goal();marker('arrive-shop',39);interact();marker('open-shop',39)
+                    goal();marker('arrive-shop',39);measure('grocer');interact();marker('open-shop',39)
                     tap(width/2,height/2+232);marker('amber-sold',49)
                     record('post-03-east-sale');close();record('post-04-east-gear-guide')
-                    goal();marker('arrive-gear',49);interact();marker('open-gear',49)
+                    goal();marker('arrive-gear',49);measure('gear');interact();marker('open-gear',49)
                     tap(width/2,height/2+232);marker('amber-upgraded',9,rank=2)
                     record('post-05-east-weapon');close();record('post-06-merchant-guide')
                 print('POST QUARRY AMBER GUIDE PASS',route,flush=True)

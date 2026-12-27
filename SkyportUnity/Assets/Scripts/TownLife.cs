@@ -219,7 +219,7 @@ public partial class Pass {
     if(Action("交付面粉  +"+data.deliveryPay)){TownJob();pin=null;}return;
    }
    if(nearest.id!="guild"){
-    if(Action(nearest.name)){if(nearest.stall==2&&grocerKeeper!=null&&grocerKeeper.body.gameObject.activeSelf)grocerKeeper.imported.Speak();location=nearest;page=nearest.id=="desk"?1:nearest.id=="bank"?2:5;ProgressionEvidence("open-"+nearest.id);}
+    if(Action(nearest.name)){if(nearest.stall!=0){var keeper=people.Find(a=>a.imported!=null&&a.body.gameObject.activeSelf&&a.place>=0&&a.place<data.venues.Length&&data.venues[a.place]==nearest);if(keeper!=null)keeper.imported.Speak();}location=nearest;page=nearest.id=="desk"?1:nearest.id=="bank"?2:5;ProgressionEvidence("open-"+nearest.id);}
     return;
    }
   }

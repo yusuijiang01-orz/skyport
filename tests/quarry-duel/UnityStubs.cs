@@ -48,7 +48,7 @@ namespace UnityEngine {
  public struct Bounds{public Bounds(V center,V size){}}
  public enum SkinQuality{Bone1}
  public class Material{public void SetTexture(string name,Texture2D texture){}public string name;readonly System.Collections.Generic.Dictionary<string,float> values=new();public void SetFloat(string n,float v)=>values[n]=v;public float GetFloat(string n)=>values.TryGetValue(n,out var v)?v:0;public Material(){}public Material(Shader s){}public Texture2D mainTexture;public void SetColor(string n,Color c){} readonly System.Collections.Generic.Dictionary<string,Vector4> vec=new();public void SetVector(string n,Vector4 v)=>vec[n]=v;public Vector4 GetVector(string n)=>vec.TryGetValue(n,out var v)?v:Vector4.zero;}
- public static class Debug{public static void LogWarning(string s)=>Console.WriteLine(s);public static void LogError(string s)=>Console.WriteLine(s);}
+ public static class Debug{public static void Log(string s)=>Console.WriteLine(s);public static void LogWarning(string s)=>Console.WriteLine(s);public static void LogError(string s)=>Console.WriteLine(s);}
  public static class Resources{
   public static bool NaturalEnabled;
   public static T Load<T>(string path) where T:class{

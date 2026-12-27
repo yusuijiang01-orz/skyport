@@ -9,6 +9,7 @@ public partial class Pass {
  bool CapitalExploring,capitalFullActive;
  void SetCapitalSky(bool on){}
  bool TryBuildGrocer(string name,V center,float yaw)=>false;
+ bool TryBuildTradeCounter(int kind,string name,V center,float yaw)=>false;
  class Mob {
   public Transform obj,warning;public Renderer surface;public V center,baseScale,aim;public MineBossRig bossRig;public int pattern,dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap,windup,radius,recovery;
   public int kind,hp,maxHp,lastDamage,lastImpact;public float cool,death,flash;public bool exposed;

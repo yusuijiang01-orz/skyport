@@ -1,0 +1,12 @@
+{
+  "smith": {
+    "minimum_support_gap_m": 0.013099264422509194,
+    "closest": "Continuous roof support.009",
+    "samples": 502
+  },
+  "gear": {
+    "minimum_support_gap_m": 0.013099264422509194,
+    "closest": "Continuous roof support.029",
+    "samples": 502
+  }
+}

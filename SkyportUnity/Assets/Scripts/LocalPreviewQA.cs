@@ -255,7 +255,7 @@ public partial class Pass {
  [UnityEngine.Scripting.Preserve]
 #if UNITY_EDITOR
  void PreviewHarborPeople(string scene){
-  PreviewAssert(grocerKeeper!=null&&grocerLOD!=null&&people.FindAll(p=>p.imported!=null).Count==3,"harbor resident fallback");
+  PreviewAssert(grocerKeeper!=null&&grocerLOD!=null&&people.FindAll(p=>p.imported!=null).Count==5,"harbor resident fallback");
   var stall=grocerLOD.transform;
   var courier=people[3];
   var keeper=grocerKeeper;

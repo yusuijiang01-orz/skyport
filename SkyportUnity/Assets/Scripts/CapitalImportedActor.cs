@@ -119,9 +119,9 @@ public sealed class CapitalImportedActor : MonoBehaviour {
  public void RestHarborPose(){
   speaking=0;walkWeight=0;talkWeight=0;
  }
- public void UseHarborLighting(){
+ public void UseHarborLighting(bool artisan=false){
   harbor=true;
-  foreach(var m in appearanceMaterials)m.SetFloat("_HarborResident",1);
+  foreach(var m in appearanceMaterials){m.SetFloat("_HarborResident",1);m.SetFloat("_HarborArtisan",artisan?1:0);}
  }
  public void SetMotion(bool walking,float dt,float travel=-1){
   if(!graph.IsValid())return;

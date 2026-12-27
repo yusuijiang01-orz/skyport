@@ -118,7 +118,11 @@ public partial class Pass {
  bool Shopkeeper(Local actor,int i,float u,ref V pos,ref V facing,ref float step){
   // Shift workers stay by their counter. Walkers pause to look at nearby stalls.
   if(i>=10){
-   var v=data.venues[actor.place];pos=v.point+new V(Sign(v.x)*.51f,0,.85f);
+   var v=data.venues[actor.place];
+   // Taller artisan models stand at the far end of their counter, away
+   // from the normal player approach. Keep the venue/navigation unchanged.
+   bool artisan=actor.imported!=null&&(v.stall==4||v.stall==5);
+   pos=v.point+new V(Sign(v.x)*.51f,0,artisan?-1.07f:.85f);
    facing=new V(-Sign(v.x),0,0);step=0;return false;
   }else if(i==1||i==3){
    // Deliver purchases at the grocer and the bakery, away from the central fountain.

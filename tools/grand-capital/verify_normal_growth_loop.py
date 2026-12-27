@@ -45,6 +45,8 @@ try:
   browser=pw.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',headless=True,args=['--use-angle=d3d11','--enable-webgl'])
   width,height=844,390
   ctx=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=1,has_touch=True,is_mobile=True)
+  if os.environ.get('SKYPORT_QA_RENDER_COUNTERS')=='1':
+   ctx.add_init_script("""(()=>{const m=window.__skyportRenderQA={calls:0,indices:0};for(const T of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){if(!T)continue;for(const [name,index] of [['drawElements',1],['drawArrays',2],['drawElementsInstanced',1],['drawArraysInstanced',2]]){const own=Object.getOwnPropertyDescriptor(T.prototype,name);if(!own||typeof own.value!=='function')continue;const f=own.value;Object.defineProperty(T.prototype,name,{...own,value:function(...a){m.calls++;m.indices+=Number(a[index]||0)*(name.endsWith('Instanced')?Number(a[a.length-1]||1):1);return f.apply(this,a)}})}}})()""")
   page=ctx.new_page();page.on('console',lambda m:(logs.append(m.text),log_times.append(time.monotonic())));page.on('pageerror',lambda e:errors.append(str(e)))
   response=page.goto('http://127.0.0.1:18784/',wait_until='domcontentloaded',timeout=60000);assert response.headers['x-skyport']==revision
   page.locator('#quickGuest').click(timeout=30000)

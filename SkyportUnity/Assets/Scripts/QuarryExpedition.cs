@@ -92,6 +92,9 @@ public partial class Pass {
  void BuildAmberVein(){
   // Just inside the ore hall, right of the pit on the native floor.
   // A low breakable outcrop can be walked over to bait a locked drop.
+  amberVein=LoadNaturalMineProp("amber",quarryRoot);
+  if(amberVein!=null)Debug.Log("AMBER_NATIVE_PASS");
+  if(amberVein==null){
   var f=new Form();
   for(int i=-1;i<=1;i++){
    V foot=new V(i*.31f,0,i==0?0:.14f);
@@ -100,6 +103,7 @@ public partial class Pass {
    f.PropPipe(tip,tip+V.up*.19f,.105f,.008f,Hex(0xffeb85),6);
   }
   amberVein=f.Finish("琥珀矿簇",quarryRoot,toon);
+  }
   V world=QuarryCenter+VeinOffset;
   amberVein.position=new V(world.x,MineGroundWorld(world),world.z);
  }
