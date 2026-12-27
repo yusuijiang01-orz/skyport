@@ -24,6 +24,13 @@ for name,f in files.items():
    sha.update(b);size+=len(b);dest.write(b)
  assert sha.hexdigest()==f['hash'] and size==f['bytes']
  hashes[name.removeprefix('MioWeb.')]=f['hash']
+# Opt-in, versioned patch transport. The default guest entry remains the ordinary build.
+chunk_dir=out/'patch'/expected
+chunk_dir.mkdir(parents=True,exist_ok=True)
+for name in {c['hash'] for f in files.values() for c in f['chunks']}:
+ shutil.copy2(patch/('b-'+name+'.gz'),chunk_dir/('b-'+name))
+shutil.copy2(patch/'manifest.json',chunk_dir/'manifest.json')
+shutil.copy2(Path(__file__).with_name('patch-sw.js'),out/'patch-sw.js')
 for name in ['harbor.png','title-backdrop.jpg','Noto-LICENSE.txt','listings.js','town.json']:
  shutil.copy2(source/name,out/name)
 html=(source/'mobile.html').read_text(encoding='utf8')
@@ -33,10 +40,10 @@ def replace(a,b):
  html=html.replace(a,b)
 replace('__ASSET_HASHES__',json.dumps(hashes))
 replace('__REV__',expected[:12])
-replace('const asset=ext=>\'/Build/MioWeb.\'+ext+\'?h=\'+assetHashes[ext]',"const asset=ext=>new URL('./Build/'+assetHashes[ext]+'/MioWeb.'+ext,location.href).href")
+replace('const asset=ext=>\'/Build/MioWeb.\'+ext+\'?h=\'+assetHashes[ext]', f"let patchMode=new URLSearchParams(location.search).get('patch')==='1'&&!!(navigator.serviceWorker&&window.isSecureContext&&window.DecompressionStream&&window.crypto?.subtle&&window.caches);\nconst asset=ext=>new URL(patchMode?'./patch/{expected}/file/MioWeb.'+ext:'./Build/'+assetHashes[ext]+'/MioWeb.'+ext,location.href).href")
 start=html.index('const assetCache=url=>')
 end=html.index('\n',start)
-html=html[:start]+"const assetCache=url=>Object.keys(assetHashes).some(ext=>new URL(url,location.href).href===asset(ext))?'immutable':'no-store'"+html[end:]
+html=html[:start]+"const assetCache=url=>!patchMode&&Object.keys(assetHashes).some(ext=>new URL(url,location.href).href===asset(ext))?'immutable':'no-store'"+html[end:]
 replace("fetch('/town.json'","fetch('./town.json'")
 replace('url(/','url(./')
 replace('href="/','href="./')
@@ -52,7 +59,18 @@ start=html.index("api('me').then(")
 end=html.index('\n',start)
 html=html[:start]+html[end:]
 html=html.replace('</html>','<style>#accountEntry{display:none!important}</style></html>') if '</html>' in html else html+'<style>#accountEntry{display:none!important}</style>'
+replace(' document.head.append(s)', ''' if(patchMode){
+  try{
+   const ready=(async()=>{await navigator.serviceWorker.register('./patch-sw.js');await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));if(!navigator.serviceWorker.controller)throw Error('patch controller missing')})();
+   await Promise.race([ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('patch worker timeout')),12000))]);
+  }catch(e){patchMode=false;s.src=asset('loader.js');console.warn('Patch unavailable, using full build');}
+ }
+ window.skyportPatchMode=patchMode;
+ document.head.append(s)''')
+# A genuine fetch/decode failure uses the existing full-build URL on a fresh navigation.
+replace("const fail=e=>{","const fail=e=>{if(patchMode){const u=new URL(location.href);u.searchParams.delete('patch');location.replace(u.href);return;}")
+
 (out/'index.html').write_text(html,encoding='utf8')
 (out/'.nojekyll').write_text('')
-(out/'version.json').write_text(json.dumps({'source':expected,'mode':'guest-local-only','assets':hashes}))
+(out/'version.json').write_text(json.dumps({'source':expected,'mode':'guest-local-only','assets':hashes,'patch_preview':True}))
 print('Verified and packaged static Unity guest preview',expected)
