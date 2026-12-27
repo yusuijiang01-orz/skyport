@@ -36,6 +36,12 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             page.wait_for_timeout(900)
             photo("10-payout")
             assert ('amber=1 bridge=True vein=False' if west else 'amber=2 bridge=False vein=True') in reward and 'ore=8 cash=21' in reward,reward
+            if os.environ.get('SKYPORT_QA_GATE_ART')=='1':
+                for k in ('gate-wide','gate-west','gate-east'):
+                    assert any('MINE_GATE_NATIVE_PASS '+k in line for line in logs),k
+                for k in ('gate-wide','gate-west','gate-east'):
+                    assert any('MINE_GATE_LIFT_START Native mine '+k in line for line in logs),k+' no lift start'
+                    assert any('MINE_GATE_LIFT_END Native mine '+k in line for line in logs),k+' no lift end'
             if os.environ.get('SKYPORT_QA_AMBER_ART')=='1':
                 assert any('AMBER_NATIVE_PASS' in line for line in logs),'native amber asset missing'
             if os.environ.get('SKYPORT_QA_AMBER_GUIDE')=='1':
@@ -60,6 +66,7 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
                     (out/'post-render.json').write_text(json.dumps(render_checks,indent=2))
                     record('render-'+name)
 
+                page.wait_for_timeout(2200) # Finish the post-combat recovery before tapping the town objective.
                 goal();marker('arrive-smith',21);measure('smith');interact();marker('open-smith',21)
                 tap(width/2,height/2+167);marker('mine-commission',39)
                 record('post-01-commission');close();record('post-02-amber-guide')
@@ -111,6 +118,11 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             stage=room;way=0
             press('')
             photo("0%d-entry"%stage)
+            if room==2 and os.environ.get('SKYPORT_QA_MINE_RENDER')=='1':
+                # Fork remains idle at the central arrival; no attack or state injection.
+                result=page.evaluate("""()=>new Promise(resolve=>{let n=0,t=performance.now(),prev=t,ds=[],c=window.__skyportRenderQA.calls,i=window.__skyportRenderQA.indices;function tick(now){ds.push(now-prev);prev=now;n++;if(now-t<1600)requestAnimationFrame(tick);else{ds.sort((a,b)=>a-b);resolve({fps:n*1000/(now-t),median:ds[Math.floor(ds.length*.5)],p95:ds[Math.floor(ds.length*.95)],drawsPerRaf:(window.__skyportRenderQA.calls-c)/n,submittedIndicesPerRaf:(window.__skyportRenderQA.indices-i)/n})}}requestAnimationFrame(tick)})""")
+                (out/'mine-fork-render.json').write_text(json.dumps(result,indent=2));print('MINE_FORK_RENDER',result,flush=True)
+
         # Navigate out of concave corners before pursuing a distant target.
         samples=[p for p in samples if now-p[0]<2.6]
         samples.append((now,x,z))

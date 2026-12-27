@@ -100,7 +100,7 @@ public partial class Pass {
  static void NaturalTests(){
   Resources.NaturalEnabled=true;
   var p=new Pass(1);p.BuildMineRoute();
-  Assert(p.naturalMine&&p.naturalNav!=null&&p.naturalMineMaterials.Count==24+6&&p.mineCache.name=="Native mine supply","native mesh, texture and nav resources parse");
+  Assert(p.naturalMine&&p.naturalNav!=null&&p.naturalMineMaterials.Count==24+6+8&&p.mineCache.name=="Native mine supply","native mesh, texture and nav resources parse");
   Assert(p.naturalMineMaterials.FindAll(m=>m.GetFloat("_CrystalMode")>.5f).Count==5,"all five active crystal material groups");
   var n=p.naturalNav;
   bool Reach(float ax,float az,float bx,float bz,int stage,bool clear){
@@ -125,7 +125,7 @@ public partial class Pass {
   p.quarryStage=2;p.quarryEnemies=new[]{p.QuarryEnemy(1,0,0),p.QuarryEnemy(1,1,1),p.QuarryEnemy(2,2,2)};
   p.SetupMineFork();
   Assert(p.winch.name=="Native mine winch"&&p.spanDeck.name=="Native mine bridge","fork props load native original assets");
-  Assert(p.naturalMineMaterials.Count==24+6+7+8,"native props load bounded material groups");
+  Assert(p.naturalMineMaterials.Count==24+6+8+7+8+10,"native props load bounded material groups");
   Assert(p.winch.gameObject.activeSelf&&!p.spanDeck.gameObject.activeSelf,"winch and deck are mutually exclusive");
   Assert(p.ForkPending&&!p.MineWalkable(0,4,false)&&!p.MineWalkable(3,2.5f,false),"closed span and east grille");
   p.hero.position=MineOrigin+new V(-3,0,4);
@@ -151,7 +151,11 @@ public partial class Pass {
   p.MineTravel(V.forward*20);
   Assert(p.MinePosition.z<=NaturalMineNav.GateOne,"root motion cannot tunnel through natural gate");
   p.QuarryClear=true;p.MineRouteTick(.05f);
-  Assert(!p.firstGate.gameObject.activeSelf,"natural gate opens after clear");
+  Assert(!p.MineGateClosed(p.firstGate)&&p.firstGate.gameObject.activeSelf&&p.mineGateRises.Exists(r=>r.gate==p.firstGate),"natural gate starts visible lift while route unlocks");
+  Assert(p.MineWalkable(0,-3.2f,true),"visual lift never delays unlocked navigation");
+  var riseCount=p.mineGateRises.Count;p.OpenMineGate(p.firstGate);Assert(p.mineGateRises.Count==riseCount,"no repeated lift");
+  for(int i=0;i<8;i++)p.TickMineGateRises(.08f);
+  Assert(!p.firstGate.gameObject.activeSelf&&!p.mineGateRises.Exists(r=>r.gate==p.firstGate),"gate clears visually and removes animation state");
   p.hero.position=MineOrigin+new V(0,p.MineFloor(0,-2.5f),-2.5f);V pos=p.hero.position;
   p.MineRouteTick(.05f);
   Assert(p.quarryStage==2&&V.Distance(p.hero.position,pos)==0,"natural stage transition preserves position");

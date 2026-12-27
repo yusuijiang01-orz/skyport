@@ -62,7 +62,7 @@ public partial class Pass {
   }
   spanDeck.gameObject.SetActive(bridgeDown);
   winch.gameObject.SetActive(ForkPending);
-  eastRail.gameObject.SetActive(ForkPending);
+  if(ForkPending)eastRail.gameObject.SetActive(true);else OpenMineGate(eastRail);
   // Preserve the encounter slots used by the contact and animation systems.
   for(int i=0;i<quarryEnemies.Length;i++){
    var m=quarryEnemies[i];

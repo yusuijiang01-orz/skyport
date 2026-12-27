@@ -1,0 +1,1 @@
+Original three matched-width mine gate meshes. Existing timber/iron CC0 maps, real bevels, bolts and route glyphs. Native SKM1 runtime; unchanged navigation gates. Original Blender source and offline renders. Build: tools/natural-mine/build_mine_gates.py.

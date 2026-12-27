@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 using static UnityEngine.Mathf;
 using static Form;
 using V=UnityEngine.Vector3;
@@ -7,6 +8,8 @@ using RouteRules=QuarryRouteRules;
 public partial class Pass {
  static readonly V MineOrigin=new V(220,0,0);
  Transform mineRouteRoot,firstGate,secondGate,mineCache,mineSteamWarning,mineSteam;
+ sealed class MineGateRise {public Transform gate;public V start;public float age,width;}
+ readonly List<MineGateRise> mineGateRises=new();
  bool mineCacheUsed,mineSteamHit;
  float mineSteamClock;
  bool ContinuousMine=>InQuarry&&trial==0&&mineRouteRoot!=null;
@@ -14,7 +17,7 @@ public partial class Pass {
  V MineRoomCenter(int stage)=>MineOrigin+new V(naturalMine?NaturalMineNav.CenterX(stage):RouteRules.CenterX(stage),0,naturalMine?NaturalMineNav.CenterZ(stage):RouteRules.CenterZ(stage));
  void BuildMineRoute(){
   mineRouteRoot=Node("旧采石场 · 连续矿井",transform,MineOrigin);
-  ResetExpedition();
+  ResetExpedition();mineGateRises.Clear();
   mineCacheUsed=mineSteamHit=false;mineSteamClock=0;naturalMine=false;naturalNav=null;
   if(!TryBuildNaturalMine()){
   var f=new Form();
@@ -129,6 +132,10 @@ public partial class Pass {
   mineSteam.localPosition=new V(sx,MineFloor(sx,sz),sz);mineSteam.gameObject.SetActive(false);
  }
  Transform MineGate(float x,float z,float width=3){
+  // Native replacements retain the exact width, ground and route collision.
+  string key=width>9?"gate-wide":width<2.6f?"gate-west":width>3.8f?"gate-east":null;
+  var native=key==null?null:LoadNaturalMineProp(key,mineRouteRoot);
+  if(native!=null){native.localPosition=new V(x,MineFloor(x,z),z);Debug.Log("MINE_GATE_NATIVE_PASS "+key);return native;}
   var f=new Form();
   int bars=Max(7,CeilToInt(width/.42f));
   for(int i=0;i<bars;i++)f.Block(new V((i-(bars-1)*.5f)*width/bars,1.18f,0),new V(.10f,2.36f,.17f),Hex(0x61747a));
@@ -179,11 +186,33 @@ public partial class Pass {
   }
   return true;
  }
+ bool MineGateClosed(Transform gate)=>gate!=null&&gate.gameObject.activeSelf&&!mineGateRises.Exists(r=>r.gate==gate);
+ void OpenMineGate(Transform gate){
+  if(!MineGateClosed(gate))return;
+  // Fallback maps keep the existing immediate visibility behavior; only
+  // native gate geometry lifts. Navigation always uses QuarryClear, not mesh.
+  if(!naturalMine||!gate.name.StartsWith("Native mine gate",System.StringComparison.Ordinal)){gate.gameObject.SetActive(false);return;}
+  var rise=new MineGateRise{gate=gate,start=gate.localPosition,width=gate.name.EndsWith("wide")?10:gate.name.EndsWith("west")?2.4f:4};
+  mineGateRises.Add(rise);Debug.Log("MINE_GATE_LIFT_START "+gate.name);
+ }
+ void TickMineGateRises(float dt){
+  for(int i=mineGateRises.Count-1;i>=0;i--){
+   var r=mineGateRises[i];if(r.gate==null||!r.gate.gameObject.activeSelf){mineGateRises.RemoveAt(i);continue;}
+   r.age+=Clamp(dt,0,.08f);
+   // The physical route unlocks immediately. If a player is already crossing,
+   // raise the visible bottom edge beyond head height without delaying them.
+   if(Abs(MinePosition.z-r.start.z)<.60f&&Abs(MinePosition.x-r.start.x)<r.width*.5f+.2f)r.age=Max(r.age,.19f);
+   float u=Clamp01(r.age/.52f);float inv=1-u;float y=3.2f*(1-inv*inv*inv);
+   r.gate.localPosition=r.start+V.up*y;
+   if(u>=1){r.gate.gameObject.SetActive(false);mineGateRises.RemoveAt(i);Debug.Log("MINE_GATE_LIFT_END "+r.gate.name);}
+  }
+ }
  void MineRouteTick(float dt){
   if(quarryStage==1&&hp>0)TrackCrawlerPair(dt);
   bool clear=QuarryClear;
-  if(quarryStage==1&&clear&&firstGate.gameObject.activeSelf){firstGate.gameObject.SetActive(false);Talk("矿道铁闸升起 · 沿矿轨向深处探索");}
-  if(quarryStage==2&&clear&&secondGate.gameObject.activeSelf){if(westRail!=null)westRail.gameObject.SetActive(false);secondGate.gameObject.SetActive(false);Talk("第二道铁闸升起 · 前往深井");}
+  if(quarryStage==1&&clear&&MineGateClosed(firstGate)){OpenMineGate(firstGate);Talk("矿道铁闸升起 · 沿矿轨向深处探索");}
+  if(quarryStage==2&&clear&&MineGateClosed(secondGate)){if(westRail!=null)OpenMineGate(westRail);OpenMineGate(secondGate);Talk("第二道铁闸升起 · 前往深井");}
+  TickMineGateRises(dt);
   if(MineForwardStage(quarryStage,clear,MinePosition.z)!=quarryStage)QuarryAdvance();
   MineBridgeTick(dt);
  }
