@@ -98,8 +98,11 @@ public partial class Pass{
   // immediately so LateUpdate never uses a stale destroyed renderer.
   sword=blade.GetComponent<Renderer>();
   renderedWeaponRank=rank;
-  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep||act==Act.AirStrike||Recovering||spinJump&&Flying);
+  blade.gameObject.SetActive(BladeVisible);
  }
+ bool BladeVisible=>act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||
+  act==Act.CounterStep||act==Act.AirStrike||Recovering||spinJump&&Flying||
+  airStrikeUsed&&MineFocused&&(act==Act.Air||act==Act.Land);
  class Strand{
   public Transform bone;public Quaternion rest;
   public V offset,speed;
@@ -134,6 +137,7 @@ public partial class Pass{
  }
  void Play(Act next,float duration){
   ManualTrace("play-"+next);
+  if(next==Act.Jump)airReturn=false;
   if(act==Act.GaleSkill&&next!=Act.GaleSkill)ResetGaleSkill(false);
   if(next==Act.Jump)Cue(4);
   if(next==Act.Land||next==Act.Hurt)Cue(5);
@@ -158,7 +162,7 @@ public partial class Pass{
    c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
   }
   rig.Evaluate(0);var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);FollowHair(dt);
-  blade.gameObject.SetActive(act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep||act==Act.AirStrike||Recovering||spinJump&&Flying);
+  blade.gameObject.SetActive(BladeVisible);
  }
  Vector2 Axis(){
   if(page!=0)return Vector2.zero;
@@ -250,25 +254,30 @@ public partial class Pass{
  bool SpinPursuit=>act==Act.GaleSkill&&undertow&&CrawlerPursuitTarget()?.spinLift==true;
  bool PursuitJumpReady=>SpinPursuit||(act==Act.Combo&&impacts>0&&impacts<3||Recovering)&&CrawlerPursuitTarget()!=null;
  bool PursuitStrikeReady=>Flying&&!airStrikeUsed&&airTime<=.59f&&CrawlerPursuitTarget()!=null;
- const float AirStrikeDuration=.30f,AirStrikeContact=.12f;
+ const float AirStrikeDuration=.30f,AirStrikeContact=TideSkillRules.AirContact;
  bool airStrikeUsed,airStrikeHit,spinJump;
  void PoseAirStrike(float t,float weight){
   float raise=spinJump&&Flying&&!airStrikeUsed?SpinEase(airTime,0,.13f):0;
   if(weight+raise<.001f||galeUpper==null||galeFore==null||galeHand==null||galeSpine==null)return;
   if(raise>0)t=0;
-  float amount=Max(raise,weight*SmoothStep(0,1,Clamp01(t/.055f))*SmoothStep(1,0,Clamp01((t-.225f)/.075f)));
+  float end=airReturn?TideSkillRules.AirEnd:AirStrikeDuration;
+  float settle=airReturn?.11f:.075f;
+  float amount=Max(raise,weight*SmoothStep(0,1,Clamp01(t/.055f))*SmoothStep(1,0,Clamp01((t-end+settle)/settle)));
   if(spinJump&&act==Act.AirStrike&&t<.055f)amount=1;
   float slash=SmoothStep(0,1,Clamp01((t-.065f)/.115f));
+  // Carry the low left finish into a rising right sweep. The sword
+  // passes through forward exactly as the world-space crest detaches.
+  float reverse=airReturn?SmoothStep(0,1,Clamp01((t-TideSkillRules.AirRelease+.08f)/.16f)):0;
   float downstroke=Sin(PI*slash);
   V forward=hero.forward,right=hero.right,up=hero.up;
-  galeSpine.rotation=Quaternion.AngleAxis(17*downstroke*amount,right)*Quaternion.AngleAxis(Lerp(27,-24,slash)*amount,up)*galeSpine.rotation;
+  galeSpine.rotation=Quaternion.AngleAxis(17*downstroke*amount,right)*Quaternion.AngleAxis((Lerp(27,-24,slash)+46*reverse)*amount,up)*galeSpine.rotation;
   V shoulder=galeUpper.position;float reach=V.Distance(shoulder,galeFore.position)+V.Distance(galeFore.position,galeHand.position);
-  V direction=Quaternion.AngleAxis(Lerp(100,-76,slash),up)*forward;
+  V direction=Quaternion.AngleAxis(Lerp(100,-76,slash)+152*reverse,up)*forward;
   float overhead=spinJump?.53f*(1-slash):0;
-  V want=shoulder+direction*reach*.67f+up*reach*(Lerp(.16f,-.36f,slash)+overhead-.55f*downstroke);
+  V want=shoulder+direction*reach*.67f+up*reach*(Lerp(.16f,-.36f,slash)+overhead-.55f*downstroke+.68f*reverse);
   SolveGaleLimb(galeUpper,galeFore,galeHand,V.Lerp(galeHand.position,want,amount),right-up*.65f);
   if(weaponGrip!=null){
-   V bladeDir=(direction+up*(Lerp(.22f,-.40f,slash)+overhead-1.12f*downstroke)).normalized;
+   V bladeDir=(direction+up*(Lerp(.22f,-.40f,slash)+overhead-1.12f*downstroke+.80f*reverse)).normalized;
    galeHand.rotation=Quaternion.Slerp(galeHand.rotation,Quaternion.FromToRotation(weaponGrip.forward,bladeDir)*galeHand.rotation,amount);
   }
  }
@@ -341,7 +350,7 @@ public partial class Pass{
    else{hero.position=At(0,-53);orbit=0;Talk("已回到公寓休整");}
    Play(Act.Rise,.2f);
   }
-  if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
+  if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(airReturn?.18f:axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
   if(attackRequest>0&&CounterReady(axis))BeginCounter(axis);
   if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land||act==Act.TideSkill&&tideSkill.Released||act==Act.GaleSkill&&t>=(undertow?UndertowRules.End:GaleSkillRules.End))){
    // Commit the movement at takeoff. A small joystick release must not reverse the roll.
@@ -364,7 +373,7 @@ public partial class Pass{
    airStrikeUsed=true;airStrikeHit=false;attackRequest=0;stance=3;
    Play(Act.AirStrike,.055f);Cue(3);
   }
-  if(act==Act.AirStrike&&current.t>=AirStrikeDuration)Play(Act.Air,.075f);
+  if(act==Act.AirStrike&&current.t>=(airReturn?TideSkillRules.AirEnd:AirStrikeDuration))Play(Act.Air,.075f);
   attackRequest-=dt;jumpRequest-=dt;rollRequest-=dt;tideSkill.AgeRequest(dt);galeSkill.Age(dt);
   if(Flying){
    airTime+=dt;
@@ -391,6 +400,11 @@ public partial class Pass{
   }
   if(inspect)Face(V.back,dt);
   else if(act==Act.Roll){hero.rotation=Quaternion.RotateTowards(hero.rotation,Quaternion.LookRotation(rollDir),dt*380);rate=1.53f;}
+  else if(ReturningBlade){
+   // Even a full joystick reversal can finish before release.
+   hero.rotation=Quaternion.Slerp(hero.rotation,Quaternion.LookRotation(tideDirection),
+    dt/Max(.001f,TideSkillRules.AirRelease-current.t));
+  }
   else if(act==Act.TideSkill){Face(tideDirection,dt);rate=1f;}
   else if(act==Act.GaleSkill){Face(galeDirection,dt);rate=1f;}
   else if(act==Act.CounterStep){Face(counterDirection,dt);rate=1f;}

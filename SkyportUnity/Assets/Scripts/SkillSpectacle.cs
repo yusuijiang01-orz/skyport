@@ -112,7 +112,7 @@ public partial class Pass {
     float along=Max(0,Min(tideSkill.Limit,d-(.28f+.28f*ring)-.64f*u*u));
     float s=u*half*(.98f-.10f*ring);
     float h=ring==0?.80f+.28f*u+.17f*arch:ring==1?.49f+.22f*u+.09f*arch:.07f+.13f*arch;
-    V p=SkillGround(tideOrigin+tideDirection*along+side*s,h);
+    V p=SkillGround(tideOrigin+tideDirection*along+side*s,h+CrestHeight(along));
     V w=ring==2?tideDirection*(.08f+.12f*arch):(V.up*.16f+tideDirection*.25f)*arch;
     float a=Sin(i*PI/28)*fade;
     if(i>0&&SkillVisualWalkable(p)&&SkillVisualWalkable(prev)){
@@ -127,7 +127,7 @@ public partial class Pass {
    float trail=.08f+(i%7)*.17f;float along=Clamp(d-trail-.24f*u*u,0,tideSkill.Limit);
    if(along<.04f)continue;
    float h=.23f+(1-u*u)*(.22f+.18f*(i%5))+.14f*Sin(d*4+i);
-   V p=SkillGround(tideOrigin+tideDirection*along+side*(u*half),h);
+   V p=SkillGround(tideOrigin+tideDirection*along+side*(u*half),h+CrestHeight(along));
    if(!SkillVisualWalkable(p))continue;
    float sz=.035f+.026f*(i%3);
    fx.Diamond(p,cam.transform.right*sz,cam.transform.up*(sz*1.7f),Glow(.36f,.90f,1,fade*(.55f+.09f*(i%4))));

@@ -228,7 +228,7 @@ public partial class Pass{
     ManualTrace("air-pursuit-damage",m.lastDamage);
     if(m.spinLift){
      m.slam=true;m.vy=-UndertowRules.DropSpeed;
-     m.lastImpact=3;freeze=Max(freeze,.052f);
+     m.lastImpact=3; // Keep the aerial return window moving through the spike.
      SkillRecoil(d.normalized,true);
      EmitSkillSpectacleHit(m.obj.position+V.up*.34f,d.normalized,false);
      ManualTrace("spin-spike",RoundToInt(100*m.air));

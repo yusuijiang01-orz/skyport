@@ -4,6 +4,15 @@ using System;
 public static class TideSkillRules {
  public const float Cooldown=5.5f, Buffer=.24f, Stride=1.15f,
   Contact=13f/30f, Duration=1.10f, WaveSpeed=16f, WaveRange=6.4f, HalfWidth=.92f, TerminalFade=.18f;
+ // The return cut stays on the jump clock. Reserve a full capped frame
+ // before landing so a slow frame cannot eat a committed release.
+ public const float AirContact=.12f, AirRelease=.32f, AirEnd=.51f, Landing=.86f;
+ public static bool CanReturn(float t,float airTime)=>
+  t>=AirContact&&t<=.225f&&airTime+(AirRelease-t)+.08f<Landing;
+ public static float CrestLift(float lift,float distance){
+  float u=Math.Max(0,Math.Min(1,distance/2.25f));
+  return lift*(1-u*u*(3-2*u));
+ }
  public const int MaxRank=2;
  public static int Rank(int rank)=>rank>=0&&rank<=MaxRank?rank:0;
  public static float RankCooldown(int rank)=>Rank(rank)==2?4f:Rank(rank)==1?4.7f:Cooldown;
@@ -64,8 +73,8 @@ public sealed class TideSkillState {
   if(!allowed||!Requested||CooldownLeft>0)return false;
   CastRank=TideSkillRules.Rank(rank);CooldownLeft=TideSkillRules.RankCooldown(CastRank);RequestLeft=0;Casting=true;Released=false;WaveActive=false;Distance=Limit=0;return true;
  }
- public bool TryRelease(float before,float after,float limit){
-  if(!Casting||Released||!TideSkillRules.CrossedContact(before,after))return false;
+ public bool TryRelease(float before,float after,float limit,float contact=TideSkillRules.Contact){
+  if(!Casting||Released||before>=contact||after<contact)return false;
   Casting=false;Released=true;Limit=Math.Max(0,Math.Min(limit,TideSkillRules.RankRange(CastRank)));Distance=0;WaveActive=Limit>0;return true;
  }
  public bool Advance(float dt,out float before,out float after){

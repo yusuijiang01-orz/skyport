@@ -4,7 +4,8 @@ using UnityEngine;
 using V=UnityEngine.Vector3;
 using Rule=TideSkillRules;
 public partial class Pass {
- enum Act { Idle,Combo,TideSkill,Hurt,Recover1,GaleSkill }
+ enum Act { Idle,Combo,TideSkill,Hurt,Recover1,GaleSkill,AirStrike }
+ bool airStrikeHit;float airTime,lift;
  class FrameData { public float t; }
  FrameData current=new();Act act=Act.Idle;bool Ready=>act==Act.Idle;bool Recovering=>act==Act.Recover1;
  bool MineFocused=true,ContinuousMine=true,naturalMine=true,QuarryClear=false;
@@ -82,6 +83,52 @@ public partial class Pass {
   Assert(!Rule.HasEcho(0)&&Rule.HasEcho(1)&&Rule.HasEcho(2)&&Rule.EchoTrail(2)>Rule.EchoTrail(1),"training visual echo is distinct");
   Assert(Rule.Damage(4,true,true)==0&&Rule.Damage(0,false,false)==2&&Rule.Damage(4,true,false)>Rule.Damage(0,true,false),"armor lock and actual weapon progression");
  }
+ static void AirReturns(){
+  Assert(!Rule.CanReturn(.119f,.35f)&&!Rule.CanReturn(.23f,.39f)&&!Rule.CanReturn(.14f,.74f),"reject early, recovered and late landing inputs");
+  foreach(float dt in new[]{1/120f,1/60f,1/30f,.08f}){
+   var p=new Pass{act=Act.AirStrike,airTime=.25f,lift=1.1f};
+   p.SetupTideWave();p.hero.position+=V.up*p.lift;
+   var close=p.Create(.85f,0,height:1.4f);var far=p.Create(6.55f,0);
+   var rear=p.Create(-1,0);var side=p.Create(3,1.6f);var high=p.Create(4,0,height:2);
+   var armor=p.Create(2,0,true);
+   p.ActiveEnemies=new[]{close,far,rear,side,high,armor};
+   p.RequestTideSkill();
+   Assert(!p.BeginTide(V.right)&&p.tideCooldown==0,"buffer while downstroke is pending");
+   while(p.current.t<Rule.AirContact){
+    p.current.t+=dt;p.airTime+=dt;p.tideSkill.AgeRequest(dt);
+   }
+   p.airStrikeHit=true;
+   float start=p.current.t;
+   Assert(p.BeginTide(V.right)&&p.ReturningBlade&&p.current.t==start&&p.tideCooldown==Rule.Cooldown,"same clip, buffered button, one cooldown");
+   while(!p.tideSkill.Released&&p.current.t<.5f){
+    float before=p.current.t;p.Step(before,before+dt,dt);
+    if(p.current.t<Rule.AirRelease)Assert(p.seenHit==0&&p.tideRenderer.enabled,"gather only until reverse cut");
+   }
+   Assert(p.tideSkill.Released&&Math.Abs(p.tideSkill.Distance-(p.current.t-Rule.AirRelease)*Rule.WaveSpeed)<.0001f,"subframe release");
+   Assert(p.tideRenderer.enabled&&p.tideVertices[12*8+2].y>1.2f,"crest starts up at blade");
+   p.act=Act.Idle;p.hero.position+=V.forward*9;
+   p.RequestTideSkill();Assert(!p.BeginTide(V.forward),"no second cast after landing");
+   for(int i=0;i<80&&p.tideSkill.WaveActive;i++){
+    Assert(p.tideRenderer.enabled,"visible until final sweep");
+    p.Step(0,0,dt);
+    if(p.tideSkill.Distance<6.1f)Assert(far.hp==8,"no early hit");
+   }
+   Assert(close.hp==6&&far.hp==6&&p.seenHit==2&&p.freeze==0,"air and far targets hit once without arresting player");
+   Assert(armor.hp==8&&p.seenArmor==1&&rear.hp==8&&side.hp==8&&high.hp==8,"armor, direction, width and terrain-relative height");
+   Assert(p.tideRenderer.enabled&&p.tideVertices[12*8+2].x>MineOrigin.x+6,"crest remains at terminal contact");
+   p.Step(0,0,.5f);Assert(!p.tideRenderer.enabled&&p.seenHit==2,"no lingering damage");
+  }
+  var cancel=new Pass{act=Act.AirStrike,airStrikeHit=true,airTime=.39f};
+  cancel.SetupTideWave();cancel.current.t=.14f;cancel.RequestTideSkill();
+  Assert(cancel.BeginTide(V.forward),"air windup");
+  cancel.Step(.14f,.20f,.06f);cancel.page=1;cancel.Step(.20f,.24f,.04f);
+  Assert(!cancel.tideRenderer.enabled&&!cancel.tideSkill.Casting&&!cancel.tideSkill.WaveActive&&cancel.tideCooldown>0,"menu cancels air charge, keeps cooldown");
+  var w=new Pass{act=Act.AirStrike,airStrikeHit=true,airTime=.37f,wall=2.1f};
+  w.SetupTideWave();w.current.t=.12f;var blocked=w.Create(0,2.22f);
+  w.ActiveEnemies=new[]{blocked};w.RequestTideSkill();Assert(w.BeginTide(V.forward),"air cast toward wall");
+  w.Step(.25f,.33f,.08f);w.Step(.33f,.50f,.17f);
+  Assert(blocked.hp==8&&w.tideSkill.Limit<=2.1f,"wall denies overlapping body behind it");
+ }
  public static void Main(){
   Pure();
   var p=new Pass();Resources.NaturalEnabled=true;p.SetupTideWave();Assert(p.tideMesh!=null&&p.tideMesh.triangles.Length==864,"pooled wave mesh created");var a=p.Create(0,.7f);var b=p.Create(.5f,3.5f);var sid=p.Create(1.4f,.7f);var behind=p.Create(0,-1);var high=p.Create(0,.7f,height:2);
@@ -141,6 +188,7 @@ public partial class Pass {
   var blockedTrained=new Pass{wall=4.5f};blockedTrained.life.tideRank=2;var beyondWall=blockedTrained.Create(0,5.5f);
   blockedTrained.ActiveEnemies=new[]{beyondWall};blockedTrained.Cast();blockedTrained.Step(0,1f,1f);
   Assert(beyondWall.hp==8&&blockedTrained.tideSkill.Limit<4.6f,"training cannot ignore walls");
+  AirReturns();
   Resources.NaturalEnabled=false;
   Console.WriteLine($"PASS {checks} active-skill rules/controller assertions, engine-independent stub fixture.");
  }
