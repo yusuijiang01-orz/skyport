@@ -9,16 +9,7 @@ public partial class Pass {
  Transform[] tradeCounterRoots=new Transform[2];
  // One batched static renderer per counter, reusing the exact existing
  // grocer atlas, normal/roughness and harbor shadow/day-night shader.
- bool TryBuildTradeCounter(int kind,string label,V center,float yaw){
-  if(kind!=4&&kind!=5)return false;
-  string key=kind==4?"smith":"gear";
-  var raw=Resources.Load<TextAsset>("TownLandmarks/trade-"+key);
-  var shader=Resources.Load<Shader>(GrocerPath+"pbr");
-  var albedo=Resources.Load<Texture2D>(GrocerPath+"albedo");
-  var surface=Resources.Load<Texture2D>(GrocerPath+"surface");
-  if(!raw||!shader||!shader.isSupported||!albedo||!surface)return false;
-  Transform root=null;Mesh mesh=null;Material material=null;
-  try{
+ static Mesh ReadTradeMesh(TextAsset raw,string key){
    using var r=new BinaryReader(new MemoryStream(raw.bytes,false));
    if(r.ReadUInt32()!=0x31505453)throw new InvalidDataException("STP1 header");
    int nv=r.ReadInt32(),ni=r.ReadInt32();
@@ -39,14 +30,27 @@ public partial class Pass {
    var ix=new int[ni];
    for(int i=0;i<ni;i++){ix[i]=r.ReadInt32();if(ix[i]<0||ix[i]>=nv)throw new InvalidDataException("STP1 index");}
    if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException("STP1 trailing bytes");
-   mesh=new Mesh{name="Trade counter "+key};mesh.SetVertices(pos);mesh.SetNormals(normal);mesh.SetTangents(tangent);mesh.SetUVs(0,uv);mesh.SetUVs(1,rect);mesh.SetColors(factor);mesh.SetTriangles(ix,0);mesh.RecalculateBounds();
+   var mesh=new Mesh{name=key};mesh.SetVertices(pos);mesh.SetNormals(normal);mesh.SetTangents(tangent);mesh.SetUVs(0,uv);mesh.SetUVs(1,rect);mesh.SetColors(factor);mesh.SetTriangles(ix,0);mesh.RecalculateBounds();
+   return mesh;
+ }
+ bool TryBuildTradeCounter(int kind,string label,V center,float yaw){
+  if(kind!=4&&kind!=5)return false;
+  string key=kind==4?"smith":"gear";
+  var raw=Resources.Load<TextAsset>("TownLandmarks/trade-"+key);
+  var shader=Resources.Load<Shader>(GrocerPath+"pbr");
+  var albedo=Resources.Load<Texture2D>(GrocerPath+"albedo");
+  var surface=Resources.Load<Texture2D>(GrocerPath+"surface");
+  if(!raw||!shader||!shader.isSupported||!albedo||!surface)return false;
+  Transform root=null;Mesh mesh=null;Material material=null;
+  try{
+   mesh=ReadTradeMesh(raw,"Trade counter "+key);
    material=new Material(shader){mainTexture=albedo};material.SetTexture("_Surface",surface);
    root=Form.Node(label+" · detailed counter",transform,V.zero);root.SetPositionAndRotation(center,Quaternion.Euler(0,yaw,0));
    root.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
    var renderer=root.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=material;
    root.gameObject.AddComponent<GrocerAsset>().Own(mesh,null,material);
    blocks.Add(renderer);tradeCounterRoots[kind-4]=root;
-   Debug.Log("TRADE_STALL_NATIVE_PASS "+key+" tris="+(ni/3)+" atlas shared");
+   Debug.Log("TRADE_STALL_NATIVE_PASS "+key+" tris="+(mesh.GetIndexCount(0)/3)+" atlas shared");
    return true;
   }catch(Exception e){
    if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}

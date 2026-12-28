@@ -1,0 +1,2 @@
+# Harbor owned shop placard
+Original Blender author asset. Existing grocer CC0 oak/canvas atlas shared, no additional texture downloads. The board and top supports use the existing native grocer footprint. `clearance.json` checks nearest surface of both attachment ends (<1mm) and conservative board AABB (0 intersecting native triangles). Four STP1 meshes: base sign + jade/amber status + a shared crate token. Runtime displays only after real first branch ownership; open status and first three stock markers use actual branch state. No collision or economy changes.

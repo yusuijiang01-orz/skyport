@@ -113,7 +113,7 @@ public partial class Pass {
   cruiser.position=new V(16.8f,2.57f+.056f*Sin(time),-36.4f);cruiser.rotation=Quaternion.Euler(0,90,0);
   RefreshFarmArt();
   for(int i=0;i<3;i++)displays[i].gameObject.SetActive(life.farm.plots[i].Status(FarmNow())==FarmStatus.Mature);
-  Retail();Auction();
+  Retail();Auction();RefreshOwnedShopSign();
  }
  bool Shopkeeper(Local actor,int i,float u,ref V pos,ref V facing,ref float step){
   // Shift workers stay by their counter. Walkers pause to look at nearby stalls.

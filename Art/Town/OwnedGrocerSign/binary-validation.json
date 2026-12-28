@@ -1,0 +1,22 @@
+{
+  "shop-sign": {
+    "vertices": 3869,
+    "triangles": 2136,
+    "bytes": 319688
+  },
+  "shop-open": {
+    "vertices": 960,
+    "triangles": 320,
+    "bytes": 76812
+  },
+  "shop-closed": {
+    "vertices": 960,
+    "triangles": 320,
+    "bytes": 76812
+  },
+  "shop-crate": {
+    "vertices": 432,
+    "triangles": 216,
+    "bytes": 35436
+  }
+}
