@@ -54,8 +54,8 @@ public partial class Pass {
   Shader.SetGlobalFloat("_CapitalSkyNight",capitalNight);Shader.SetGlobalFloat("_CapitalSkyTwilight",capitalTwilight);
   Shader.SetGlobalFloat("_CapitalSkyClock",time/60);
   Shader.SetGlobalFloat("_HarbourDusk",capitalNight);
-  Color fog=Color.Lerp(Hex(0x94bfd6),Hex(0x253856),capitalNight);
-  RenderSettings.fogColor=Color.Lerp(fog,Hex(0xe6a983),capitalTwilight*.26f);
+  Color fog=Color.Lerp(Hex(0xb4c7d1),Hex(0x273953),capitalNight);
+  RenderSettings.fogColor=Color.Lerp(fog,Hex(0xffbb89),capitalTwilight*.60f);
   V moonKey=capitalMoonDir.y>.04f?capitalMoonDir:-capitalSunDir;
   V luminary=capitalNight>.65f?moonKey:capitalSunDir;
   sun.transform.rotation=Quaternion.LookRotation(-luminary,V.up);
@@ -74,7 +74,7 @@ public partial class Pass {
   const int az=256,rad=25;
   for(int ring=0;ring<2;ring++){
    int count=(az+1)*(rad+1);var verts=new V[count];var cols=new Color[count];var ids=new int[az*rad*6];int k=0;
-   float start=ring==0?232:480,end=ring==0?545:930,baseHeight=ring==0?135:225;
+   float start=ring==0?232:480,end=ring==0?545:930,baseHeight=ring==0?92:177;
    for(int j=0;j<=rad;j++){
     float t=(float)j/rad,r=Lerp(start,end,t);
     for(int i=0;i<=az;i++){

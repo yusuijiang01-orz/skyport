@@ -451,8 +451,9 @@ public partial class Pass {
    // Skip always lands in an already walkable original harbor. It does
    // not award goods or money, complete a job, or create a new map.
    var dock=Place("dock");V spawn=At(9,-31);
-   if(dock!=null&&Free(spawn.x,spawn.z))hero.SetPositionAndRotation(spawn,Quaternion.identity);
-   else hero.SetPositionAndRotation(At(0,-53),Quaternion.identity);orbit=0;
+   // Face the open water and the bridge, keeping the original safe arrival point.
+   if(dock!=null&&Free(spawn.x,spawn.z)){orbit=90;hero.SetPositionAndRotation(spawn,Quaternion.Euler(0,orbit,0));}
+   else{orbit=0;hero.SetPositionAndRotation(At(0,-53),Quaternion.identity);}
   }
   if(complete&&!prologueReplay){state.prologuePending=false;Persist();Debug.Log("PROLOGUE_STAGE complete "+(old==PrologueStage.Welcome?"story":"skip"));}
   if(complete&&prologueReplay)Debug.Log("PROLOGUE_REPLAY_RETURN");prologueReplay=false;
@@ -548,7 +549,7 @@ public partial class Pass {
   if(prologueStage==PrologueStage.Chase){
    Box(new Rect(20,17,350,100),new Color(.03f,.04f,.06f,.78f),8);
    Text("白帆码头",35,38,24,cream);Text(prologuePursuitReleased?"追兵停手，去商铺。":prologueCaught?"安全时间，快离开！":"没有武器，快逃！",35,67,18,Color.white);
-   Text("移动摇杆"+"  ·  "+"跳跃 / 闪避",35,92,14,cream);
+   Text(Handheld?"摇杆移动  ·  跳跃 / 闪避":"WASD 移动  ·  空格跳跃  ·  K 闪避",35,92,14,cream);
    if((prologueCaught||prologuePursuitReleased||prologueElapsed>=9f)&&Btn(20,125,216,46,"前往商铺",true))AssistPrologueEscape();
    var bread=Place("bread");
    if(bread!=null){
@@ -563,10 +564,16 @@ public partial class Pass {
    if(Circle(w-rollPos.x,h-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
    if(Circle(w-jumpPos.x,h-jumpPos.y,66,TouchJump))RequestJump(.28f);
   }else{
-   float fullW=Screen.width/scale,fullX=-padL/scale;Box(new Rect(fullX,-padT/scale,fullW,padT/scale+55),Color.black,0);Box(new Rect(fullX,h-110,fullW,110+padB/scale),new Color(.02f,.028f,.04f,.90f),0);
+   float fullW=Screen.width/scale,fullX=-padL/scale;
+   Box(new Rect(fullX,-padT/scale,fullW,padT/scale+58),Hex(0x081516),0);
+   Box(new Rect(fullX,h-126,fullW,126+padB/scale),new Color(.027f,.062f,.067f,.965f),0);
+   string chapter=prologueStage==PrologueStage.Shop?"旧日商铺":prologueStage==PrologueStage.Voyage?"海上航线":"白帆码头";
+   Rose(43,29,14,true);Text("序  章",73,29,17,paperGold,false,93);
+   Stroke(144,20,144,38,Wash(brass,.6f));Heading(chapter,165,29,22,cream);
+
    string line=prologueStage==PrologueStage.Shop?(prologueElapsed<6?"那批货物消失后，我失去了一切。":prologueElapsed<13?"债主：开门！今天必须还钱！":"这座城没有我的容身之处了。"):prologueStage==PrologueStage.Voyage?(prologueElapsed<10?"下一艘商船，前往白帆码头。":"远方就是浮空港。也许这里还有机会。"):"商人：你先躲在这里。码头正缺人送货。";
    if(prologueStage==PrologueStage.Confrontation)line=prologueElapsed<2.4f?"债主：就是这个商人！抓住他！":prologueElapsed<6.9f?"债主：欠的钱怎么还？！":"有人来了！快走！";
-   Text(line,52,prologueStage==PrologueStage.Welcome?h-86:h-62,24,cream,true,w-104);
+   StoryLine(line,prologueStage==PrologueStage.Welcome);
    if(prologueStage==PrologueStage.Welcome){
     Text("浮空港",w/2-210,h*.36f,58,cream,true,420);
     if(Btn(w/2-110,h-53,220,40,"开始旅程",true))FinishPrologue(true);

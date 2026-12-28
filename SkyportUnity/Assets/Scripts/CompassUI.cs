@@ -32,8 +32,10 @@ public partial class Pass {
  void BakeMap(Vector2 p){
   if(!island){island=new Texture2D(Span,Span,TextureFormat.RGBA32,false);island.wrapMode=TextureWrapMode.Clamp;}
   mapPos=p;
-  Color32 forest=Hex(0x477963),shore=Hex(0xe6c289),paving=Hex(0xfce1ad),block=Hex(0xb9805b),ocean=Hex(0x387f98),lawn=Hex(0x93b171),pool=Hex(0x50abbd),jetty=Hex(0xb58c65);
-  for(int j=0;j<Span;j++)for(int i=0;i<Span;i++){
+  Color32 forest=Hex(0x778475),shore=Hex(0xcfbf98),paving=Hex(0xe2d5b5),block=Hex(0x887665),ocean=Hex(0x47777b),lawn=Hex(0xa9ad8b),pool=Hex(0x599698),jetty=Hex(0x90795e);
+  for(int j=0;j<Span;j++){
+   float lane=Track(p.y+(j-79.5f)*.225f);
+   for(int i=0;i<Span;i++){
    float dx=i-79.5f,dz=j-79.5f;
    int k=j*Span+i;
    if(dx*dx+dz*dz>6350){tiles[k]=default;continue;}
@@ -47,6 +49,10 @@ public partial class Pass {
     if(Abs(z+12)<3.5f&&Abs(Abs(x)-4)<3)c=x<0?shore:forest;
     if(x< -13&&Abs(Repeat(z+56,8)-3)<2.8f)c=block;
     foreach(var b in houses)if(Abs(b.x-x)<(b.x==0?4:3)&&Abs(b.y-z)<3)c=block;
+   }else if(z>=-6&&x<PierEnd){
+    c=Bank(x,z)<2.15f?ocean:Abs(x-lane)<(z>20?2.1f:1.4f)?paving:lawn;
+    if(Bridge(x,z))c=jetty;
+    foreach(var hut in villageHomes)if(Abs(x-hut.x)<3.11f&&Abs(z-hut.y)<2.66f)c=block;
    }else if(Abs(x)<1.5f)c=shore;
    if(x>=PierEnd){
     c=z>=SouthRoad-1.5f?paving:ocean;
@@ -56,42 +62,63 @@ public partial class Pass {
     float cx=x-CapitalOrigin.x,cz=z-CapitalOrigin.z;
     c=capitalGrid.TryHeight(cx,cz,out float elevation)?(Abs(cx)<5||Abs(cz)<4?paving:lawn):block;
    }
-   tiles[k]=c;
+   float f=(1-.27f*SmoothStep(0,1,Clamp01((dx*dx+dz*dz-3900)/2450f)))*(.962f+.065f*PerlinNoise(i*.16f,j*.16f));
+   tiles[k]=new Color32((byte)(c.r*f),(byte)(c.g*f),(byte)(c.b*f),227);
+  }
   }
   island.SetPixels32(tiles);island.Apply(false,false);
  }
  void CompassHUD(){
   if(inspect){if(Btn(W-185,26,157,56,"返回游戏"))inspect=false;return;}
-  var menu=new Rect(W-112,12,104,104);
-  Paint(Trim.Menu,menu);
-  if(unreadLoss)Box(new Rect(W-46,20,21,21),hot,11);
+  var menu=Handheld?new Rect(W-112,12,104,104):new Rect(W-82,22,54,54);
+  var b=menu.center;
+  float rad=Handheld?36:25;
+  Box(new Rect(b.x-rad,b.y-rad,rad*2,rad*2),night,rad);
+  Box(new Rect(b.x-rad,b.y-rad,rad*2,rad*2),brass,rad,1.15f);
+  for(int n=-1;n<=1;n++)Box(new Rect(b.x-rad*.44f,b.y+n*rad*.24f-1,rad*(n==1?.6f:.88f),2.2f),cream,1);
+  if(unreadLoss)Box(new Rect(b.x+rad*.52f,b.y-rad,13,13),hot,7);
   if(GUI.Button(menu,"",GUIStyle.none)){Cue(1);page=6;return;}
   Vector2 p=new Vector2(hero.position.x,hero.position.z);
-  var map=new Rect(70,4,202,202);
+  var map=LocalChart;var mid=map.center;
+  float r=Handheld?82:72;
   if(Event.current.type==EventType.Repaint){
    if(!island||(mapPos-p).sqrMagnitude>.09f)BakeMap(p);
-   Box(new Rect(84,18,174,174),night,87);GUI.DrawTexture(new Rect(87,21,168,168),island);
-   Paint(Trim.Map,map);
+   void Disc(float d,Color color,float border=0)=>Box(new Rect(mid.x-d,mid.y-d,d*2,d*2),color,d,border);
+   Disc(r+5,night);
+   GUI.DrawTexture(new Rect(mid.x-r,mid.y-r,r*2,r*2),island);
+   Disc(r+1,brass,1.6f);
+   Disc(r-4,new Color(1,.94f,.8f,.48f),.9f);
    foreach(var v in data.venues){
-    var delta=new Vector2(v.x-p.x,p.y-v.z)*4.55f;
+    var delta=new Vector2(v.x-p.x,p.y-v.z)*(r/18f);
     bool target=pin==v;
-    if(!target&&(delta.sqrMagnitude>5150||delta.sqrMagnitude<175))continue;
-    Vector2 m=map.center+Vector2.ClampMagnitude(delta,72);
-    float d=target?9:5;
-    Box(new Rect(m.x-d,m.y-d,d*2,d*2),night,d);
-    Box(new Rect(m.x-d+1.7f,m.y-d+1.7f,d*2-3.4f,d*2-3.4f),target?gold:Color.white,d);
+    if(!target&&(delta.sqrMagnitude>(r-8)*(r-8)||delta.sqrMagnitude<126))continue;
+    Vector2 m=mid+Vector2.ClampMagnitude(delta,r-8);
+    if(target)AtlasGem(m.x,m.y,8,Hex(0xffbd50));
+    else{
+     Box(new Rect(m.x-5,m.y-5,10,10),enamel,5);
+     Box(new Rect(m.x-2,m.y-2,4,4),cream,2);
+    }
    }
    var old=GUI.matrix;
-   GUI.matrix=old*Matrix4x4.TRS(new Vector3(map.center.x,map.center.y,0),Quaternion.Euler(0,0,orbit),Vector3.one);
-   Box(new Rect(-14,-14,28,28),Hex(0x143853),14);
-   for(int i=0;i<10;i++)Box(new Rect(-1-i,-17+i*2,2+i*2,2.3f),mint,0);
+   GUI.matrix=old*Matrix4x4.TRS(new Vector3(mid.x,mid.y,0),Quaternion.Euler(0,0,orbit),Vector3.one);
+   Box(new Rect(-10,-10,20,20),enamel,10);
+   for(int i=0;i<8;i++)Box(new Rect(-1-i,-12+i*2,2+i*2,2.3f),cream,0);
    GUI.matrix=old;
-   Box(new Rect(155,5,32,32),enamel,16);Box(new Rect(155,5,32,32),brass,16,2);Text("N",155,20,20,cream,true,32);
-   Box(new Rect(154,172,34,34),enamel,17);Box(new Rect(154,172,34,34),brass,17,2);Emblem(Trim.Anchor,171,189,25);
+   Box(new Rect(mid.x-11,mid.y-r-11,22,22),enamel,11);
+   Text("N",mid.x-11,mid.y-r,15,cream,true,22);
+   AtlasGem(mid.x,mid.y+r+1,4,cream);
+   AtlasGem(mid.x-r-1,mid.y,3,cream);
+   AtlasGem(mid.x+r+1,mid.y,3,cream);
+   if(!Handheld){
+    float y=mid.y-r-35;
+    FadeInk(new Rect(0,y-17,239,35),.79f);
+    AtlasGem(44,y,7,cream);
+    Text(CapitalExploring?CapitalDistrict():District(),63,y,20,cream,false,250);
+   }
   }
   if(GUI.Button(map,"",GUIStyle.none)){Cue(1);page=CapitalExploring?12:4;}
-  var face=new Rect(0,9,101,101);
-  Paint(Trim.Face,face);
+  var face=Handheld?new Rect(8,14,81,81):new Rect(24,26,61,61);
+  if(Handheld||OnCauseway)FaceMedallion(face);
   if(GUI.Button(face,"",GUIStyle.none)){Cue(1);if(CapitalExploring)page=2;else inspect=true;}
  }
 }

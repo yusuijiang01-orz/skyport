@@ -1,5 +1,6 @@
 mergeInto(LibraryManager.library,{
- HarborInset:function(i){return window.skyInsets?window.skyInsets[i]:0;},
+ HarborTouchDevice:function(){return (navigator.maxTouchPoints>0 && (!window.matchMedia || window.matchMedia("(pointer: coarse)").matches))?1:0;},
+ HarborInset:function(i){if(!window.portFirstFrame){window.portFirstFrame=true; window.dispatchEvent(new Event('port-first-frame'));}return window.skyInsets?window.skyInsets[i]:0;},
  HarborDesk:function(i,x,y,w,h){if(window.skyDesk)window.skyDesk(i,x,y,w,h);},
  GuideInput:function(x,y,w,h){
   var el=document.getElementById("town-search");
@@ -7,7 +8,7 @@ mergeInto(LibraryManager.library,{
   if(!el){
    el=document.createElement("input");el.id="town-search";el.type="search";el.maxLength=36;
    el.placeholder="搜索地点、工作或拼音";el.autocomplete="off";
-   el.style.cssText="position:fixed;z-index:99;background:#081929;border:1px solid #557285;border-radius:10px;padding:0 14px;color:#fff;box-sizing:border-box;touch-action:manipulation;font: max(16px,2.7vh) sans-serif";
+   el.style.cssText="position:fixed;z-index:99;background:#0a1c1f;border:0;border-bottom:1px solid #b79e70;border-radius:0;padding:0 14px;color:#fff;box-sizing:border-box;touch-action:manipulation;font: max(16px,2.7vh) sans-serif";
    ["keydown","keyup","keypress"].forEach(function(name){el.addEventListener(name,function(e){e.stopPropagation();if(e.key==="Enter"&&!e.isComposing){el.blur();Module.canvas.focus();}});});
    document.body.appendChild(el);
   }

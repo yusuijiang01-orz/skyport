@@ -34,10 +34,8 @@ public partial class Pass {
  }
  bool ShopButton(float x,float y,float w,float h,string title,bool active=false){
   var r=new Rect(x,y,w,h);
-  Box(r,active?Hex(0x254c46):Hex(0x1a303b),5);
-  Box(r,active?Hex(0xc9ae79):new Color(.75f,.70f,.57f,.34f),5,1.2f);
-  if(active)Box(new Rect(x+1,y+7,3,h-14),gold,1);
-  Text(title,x,y+h*.5f,19,active?cream:Hex(0xd9e2de),true,w);
+  if(title=="×")return ClosePage(r);
+  TabSurface(r,title,active,18);
   bool click=GUI.Button(r,"",GUIStyle.none);if(click)Cue(1);return click;
  }
  void ShopRoom(){
@@ -46,9 +44,7 @@ public partial class Pass {
   Color line=new Color(.73f,.67f,.52f,.33f), muted=Hex(0x9bafaf), panel=Hex(0x142731);
   Box(new Rect(0,0,W,Ht),new Color(.015f,.03f,.04f,.45f),0);
   Box(new Rect(x+3,y+5,880,570),new Color(0,0,0,.36f),8);
-  Box(frame,new Color(.048f,.10f,.135f,.97f),8);
-  Box(frame,Hex(0x9f8b64),8,1.4f);
-  Box(new Rect(x+24,y+9,832,2),Hex(0xc0a570),1);
+  Book(frame);
   Text("海风商店  /  "+(store+1)+" 店",x+24,y+37,28,cream);
   Text("现金 "+Coins(state.cash)+" 金",x+325,y+37,20,gold,false,177);
   for(int i=0;i<life.shops;i++)if(ShopButton(x+505+i*92,y+14,84,48,(i+1)+" 店",store==i))store=i;

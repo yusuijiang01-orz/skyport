@@ -86,5 +86,5 @@ Shader "Skyport/MineBossLit" {
    ENDCG
   }
  }
- Fallback "Unlit/Texture"
+ Fallback "Diffuse"
 }

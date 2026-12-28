@@ -6,10 +6,13 @@ Shader "Port/ClearTide" {
    Blend SrcAlpha OneMinusSrcAlpha
    ZWrite Off Cull Off
    CGPROGRAM
+   #pragma target 3.0
    #pragma vertex vert
    #pragma fragment frag
    #include "UnityCG.cginc"
+   #include "Headland/Surface.cginc"
    float _Spray,_HarbourDusk;
+   float4 _CapitalSkySun;
    struct v2f { float4 pos:SV_POSITION; float3 p:TEXCOORD0; half4 c:COLOR; float2 stream:TEXCOORD1; };
    v2f vert(appdata_full v){
     v2f o;float3 p=mul(unity_ObjectToWorld,v.vertex).xyz;
@@ -32,6 +35,25 @@ Shader "Port/ClearTide" {
     float depth=saturate((st.x-13)*.066);
     half3 c=lerp(i.c.rgb,half3(.14,.66,.89),.15)+wave*.035+sparkle*.52;
     float alpha=lerp(.39,.94,depth)+sparkle*.29;
+    if(_Spray<.5 && st.x>12.6) {
+     float2 swell=tex2D(_LichenRelief,st*.084+float2(.019,.044)*t).rg*2-1;
+     float2 chop=tex2D(_LichenRelief,st.yx*float2(.22,.15)+float2(-.057,.019)*t+swell*.044).gr*2-1;
+     float3 v=normalize(_WorldSpaceCameraPos-i.p);
+     float3 n=normalize(float3((swell.x+chop.x)*.32,1,(swell.y+chop.y)*.25));
+     float3 ray=reflect(-v,n);
+     float fresnel=pow(1-saturate(dot(v,n)),3.4);
+     float3 sky=lerp(float3(.77,.831,.86),float3(.237,.458,.63),saturate(ray.y*1.65));
+     float3 water=lerp(float3(.108,.465,.427),float3(.045,.176,.243),smoothstep(0,1,depth));
+     float gloss=pow(saturate(dot(ray,_CapitalSkySun.xyz)),110);
+     float crest=smoothstep(.39,.56,swell.y+chop.x*.58);
+     float pier=abs(st.y+31)-2.14;
+     float coast=min(st.x-13,st.x<25?max(pier,0):20);
+     float foam=saturate(1-coast*2.4)*smoothstep(.25,.67,Patina(st*3.4+t*.48));
+     c=lerp(water,sky,.09+fresnel*.77)+half3(1,.84,.69)*gloss*2.5+foam*.48+crest*.185;
+     c*=1-.47*saturate(1-max(0,pier)*1.48)*saturate(26-st.x);
+     c+=half3(.07,.092,.08)*sin(st.x*2.+swell.y*10+st.y*1.4)*(1-depth);
+     alpha=.86+.14*fresnel;
+    }
     if(_Spray>.5){
      float u=i.stream.x;
      float flow=u*34-t*18+i.stream.y*1.87;

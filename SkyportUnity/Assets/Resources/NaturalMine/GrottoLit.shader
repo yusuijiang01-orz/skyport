@@ -18,6 +18,7 @@ Shader "Skyport/GrottoLit" {
    #pragma vertex vert
    #pragma fragment frag
    #include "UnityCG.cginc"
+   #include "../Headland/Surface.cginc"
    sampler2D _MainTex;
    float _Mode,_Flash,_DeathFade;
    float4 _MineLampA,_MineLampB,_Walker,_Guardian;
@@ -68,6 +69,11 @@ Shader "Skyport/GrottoLit" {
      float2 tc=float2(.87*p.x+.49*p.z,-.49*p.x+.87*p.z)*.34;
      tc+=float2(.047,.031)*field(p.xz*.75);
      float3 al=tex2D(_MainTex,tc).rgb;
+     if(_ScenicGrade>.5){
+      float2 relief=tex2D(_LichenRelief,tc*.84).rg*2-1;
+      n=normalize(n+float3(relief.x,0,relief.y)*.44);
+      al*=.74+.61*tex2D(_Lichen,tc*.84).g;
+     }
      float height=al.g;
      float2 bump=float2(tex2D(_MainTex,tc+float2(.0024,0)).g,tex2D(_MainTex,tc+float2(0,.0024)).g)-height;
      float wet=smoothstep(.58,.78,field(p.xz*.61)+.14*field(p.zx*2.7)-.26*(height-.36));
@@ -148,4 +154,5 @@ Shader "Skyport/GrottoLit" {
    ENDCG
   }
  }
+ Fallback "Diffuse"
 }

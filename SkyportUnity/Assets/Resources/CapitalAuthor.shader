@@ -15,6 +15,7 @@ Shader "Port/CapitalAuthor" {
  #include "Lighting.cginc"
  #include "AutoLight.cginc"
  #include "CapitalLocalLights.cginc"
+ #include "Headland/Surface.cginc"
  struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; float2 material:TEXCOORD0; float2 detail:TEXCOORD1; float2 baked:TEXCOORD2; };
  struct v2f { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float3 world:TEXCOORD1; fixed4 color:COLOR; UNITY_FOG_COORDS(2) SHADOW_COORDS(3) float4 appearance:TEXCOORD4; float2 baked:TEXCOORD5; };
  float _Mode,_AuthoredMerchant,_BakedMerchant,_CarvedLamp,_CivicPaving,_MasonryFinish; sampler2D _MerchantBake;
@@ -181,6 +182,27 @@ Shader "Port/CapitalAuthor" {
  float3 baseColor=i.color.rgb;
  if(masonry>.5){baseColor=LimestoneFinish(i.world,n,baseColor,distance(_WorldSpaceCameraPos,i.world));detail=lerp(detail,1,.48); }
  if(_Mode==0&&_AuthoredMerchant<.5&&_CarvedLamp<.5&&_CivicPaving>.5&&i.appearance.z>.75)baseColor=CivicStoneFinish(i.world.xz,baseColor,sun,distance(_WorldSpaceCameraPos,i.world));
+ // Retain the limestone bond, inlaid gold and baked merchant lighting.
+ if(_ScenicGrade>.5 && masonry>.5){
+   float2 face=float2(abs(n.x)>abs(n.z)?i.world.z:i.world.x,i.world.y);
+   float3 patina=tex2D(_Lichen,face*.196).rgb;
+   float2 chisel=tex2D(_LichenRelief,face*.196).rg*2-1;
+   float edge=saturate(.65-i.world.y*.108)*(.52+.48*Patina(face*.34));
+   baseColor*=.935+.21*patina.g+.115*dot(chisel,float2(.54,.84));
+   baseColor=lerp(baseColor,patina*float3(.79,.78,.7),edge*.36);
+ }
+ if(_ScenicGrade>.5&&_Mode==0&&_AuthoredMerchant<.5&&_CarvedLamp<.5&&_CivicPaving>.5&&i.appearance.z>.75){
+   float2 xy=i.world.xz*.22;
+   float2 slope=tex2D(_LichenRelief,xy).rg*2-1;
+   float3 dust=tex2D(_Lichen,xy).rgb;
+   float damp=smoothstep(.53,.92,Patina(i.world.xz*.28)+.063*Patina(xy*14));
+   float3 toEye=normalize(_WorldSpaceCameraPos-i.world);
+   float3 stoneNormal=normalize(n+float3(slope.x,0,slope.y)*.36);
+   baseColor*=(.72+.49*dust.g+.21*dot(slope,sun.xz))*(1-.22*damp);
+   finish+=visibility*float3(.83,.81,.7)*pow(saturate(dot(stoneNormal,normalize(toEye+sun))),35)*(.037+.22*damp);
+   finish+=float3(.073,.112,.134)*damp*pow(1-saturate(dot(toEye,stoneNormal)),3);
+   lit*=CloudCover(i.world);
+ }
  fixed4 c=fixed4(baseColor*lit*detail+finish,1);
  if(_BakedMerchant>.5){
   // The 4K atlas contains actual Blender material response, direct and

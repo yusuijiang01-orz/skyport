@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 using V=UnityEngine.Vector3;
 public partial class Pass{
  Texture2D portrait;Font font;
- Color night=new Color(.035f,.112f,.164f,.79f),cream=Hex(0xffefd0),mint=Hex(0x76efc2),hot=Hex(0xff936c);
+ Color night=new Color(.03f,.073f,.081f,.79f),cream=Hex(0xfff1d7),mint=Hex(0xaddaca),hot=Hex(0xff936c);
  GUIStyle letters;
  float scale=>Min((Screen.width-padL-padR)/1180f,(Screen.height-padT-padB)/720f);
  float W=>(Screen.width-padL-padR)/scale;
@@ -13,7 +13,7 @@ public partial class Pass{
  bool hidden;
 
  // Brass compass fittings shared by the town HUD and both travel guides.
- static readonly Color brass=Hex(0xeec47d),enamel=Hex(0x102e40);
+ static readonly Color brass=Hex(0xdec08c),enamel=Hex(0x20383c);
  void AtlasGem(float x,float y,float size,Color core){
   var old=GUI.matrix;
   GUI.matrix=old*Matrix4x4.TRS(new V(x,y,0),Quaternion.Euler(0,0,45),V.one);
@@ -39,27 +39,30 @@ public partial class Pass{
  }
  void Emblem(Trim id,float x,float y,float size)=>Paint(id,new Rect(x-size/2,y-size/2,size,size));
  bool PortAction(Rect r,string label){
-  Paint(Trim.Action,r);
-  int size=Min(25,FloorToInt((r.width-46)/Max(1,label.Length)));
-  Text(label,r.x,r.center.y-1,Max(17,size),cream,true,r.width);
+  bool focus=r.Contains(Event.current.mousePosition);
+  Rect plate=new Rect(r.x+4,r.y+6,r.width-8,r.height-12);
+  if(!Handheld&&r.width>260)plate=new Rect(r.center.x-120,r.center.y-21,240,42);
+  Linen(plate,focus?Hex(0x315550):new Color(.032f,.085f,.086f,.92f));
+  BookRule(plate.x,plate.y,plate.width,.87f);
+  BookRule(plate.x,plate.yMax,plate.width,.64f);
+  float px=plate.x+19+(focus?3:0);
+  Stroke(px-4,plate.center.y-5,px+1,plate.center.y,paperGold,1.65f);
+  Stroke(px+1,plate.center.y,px-4,plate.center.y+5,paperGold,1.65f);
+  int size=Min(Handheld?22:19,FloorToInt((plate.width-32)/Max(1,label.Length)));
+  Text(label,plate.x+9,plate.center.y,Max(14,size),cream,true,plate.width-12);
   if(!GUI.Button(r,"",GUIStyle.none))return false;
   Cue(1);return true;
  }
  void AtlasPanel(Rect r,float radius){
-  Box(new Rect(r.x,r.y+4,r.width,r.height),new Color(.01f,.04f,.07f,.38f),radius);
-  Box(r,new Color(.026f,.104f,.152f,.95f),radius);
-  Box(r,brass,radius,2);
-  Box(new Rect(r.x+5,r.y+5,r.width-10,r.height-10),new Color(.55f,.81f,.81f,.34f),radius-4,1.5f);
+  Book(r);
  }
  void AtlasGuide(float x,float y,string title){
-  AtlasPanel(new Rect(x,y,1044,638),22);
-  Box(new Rect(x+15,y+13,1014,56),enamel,14);
-  AtlasGem(x+49,y+41,13,mint);
-  Text(title,x+82,y+41,32,cream,false,450);
-  Box(new Rect(x+32,y+70,980,2),new Color(.96f,.79f,.46f,.55f),1);
-  AtlasGem(x+522,y+70,6,cream);
+  Book(new Rect(x,y,1044,638));
+  Rose(x+53,y+41,18,true);Heading(title,x+89,y+41,34,cream,false,450);
+  BookRule(x+32,y+76,980,.65f);
  }
  void SetupUI(){
+  DetectDisplay();
   portEnamel=Resources.Load<Texture2D>("PortEnamel");
   portrait=Resources.Load<Texture2D>("MioPortrait");
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -67,9 +70,10 @@ public partial class Pass{
 #else
   font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","PingFang SC","Noto Sans CJK SC","Arial"},20);
 #endif
+  BindJournal();
  }
- Rect autoRect=>new Rect(28,CommissionJourney&&!Safe?342:295,158,64);
- readonly Rect townGoalRect=new Rect(35,277,278,57);
+ Rect autoRect=>Handheld?new Rect(28,CommissionJourney&&!Safe?342:295,158,64):new Rect(96,CommissionJourney&&!Safe?155:106,134,41);
+ Rect townGoalRect=>Handheld?new Rect(35,277,278,57):new Rect(95,99,230,51);
   bool DockContext=>hero!=null&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&DockEntranceNear(Place("dock"));
   Rect DockTalkRect=>new Rect(W/2-145,Ht-229,290,64);
   bool DeliveryAtDestination=>state.parcel&&DockEntranceNear(Place("bread"));
@@ -110,7 +114,12 @@ public partial class Pass{
   if(page!=1)keypad=0;
   touchHeld=false;
   if(page!=4&&Input.GetKeyDown(KeyCode.Tab))page=page==1?0:1;
-  if(Input.GetKeyDown(KeyCode.Escape))page=0;
+  if(Input.GetKeyDown(KeyCode.Escape)){page=0;inspect=false;}
+  if(page==6){
+   if(Input.GetKeyDown(KeyCode.DownArrow))drawerChoice=(drawerChoice+1)%6;
+   if(Input.GetKeyDown(KeyCode.UpArrow))drawerChoice=drawerChoice<1?5:drawerChoice-1;
+   if(Input.GetKeyDown(KeyCode.Return)&&drawerChoice>=0)drawerConfirm=true;
+  }else{drawerChoice=-1;drawerConfirm=false;}
   if(Input.GetKeyDown(KeyCode.F2))hidden=!hidden;
   if(!InQuarry&&!CapitalExploring&&Input.GetKeyDown(KeyCode.Q)&&page==0)inspect=!inspect;
   if(page==0){
@@ -171,38 +180,43 @@ public partial class Pass{
   moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
   if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
   var mouseLocal=MapTouch(Input.mousePosition);
-  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!HotbarRect.Contains(mouseLocal)&&(!TownGoalVisible||!townGoalRect.Contains(mouseLocal))&&(!ReliefNoticeVisible||!ReliefNoticeRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
+  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!LocalChart.Contains(mouseLocal)&&HotbarHit(Input.mousePosition)==-1&&!HotbarRect.Contains(mouseLocal)&&(!TownGoalVisible||!townGoalRect.Contains(mouseLocal))&&(!ReliefNoticeVisible||!ReliefNoticeRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
    anchor=Input.mousePosition;drag=true;
   }
   if(!Input.GetMouseButton(0)||page!=0)drag=false;
   stick=drag?Vector2.ClampMagnitude(((Vector2)Input.mousePosition-anchor)/(scale*62),1):Vector2.zero;
  }
  void Box(Rect rect,Color c,float radius=12,float border=0){
+  // A modal veil must reach the physical edge even when the control area is inset.
+  if(rect.x==0&&rect.y==0&&radius==0&&rect.width==W&&rect.height==Ht){
+   rect=new Rect(-padL/scale-52,-padT/scale-17,Screen.width/scale+104,Screen.height/scale+34);
+  }
   GUI.DrawTexture(rect,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,border,radius);
  }
+ int ReadableSize(string s,int size,float width){
+  if(!touchDevice||size<15||size>=32||string.IsNullOrEmpty(s))return size;
+  float units=0;
+  foreach(char c in s)units+=c==' '?.32f:c<128?.64f:1.02f;
+  int desired=RoundToInt(size*(size<=20?1.23f:1.13f));
+  return Max(size,Min(desired,FloorToInt((width-4)/units)));
+ }
  void Text(string s,float x,float y,int size,Color col,bool center=false,float w=340){
+  var previousFont=letters.font;
+  if(size>=22&&headingFont)letters.font=headingFont;
+  size=ReadableSize(s,size,w);
   letters.fontSize=size;letters.alignment=center?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
   var r=new Rect(x,y-size*.8f,w,size*1.6f);
   letters.normal.textColor=new Color(0,0,0,.46f);GUI.Label(new Rect(r.x+1,r.y+1,r.width,r.height),s,letters);
-  letters.normal.textColor=col;GUI.Label(r,s,letters);
+  letters.normal.textColor=col;GUI.Label(r,s,letters);letters.font=previousFont;
  }
  bool Btn(float x,float y,float w,float h,string title,bool on=false){
   Rect r=new Rect(x,y,w,h);
-  bool header=title=="资产"||title=="排行"||title=="导览 · 行囊";
-  bool jewel=on&&w>=180&&h>=42;
-  float round=jewel?Min(22,h*.46f):header?16:Min(12,h*.25f);
-  Box(new Rect(x,y+3,w,h),new Color(.02f,.04f,.08f,.24f),round);
-  Box(r,on?Hex(0x08776f):header?night:enamel,round);
-  if(jewel){
-   Box(new Rect(x+5,y+5,w-10,h-10),new Color(.42f,1,.9f,.48f),round-4,1.6f);
-   if(title.Length*19<w-65){AtlasGem(x+19,y+h/2,4,cream);AtlasGem(x+w-19,y+h/2,4,cream);}
-  }
-  if(header)Symbol(x+24,y+h*.5f,16,title);
-  Box(r,on?brass:new Color(.83f,.77f,.58f,.57f),round,on?2.3f:1.6f);
-  Text(title,x+(header?15:0),y+h*.5f,18,on||header?Color.white:cream,true,w);
+  if(title=="×")return ClosePage(r);
+  TabSurface(r,title,on,18);
   bool click=GUI.Button(r,"",GUIStyle.none);if(click)Cue(1);return click;
  }
  bool Circle(float x,float y,float r,int symbol,bool held=false,float remaining=0){
+  if(!Handheld&&symbol<=TouchRoll)return KeyAction(symbol,held,remaining);
   var rect=new Rect(x-r,y-r,r*2,r*2);
   DrawTouchAction(x,y,r,symbol,held,remaining);
   bool clicked=GUI.Button(rect,"",GUIStyle.none)&&Time.unscaledTime>=touchUntil;
@@ -213,11 +227,9 @@ public partial class Pass{
   if(hidden||cam==null||portrait==null||walletOpen)return;
   GUI.matrix=Matrix4x4.TRS(Origin,Quaternion.identity,new V(scale,scale,1));
   letters??=new GUIStyle(GUI.skin.label){font=font,padding=new RectOffset(0,0,0,0),wordWrap=false};
+  if(nativeTitle){DrawPortTitle();return;}
   if(PrologueActive){DrawPrologue();return;}if(hurt>0)Box(new Rect(0,0,W,Ht),new Color(1,.18f,.06f,hurt*.32f),0);
-  if(page==0)PlayHUD();else{
-   Panel();
- 
-  }
+  PageTurn();
   if(page==0)OfflineBanner();
   if(fade>0&&(page==0||!checking)){
    float y=page==0?(CapitalExploring?14:!InQuarry&&Safe?124:MineFocused?Ht-56:Ht-262):14;
@@ -230,15 +242,13 @@ public partial class Pass{
   if(CapitalExploring){CapitalHUD();return;}
   if(!InQuarry)CompassHUD();if(inspect||page!=0)return;
   if(OnCauseway){CausewayHUD();return;}
-  Text(District(),w/2-140,h-39,24,cream,true,280);
-  for(int side=-1;side<=1;side+=2){
-   Box(new Rect(w/2+(side<0?-212:19),h-17,193,2),brass,1);
-   Emblem(Trim.Star,w/2+side*152,h-16,19);
-  }
-  if(hp==100&&Safe&&!InQuarry)Emblem(Trim.Anchor,w/2,h-16,31);
-  else{
-   Box(new Rect(w/2-146,h-10,292,9),night,5);
-   Box(new Rect(w/2-144,h-8,hp*2.88f,6),mint,4);
+  if(Handheld||InQuarry)Text(District(),w/2-140,h-37,21,cream,true,280);
+  if(hp<100||!Safe||InQuarry){
+   float y=Handheld||InQuarry?h-14:89;
+   float x=Handheld||InQuarry?w/2-146:98;
+   float len=Handheld||InQuarry?292:204;
+   Box(new Rect(x,y,len,8),night,4);
+   Box(new Rect(x+2,y+2,Clamp01(hp*.01f)*(len-4),4),hp<25?hot:mint,2);
   }
   string title=state.delivery?"药箱委托":state.boat?"晨曦号已升空":state.count==0?"山径初遇":state.count<2?"紫雾蔓延":"商会风声";
   string note=state.delivery?"过桥，交给左侧的药店":state.boat?"沿村道前往天空港":state.count==0?(autoFight?"靠近史莱姆，自动挥剑":"按 J 或点攻击，连按三段"):state.count<2?"再完成一次委托，解锁杠杆":toxic?"毒史莱姆出现，留意药价":"查看交易所，购置飞空艇";
@@ -262,12 +272,7 @@ public partial class Pass{
    title="农场经营";note=GardenSaleGuide?"收成价值 "+Merchandise()+" 金":aim==-2?"补水后可继续灌溉":aim>=0?GardenVerb(aim):"面向地块，种植或收获";
   }
   bool goal=TownGoalVisible;
-  Paint(Trim.Quest,new Rect(2,189,346,goal?157:100));
-  Text(title,67,goal?224:219,Min(28,219/Max(1,title.Length)),cream,false,224);
-  // Reserve the right side for the sailboat, even when the objective changes.
-  float noteX=goal&&note.Length<=10?67:30;
-  Text(note,noteX,goal?256:252,Min(20,FloorToInt((276-noteX)/Max(1,note.Length))),Color.white,false,276-noteX);
-  // One primary objective; alternate locations remain on the minimap guide and at each NPC.
+  QuestLine(title,note);
   if(goal){
    var r=townGoalRect;
    if(GardenSaleGuide){if(PortAction(r,"出售收成  >"))Navigate(Place("shop"));}
@@ -321,16 +326,18 @@ public partial class Pass{
   if(page==5){Commerce();return;}
   float x=W-524,y=(Ht-600)/2;
   Box(new Rect(0,0,W,Ht),new Color(.02f,.04f,.09f,.25f),0);
-  Box(new Rect(x,y,498,600),new Color(.032f,.086f,.135f,.965f),22);Box(new Rect(x,y,498,600),cream,22,1.3f);
-  Frame(x,y,498);Text(page==2?"港城资产":shared?"全服交易榜":"本地财富榜",x+26,y+42,26,cream);
+  Book(new Rect(x,y,498,600));
+  Frame(x,y,498);Heading(page==2?"港城资产":shared?"全服交易榜":"本地财富榜",x+26,y+42,26,cream);
   Text(Coins(state.cash)+" 金",x+293,y+43,18,gold);
   if(Btn(x+434,y+19,43,43,"×")){page=0;return;}
   if(page==2){
    for(int i=0;i<2;i++){
     bool owned=i==0?state.manor:state.boat;int cost=i==0?64:120;
     float t=y+126+i*108;
-    Text(i==0?"海景宅邸":"晨曦号飞空艇",x+26,t,22,Color.white);
-    Text(cost+" 金币",x+26,t+34,16,gold);
+    MarginMark(i==0?2:3,x+50,t+14);
+    Heading(i==0?"海景宅邸":"晨曦号飞空艇",x+94,t,22,cream);
+    Text(cost+" 金币",x+94,t+34,16,quietInk);
+    BookRule(x+30,t+69,432,.2f);
     if(Btn(x+322,t-9,144,55,owned?"已拥有":"购买",!owned)&&!owned){
      Purchase(i);
     }
@@ -345,7 +352,9 @@ public partial class Pass{
    var list=new System.Collections.Generic.List<(string n,float v)>{("Mio  ·  你",total),("银鸥船长",110),("夜莺",82),("老铁匠",54)};
    list.Sort((a,b)=>b.v.CompareTo(a.v));
    for(int i=0;i<4;i++){
-    Text("0"+(i+1)+"     "+list[i].n,x+28,y+125+i*91,21,Color.white);
+    Heading("0"+(i+1),x+36,y+125+i*91,25,i==0?paperGold:quietInk);
+    Text(list[i].n,x+116,y+125+i*91,21,cream);
+    BookRule(x+30,y+167+i*91,432,.22f);
     Text(list[i].v.ToString("0.##")+" 金",x+329,y+125+i*91,19,cream);
    }
    Text("离线演练   /   其余旅人为模拟居民",x+28,y+531,16,cream);

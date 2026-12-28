@@ -5,9 +5,9 @@ public partial class Pass
 {
     int hotbarFinger = -1;
     // Keep the last slot out of the roll target on narrower displays.
-    float SlotPitch => Mathf.Clamp((W*.5f-391)/2.5f,60,82);
-    Rect HotbarRect => new Rect((W-SlotPitch*HotbarState.Size)*.5f,Ht-148,SlotPitch*HotbarState.Size,78);
-    Rect HotbarSlotRect(int slot) => new Rect(HotbarRect.x+slot*SlotPitch,HotbarRect.y,SlotPitch-3,78);
+    float SlotPitch => Handheld?Mathf.Clamp((W*.5f-391)/2.5f,60,82):56;
+    Rect HotbarRect => new Rect((W-SlotPitch*HotbarState.Size)*.5f,Ht-(Handheld?148:80),SlotPitch*HotbarState.Size,Handheld?78:55);
+    Rect HotbarSlotRect(int slot) => new Rect(HotbarRect.x+slot*SlotPitch,HotbarRect.y,SlotPitch-3,HotbarRect.height);
 
     int HotbarHit(Vector2 screenPoint)
     {
@@ -59,7 +59,7 @@ public partial class Pass
         HotbarState bar = life.items.hotbar;
         Rect row=HotbarRect;
         Rect toggle=new Rect(row.x-51,row.y+5,45,50);
-        Emblem(Trim.Jewel,toggle.center.x,toggle.center.y,40);
+        Box(new Rect(toggle.center.x-14,toggle.center.y-14,28,28),night,14);
         Text(bar.collapsed?">":"<",toggle.x,toggle.center.y,20,cream,true,toggle.width);
         if(GUI.Button(toggle,"",GUIStyle.none)&&Time.unscaledTime>=touchUntil){
             bar.collapsed=!bar.collapsed;Cue(1);Persist();
@@ -70,13 +70,16 @@ public partial class Pass
             if(Btn(row.x,row.y+5,202,50,(bar.selected+1)+"  ·  "+title,true))bar.collapsed=false;
             return;
         }
-        AtlasPanel(new Rect(row.x-14,row.y-10,row.width+25,98),30);
+        Box(new Rect(row.x-5,row.y-4,row.width+7,row.height+8),new Color(.02f,.045f,.05f,.60f),7);
         for(int i=0;i<HotbarState.Size;i++){
             string key=bar.slots!=null&&i<bar.slots.Length?bar.slots[i]:"";
             var item=string.IsNullOrEmpty(key)?null:life.items.stacks?.Find(stack=>stack!=null&&stack.stackId==key);
             Rect slot=HotbarSlotRect(i);
             bool active=bar.selected==i;
-            Paint(active?Trim.Active:item==null?Trim.Empty:Trim.Slot,slot);
+            if(active)Box(slot,new Color(.22f,.36f,.31f,.8f),4);
+            Box(slot,active?brass:new Color(1,.95f,.8f,.22f),4,active?1.7f:1);
+            if(active)Box(new Rect(slot.x+6,slot.yMax-2,slot.width-12,2.5f),cream,1);
+            if(item==null)AtlasGem(slot.center.x,slot.center.y,2,enamel);
             if(item!=null){
                 Trim icon=item.itemId switch{
                     ItemIds.Hoe=>Trim.Hoe,ItemIds.WateringCan=>Trim.Water,ItemIds.SeedPumpkin=>Trim.Seed,_=>Trim.Empty
@@ -92,10 +95,8 @@ public partial class Pass
                     Text(name,slot.x,slot.center.y+5,name.Length>3?14:17,Color.white,true,slot.width);
                 }
             }
-            float cx=slot.center.x;
-            Box(new Rect(cx-13,slot.y-6,26,23),enamel,11);
-            Box(new Rect(cx-13,slot.y-6,26,23),active?mint:brass,11,1.7f);
-            Text((i+1).ToString(),cx-13,slot.y+5,16,cream,true,26);
+            Box(new Rect(slot.x-1,slot.y-3,17,18),enamel,4);
+            Text((i+1).ToString(),slot.x-1,slot.y+6,13,cream,true,17);
         }
     }
 

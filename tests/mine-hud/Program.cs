@@ -23,6 +23,8 @@ namespace UnityEngine {
 public partial class Pass {
  bool undertow;
  bool MineFocused=>true;
+ bool Handheld=true;
+ void FaceMedallion(Rect r)=>Paint(Trim.Face,r);
  bool SpinPursuit=>false;
  bool Flying=>PursuitStrikeReady;
  Mob CrawlerPursuitTarget()=>null;
@@ -75,7 +77,7 @@ public partial class Pass {
   if(texts.Any(x=>new[]{"空","攻击","跳跃","翻滚"}.Contains(x)))throw new Exception("obsolete hotbar or action label leaked into HUD");
   if(p.commands.Any(c=>c.type=="glyph"))throw new Exception("legacy art used in ready state");
   var portrait=p.commands.Single(c=>c.type=="face");
-  if(portrait.x!=0||portrait.y!=9||portrait.w!=101||portrait.h!=101)throw new Exception("shared portrait no longer matches harbor HUD placement");
+  if(portrait.x!=10||portrait.y!=18||portrait.w!=78||portrait.h!=78)throw new Exception("mine portrait moved outside its medallion");
   p.ExpectTile(0,p.MineLayout.Attack);p.ExpectTile(1,p.MineLayout.Jump);p.ExpectTile(2,p.MineLayout.Roll);p.ExpectTile(3,p.MineLayout.Stick);p.ExpectTile(12,p.MineLayout.TideSkill);
   if(p.commands.Count(c=>c.type=="touch-atlas"&&c.glyph==7)!=1)throw new Exception("missing thumb sprite");
   foreach(var c in p.commands.Where(c=>c.type=="box"||c.type=="touch-atlas"))if(c.x<0||c.y<0||c.x+c.w>p.W+.01f||c.y+c.h>p.Ht+.01f||c.w<0||c.h<0)throw new Exception("off-screen draw region "+c);
@@ -92,6 +94,12 @@ public partial class Pass {
   Resources.available=false;p.touchActionAtlas=null;p.drag=false;p.Capture();
   if(p.commands.Count(c=>c.type=="glyph")!=4)throw new Exception("missing-resource fallback cannot render actions");
   Resources.available=true;Time.unscaledTime=1;
+  Time.unscaledTime=2f;p.Handheld=false;p.Capture();
+  if(p.commands.Any(c=>c.type=="touch-atlas"&&(c.glyph==3||c.glyph==7)))throw new Exception("idle joystick covers the desktop game");
+  p.ExpectTile(0,p.MineLayout.Attack);
+  p.drag=true;p.Capture();float r=p.MineLayout.Stick.r;
+  p.ExpectTile(11,new MineHudLayout.Control(112+r*.5f*.63f,720-108-r*.25f*.63f,r*.77f*.5f));
+  Time.unscaledTime=1f;
  }
  static void VerifyCounterCue(){
   var p=new Pass(1558,720,1);var a=p.MineLayout.Attack;

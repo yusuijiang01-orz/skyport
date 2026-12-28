@@ -234,7 +234,14 @@ public partial class Pass {
     town.RoundProp(new V(x+j*r*.28f,top,z),new V(r*.41f,r*.19f,r*.67f),Hex(0x458c65)*F(.81f,1.17f),8,.2f);
     for(int a=0;a<4;a++){
      V root=new V(x+j*r*.28f,top+r*.1f,z+r*F(-.58f,.58f));
-     town.RoundProp(root,new V(1.32f,F(.64f,1.8f),1.13f),Hex(0x265e53)*F(.82f,1.3f),6,.32f);
+     float h=F(.64f,1.8f);
+     town.RoundProp(root,new V(1.32f,h,1.13f),Hex(0x384d39)*F(.82f,1.3f),6,.32f);
+     // The existing rock mass supports a broken tree line seen from the jetty.
+     // Crown placement must not advance the town simulation's random stream.
+     var sequence=UnityEngine.Random.state;
+     Crown(root+V.up*h*.78f,1.55f+h*.63f,Hex(0x6f9673));
+     if(a%2==0)Crown(root+V.up*(h+1.28f),1.04f+h*.7f,Hex(0x8ba37a));
+     UnityEngine.Random.state=sequence;
     }
    }
   }

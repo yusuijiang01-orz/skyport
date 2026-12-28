@@ -22,6 +22,8 @@ Shader "Port/CapitalMountain" {
   float lit=.65+.35*saturate(dot(n,sun));
   float grain=.90+.19*noise(i.world.xz*.34+i.world.y*.11)+.06*noise(i.world.xz*1.2+i.world.y*.36);
   float3 day=i.color.rgb*lit*grain;
+  float mist=saturate(.31-i.world.y*.003);
+  day=lerp(day*float3(.86,.93,.99),float3(.70,.79,.84),mist+.13);
   float3 tint=lerp(float3(1,1,1),float3(.43,.52,.79),_CapitalSkyNight)*lerp(float3(1,1,1),float3(1,.83,.69),_CapitalSkyTwilight*.34);
   float4 col=float4(day*tint,1);if(_DistantFog>0){float d=distance(i.world,_WorldSpaceCameraPos);col.rgb=lerp(unity_FogColor.rgb,col.rgb,exp(-d*d*_DistantFog*_DistantFog));}else{UNITY_APPLY_FOG(i.fogCoord,col);}return col;
  }

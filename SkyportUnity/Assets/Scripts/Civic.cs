@@ -150,7 +150,7 @@ public partial class Pass {
 
   float x=(W-610)/2,y=(Ht-528)/2;
   Box(new Rect(0,0,W,Ht),new Color(0,.04f,.07f,.48f),0);
-  Box(new Rect(x,y,610,528),Hex(0x112538),18);Frame(x,y,610);
+  Book(new Rect(x,y,610,528));Frame(x,y,610);
   Text(location.name,x+26,y+45,27,cream);
   Text("现金 "+Coins(state.cash),x+315,y+45,19,gold);
   if(Btn(x+524,y+18,60,51,"×")){page=0;return;}

@@ -126,7 +126,8 @@ public partial class Pass {
    deck.Block(Point(x,-.65f,50.82f),new V(.48f,2.16f,1.9f),Hex(0x847c73));
    deck.Block(Point(x,.48f,50.82f),new V(.56f,.13f,1.98f),Hex(0xd4c3a0));
   }
-  deck.Finish("White Sail crossing",transform,earth);
+  var crossing=new Material(earth);crossing.SetFloat("_Mode",9);
+  deck.Finish("White Sail crossing",transform,crossing);
   var bay=new Form();
   bay.Quad(new V(13,2.67f,8),new V(13,2.67f,77),new V(109,2.67f,77),new V(109,2.67f,8),Hex(0x176aa5));
   bay.Finish("North channel",transform,clearWater);

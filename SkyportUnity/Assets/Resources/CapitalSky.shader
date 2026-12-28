@@ -18,7 +18,7 @@ Shader "Port/CapitalSky" {
  float3 d=normalize(i.dir),sun=normalize(_CapitalSkySun.xyz),moon=normalize(_CapitalSkyMoon.xyz);float y=d.y,up=saturate(y),n=saturate(_CapitalSkyNight),tw=saturate(_CapitalSkyTwilight);float sd=dot(d,sun),md=dot(d,moon);
  // Horizon scattering approximated by a continuous altitude gradient, with a warm solar lobe.
  float haze=exp(-up*5.8),horizonSun=exp(-abs(y-.035)*5.9)*pow(saturate(sd),2.7);
- float3 day=lerp(float3(.19,.43,.69),float3(.72,.83,.90),haze);
+ float3 day=lerp(float3(.208,.449,.689),float3(.811,.875,.926),haze);
  float3 night=lerp(float3(.025,.11,.255),float3(.11,.25,.42),haze);
  float3 col=lerp(day,night,n);
  col=lerp(col,float3(.91,.60,.37),saturate(tw*horizonSun*.72));col+=float3(.13,.10,.07)*pow(saturate(sd),7)*(1-n);
@@ -55,8 +55,8 @@ Shader "Port/CapitalSky" {
  float2 wind=float2(_CapitalSkyClock*.050,_CapitalSkyClock*.023);
  float2 low=d.xz/max(.16,y+.18)*2.6+wind;
  float f=fbm(low);
- float cl=smoothstep(.49,.70,f)*smoothstep(.008,.12,y)*.91;
- float lightEdge=smoothstep(.48,.75,fbm(low+sun.xz*.18));float3 dayCloud=lerp(float3(.55,.64,.72),float3(.96,.96,.93),lightEdge);
+ float cl=smoothstep(.438,.65,f)*smoothstep(.008,.12,y)*.91;
+ float lightEdge=smoothstep(.48,.75,fbm(low+sun.xz*.18));float3 dayCloud=lerp(float3(.60,.69,.78),float3(1.07,1.06,1.02),lightEdge);
  dayCloud=lerp(dayCloud,float3(.94,.58,.35),tw*horizonSun*.65);float3 nightCloud=lerp(float3(.055,.085,.145),float3(.15,.20,.28),moonGlow+lightEdge*.38);
  float3 sunCloudGlow=float3(.60,.60,.56)*exp(-sa/.052)*sunVisible*(1-n);float3 moonCloudGlow=float3(.13,.25,.37)*exp(-ma/.065)*moonPhase*n*(1-.78*moonDisk);float3 cloudFinal=saturate(lerp(dayCloud,nightCloud,n)+sunCloudGlow+moonCloudGlow);float moonThin=lerp(1,.78,n*exp(-ma/.040));col=lerp(col,cloudFinal,cl*moonThin);
  float2 hi=d.xz/max(.20,y+.22)*float2(8,3.6)+wind*.58+float2(13.4,27.6);

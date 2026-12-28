@@ -47,6 +47,17 @@ public partial class Pass{
  }
  void LateUpdate(){
   if(moving==null)return;
+  LightScenery();
+  // Track the actual sun/moon with a bounded projection near the horizon.
+  // Refresh the large static atlas only when its projected movement is visible.
+  if(!InQuarry&&!CapitalExploring&&WorldSkyActive){
+   V ray=sun.transform.forward;
+   float vertical=Mathf.Max(.41f,-ray.y);
+   var next=new Vector4(ray.x/vertical,ray.z/vertical,0,0);
+   if((slope-next).sqrMagnitude>(tier==2?.00065f:.0064f)){
+    slope=next;Shader.SetGlobalVector("_SunOffset",slope);BakeSun();
+   }
+  }
   if(!fixedField.IsCreated())BakeSun();
   if(!movingField.IsCreated())movingField.Create();
   V p=hero.position;

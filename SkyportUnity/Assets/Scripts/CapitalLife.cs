@@ -157,8 +157,9 @@ public partial class Pass {
   Text(capitalGuideName+"  "+RoundToInt(dist)+" m",w/2-185,132,17,gold,true,370);
  }
  bool CapitalDestination(float x,float y,float w,string name,float gx,float gz){
-  var box=new Rect(x,y,w,64);Box(box,w>500?Hex(0x105459):enamel,13);
-  Box(box,w>500?brass:new Color(.43f,.7f,.73f,.45f),13,1.8f);
+  var box=new Rect(x,y,w,64);
+  if(box.Contains(Event.current.mousePosition))Box(box,Wash(brass,.1f),0);
+  BookRule(x,y+62,w,w>500?.5f:.23f);
   AtlasGem(x+25,y+32,7,w>500?cream:mint);
   Text(name,x+48,y+32,23,cream,false,w-148);
   V local=hero.position-CapitalOrigin;

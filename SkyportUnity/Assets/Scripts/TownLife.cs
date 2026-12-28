@@ -55,7 +55,7 @@ public partial class Pass {
  }
  void HarbourCamera(V p){
   V focus=p+V.up*1.13f;
-  V localOffset=CameraOrbitOffset(new V(.37f,1.38f,-5.02f));V offset=View*localOffset;
+  V localOffset=CameraOrbitOffset(new V(.71f,1.04f,-4.12f));V offset=View*localOffset;
   float limit=Lerp(.71f,1,SmoothStep(0,1,(p.z+49.5f)/3));
   if(Inside){
    // Keep the camera inside the room, even when turning against the back wall.
@@ -87,7 +87,7 @@ public partial class Pass {
    bool blocked=Slab(r.x-p.x,offset.x,r.z-.08f)&&Slab(r.y-p.z,offset.z,r.w+(shop?.14f:-.08f));
    if(shop){
     // Cut away only the shop between the lens and Mio. Keep its footprint and baked shadow.
-    bool hide=blocked&&near<.61f;
+    bool hide=blocked&&near<(r.z<1?.87f:.61f);
     pair.house.enabled=pair.windows.enabled=!hide;
     if(hide)continue;
    }
@@ -97,6 +97,7 @@ public partial class Pass {
   if(checking)lensDistance=limit;
   else lensDistance=SmoothDamp(lensDistance,limit,ref lensVelocity,.14f,6,Time.deltaTime);
   limit=Min(lensDistance,limit+.065f);
+  // Against a wall, lift the lens progressively to avoid foliage at head height.
   float squeeze=1-SmoothStep(0,1,(limit-.21f)/.39f);
   focus.y-=.25f*squeeze;
   cam.transform.position=focus+offset*limit+V.up*(2.22f*squeeze);
@@ -124,7 +125,7 @@ public partial class Pass {
  void DockServices(){
   float w=760,h=570,x=(W-w)/2,y=(Ht-h)/2;
   Box(new Rect(0,0,W,Ht),new Color(.015f,.03f,.05f,.52f),0);
-  Box(new Rect(x,y,w,h),reliefInk,16);Box(new Rect(x,y,w,h),reliefEdge,16,1.3f);
+  Book(new Rect(x,y,w,h));
   Text("白帆码头 · 领班",x+35,y+42,34,cream,false,620);
   Text(state.parcel?"面粉已经装好，送到面包房。":"来找工作，还是准备出发？",x+35,y+91,24,reliefMuted,false,690);
   if(Btn(x+w-81,y+14,60,54,"×")){page=0;return;}
@@ -164,29 +165,7 @@ public partial class Pass {
    if(bridgeHint)target=Pier(46,-31);
    V relative=Quaternion.Inverse(View)*(target-p);
    float angle=Atan2(relative.x,relative.z)*Rad2Deg;
-   var center=new Vector2(w/2,49);
-   float span=Min(254,w/2-360);
-   Box(new Rect(center.x-span,48,span*2,2),brass,1);
-   // Turning the camera moves the cardinal marks beneath the fixed sight.
-   for(int i=0;i<4;i++){
-    float offset=DeltaAngle(orbit,i*90f)*span/112;
-    if(Abs(offset)>span)continue;
-    Text(i==0?"N":i==1?"E":i==2?"S":"W",center.x+offset-22,13,20,cream,true,44);
-   }
-   for(int side=-1;side<=1;side+=2){
-    AtlasGem(center.x+side*span*.56f,49,4,mint);
-    Emblem(Trim.Star,center.x+side*span,49,21);
-   }
-   Emblem(Trim.Star,center.x,49,52);
-   var prev=GUI.matrix;
-   GUI.matrix=prev*Matrix4x4.TRS(new V(center.x,center.y,0),Quaternion.Euler(0,0,angle),V.one);
-   AtlasGem(0,-20,4,mint);
-   GUI.matrix=prev;
-   if(GUI.Button(new Rect(center.x-33,16,66,65),"",GUIStyle.none)){Cue(1);orbit=0;}
-   var distancePlate=new Rect(center.x-65,81,130,34);
-   Box(distancePlate,night,17);Box(distancePlate,brass,17,2);
-   AtlasGem(center.x-48,98,5,mint);
-   Text(RoundToInt(V.Distance(target,p))+" m",center.x-53,98,22,cream,true,110);
+   CompassTrack(angle,V.Distance(target,p));
    void Label(float x,float z,string name){
     V a=cam.WorldToScreenPoint(Pier(x,z)+V.up*2.12f);
     if(a.z<2||a.z>16)return;

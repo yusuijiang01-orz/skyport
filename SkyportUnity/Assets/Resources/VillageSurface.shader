@@ -9,6 +9,7 @@ Shader "Port/VillageSurface" {
  #pragma multi_compile_fog
  #include "UnityCG.cginc"
  #include "Lighting.cginc"
+ #include "Headland/Surface.cginc"
  sampler2D _VillageColor,_VillageSurface,_LinenColor,_LinenSurface,_Hills,_Actors;
  float4 _HillsRect,_NearRect,_SunOffset;
  float _HarbourDusk;
@@ -19,7 +20,19 @@ Shader "Port/VillageSurface" {
  float2 atlasUV(float2 p,float k){float2 q=float2(fmod(k-1,2),floor((k-1)*.5));return q*.5+(frac(p)*1000+12)/2048;}
  float4 frag(v i):SV_Target {
   float3 n=normalize(i.n),base=i.color.rgb;float k=floor(i.k+.5),rough=.88;
-  if(k>.5){
+  float wet=0;
+  if(k==1 && n.y>.72) {
+   float2 bump;
+   base=OldPaving(i.w.xz,bump,wet);
+   n=normalize(n+float3(bump.x,0,bump.y)*.82);
+   rough=lerp(.79,.31,wet);
+  } else if(k==4) {
+   float2 bump;
+   float2 xy=abs(n.y)>.62?i.w.zx:float2(i.w.y,i.w.x+i.w.z);
+   base=Timber(xy*float2(.36,.38),bump);
+   n=normalize(n+float3(bump.y,0,bump.x)*.67);
+   rough=.62;
+  } else if(k>.5){
    float3 absn=abs(n),t,b;float2 p;
    if(absn.y>=absn.x&&absn.y>=absn.z){p=i.w.xz;t=float3(1,0,0);b=float3(0,0,1);}else if(absn.x>=absn.z){p=i.w.zy;t=float3(0,0,1);b=float3(0,1,0);}else{p=i.w.xy;t=float3(1,0,0);b=float3(0,1,0);}
    // Meter-scaled physical materials; grain follows the world, never the camera.
@@ -39,10 +52,14 @@ Shader "Port/VillageSurface" {
   float2 nearUV=(sun-_NearRect.xy)*_NearRect.zw;float fade=saturate((.5-max(abs(nearUV.x),abs(nearUV.y)))*12);
   if(fade>0)shade=max(shade,visibility(_Actors,nearUV+.5,float2(.00390625,.00390625),h-.002)*fade);
   float3 ld=normalize(_WorldSpaceLightPos0.xyz),vd=normalize(_WorldSpaceCameraPos-w),hd=normalize(ld+vd);float diffuse=saturate(dot(n,ld)),sky=saturate(n.y*.5+.5);
-  float3 ambient=lerp(float3(.37,.39,.45),float3(.53,.59,.65),sky);
-  float3 direct=float3(.82,.72,.57)*diffuse*(1-.82*shade);
+  float3 ambient=lerp(float3(.32,.329,.36),float3(.485,.548,.622),sky);
+  float damp=1-smoothstep(3.60,4.27,w.y);
+  base*=1-.24*damp*(1-abs(n.y));
+  if(k==7)base=lerp(base,tex2D(_Lichen,w.xz*.33).rgb,.46*smoothstep(.36,.83,Patina(w.xz*.55)));
+  if(k==6)base=lerp(base,dot(base,float3(.3,.59,.11)).xxx,.195);
+  float3 direct=float3(1.02,.844,.637)*diffuse*(1-.94*shade)*CloudCover(w)*_LightColor0.rgb;
   float spec=pow(saturate(dot(n,hd)),lerp(88,7,rough))*pow(1-rough,2)*.38*(1-shade);
-  float3 lit=(base*(ambient+direct)+spec)*lerp(float3(1,1,1),float3(.46,.51,.77),_HarbourDusk);
+  float3 lit=(base*(ambient+direct)+spec+wet*float3(.1,.16,.2)*pow(1-saturate(dot(n,vd)),4))*lerp(float3(1,1,1),float3(.46,.51,.77),_HarbourDusk);
   float4 o=float4(saturate(lit),1);UNITY_APPLY_FOG(i.fogCoord,o);return o;
  }
  ENDCG

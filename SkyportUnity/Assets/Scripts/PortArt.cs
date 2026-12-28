@@ -5,13 +5,22 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  Transform cruiser;
  readonly Transform[] displays=new Transform[3];
+ void StallScreen(V q){
+  // Use the same cutaway as shop facades, including the grocer's far LOD.
+  var close=blocks[blocks.Count-1];
+  var far=close;
+  if(grocerLOD&&close.transform.parent==grocerLOD.transform)
+   far=grocerLOD.GetLODs()[1].renderers[0];
+  shopScreens.Add(screens.Count,(close,far));
+  FenceBox(q.x,q.z,.87f,1.61f,true);
+ }
  void StreetDetails(){
   foreach(var v in data.venues){
    if(v.stall==0)continue;
    Color c=v.stall==1?redRoof:v.stall==2?pine:v.stall==3?blueRoof:v.stall==4?brown:teal;
    float s=Sign(v.x);
    V q=Pier(v.x+s*1.34f,v.z);
-   if(TryBuildMarketStall(v.stall,v.name,q,s*90)){FenceBox(q.x,q.z,.87f,1.61f,true);continue;}
+   if(TryBuildMarketStall(v.stall,v.name,q,s*90)){StallScreen(q);continue;}
    B(0,.45f,0,2.66f,.9f,1.07f,brown);
    for(int i=-6;i<=6;i++)B(i*.2f,.51f,-.56f,.17f,.78f,.07f,c);
    B(0,.96f,0,2.88f,.12f,1.21f,limestone);
@@ -31,7 +40,7 @@ public partial class Pass {
     else if(v.stall>=4){town.PropPipe(a,a+V.up*.69f,.054f,.01f,silver,4);town.Block(a+V.up*.16f,new V(.23f,.05f,.05f),gold);}
     else town.RoundProp(a+V.up*.14f,new V(.14f,.17f,.13f),i%2==0?gold:redRoof,8);
    }
-   Section(v.name,q,s*90);FenceBox(q.x,q.z,.87f,1.61f,true);
+   Section(v.name,q,s*90);StallScreen(q);
   }
   for(int i=0;i<4;i++){
    float x=-14.3f-(i%2)*2,z=-8-i*1.92f;

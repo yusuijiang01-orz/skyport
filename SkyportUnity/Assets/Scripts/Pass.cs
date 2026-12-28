@@ -75,7 +75,13 @@ public partial class Pass:MonoBehaviour{
   // Harbor footprints are static after World; bake the exact same navigation grid before accepting input.
   if(!checking)BakeWalk();
   if(!checking&&LoadCapital())StartCapitalLife();
-  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();if(!checking)WarmCapitalRenderAtBoot();if(!checking&&state.prologuePending)BeginPrologue();
+  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();if(!checking)WarmCapitalRenderAtBoot();
+#if UNITY_STANDALONE && !UNITY_EDITOR
+  if(!checking&&!Array.Exists(Environment.GetCommandLineArgs(),arg=>arg=="-panel"||arg=="-preview")){
+   nativeTitle=true;PortPanorama();return;
+  }
+#endif
+  if(!checking&&state.prologuePending)BeginPrologue();
 #if UNITY_STANDALONE || UNITY_EDITOR
   if(fullCapitalQA){StartCoroutine(CapitalFullDesktopQA());return;}
 #endif
@@ -95,7 +101,7 @@ public partial class Pass:MonoBehaviour{
  }
  void Talk(string s){message=s;fade=2.7f;}
  void Persist(){
-  if(reliefPending||checking||probe||walletOpen||PrologueActive)return;state.days=time;state.news=signal;CaptureTravelCheckpoint();
+  if(nativeTitle||reliefPending||checking||probe||walletOpen||PrologueActive)return;state.days=time;state.news=signal;CaptureTravelCheckpoint();
   if(shared){PushSave();return;}
   SyncBoard();
   PlayerPrefs.SetString("valley1",JsonUtility.ToJson(state));PlayerPrefs.Save();
@@ -147,7 +153,7 @@ public partial class Pass:MonoBehaviour{
   if(CapitalExploring){CapitalCamera(p);return;}
   if(RoomLabInside(p))RoomLabCamera(p);else HarbourCamera(p);
   RoomLabObserve();
-  if(!OnCauseway&&p.z>=-2&&orbit==0&&Abs(cameraPitch)<.001f){cam.transform.position=p+new V(.98f,2.38f+Max(0,Floor(p.x,p.z-5)-p.y)*.44f,-5.16f);cam.transform.rotation=Quaternion.Euler(12.4f,1.3f,0);}
+  if(!OnCauseway&&p.z>=-2&&orbit==0&&Abs(cameraPitch)<.001f){cam.transform.position=p+new V(.77f,2.05f+Max(0,Floor(p.x,p.z-4)-p.y)*.42f,-4.15f);cam.transform.rotation=Quaternion.Euler(10.5f,.4f,0);}
   if(inspect&&(!Inside||p.z> -55.1f)){
 
    cam.transform.position=p+new V(.035f,1.32f,-1.53f);
@@ -195,6 +201,7 @@ public partial class Pass:MonoBehaviour{
   cam.transform.position+=strength*(cam.transform.right*(kick*Sin(kick*93))+V.up*(kick*.55f*Cos(kick*124)));
  }
  void Update(){
+  if(nativeTitle){TitleInput();return;}
   if(reliefPending){ReceiveRelief();return;}
   if(checking||probe||walletOpen)return;
   float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}

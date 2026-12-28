@@ -136,15 +136,14 @@ public partial class Pass {
  }
  bool GuideTab(float x,float y,float w,string name,bool on){
   var box=new Rect(x,y,w,53);
-  Box(box,on?Hex(0xC4A161):Hex(0x203745),8);
-  Text(name,x,y+26,23,on?Hex(0x132A31):cream,true,w);
+  ChapterTab(box,name,on,22);
   if(!GUI.Button(box,"",GUIStyle.none))return false;
   Cue(1);return true;
  }
  void Almanac(){
   float x=W/2-522,y=Ht/2-319;
   Box(new Rect(0,0,W,Ht),new Color(.015f,.03f,.05f,.52f),0);
-  AtlasGuide(x,y,"海滨镇");
+  AtlasGuide(x,y,guideBag?"行囊":"海滨镇导览");
   if(GuideTab(x+600,y+15,145,"地点",!guideBag)&&guideBag){guideBag=false;guideCategory=0;ResetGuideInput();}
   if(GuideTab(x+755,y+15,145,"行囊",guideBag)&&!guideBag){guideBag=true;guideScroll.Stop();ResetGuideInput();}
   if(Btn(x+963,y+14,58,50,"×")){page=0;return;}
@@ -156,7 +155,8 @@ public partial class Pass {
   }
   var area=GuideArea;
   Rect input=new Rect(area.x,area.y-72,area.width,56);
-  Box(input,Hex(0x081929),10);
+  Box(input,Wash(Color.black,.16f),1);
+  BookRule(input.x,input.yMax,input.width,.45f);
 #if !UNITY_WEBGL || UNITY_EDITOR
   var style=new GUIStyle(letters){fontSize=22,alignment=TextAnchor.MiddleLeft};
   style.normal.textColor=Color.white;style.padding=new RectOffset(14,10,0,0);
@@ -169,32 +169,51 @@ public partial class Pass {
   for(int i=FloorToInt(guideScroll.offset/76);i<matches.Count;i++){
    float top=i*76-guideScroll.offset;if(top>=area.height)break;
    var v=matches[i];bool on=walking==v;
-   Box(new Rect(0,top,area.width,68),on?Hex(0x185551):Hex(0x18303D),9);
-   if(v.id=="dock")Box(new Rect(0,top+7,4,54),gold,2);
-   Text(v.id=="dock"?"白帆码头 · 主城步行路线":v.name,22,top+34,25,cream,false,610);
-   Text(RoundToInt(V.Distance(hero.position,v.point))+" m",680,top+34,21,reliefMuted,false,110);
-   Text(on?"行走中":"前往  >",798,top+34,22,gold,true,156);
+   var row=new Rect(0,top,area.width-10,73);
+   bool over=row.Contains(Event.current.mousePosition);
+   if(on||over)Box(row,Wash(brass,on?.16f:.08f),0);
+   BookRule(1,top+74,row.width,.24f);
+   if(v.id=="dock")Emblem(Trim.Anchor,35,top+36,43);
+   else Box(new Rect(29,top+30,12,12),on?cream:brass,6,on?4:1.4f);
+   Text(v.id=="dock"?"白帆码头 · 主城步行路线":v.name,75,top+36,22,cream,false,536);
+   LedgerText(RoundToInt(V.Distance(hero.position,v.point))+" m",635,top+36,18,quietInk,138);
+   Heading(on?"行走中":"前往",793,top+36,20,paperGold,true,143);
+   for(int d=-4;d<=4;d++)Box(new Rect(932-Abs(d),top+36+d,2,1),brass,0);
   }
   GUI.EndGroup();guideScroll.Rail(this,area,matches.Count*76);
   Text("选择地点，自动前往",x+35,y+610,21,reliefMuted);
   if(Btn(x+795,y+580,210,47,"停止导航")){Halt();page=0;}
  }
  void GuideInventory(float x,float y){
-  Text("金币",x+42,y+116,24,reliefMuted);
-  Text(Coins(state.cash)+" 金",x+42,y+159,40,gold);
-  Text("武器  "+WeaponProgression.Name(life.weaponRank),x+42,y+226,24,cream);
-  Text("矿石 "+life.ore+"    琥珀 "+life.amber+"    装备货物 "+life.gear,x+42,y+278,23,cream,false,540);
-  Text("食物 "+life.food+"    面包 "+life.bread,x+42,y+322,23,cream,false,540);
-  if(Btn(x+42,y+357,310,65,"食用一份  +45")){
+  const float col=433;
+  void Pair(float left,float top,string name,string value){
+   Text(name,left,top,19,quietInk,false,160);
+   LedgerText(value,left+156,top,20,cream,col-156);
+   BookRule(left,top+24,col,.17f);
+  }
+  float a=x+46,b=x+566;
+  Stroke(x+521,y+109,x+521,y+583,Wash(brass,.29f));
+  AtlasGem(x+521,y+346,5,brass);
+  Emblem(Trim.Sword,a+23,y+134,53);
+  Heading("随身物品",a+62,y+134,27,paperGold);
+  LedgerText(Coins(state.cash)+" 金",a+202,y+134,23,paperGold,230);
+  Pair(a,y+201,"武器",WeaponProgression.Name(life.weaponRank));
+  Pair(a,y+253,"矿石",life.ore.ToString());
+  Pair(a,y+305,"琥珀",life.amber.ToString());
+  Pair(a,y+357,"装备货物",life.gear.ToString());
+  Pair(a,y+409,"食物",life.food.ToString());
+  Pair(a,y+461,"面包",life.bread.ToString());
+  Text("体力  "+hp+" / 100",a,y+551,18,quietInk);
+  if(Btn(a+179,y+522,254,56,"进食    体力 +45",true)){
    if(life.food<=0)Talk("请先到餐厅购买食物");else if(hp>=100)Talk("体力充足");else{life.food--;hp=Min(100,hp+45);Persist();}
   }
-  Box(new Rect(x+540,y+105,2,426),reliefEdge,1);
-  Text("经营物资",x+570,y+116,25,reliefMuted);
-  Text("南瓜 "+life.stock[0]+"    仔猪 "+life.stock[1]+"    柑橘 "+life.stock[2],x+570,y+174,22,cream,false,440);
-  Text("麦 "+life.produce[0]+"    玉米 "+life.produce[1]+"    萝卜 "+life.produce[2],x+570,y+225,22,cream,false,440);
-  Text("店铺 "+life.shops+"     待售货值 "+life.inventory+" 金",x+570,y+287,22,cream,false,440);
-  Text("累计营业额  "+Money(life.sold*1.5f)+" 金",x+570,y+340,22,cream,false,440);
-  Text(life.rentEnd>Now?"租期剩余 "+Seconds(life.rentEnd)+" 秒":"潮声公寓可免费休息",x+570,y+392,20,reliefMuted,false,440);
+  Emblem(Trim.Seed,b+23,y+134,54);Heading("经营物资",b+62,y+134,27,paperGold);
+  Pair(b,y+201,"货物","南瓜 "+life.stock[0]+"    仔猪 "+life.stock[1]+"    柑橘 "+life.stock[2]);
+  Pair(b,y+253,"农产","麦 "+life.produce[0]+"    玉米 "+life.produce[1]+"    萝卜 "+life.produce[2]);
+  Pair(b,y+305,"店铺",life.shops.ToString());
+  Pair(b,y+357,"待售货值",life.inventory+" 金");
+  Pair(b,y+409,"累计营业额",Money(life.sold*1.5f)+" 金");
+  Text(life.rentEnd>Now?"租期剩余 "+Seconds(life.rentEnd)+" 秒":"潮声公寓可免费休息",b,y+551,19,quietInk,false,col);
  }
  void LedgerButton(float x,float y,float w,string label){
   Box(new Rect(x,y,w,60),night,17);Text(label,x,y+30,18,cream,true,w);

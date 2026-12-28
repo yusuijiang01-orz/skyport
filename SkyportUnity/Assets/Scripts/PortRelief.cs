@@ -74,9 +74,9 @@ public partial class Pass {
  }
  // One focused task per state. Extra choices and settlement rules remain accessible.
  bool reliefChoose,reliefDetails;
- readonly Color reliefInk=new Color(.025f,.055f,.076f,.96f);
+ readonly Color reliefInk=new Color(.047f,.11f,.119f,.979f);
  readonly Color reliefEdge=Hex(0x9D814B);
- readonly Color reliefMuted=Hex(0xA8B9BD);
+ readonly Color reliefMuted=Hex(0xB6C5BC);
  // The HUD opens a fresh six-item order. Resolve exactly the same state
  // as the board, including whether the player can actually afford the order.
  ReliefGuideRules.Step ReliefStep(int lot){
@@ -103,9 +103,7 @@ public partial class Pass {
  }
  bool ReliefMain(float x,float y,float w,string label,bool active=true){
   Rect r=new Rect(x,y,w,86);
-  Box(new Rect(x,y+3,w,86),new Color(0,0,0,.24f),9);
-  Box(r,active?Hex(0xC4A161):Hex(0x33474D),9);
-  Text(label,x,y+43,29,active?Hex(0x132A31):reliefMuted,true,w);
+  TabSurface(r,label,active,27);
   bool tap=GUI.Button(r,"",GUIStyle.none);
   if(!tap||!active)return false;
   Cue(1);return true;

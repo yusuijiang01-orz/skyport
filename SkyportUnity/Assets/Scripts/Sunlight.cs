@@ -14,9 +14,10 @@ public partial class Pass{
  #endif
  void SetTier(int value){
   tier=Clamp(value,0,2);
+  SetScenery(tier);
   SetEdgeSamples(tier==2?4:tier==1?2:0);
   ApplyCapitalLighting(CapitalExploring&&capitalFullActive);
-  pixelBudget=tier==0?840:tier==1?1080:1440;
+  pixelBudget=tier==0?840:tier==1?1280:1920;
   slow=fast=0;
   #if UNITY_WEBGL && !UNITY_EDITOR
   MioResolution(pixelBudget);
@@ -73,8 +74,9 @@ public partial class Pass{
   sun.shadowStrength=fullCity?.80f:.73f;
  }
  void InitLight(){
+  LandscapeSurfaces();
   CreateSunMaps();
-  SetTier(checking?1:PlayerPrefs.GetInt("mioVisual",1));
+  SetTier(checking?1:PlayerPrefs.GetInt("mioVisual",touchDevice?1:2));
   var material=new Material(Resources.Load<Shader>("Contact"));
   var f=new Form();
   f.Quad(new V(-1,0,-1),new V(-1,0,1),new V(1,0,1),new V(1,0,-1),Color.white);

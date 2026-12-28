@@ -432,7 +432,7 @@ public partial class Pass {
  void CapitalCamera(V p){
   CapitalUpdateNear();
   V focus=p+V.up*1.13f;
-  V localOffset=CameraOrbitOffset(new V(.37f,1.38f,-5.02f));V offset=View*localOffset;float factor=1;
+  V localOffset=CameraOrbitOffset(new V(.66f,.94f,-4.22f));V offset=View*localOffset;float factor=1;
   // Keep the lens out of the conservatively blocked ground envelopes.
   // The player remains visible beside a building or on a narrow stair.
   for(float f=.24f;f<=1;f+=.08f){
@@ -459,9 +459,7 @@ public partial class Pass {
   float w=W,h=Ht;
   CompassHUD();if(inspect||page!=0)return;
   DrawHotbar();
-  Paint(Trim.Quest,new Rect(2,189,346,100));
-  Text(CapitalDistrict(),67,219,24,cream,false,224);
-  Text("金币 "+Coins(state.cash)+"  ·  生命 "+hp+"/100",30,252,18,cream,false,246);
+  QuestLine(CapitalDistrict(),"金币 "+Coins(state.cash)+"  ·  生命 "+hp+"/100");
   if(ReliefNotice())return;
   CapitalServiceGuideHUD();
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,w-70),Clamp(h-(anchor.y-padB)/scale,70,h-70)):new Vector2(128,h-117);

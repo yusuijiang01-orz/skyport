@@ -22,6 +22,7 @@ Shader "Skyport/NaturalMineLit" {
    #pragma fragment frag
    #pragma target 3.0
    #include "UnityCG.cginc"
+   #include "../Headland/Surface.cginc"
    sampler2D _MainTex,_Relief;
    float4 _MainTex_ST,_Tint,_EmissionTint,_MineLampA,_MineLampB,_WagonLamp;
    float _PortalZ;
@@ -58,6 +59,19 @@ Shader "Skyport/NaturalMineLit" {
      half3 b=cross(n,t)*i.tangent.w;
      n=normalize(n*sqrt(max(.08,1-dot(xy,xy)))+xy.x*t+xy.y*b);
     }
+    if(_GroundMode>.5 && _ScenicGrade>.5){
+     float2 uv=i.world.xz*.245;
+     float3 rock=tex2D(_Lichen,uv).rgb;
+     float2 slope=tex2D(_LichenRelief,uv).rg*2-1;
+     float basin=Patina(i.world.xz*.43)+.26*Patina(i.world.xz*2.2);
+     half water=smoothstep(.67,.91,basin+.25*(.46-rock.g));
+     film=max(film,water);
+     half stone=dot(rock,half3(.32,.51,.17));
+     albedo=lerp(albedo,stone*half3(.73,.68,.60),.46);
+     albedo*=.69+.64*stone;
+     n=normalize(n+half3(slope.x,0,slope.y)*lerp(.84,.16,water));
+     rough=lerp(rough,.21,water);
+    }
     half wagon=Lamp(_WagonLamp,i.world,n);
     half warm=Lamp(_MineLampA,i.world,n)+Lamp(_MineLampB,i.world,n)+wagon*1.45;
     half3 irradiance=max(i.light,half3(.12,.14,.19));
@@ -84,6 +98,13 @@ Shader "Skyport/NaturalMineLit" {
      float3 d=_WagonLamp.xyz-i.world;
      half3 hLamp=normalize(viewDir+d*rsqrt(max(.001,dot(d,d))));
      c+=half3(1,.52,.17)*wagon*pow(saturate(dot(n,hLamp)),32)*(.32+film);
+    }
+    if(_GroundMode>.5 && _ScenicGrade>.5){
+     half3 reflection=reflect(-viewDir,n);
+     float ripple=Patina(reflection.xz*6+i.world.xz*.064);
+     half edge=pow(1-saturate(dot(viewDir,n)),2);
+     c+=half3(.2,.49,.63)*film*(.37+.63*ripple)*edge*.69;
+     c+=half3(1,.48,.19)*warm*(.093+film*.44)*edge;
     }
     if(_MetalMode>.5){
      half grazing=1-saturate(dot(n,viewDir));
@@ -113,11 +134,11 @@ Shader "Skyport/NaturalMineLit" {
      c+=(amber?half3(1,.85,.49):half3(.55,.92,1))*split*(.46+.35*band);
      c+=pale*(.30*edge+.22*hair*internalGlow+.67*spec)+half3(.22,.10,.025)*warm;
     }
-    half fog=saturate((i.distanceFog-10)*.018);
-    return fixed4(lerp(c,half3(.035,.08,.14),fog*.55),1);
+    half fog=saturate((i.distanceFog-5)*.041);
+    return fixed4(lerp(c,half3(.069,.143,.181),fog*.66),1);
    }
    ENDCG
   }
  }
- Fallback "Unlit/Texture"
+ Fallback "Diffuse"
 }

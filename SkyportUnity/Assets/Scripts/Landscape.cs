@@ -66,6 +66,7 @@ public partial class Pass{
   Vegetation();
   Tree(-4.22f,6.65f,6.2f);Tree(-5.15f,19.85f,5.6f);
   Harbour();
+  HeadlandPlanting();
   buildings=rock.Finish("Rocks and timber",transform,earth).GetComponent<Renderer>();
   crowns=leaf.Finish("Sunlit foliage",transform,tree).GetComponent<Renderer>();rock=leaf=land=null;
  }
@@ -89,7 +90,8 @@ public partial class Pass{
    int k=land.Add(new V(x,h,z),c*grain);
    if(i*j>0)land.Join(k-stride-1,k-1,k,k-stride);
   }
-  land.Finish("Windward meadows",transform,earth).GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+  var groundMaterial=new Material(earth);groundMaterial.SetFloat("_Pasture",1);
+  land.Finish("Windward meadows",transform,groundMaterial).GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
   Form stream=new();
   for(int i=0;i<=100;i++){
    float x=i*.75f-37.5f;
@@ -164,7 +166,7 @@ public partial class Pass{
    for(int j=0;j<4;j++){
     float a=F(0,6.28f);V u=new V(Sin(a),0,Cos(a));
     V root=p+u*.066f;
-    V side=V.Cross(u,V.up)*F(.024f,.039f);
+    V side=V.Cross(u,V.up)*F(.013f,.023f);
     float reach=F(.6f,1.15f),shade=F(.18f,.8f);
     if(j>=(Abs(x)>9?1:Abs(x)>5?2:4))continue;
     int k=flora.Add(root-side,baseC*.63f);

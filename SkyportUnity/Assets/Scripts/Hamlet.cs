@@ -23,7 +23,7 @@ public partial class Pass{
     if(i>0)foreach(float y in new[]{.34f,.67f})rock.Beam(p+V.up*y,p+new V(.14f*d,y+.08f,-.87f),.076f,brown);
    }
   }
-  House(-12,10.4f);House(9,23);House(-6.35f,24);House(6.4f,31);House(-7.2f,34);House(7,40);
+  foreach(var hut in villageHomes)House(hut.x,hut.y);
   for(int i=0;i<7;i++){
    V p=At((i%2==0?1:-1)*2.67f,new float[]{6,18.7f,24,29,34,37,42}[i]);
    rock.PropPipe(p,p+V.up*2.92f,.09f,.071f,brown);

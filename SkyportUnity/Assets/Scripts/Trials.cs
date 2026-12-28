@@ -14,7 +14,7 @@ public partial class Pass {
  V TrialPosition=>hero.position-QuarryCenter;
  void TrialMenu(){
   float x=(W-720)/2,y=(Ht-510)/2;
-  Box(new Rect(x,y,720,510),night,18);
+  Book(new Rect(x,y,720,510));
   Text("挑战副本 · "+(CanEnterQuarry?"可进入":"结算冷却 "+Seconds(life.quarryReady)+" 秒"),x+24,y+40,24,cream);
   if(Btn(x+630,y+14,60,48,"×")){page=5;return;}
   for(int i=0;i<10;i++){
