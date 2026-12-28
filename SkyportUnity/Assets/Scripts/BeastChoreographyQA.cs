@@ -31,7 +31,7 @@ public partial class Pass{
   qaBeast.obj.rotation=Quaternion.LookRotation(-aim);
   V here=pattern==-2?nodes[0].position+aim*.23f:qaBeast.center+aim*(pattern<0?2.1f:1.60f);
   hero.SetPositionAndRotation(NaturalEncounterPoint(here),Quaternion.identity);Play(Act.Guard,0);Sample(0,1);
-  GuardianTick(qaBeast,.86f);qaBeastStart=qaBeast.center;qaBeastMaxForeLift=0;
+  GuardianTick(qaBeast,guardianTimer+.001f);qaBeastStart=qaBeast.center;qaBeastMaxForeLift=0;
   PreviewAssert(guardianMove==(pattern<0?Rules.Move.ChargeWarning:pattern==0?Rules.Move.SweepWarning:Rules.Move.SlamWarning),"unexpected actual move");
   PreviewAssert(hp==100,"warning dealt damage");
  }
