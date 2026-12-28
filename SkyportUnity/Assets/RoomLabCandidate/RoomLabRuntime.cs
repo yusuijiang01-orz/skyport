@@ -27,9 +27,17 @@ public partial class Pass {
   bool fog=RenderSettings.fog;var ambientMode=RenderSettings.ambientMode;var ambient=RenderSettings.ambientLight;var probe=RenderSettings.ambientProbe;var oldSun=RenderSettings.sun;float reflection=RenderSettings.reflectionIntensity;
   int pixels=QualitySettings.pixelLightCount,aa=QualitySettings.antiAliasing,cascades=QualitySettings.shadowCascades;var shadows=QualitySettings.shadows;var shadowRes=QualitySettings.shadowResolution;float shadowDistance=QualitySettings.shadowDistance;
   var oldRT=RenderTexture.active;GameObject warmObject=null;RenderTexture target=null;
+  // The character uses the room-specific skin shader; warm the same skinned renderer variant as gameplay, not only static furniture.
+  V oldHeroPosition=hero.position;Quaternion oldHeroRotation=hero.rotation;var warmLayers=new Dictionary<Transform,int>();var warmMaterials=new Dictionary<Renderer,Material[]>();var warmOwned=new List<Material>();
   try{
    foreach(var l in FindObjectsByType<Light>(FindObjectsSortMode.None)){lights[l]=l.enabled;l.enabled=false;}
    roomLabObject.SetActive(true);foreach(var go in roomLabExtras)if(go)go.SetActive(true);
+   foreach(var tr in hero.GetComponentsInChildren<Transform>(true))warmLayers[tr]=tr.gameObject.layer;
+   RoomLabLayer(hero);hero.SetPositionAndRotation(RoomOrigin+new V(-.55f,0,-.65f),Quaternion.identity);
+   if(roomLabStage.characterShader)foreach(var rend in hero.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+    var mats=rend.sharedMaterials;warmMaterials[rend]=mats;var substitutes=(Material[])mats.Clone();
+    for(int i=0;i<substitutes.Length;i++){var n=new Material(roomLabStage.characterShader);if(mats[i]&&mats[i].HasProperty("_MainTex"))n.SetTexture("_MainTex",mats[i].GetTexture("_MainTex"));substitutes[i]=n;warmOwned.Add(n);}rend.sharedMaterials=substitutes;
+   }
    RenderSettings.fog=false;RenderSettings.ambientMode=AmbientMode.Flat;RenderSettings.ambientLight=new Color(.49f,.51f,.53f);var sh=new SphericalHarmonicsL2();sh.AddAmbientLight(new Color(.25f,.26f,.28f));RenderSettings.ambientProbe=sh;RenderSettings.sun=roomLabKey;RenderSettings.reflectionIntensity=.35f;
    QualitySettings.pixelLightCount=1;QualitySettings.antiAliasing=0;QualitySettings.shadows=ShadowQuality.HardOnly;QualitySettings.shadowResolution=ShadowResolution.Medium;QualitySettings.shadowDistance=12;QualitySettings.shadowCascades=0;
    warmObject=new GameObject("Residence startup GPU warmup");var c=warmObject.AddComponent<Camera>();c.enabled=false;c.cullingMask=1<<RoomLayer;c.clearFlags=CameraClearFlags.SolidColor;c.backgroundColor=new Color(.62f,.72f,.81f);c.allowHDR=false;c.allowMSAA=false;c.nearClipPlane=.04f;c.farClipPlane=35;c.renderingPath=RenderingPath.Forward;c.fieldOfView=48;
@@ -42,6 +50,7 @@ public partial class Pass {
   finally{
    if(warmObject){var c=warmObject.GetComponent<Camera>();if(c)c.targetTexture=null;warmObject.SetActive(false);Destroy(warmObject);}RenderTexture.active=oldRT;if(target)RenderTexture.ReleaseTemporary(target);
    roomLabObject.SetActive(false);foreach(var go in roomLabExtras)if(go)go.SetActive(false);foreach(var l in lights)if(l.Key)l.Key.enabled=l.Value;
+   foreach(var a in warmMaterials)if(a.Key)a.Key.sharedMaterials=a.Value;foreach(var a in warmLayers)if(a.Key)a.Key.gameObject.layer=a.Value;foreach(var m in warmOwned)if(m)Destroy(m);hero.SetPositionAndRotation(oldHeroPosition,oldHeroRotation);
    RenderSettings.fog=fog;RenderSettings.ambientMode=ambientMode;RenderSettings.ambientLight=ambient;RenderSettings.ambientProbe=probe;RenderSettings.sun=oldSun;RenderSettings.reflectionIntensity=reflection;
    QualitySettings.pixelLightCount=pixels;QualitySettings.antiAliasing=aa;QualitySettings.shadows=shadows;QualitySettings.shadowResolution=shadowRes;QualitySettings.shadowDistance=shadowDistance;QualitySettings.shadowCascades=cascades;
   }
