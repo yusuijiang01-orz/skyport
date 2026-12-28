@@ -5,7 +5,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  // Same real coordinates, camera, controls, daylight and player everywhere.
  // Door centre local (-.55, -2.4) maps to world (0, -49.4).
- static readonly V RoomOrigin=new V(-.55f,quay,-51.8f);
+ static readonly V RoomOrigin=new V(-.55f,quay+.04f,-51.8f);
  static readonly Quaternion RoomRotation=Quaternion.Euler(0,180,0);
  const int RoomLayer=25;
  RoomLabStage roomLabStage;GameObject roomLabObject;bool roomLabWasInside;

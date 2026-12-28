@@ -327,7 +327,8 @@ public partial class Pass {
    Tree(s*8,-7.1f,5.41f);
   }
   Fit(town,"Gate",new V(0,0,-6));
-  for(int i=0;i<3;i++){
+  // Keep the doorway-to-fountain camera corridor clear of hanging cloth.
+  for(int i=1;i<3;i++){
    float z=-46+i*10;
    V Line(float t)=>new V(t*7.88f-3.94f,3.62f-.77f*Sin(PI*t),z);
    for(int j=0;j<20;j++){

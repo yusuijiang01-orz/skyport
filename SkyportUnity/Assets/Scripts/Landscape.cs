@@ -28,7 +28,8 @@ public partial class Pass{
  static float Floor(float x,float z)=>CausewayFloor(x,z)?CapitalOrigin.y:z< -5?quay+TownFloor(x,z):Bridge(x,z)?Max(.44f+(18.5f-z)*.065f,H(x,z)):H(x,z);
  static float TownFloor(float x,float z){
   if(Abs(z+31)<2.22f&&x>12.29f)return SmoothStep(.018f,.109f,(x-12.29f)/.53f);
-  if(z< -49&&Abs(x)<4)return Abs(x)<2&&Abs(z+53.3f)<2.4f?.084f:.029f;
+  // Match the native residence oak floor and ease over its door threshold.
+  if(z< -49.3f&&z> -54.6f&&x> -3.50f&&x<2.40f)return Lerp(.018f,.04f,SmoothStep(0,1,(-49.3f-z)/.25f));
   return .018f;
  }
  static V At(float x,float z)=>new V(x,Floor(x,z),z);
