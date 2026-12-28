@@ -461,6 +461,11 @@ public partial class Pass {
    Assert(end==8||!Valid(end+.003f),"charge should use all available safe floor");
   }
   Console.WriteLine("PASS swept Quartz clearance, 72 directions including closed gate and fractional endpoint");
+  Assert(Rules.QuartzBodyMetric(.08f,0)<1,"observed overlap must be inside body");
+  Assert(!Rules.QuartzBodyStep(1.01f,.92f),"body must prevent incoming steps");
+  Assert(Rules.QuartzBodyStep(.12f,.25f)&&!Rules.QuartzBodyStep(.25f,.12f),"existing overlap can escape, not deepen");
+  Assert(Rules.QuartzBodyMetric(1.17f,0)>1&&Rules.QuartzBodyMetric(0,1.73f)>1,"measured body clearance");
+  Assert(Rules.QuartzBodyMetric(0,2.12f)>1,"normal sword strike can stand outside body");
   PillarRoute();Console.WriteLine("PASS armor, locked charge, stagger, dodge-counter, enrage and clear");
   MissedChargeAndFallback(); Console.WriteLine("PASS missed charge / three-finisher alternate break");
   HitOnce();Console.WriteLine("PASS charge resolves player damage once");

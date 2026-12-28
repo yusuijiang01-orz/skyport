@@ -16,6 +16,11 @@ public static class QuarryDuelRules {
  public static bool Disk(float px,float pz,float cx,float cz,float radius) {
   float x=px-cx,z=pz-cz; return x*x+z*z<=radius*radius;
  }
+ // Rest chassis spans x +/-0.97 m and z -1.50/+1.42 m. The contact
+ // ellipse approximates the solid torso/legs, not the larger swing radius.
+ public const float QuartzBodyX=1.16f, QuartzBodyZ=1.72f;
+ public static float QuartzBodyMetric(float x,float z)=>x*x/(QuartzBodyX*QuartzBodyX)+z*z/(QuartzBodyZ*QuartzBodyZ);
+ public static bool QuartzBodyStep(float from,float to)=>to>=1f||from<1f&&to>from+.00001f;
  public static float SegmentFraction(float px,float pz,float ax,float az,float bx,float bz) {
   float dx=bx-ax,dz=bz-az,len=dx*dx+dz*dz;
   if(len<.000001f)return 0;

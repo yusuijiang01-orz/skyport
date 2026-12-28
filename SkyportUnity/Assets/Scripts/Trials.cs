@@ -119,7 +119,7 @@ public partial class Pass {
  void TrialTick(float dt){
   if(finished||page!=0||hp<=0)return;
   elapsed+=dt;clock+=dt;
-  if(QuarryDuel){GuardianTick(quarryEnemies[0],dt);return;}
+  if(QuarryDuel){GuardianTick(quarryEnemies[0],dt);ResolveQuartzContact(dt);return;}
   if(TrialBoss){BossTick(dt);return;}
   if(trial==6&&step<3&&TrialPosition.z>2.5f){
    hero.position=QuarryCenter+new V(TrialPosition.x,lift,2.5f);

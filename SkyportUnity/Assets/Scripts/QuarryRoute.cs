@@ -168,11 +168,44 @@ public partial class Pass {
   int n=Clamp(CeilToInt(length/.16f),1,128);
   V d=V.ClampMagnitude(Flat(delta),20)/n;
   bool clear=QuarryClear;
+  Mob body=QuartzContactBoss();
   for(int i=0;i<n;i++){
-   if(MineWalkable(p.x+d.x,p.z,clear))p.x+=d.x;
-   if(MineWalkable(p.x,p.z+d.z,clear))p.z+=d.z;
+   V nx=p+V.right*d.x;
+   if(MineWalkable(nx.x,nx.z,clear)&&QuartzContactStep(body,p,nx))p.x=nx.x;
+   V nz=p+V.forward*d.z;
+   if(MineWalkable(nz.x,nz.z,clear)&&QuartzContactStep(body,p,nz))p.z=nz.z;
   }
   hero.position=MineOrigin+new V(p.x,MineFloor(p.x,p.z)+lift,p.z);
+ }
+ // Only the currently active native Quartz uses the measured contact body.
+ Mob QuartzContactBoss(){
+  if(!naturalMine||!QuarryDuel||quarryEnemies==null)return null;
+  foreach(var m in quarryEnemies)if(m!=null&&m.hp>0&&m.bossRig!=null&&m.bossRig.quartz&&m.obj)return m;
+  return null;
+ }
+ float QuartzContactMetric(Mob body,V local){
+  V q=Flat(MineOrigin+local-body.center);
+  V x=body.obj.rotation*V.right,z=body.obj.rotation*V.forward;
+  return QuarryDuelRules.QuartzBodyMetric(V.Dot(q,x),V.Dot(q,z));
+ }
+ bool QuartzContactStep(Mob body,V before,V after)=>body==null||QuarryDuelRules.QuartzBodyStep(QuartzContactMetric(body,before),QuartzContactMetric(body,after));
+ // A charging or turning boss can enter the player's footprint. Move the
+ // player out with bounded world-safe steps, rather than teleporting or
+ // changing damage. A wall/pillar can still block a candidate direction.
+ void ResolveQuartzContact(float dt){
+  Mob body=QuartzContactBoss();if(body==null||dt<=0)return;
+  V p=hero.position-MineOrigin;float metric=QuartzContactMetric(body,p);if(metric>=1f)return;
+  V dir=Flat(MineOrigin+p-body.center);if(dir.sqrMagnitude<.001f)dir=body.obj.rotation*V.right;
+  dir=dir.normalized;float travel=Min(.14f,dt*6f);
+  V best=p;float score=metric;
+  for(int i=0;i<16;i++){
+   V next=p+Quaternion.AngleAxis(i*22.5f,V.up)*dir*travel;
+   float candidate=QuartzContactMetric(body,next);
+   if(candidate<=score+.00001f||!MineWalkable(next.x,next.z,QuarryClear))continue;
+   if(!MineWalkable((next.x+p.x)*.5f,(next.z+p.z)*.5f,QuarryClear))continue;
+   best=next;score=candidate;
+  }
+  if(score>metric)hero.position=MineOrigin+new V(best.x,MineFloor(best.x,best.z)+lift,best.z);
  }
  bool MineWalkable(float x,float z,bool clear){
   if(Below&&quarryStage==2){
