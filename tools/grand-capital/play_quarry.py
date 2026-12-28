@@ -201,6 +201,13 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
                 continue
             if hall==4 and clear and 265<z<267:photo("gallery")
             if clear:
+                # The last east/west lamp can leave the player on the south
+                # face of a solid pedestal. Retreat south, then cross inward
+                # before advancing. This only sends ordinary movement keys.
+                if hall==2 and abs(x)>4.3 and 114<z<120:
+                    if z>115.5:press('s')
+                    else:press('a' if x>0 else 'd')
+                    continue
                 # Pass to the side of the final solid pedestal.
                 tx=2.2 if hall==2 and 119<z<131 else 0
                 press(move(tx-x,(146 if hall==2 else 272)-z))
