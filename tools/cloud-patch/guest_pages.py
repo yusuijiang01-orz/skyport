@@ -43,7 +43,7 @@ replace('__REV__',expected[:12])
 replace('const asset=ext=>\'/Build/MioWeb.\'+ext+\'?h=\'+assetHashes[ext]', f"let patchMode=new URLSearchParams(location.search).get('patch')!=='0'&&!!(navigator.serviceWorker&&window.isSecureContext&&window.DecompressionStream&&window.crypto?.subtle&&window.caches);\nconst asset=ext=>new URL(patchMode?'./patch/{expected}/file/MioWeb.'+ext:'./Build/'+assetHashes[ext]+'/MioWeb.'+ext,location.href).href")
 start=html.index('const assetCache=url=>')
 end=html.index('\n',start)
-html=html[:start]+"const assetCache=url=>!patchMode&&Object.keys(assetHashes).some(ext=>new URL(url,location.href).href===asset(ext))?'immutable':'no-store'"+html[end:]
+html=html[:start]+"let fastDiskCache=false;const assetCache=url=>(!patchMode||fastDiskCache)&&Object.keys(assetHashes).some(ext=>new URL(url,location.href).href===asset(ext))?'immutable':'no-store'"+html[end:]
 replace("fetch('/town.json'","fetch('./town.json'")
 replace('url(/','url(./')
 replace('href="/','href="./')
@@ -65,12 +65,19 @@ replace(' document.head.append(s)', ''' if(patchMode){
    await Promise.race([ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('patch worker timeout')),12000))]);
   }catch(e){patchMode=false;s.src=asset('loader.js');console.warn('Patch unavailable, using full build');}
  }
+ // Keep the verified compressed chunks for incremental updates. Reuse the
+ // assembled Unity data too when there is enough origin storage headroom.
+ if(patchMode&&new URLSearchParams(location.search).get('fastcache')!=='0'&&navigator.storage?.estimate){
+  try{const q=await navigator.storage.estimate();fastDiskCache=Number.isFinite(q.quota)&&Number.isFinite(q.usage)&&q.quota-q.usage>=512*1024*1024;}catch(_){}
+ }
+ window.skyportFastCache=fastDiskCache;
  window.skyportPatchMode=patchMode;
  document.head.append(s)''')
 # A genuine fetch/decode failure uses the existing full-build URL on a fresh navigation.
 replace("const fail=e=>{","const fail=e=>{if(patchMode){const u=new URL(location.href);u.searchParams.set('patch','0');try{sessionStorage.setItem('skyportGuestFallback','1')}catch(_){}location.replace(u.href);return;}")
 
 replace("\nshow('welcome')\n", "\nshow('welcome')\ntry{if(new URLSearchParams(location.search).get('patch')==='0'&&sessionStorage.getItem('skyportGuestFallback')==='1'){sessionStorage.removeItem('skyportGuestFallback');setTimeout(startGuest,0)}}catch(_){}\n")
+replace("productVersion:'0.6'","productVersion:'0.6-'+assetHashes.data.slice(0,12)")
 (out/'index.html').write_text(html,encoding='utf8')
 (out/'.nojekyll').write_text('')
 (out/'version.json').write_text(json.dumps({'source':expected,'mode':'guest-local-only','assets':hashes,'patch_preview':True}))
