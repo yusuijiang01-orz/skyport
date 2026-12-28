@@ -12,7 +12,7 @@ public partial class Pass {
  readonly Color limestone=Hex(0xffe3bc), blueRoof=Hex(0x305672), redRoof=Hex(0xb74632), pine=Hex(0x187e78);
  Form town=new(), glow=new();
  Material lamps;
- Transform roomRoof; Material clearWater,sprayWater;
+ Transform roomRoof; Renderer legacyResidence; int legacyHomeWallStart,legacyHomeWallCount,legacyHomeScreenStart,legacyHomeScreenCount; Material clearWater,sprayWater;
  static V Pier(float x,float z)=>new V(x,quay,z);
  void FenceBox(float x,float z,float a,float b,bool high=false){
   var r=new Vector4(x,z,a,b);walls.Add(r);if(high)screens.Add(r);
@@ -106,6 +106,7 @@ public partial class Pass {
   for(int j=0;j<10;j++){F(-.43f,.43f);F(.16f,.3f);F(-.15f,.15f);F(.067f,.11f);}
  }
  void Home(){
+  legacyHomeWallStart=walls.Count;legacyHomeScreenStart=screens.Count;
   for(int i=0;i<24;i++)B(0,.003f,-3.8f+i*.327f,8,.045f,.324f,Hex(0xcb8650)*F(.83f,1.18f));
   B(0,.042f,-.3f,3.99f,.025f,4.7f,Hex(0xb44838));B(0,.06f,-.3f,3.72f,.015f,4.4f,gold);
   B(0,.071f,-.3f,3.6f,.013f,4.28f,pine);
@@ -163,6 +164,7 @@ public partial class Pass {
   town.PropPipe(new V(3.1f,1.45f,-.36f),new V(3.1f,1.86f,-.36f),.37f,.22f,gold,16);
   FenceBox(3,-52.4f,1.08f,1.82f);
   Section("Tide loft • room",Pier(0,-53));
+  legacyResidence=blocks[blocks.Count-1];legacyHomeWallCount=walls.Count-legacyHomeWallStart;legacyHomeScreenCount=screens.Count-legacyHomeScreenStart;
   Fit(town,"RoofLoft",V.zero);
   Section("Tide loft • roof",Pier(0,-53));roomRoof=blocks[blocks.Count-1].transform;
  }

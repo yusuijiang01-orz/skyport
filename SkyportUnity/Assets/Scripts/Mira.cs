@@ -173,6 +173,7 @@ public partial class Pass{
   if(CausewayFloor(x,z))return true;
   if(z< -5){if(z< -56.55f||x< -12.2f||x>12.36f&&(Abs(z+31)>1.85f||x>24.65f))return false;}
   else if(Abs(x)>11||z>43||(!Bridge(x,z)&&Bank(x,z)<2.45f))return false;
+  if(roomLabObject&&!RoomLabWalkable(x,z))return false;
   foreach(var a in walls)if(Abs(a.x-x)<a.z&&Abs(a.y-z)<a.w)return false;
   return true;
  }
@@ -431,7 +432,7 @@ public partial class Pass{
   // In the natural mine, advance the locomotion animation by the
   // distance the controller actually moved (acceleration and rock contact).
   // Combat and airborne timings remain exactly authored.
-  if(Moving&&ContinuousMine&&naturalMine&&dt>.0001f){
+  if(Moving&&(ContinuousMine&&naturalMine||roomLabObject&&RoomLabInside(hero.position))&&dt>.0001f){
    float actualSpeed=Flat(hero.position-locomotionStart).magnitude/dt;
    rate=Clamp(actualSpeed*current.length/Max(.1f,current.travel.Evaluate(current.length)),.12f,Max(.12f,rate*1.15f));
   }

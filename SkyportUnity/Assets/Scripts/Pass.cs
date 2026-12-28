@@ -71,11 +71,10 @@ public partial class Pass:MonoBehaviour{
   bool starterGranted=!checking&&GrantStarterKit();
   time=state.days;signal=state.news;
   if(farmMigrated||starterGranted||state.prologuePending)Persist();
-  World();Hero();SetupUI();Swarm();InitLight();MarketStart();
+  World();Hero();SetupUI();Swarm();if(!checking)RoomLabPrepare();InitLight();MarketStart();
   // Harbor footprints are static after World; bake the exact same navigation grid before accepting input.
   if(!checking)BakeWalk();
   if(!checking&&LoadCapital())StartCapitalLife();
-  if(!checking&&RoomLabPrepare())RoomLabWarmMobile();
   hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();if(!checking&&state.prologuePending)BeginPrologue();
 #if UNITY_STANDALONE || UNITY_EDITOR
   if(fullCapitalQA){StartCoroutine(CapitalFullDesktopQA());return;}
@@ -146,7 +145,8 @@ public partial class Pass:MonoBehaviour{
    CombatCameraFeedback(.65f);return;
   }
   if(CapitalExploring){CapitalCamera(p);return;}
-  HarbourCamera(p);
+  if(RoomLabInside(p))RoomLabCamera(p);else HarbourCamera(p);
+  RoomLabObserve();
   if(!OnCauseway&&p.z>=-2&&orbit==0&&Abs(cameraPitch)<.001f){cam.transform.position=p+new V(.98f,2.38f+Max(0,Floor(p.x,p.z-5)-p.y)*.44f,-5.16f);cam.transform.rotation=Quaternion.Euler(12.4f,1.3f,0);}
   if(inspect&&(!Inside||p.z> -55.1f)){
 
@@ -195,9 +195,6 @@ public partial class Pass:MonoBehaviour{
   cam.transform.position+=strength*(cam.transform.right*(kick*Sin(kick*93))+V.up*(kick*.55f*Cos(kick*124)));
  }
  void Update(){
-  if(roomLabActive){RoomLabTick();return;}
-  if(RoomLabExitInputHeld())return;
-  if(!checking&&!walletOpen&&!PrologueActive&&page==0&&roomLayout==null&&!InQuarry&&!CapitalExploring&&Inside&&Mathf.Abs(hero.position.x)<1.25f&&hero.position.z< -49.4f){if(RoomLabStart())return;}
   if(reliefPending){ReceiveRelief();return;}
   if(checking||probe||walletOpen)return;
   float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}

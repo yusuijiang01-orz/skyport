@@ -5,7 +5,7 @@ using static Form;
 using V=UnityEngine.Vector3;
 public partial class Pass {
  float lensDistance=.71f,lensVelocity;
- bool Inside=>hero.position.z< -49&&Abs(hero.position.x)<4;
+ bool Inside=>roomLabObject?RoomLabInside(hero.position):hero.position.z< -49&&Abs(hero.position.x)<4;
  bool Safe=>OnCauseway||hero.position.z< -6;
  float orbit;
  int lookFinger=-1;
@@ -201,7 +201,7 @@ public partial class Pass {
   }
   if(bridgeHint){if(Action("取消指引"))bridgeHint=false;return;}
   if(walking!=null){if(Action("停止导航"))Halt();return;}
-  if(Inside){if(Action("休息 · 恢复体力")){hp=100;Talk("休息好了，出门沿街走到喷泉右转");}return;}
+  if(Inside){if(Action("休息 · 恢复体力")){hp=100;Persist();if(roomLabObject)Debug.Log("MERCHANT_ROOM_REST hp="+hp);Talk("休息好了，出门沿街走到喷泉右转");}return;}
   if(GardenHUD()||FishingHUD())return;
   Venue nearest=null;float best=2.72f*2.72f;
   foreach(var shop in data.venues){
