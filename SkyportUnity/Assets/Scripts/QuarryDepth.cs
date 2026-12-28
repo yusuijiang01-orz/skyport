@@ -34,7 +34,7 @@ public partial class Pass {
     }
     f.RoundProp(new V(.27f*s,1.02f,.24f*s),new V(.46f,.5f,.69f),Hex(0x5ca3bd),7);
    }
-   cart=f.Finish("运矿车",quarryRoot,toon);
+   cart=f.Finish("运矿车",quarryRoot,oldOak);
    cart.position=MineOrigin+BelowPoint(0,cartZ);
    DrawJunctions();
   }else if(hall==2){
@@ -44,12 +44,12 @@ public partial class Pass {
     var baseMesh=new Form();
     baseMesh.PropPipe(V.zero,V.up*.84f,.59f,.38f,Hex(0xa76b3a),8);
     baseMesh.PropPipe(V.up*.84f,V.up*.98f,.54f,.56f,Hex(0xf7c66c),8);
-    baseMesh.Finish("水晶台",quarryRoot,toon).position=p;
+    baseMesh.Finish("水晶台",quarryRoot,rockFace).position=p;
     for(int on=0;on<2;on++){
      var f=new Form();var c=Hex(on==1?0x64ffca:0xd54d36);
      f.PropPipe(V.up,V.up*1.6f,.06f,.46f,c*.7f,6);
      f.PropPipe(V.up*1.6f,V.up*2.35f,.46f,.01f,c,6);
-     var t=f.Finish("晶石 "+(i+1),quarryRoot,toon);t.position=p;
+     var t=f.Finish("晶石 "+(i+1),quarryRoot,geode);t.position=p;
      if(on==1)powerLamps[i]=t;else lampOff[i]=t;
     }
    }
@@ -91,13 +91,13 @@ public partial class Pass {
     if(side!=open){
      var block=new Form();
      for(int k=-1;k<=1;k++)block.RoundProp(V.right*k*.51f,new V(.83f,1.5f+.31f*k,.82f),Hex(0x734546),7);
-     barricades[j]=block.Finish("碎岩",quarryRoot,toon);
+     barricades[j]=block.Finish("碎岩",quarryRoot,rockFace);
      barricades[j].position=MineOrigin+p;
     }
     f.Block(p+V.up*1.7f,new V(.6f,.42f,.6f),Hex(side==open?0x4effb7:0xff4821));
    }
   }
-  f.Finish("矿道分线",quarryRoot,toon).position=MineOrigin;
+  f.Finish("矿道分线",quarryRoot,oldOak).position=MineOrigin;
  }
  static float TrackX(float d)=>3*Sin(Clamp01(d/12)*PI);
  int NearNode(){
@@ -222,6 +222,7 @@ public partial class Pass {
  }
  void StartDeepBoss(){
   var boss=quarryEnemies[0];
+  CrownBeast(boss.bossRig);
   boss.hp=boss.maxHp=54;fieldWarn=null;echoTime=0;chargingEcho=false;
   // Give the player time to reach either support before aim locks.
   guardianDuration=guardianTimer=1.65f;
@@ -229,6 +230,7 @@ public partial class Pass {
  }
  void DeepBossTick(float dt){
   var boss=quarryEnemies[0];
+  if(step>0||boss.hp<=0)foreach(var plate in mantle)if(plate!=null&&plate.gameObject.activeSelf)plate.gameObject.SetActive(false);
   if(boss.hp<=0||hp<=0){
    ClearMarker(ref fieldWarn);ClearMarker(ref rockWarn);ClearMarker(ref rockDrop);ClearMarker(ref rockFall);
    rockTime=echoTime=0;return;

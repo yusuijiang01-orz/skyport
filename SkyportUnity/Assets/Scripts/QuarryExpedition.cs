@@ -53,7 +53,7 @@ public partial class Pass {
      }
     }
    }
-   spanDeck=deck.Finish("矿道木桥",mineRouteRoot,toon);
+   spanDeck=deck.Finish("矿道木桥",mineRouteRoot,Below?oldOak:toon);
   }
   spanDeck.gameObject.SetActive(bridgeDown);
   winch.gameObject.SetActive(ForkPending);

@@ -59,6 +59,9 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             photo("11-reloaded-bag")
             assert all(name in photos for name in ('02-entry','rail-2','crossing','twins','03-entry','08-broken','09-victory')), photos
             assert not errors and not any('SKYPORT_LOCAL_QA_' in v or 'Exception:' in v for v in logs),errors
+            render_errors=[s[:220] for s in logs if any(pat in s.lower() for pat in
+                           ('shader error','failed to compile shader','webgl: invalid','context lost','shader is not supported'))]
+            assert not render_errors,render_errors[:4]
             assert twin_entry==([18,18] if west else [12,12]),twin_entry
             assert ('supplies' in photos)==west
             assert list(sections)==['entry','fork','rail','circuit','fault','twins','beast'],sections
@@ -123,6 +126,7 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
                 if 156<z<158.5 or 180<z<182.5 or 206<z<208.5:page.keyboard.press('Space')
                 if 150<z<154:photo("crossing")
                 if 161<z<165:photo("fault")
+                if 189<z<193:photo("lanterns")
                 if 172.8<z<175.5 and not cache and west:
                     dx=axis(174)-3.8-x
                     if abs(dx)<1.17:
@@ -140,6 +144,7 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
                     press('');photo('lamp-%d'%mask);page.keyboard.press('f');page.wait_for_timeout(400)
                 else:press(move(tx-x,tz-z))
                 continue
+            if hall==4 and clear and 265<z<267:photo("gallery")
             if clear:
                 # Pass to the side of the final solid pedestal.
                 tx=2.2 if hall==2 and 119<z<131 else 0
@@ -195,7 +200,9 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
         if room==3 and 0<hp<=78:page.keyboard.press('f')
         if room==3 and not armor and boss=='Wait' and abs(ex)<.1 and ez>275.5:
             press(move(3.52-x,272.65-z,.23));continue
-        if room==3 and boss=='ChargeWarning':photo('07-charge')
+        if room==3 and boss=='ChargeWarning':
+            photo('07-charge')
+            if .28<timer<.58:photo("locked")
         if room==3 and armor:
             photo('08-broken')
             if 0<rock<.38:page.keyboard.press('Space')

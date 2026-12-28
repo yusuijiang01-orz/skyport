@@ -108,6 +108,10 @@ public partial class Pass {
     string name=MineString(r),tex=MineString(r);
     V c=RigVector(r),e=RigVector(r);
     var mat=new Material(shader){name=name};mats.Add(mat);
+    if(Below){
+     mat.SetTexture("_Stone",Resources.Load<Texture2D>("NaturalMine/GrottoStone"));
+     mat.SetFloat("_MineDetail",beast?1:.54f);
+    }
     mat.SetColor("_Tint",new Color(c.x,c.y,c.z,1));
     mat.SetColor("_EmissionTint",new Color(e.x,e.y,e.z,1));
     if(tex.Length>0){var image=Resources.Load<Texture2D>("MineBosses/"+tex);if(image==null)throw new InvalidDataException("missing "+tex);mat.mainTexture=image;}

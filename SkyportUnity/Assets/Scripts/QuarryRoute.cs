@@ -136,7 +136,7 @@ public partial class Pass {
   for(int i=0;i<bars;i++)f.Block(new V((i-(bars-1)*.5f)*width/bars,1.18f,0),new V(.10f,2.36f,.17f),Hex(0x61747a));
   f.Block(new V(0,.18f,0),new V(width,.18f,.18f),Hex(0x917452));
   f.Block(new V(0,2.17f,0),new V(width,.22f,.20f),Hex(0x917452));
-  var t=f.Finish("矿道铁闸",mineRouteRoot,toon);t.localPosition=new V(x,MineFloor(x,z),z);return t;
+  var t=f.Finish("矿道铁闸",mineRouteRoot,Below?oldOak:toon);t.localPosition=new V(x,MineFloor(x,z),z);return t;
  }
  // Route meshes are generated uniquely by Form.Finish; do not leak them on
  // repeated dungeon entries. Never call this on town/imported assets.
@@ -258,7 +258,11 @@ public partial class Pass {
     float margin=DeepCourse.Width(z)-.83f;
     eye.x=MineOrigin.x+Clamp(eye.x-MineOrigin.x,-margin,margin);
     if(z>279.7f)eye.z=MineOrigin.z+279.7f;
-    if(z>=230)h=Clamp(h+.95f,1.8f,3.1f);
+    if(z>=230){
+     float opening=SmoothStep(0,1,(MinePosition.z-256)/9)*(1-SmoothStep(0,1,(MinePosition.z-272)/4));
+     h=Clamp(h+.95f-1.33f*opening,.83f,3.1f);
+     focus+=V.up*(.38f*opening);
+    }
    }
   }
   cam.transform.position=eye+V.up*h;

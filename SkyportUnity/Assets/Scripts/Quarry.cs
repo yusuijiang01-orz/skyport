@@ -113,7 +113,8 @@ public partial class Pass {
      f.Block(grip+V.up*.65f,new V(.35f,.34f,.65f),rockColor);
      f.Block(grip+V.up*.65f,new V(.38f,.37f,.12f),crystal);
     }
-   }
+    SculptWarden(f,rockColor,crystal,rim);
+   }else{
    f.Block(V.up*.72f,new V(.69f,.65f,.45f),rockColor);
    f.Block(new V(0,.77f,-.236f),new V(.25f,.26f,.085f),crystal,Quaternion.Euler(0,0,45));
    f.Block(V.up*1.2f,new V(.41f,.3f,.43f),rockColor);
@@ -122,8 +123,9 @@ public partial class Pass {
     f.Block(new V(s*.47f,.72f,0),new V(.31f,.64f,.36f),rockColor);
     f.Block(new V(s*.17f,.21f,0),new V(.27f,.42f,.35f),rockColor);
    }
+   }
   }
-  var obj=f.Finish(elite?"深井守卫":kind==1?"碎岩虫":"矿晶石像",quarryRoot,toon);
+  var obj=f.Finish(elite?"深井守卫":kind==1?"碎岩虫":"矿晶石像",quarryRoot,depthHall==4?rockFace:toon);
   obj.localPosition=new V(x,0,z);
   if(ContinuousMine&&naturalMine)obj.position=NaturalEncounterPoint(obj.position);
   if(elite)obj.localScale=V.one*1.25f;
@@ -222,7 +224,7 @@ public partial class Pass {
 #if SKYPORT_LOCAL_QA
    MineTrace();
 #endif
-   MineRouteTick(dt);
+   MineRouteTick(dt);GrottoShadows();
   }
   if(trial!=0||quarryStage==3){TrialTick(dt);if(trial==0&&Below&&page==0)DeepBossTick(dt);return;}
   if(quarryStage==2&&depthHall==0)ExpeditionRockTick(dt);

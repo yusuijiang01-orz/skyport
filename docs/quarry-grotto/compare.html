@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旧采石场 · WebGL 画面对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a1519;color:#ecf5f0;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1040px,94%);margin:4vh auto}
+small{font:13px monospace;letter-spacing:1.6px;color:#88daca}
+h1{font:600 clamp(24px,4vw,36px)/1.2 serif;margin:10px 0}
+p{margin:10px 0;color:#abc1c3}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin:20px 0 12px}
+button{color:#d7e8e5;border:1px solid #345055;border-radius:6px;padding:7px 13px;font:inherit;background:#13262b;cursor:pointer}
+button[aria-pressed=true]{color:#10262b;background:#94e4ce}
+figure{margin:0;position:relative;overflow:hidden;border-radius:8px;aspect-ratio:844/390;--split:38%}
+img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+i{position:absolute;left:var(--split);background:#fff8df;width:2px;height:100%;box-shadow:0 0 10px #000}
+i:after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#fff8df;color:#163637;width:34px;text-align:center;font:20px/34px sans-serif}
+input{display:block;width:100%;height:100%;position:absolute;margin:0;opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #b5d4ce}
+footer{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:#d9c18f}
+</style>
+<main>
+<small>SKYPORT / WEBGL　844 × 390</small>
+<h1>旧采石场 · 月辉晶窟</h1>
+<p>拖动分界线查看同一关卡的前后画面。两次独立通关的站位、镜头和动作帧有差异。</p>
+<nav aria-label="对照地点"></nav>
+<figure>
+<img id="after" alt="重构后">
+<img id="before" alt="重构前">
+<i></i>
+<input type="range" min="0" max="100" value="38" aria-label="旧版画面比例">
+</figure>
+<footer><span>左侧　旧版 53fa3d2</span><span>右侧　新版 b0b361f6a69b</span></footer>
+</main>
+<script>
+const shots={'断层长桥':'crossing','地火':'fault','矿车':'rail-0','晶石厅':'lamp-10','矮人':'06-elite','双生':'twins','冲锋':'07-charge','破甲':'08-broken'};
+const range=document.querySelector('input'), view=document.querySelector('figure');
+range.oninput=()=>view.style.setProperty('--split',range.value+'%');
+for(const [label,key] of Object.entries(shots)){
+ const button=document.createElement('button');
+ button.textContent=label;
+ button.onclick=()=>{
+  const file='bridge-'+key+'.png';
+  document.querySelector('#before').src='../quarry-review/'+file;
+  document.querySelector('#after').src=file;
+  for(const other of document.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===button));
+ };
+ document.querySelector('nav').append(button);
+}
+document.querySelector('button').click();
+</script>
+</html>

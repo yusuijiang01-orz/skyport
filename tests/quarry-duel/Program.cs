@@ -4,6 +4,7 @@ using V=UnityEngine.Vector3;
 using Rules=QuarryDuelRules;
 
 public partial class Pass {
+ Material oldOak;
  bool DepthBlocked(float x,float z)=>false;
  bool DepthAction=>false;string DepthButton=>"";
  void DepthUse(int side){} void DepthTick(float dt){} string DepthHint()=>"";
