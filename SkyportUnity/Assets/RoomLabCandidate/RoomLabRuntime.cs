@@ -19,9 +19,37 @@ public partial class Pass {
   roomLabObject.SetActive(false);foreach(var go in roomLabExtras)if(go)go.SetActive(false);
   Debug.Log("MERCHANT_ROOM_PREPARED cached-static="+roomLabCachedMaterials.Count+" lights="+roomLabExtras.Count);return true;
  }
+ // Warm precisely the residential forward-render path before the first interactive frame.
+ // No gameplay transition, save, input or main camera is touched. Restore all global lighting.
+ void RoomLabWarmMobile(){
+  if(!roomLabLite||!roomLabObject||!roomLabStage)return;
+  float began=Time.realtimeSinceStartup;var lights=new Dictionary<Light,bool>();
+  bool fog=RenderSettings.fog;var ambientMode=RenderSettings.ambientMode;var ambient=RenderSettings.ambientLight;var probe=RenderSettings.ambientProbe;var oldSun=RenderSettings.sun;float reflection=RenderSettings.reflectionIntensity;
+  int pixels=QualitySettings.pixelLightCount,aa=QualitySettings.antiAliasing,cascades=QualitySettings.shadowCascades;var shadows=QualitySettings.shadows;var shadowRes=QualitySettings.shadowResolution;float shadowDistance=QualitySettings.shadowDistance;
+  var oldRT=RenderTexture.active;GameObject warmObject=null;RenderTexture target=null;
+  try{
+   foreach(var l in FindObjectsByType<Light>(FindObjectsSortMode.None)){lights[l]=l.enabled;l.enabled=false;}
+   roomLabObject.SetActive(true);foreach(var go in roomLabExtras)if(go)go.SetActive(true);
+   RenderSettings.fog=false;RenderSettings.ambientMode=AmbientMode.Flat;RenderSettings.ambientLight=new Color(.49f,.51f,.53f);var sh=new SphericalHarmonicsL2();sh.AddAmbientLight(new Color(.25f,.26f,.28f));RenderSettings.ambientProbe=sh;RenderSettings.sun=roomLabKey;RenderSettings.reflectionIntensity=.35f;
+   QualitySettings.pixelLightCount=1;QualitySettings.antiAliasing=0;QualitySettings.shadows=ShadowQuality.HardOnly;QualitySettings.shadowResolution=ShadowResolution.Medium;QualitySettings.shadowDistance=12;QualitySettings.shadowCascades=0;
+   warmObject=new GameObject("Residence startup GPU warmup");var c=warmObject.AddComponent<Camera>();c.enabled=false;c.cullingMask=1<<RoomLayer;c.clearFlags=CameraClearFlags.SolidColor;c.backgroundColor=new Color(.62f,.72f,.81f);c.allowHDR=false;c.allowMSAA=false;c.nearClipPlane=.04f;c.farClipPlane=35;c.renderingPath=RenderingPath.Forward;c.fieldOfView=48;
+   var post=warmObject.AddComponent<RoomLabPostEffect>();post.sourceShader=roomLabStage.postShader;post.exposure=QualitySettings.activeColorSpace==ColorSpace.Linear?1.32f:1.42f;post.ao=0;post.SetLite(true);
+   target=RenderTexture.GetTemporary(320,180,24,RenderTextureFormat.ARGB32);c.targetTexture=target;
+   c.transform.position=RoomOrigin+new V(-.55f,1.67f,-2.18f);c.transform.LookAt(RoomOrigin+new V(-.55f,.95f,-.65f));c.Render();
+   c.transform.position=RoomOrigin+new V(2.35f,1.8f,1.8f);c.transform.LookAt(RoomOrigin+new V(-1,.9f,-1));c.Render();c.targetTexture=null;
+   Debug.Log("MERCHANT_ROOM_GPU_WARM startup-ms="+((Time.realtimeSinceStartup-began)*1000).ToString("F0"));
+  }catch(System.Exception e){Debug.LogWarning("MERCHANT_ROOM_GPU_WARM_SKIPPED "+e.Message);}
+  finally{
+   if(warmObject){var c=warmObject.GetComponent<Camera>();if(c)c.targetTexture=null;warmObject.SetActive(false);Destroy(warmObject);}RenderTexture.active=oldRT;if(target)RenderTexture.ReleaseTemporary(target);
+   roomLabObject.SetActive(false);foreach(var go in roomLabExtras)if(go)go.SetActive(false);foreach(var l in lights)if(l.Key)l.Key.enabled=l.Value;
+   RenderSettings.fog=fog;RenderSettings.ambientMode=ambientMode;RenderSettings.ambientLight=ambient;RenderSettings.ambientProbe=probe;RenderSettings.sun=oldSun;RenderSettings.reflectionIntensity=reflection;
+   QualitySettings.pixelLightCount=pixels;QualitySettings.antiAliasing=aa;QualitySettings.shadows=shadows;QualitySettings.shadowResolution=shadowRes;QualitySettings.shadowDistance=shadowDistance;QualitySettings.shadowCascades=cascades;
+  }
+ }
  bool RoomLabStart(){
   if(Time.unscaledTime<roomLabReenterAfter)return false;
   if(!RoomLabPrepare())return false;
+  float transitionBegan=Time.realtimeSinceStartup;
   roomLabReturn=At(0,-48.15f);roomLabReturnFacing=Quaternion.identity;roomLabOldYaw=orbit;roomLabOldPitch=cameraPitch;roomLabOldAuto=autoFight;roomLabRestUntil=0;
   roomLabLite=Application.platform==RuntimePlatform.WebGLPlayer||Application.isMobilePlatform;roomLabOldBudget=pixelBudget;roomLabOldForceRT=cam.forceIntoRenderTexture;roomLabOldFov=cam.fieldOfView;roomLabOldNear=cam.nearClipPlane;roomLabOldFar=cam.farClipPlane;roomLabMask=cam.cullingMask;roomLabOldClear=cam.clearFlags;roomLabOldBackground=cam.backgroundColor;roomLabOldHDR=cam.allowHDR;roomLabOldMSAA=cam.allowMSAA;roomLabOldPath=cam.renderingPath;roomLabOldDepth=cam.depthTextureMode;
   roomLabOldFog=RenderSettings.fog;roomLabOldAmbientMode=RenderSettings.ambientMode;roomLabOldAmbient=RenderSettings.ambientLight;roomLabOldProbe=RenderSettings.ambientProbe;roomLabOldSun=RenderSettings.sun;roomLabOldReflection=RenderSettings.reflectionIntensity;roomLabOldLights=QualitySettings.pixelLightCount;roomLabOldAA=QualitySettings.antiAliasing;roomLabOldShadows=QualitySettings.shadows;roomLabOldShadowRes=QualitySettings.shadowResolution;roomLabOldShadowDistance=QualitySettings.shadowDistance;roomLabOldCascades=QualitySettings.shadowCascades;
@@ -40,7 +68,7 @@ public partial class Pass {
   #if UNITY_WEBGL && !UNITY_EDITOR
   if(roomLabLite){roomLabSampleTime=0;roomLabFrames=roomLabFast=roomLabSlow=0;pixelBudget=Mathf.Min(roomLabOldBudget,840);MioResolution(pixelBudget);}
   #endif
-  roomLabStage.ready=true;RoomLabCamera();Debug.Log("MERCHANT_ROOM_ENTER actual-avatar=Mio actual-camera=Landscape camera color="+QualitySettings.activeColorSpace+" lite="+roomLabLite+" pixels="+pixelBudget+" yaw="+orbit+" pitch="+cameraPitch+" fov="+cam.fieldOfView);return true;
+  roomLabStage.ready=true;RoomLabCamera();Debug.Log("MERCHANT_ROOM_ENTER_CPU ms="+((Time.realtimeSinceStartup-transitionBegan)*1000).ToString("F0"));Debug.Log("MERCHANT_ROOM_ENTER actual-avatar=Mio actual-camera=Landscape camera color="+QualitySettings.activeColorSpace+" lite="+roomLabLite+" pixels="+pixelBudget+" yaw="+orbit+" pitch="+cameraPitch+" fov="+cam.fieldOfView);return true;
  }
  void RoomLabReleaseCache(){foreach(var m in roomLabOwnedMaterials)if(m)Destroy(m);roomLabOwnedMaterials.Clear();if(roomLabProbe)Destroy(roomLabProbe);foreach(var m in roomLabCachedMaterials)if(m)Destroy(m);roomLabCachedMaterials.Clear();if(roomLabObject)Destroy(roomLabObject);foreach(var go in roomLabExtras)if(go)Destroy(go);roomLabExtras.Clear();}
  bool RoomLabFree(V p){float x=p.x-RoomOrigin.x,z=p.z-RoomOrigin.z,r=.23f;if(x< -2.63f||x>2.63f||z< -3.30f||z>2.15f)return false;if(z< -2.15f&&(x< -1.08f||x>-.01f))return false;
