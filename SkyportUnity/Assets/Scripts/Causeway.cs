@@ -14,7 +14,7 @@ public partial class Pass {
   Abs(x-TurnX)<=HalfLane&&z>=TurnZ&&z<=SouthRoad;
  bool OnCauseway=>hero!=null&&!capitalActive&&!InQuarry&&CausewayFloor(hero.position.x,hero.position.z);
  void ShowBridgeRoute(){
-  Halt();bridgeHint=true;orbit=0;
+  Halt();bridgeHint=true;
   Talk("沿码头向东走，到桥头向北");
  }
  #if SKYPORT_LOCAL_QA
@@ -35,7 +35,11 @@ public partial class Pass {
    else if(Abs(velocity.x)>1&&p.z<TurnZ+2)returningOnFoot=velocity.x<0;
    if((capitalRoot==null||!capitalRoot.gameObject.activeSelf)&&Time.unscaledTime>=nextCityLoad){
     nextCityLoad=Time.unscaledTime+8;
-    if(LoadCapital()){capitalRoot.gameObject.SetActive(true);nextCityLoad=0;}
+    var bridgeLoadTimer=System.Diagnostics.Stopwatch.StartNew();
+    if(LoadCapital()){
+     long loaded=bridgeLoadTimer.ElapsedMilliseconds;capitalRoot.gameObject.SetActive(true);nextCityLoad=0;
+     Debug.Log(System.FormattableString.Invariant($"CAPITAL_BRIDGE_ACTIVATE_CPU load={loaded} activation={bridgeLoadTimer.ElapsedMilliseconds-loaded} t={Time.realtimeSinceStartup:F3}"));
+    }
     else Talk("主城资源异常，请稍后重试");
    }
   }else if(p.x<20){

@@ -243,7 +243,7 @@ public partial class Pass {
  }
  bool LoadCapitalNear(int detail){
   if(detail<0||detail>=(capitalMobileFull?9:GrandCapitalDetail.Files.Length)||capitalNearFailed[detail]||capitalRoot==null)return false;
-  Transform root=null;
+  Transform root=null;var nearTimer=System.Diagnostics.Stopwatch.StartNew();
   try{
    GrandCapitalData.Part[] parts;MerchantBakeMapping[] baked=null;
    if(capitalMobileFull&&detail>=6){
@@ -256,6 +256,7 @@ public partial class Pass {
     if(bytes==null)throw new InvalidOperationException("near resource missing");
     parts=GrandCapitalData.ParseNear(bytes.bytes,detail);Resources.UnloadAsset(bytes);
    }
+   long decoded=nearTimer.ElapsedMilliseconds;
    root=Node("Capital close detail "+detail,capitalRoot,V.zero);root.gameObject.SetActive(false);
    if(!capitalMobileFull&&(detail==1||detail==3)){
     var shader=Resources.Load<Shader>("ImpactSpark");
@@ -270,7 +271,8 @@ public partial class Pass {
     BuildCapitalPart(parts[i],root,effect?capitalGlowMaterial:baked!=null?capitalMerchantBakedMaterial:detail==6&&capitalMerchantMaterial!=null?capitalMerchantMaterial:capitalMaterial,capitalNearMeshes,baked==null?null:baked[i]);
    }
    capitalNearIndex=detail;capitalNearRoot=root;SetCapitalFarVisible(detail,false);root.gameObject.SetActive(true);
-   Debug.Log("CAPITAL_NEAR_READY "+detail+" "+capitalNearMeshes.Count);return true;
+   Debug.Log("CAPITAL_NEAR_READY "+detail+" "+capitalNearMeshes.Count);
+   Debug.Log(System.FormattableString.Invariant($"CAPITAL_NEAR_CPU detail={detail} decode={decoded} instantiate={nearTimer.ElapsedMilliseconds-decoded} t={Time.realtimeSinceStartup:F3}"));return true;
   }catch(Exception e){
    if(root!=null)Destroy(root.gameObject);
    foreach(var m in capitalNearMeshes)if(m!=null)Destroy(m);
@@ -304,6 +306,7 @@ public partial class Pass {
  }
  bool EnterCapital(bool onFoot=false){
   if(capitalActive||InQuarry||hp<=0||roomLayout!=null||visitWait>0||walletOpen||page!=0)return false;
+  var entryTimer=System.Diagnostics.Stopwatch.StartNew();
   if(!LoadCapital()){Talk("主城资源异常，请稍后重试");return false;}
   if(!capitalGrid.TryHeight(CapitalArrival.x,CapitalArrival.z,out float y)){Talk("主城入口暂不可用");return false;}
   capitalReturn=hero.position;capitalReturnFacing=hero.rotation;capitalReturnYaw=orbit;
@@ -314,9 +317,9 @@ public partial class Pass {
   StartCapitalLife();
   if(!onFoot)hero.SetPositionAndRotation(CapitalOrigin+new V(CapitalArrival.x,y,CapitalArrival.z),Quaternion.identity);
   CapitalLifeTick();
-  if(!onFoot)orbit=0;
-  cam.farClipPlane=capitalFullActive?1100:320;cam.nearClipPlane=capitalFullActive?CapitalNearPlane:capitalOldNear;cam.fieldOfView=capitalOldFov;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
-  ApplyCapitalLighting(capitalFullActive);Follow();Talk("已抵达主城");return true;
+  cam.farClipPlane=capitalFullActive?1100:320;cam.nearClipPlane=capitalFullActive?CapitalNearPlane:capitalOldNear;RenderSettings.fogDensity=capitalFullActive?.0019f:.009f;
+  long beforeFollow=entryTimer.ElapsedMilliseconds;ApplyCapitalLighting(capitalFullActive);Follow();
+  Debug.Log(System.FormattableString.Invariant($"CAPITAL_ENTER_CPU onFoot={onFoot} setup={beforeFollow} lightingFollow={entryTimer.ElapsedMilliseconds-beforeFollow} yaw={orbit:F2} pitch={cameraPitch:F2} fov={cam.fieldOfView:F2} t={Time.realtimeSinceStartup:F3}"));Talk("已抵达主城");return true;
  }
  void ClearCapitalMotion(){
   lift=0;velocity=V.zero;rollRequest=jumpRequest=attackRequest=0;chain=impacts=0;stance=0;rollRecovery=0;freeze=0;drag=false;stick=Vector2.zero;
@@ -327,10 +330,10 @@ public partial class Pass {
   if(!CapitalExploring)return false;
   if(!onFoot){
    ClearCapitalMotion();
-   hero.SetPositionAndRotation(capitalReturn,capitalReturnFacing);orbit=capitalReturnYaw;
+   hero.SetPositionAndRotation(capitalReturn,capitalReturnFacing);
   }
   capitalActive=false;autoFight=capitalOldAuto;
-  cam.farClipPlane=capitalOldFar;cam.nearClipPlane=capitalOldNear;cam.fieldOfView=capitalOldFov;RenderSettings.fogDensity=capitalOldFog;
+  cam.farClipPlane=capitalOldFar;cam.nearClipPlane=capitalOldNear;RenderSettings.fogDensity=capitalOldFog;
   capitalServiceGuide=null;capitalGuideName=null;
   if(onFoot){
    foreach(var resident in capitalPeople)resident.actor.body.gameObject.SetActive(false);
@@ -338,7 +341,8 @@ public partial class Pass {
    ReleaseCapitalLife();ReleaseCapitalNear();ReleaseCityView();
   }
   page=0;
-  ApplyCapitalLighting(false);Follow();if(!onFoot)Talk("已返回白帆码头");return true;
+  ApplyCapitalLighting(false);Follow();
+  Debug.Log(System.FormattableString.Invariant($"CAPITAL_EXIT_VIEW onFoot={onFoot} yaw={orbit:F2} pitch={cameraPitch:F2} fov={cam.fieldOfView:F2} t={Time.realtimeSinceStartup:F3}"));if(!onFoot)Talk("已返回白帆码头");return true;
  }
  void ReleaseCityView(){
   if(capitalRoot!=null){capitalRoot.gameObject.SetActive(false);Destroy(capitalRoot.gameObject);}
@@ -349,7 +353,6 @@ public partial class Pass {
   if(!capitalActive||capitalRoot==null)return;
   capitalRoot.gameObject.SetActive(!insideMine);
   cam.farClipPlane=insideMine?capitalOldFar:(capitalFullActive?1100:320);cam.nearClipPlane=insideMine||!capitalFullActive?capitalOldNear:CapitalNearPlane;
-  cam.fieldOfView=capitalOldFov;
   RenderSettings.fogDensity=insideMine?capitalOldFog:(capitalFullActive?.0019f:.009f);
   ApplyCapitalLighting(!insideMine&&capitalFullActive);
  }
