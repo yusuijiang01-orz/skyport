@@ -72,6 +72,8 @@ public partial class Pass:MonoBehaviour{
   time=state.days;signal=state.news;
   if(farmMigrated||starterGranted||state.prologuePending)Persist();
   World();Hero();SetupUI();Swarm();InitLight();MarketStart();
+  // Harbor footprints are static after World; bake the exact same navigation grid before accepting input.
+  if(!checking)BakeWalk();
   if(!checking&&LoadCapital())StartCapitalLife();
   if(!checking&&RoomLabPrepare())RoomLabWarmMobile();
   hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();if(!checking&&state.prologuePending)BeginPrologue();

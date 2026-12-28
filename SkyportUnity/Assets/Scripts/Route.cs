@@ -43,12 +43,14 @@ public partial class Pass {
   return true;
  }
  void BakeWalk(){
+  if(walkable!=null)return;float began=Time.realtimeSinceStartup;
   int n=cols*rowsZ;
   walkable=new byte[n];parent=new int[n];queue=new int[n];
   for(int i=0;i<n;i++){
    V p=Grid(i);
    if(Free(p.x,p.z)&&Free(p.x+.03f,p.z+.03f)&&Free(p.x-.03f,p.z-.03f)&&Free(p.x+.03f,p.z-.03f)&&Free(p.x-.03f,p.z+.03f))walkable[i]=1;
   }
+  Debug.Log("SKYPORT_NAV_BAKE cells="+n+" ms="+((Time.realtimeSinceStartup-began)*1000).ToString("F0"));
  }
  bool Destination(V p,Venue v){
   if(v.id=="bed")return (Flat(p)-Flat(v.point)).sqrMagnitude<.14f;
@@ -63,6 +65,7 @@ public partial class Pass {
   return true;
  }
  bool Plan(V from,Venue v){
+  float planBegan=Time.realtimeSinceStartup;
   if(walkable==null)BakeWalk();
   System.Array.Clear(parent,0,parent.Length);
   way.Clear();waypoint=0;
@@ -99,6 +102,7 @@ public partial class Pass {
    if(j==size)return false;
    from=Grid(queue[j]);way.Add(from);size=j;
   }
+  Debug.Log("SKYPORT_NAV_PLAN destination="+v.id+" nodes="+tail+" waypoints="+way.Count+" ms="+((Time.realtimeSinceStartup-planBegan)*1000).ToString("F0"));
   return true;
  }
  void Navigate(Venue v){
