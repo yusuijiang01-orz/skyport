@@ -75,7 +75,7 @@ public partial class Pass:MonoBehaviour{
   // Harbor footprints are static after World; bake the exact same navigation grid before accepting input.
   if(!checking)BakeWalk();
   if(!checking&&LoadCapital())StartCapitalLife();
-  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();if(!checking&&state.prologuePending)BeginPrologue();
+  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();if(!checking)WarmCapitalRenderAtBoot();if(!checking&&state.prologuePending)BeginPrologue();
 #if UNITY_STANDALONE || UNITY_EDITOR
   if(fullCapitalQA){StartCoroutine(CapitalFullDesktopQA());return;}
 #endif

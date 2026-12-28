@@ -321,6 +321,61 @@ public partial class Pass {
   long beforeFollow=entryTimer.ElapsedMilliseconds;ApplyCapitalLighting(capitalFullActive);Follow();
   Debug.Log(System.FormattableString.Invariant($"CAPITAL_ENTER_CPU onFoot={onFoot} setup={beforeFollow} lightingFollow={entryTimer.ElapsedMilliseconds-beforeFollow} yaw={orbit:F2} pitch={cameraPitch:F2} fov={cam.fieldOfView:F2} t={Time.realtimeSinceStartup:F3}"));Talk("已抵达主城");return true;
  }
+ // Browser shader links complete synchronously on first draw. Warm the exact
+ // bridge and city lighting states on a private render target before input,
+ // without touching the live camera, progression, or permanent light settings.
+ void WarmCapitalRenderAtBoot(){
+#if UNITY_WEBGL && !UNITY_EDITOR
+  if(!capitalFullActive||capitalRoot==null||capitalActive||InQuarry||cam==null||sun==null)return;
+  if(capitalRoot.gameObject.activeSelf)return;
+  var timer=System.Diagnostics.Stopwatch.StartNew();
+  GameObject obj=null;Camera preview=null;RenderTexture target=null;
+  var oldShadow=QualitySettings.shadows;var oldRes=QualitySettings.shadowResolution;
+  float oldDist=QualitySettings.shadowDistance;int oldCascades=QualitySettings.shadowCascades;
+  var oldSunShadow=sun.shadows;float oldStrength=sun.shadowStrength;
+  var restored=new List<(Transform body,V pos,Quaternion rot,bool active)>();
+  var oldTarget=RenderTexture.active;
+  try{
+   obj=new GameObject("Startup capital shader warmup");preview=obj.AddComponent<Camera>();
+   preview.CopyFrom(cam);preview.enabled=false;
+   target=new RenderTexture(256,144,24,RenderTextureFormat.ARGB32){antiAliasing=Max(1,QualitySettings.antiAliasing),name="Startup capital shader warmup"};
+   if(!target.Create())throw new InvalidOperationException("capital warmup target unsupported");
+   preview.targetTexture=target;preview.aspect=16f/9f;
+   capitalRoot.gameObject.SetActive(true);
+   preview.transform.SetPositionAndRotation(new V(25.37f,CapitalOrigin.y+2.51f,-36.02f),Quaternion.Euler(15.36f,0,0));
+   preview.Render();
+   long bridge=timer.ElapsedMilliseconds;
+   // Match EnterCapital lighting's shader/shadow variant but keep the
+   // scene clock and actual skybox unchanged.
+   bool shadow=tier>0;
+   QualitySettings.shadows=shadow?(tier==2?ShadowQuality.All:ShadowQuality.HardOnly):ShadowQuality.Disable;
+   QualitySettings.shadowResolution=shadow&&tier==2?ShadowResolution.High:ShadowResolution.Medium;
+   QualitySettings.shadowDistance=shadow?(tier==2?52:36):22;
+   QualitySettings.shadowCascades=shadow&&tier==2?2:0;
+   sun.shadows=shadow?(tier==2?LightShadows.Soft:LightShadows.Hard):LightShadows.None;sun.shadowStrength=.80f;
+   preview.farClipPlane=1100;preview.nearClipPlane=CapitalNearPlane;
+   // Draw actual nearby resident materials and skinning variants once.
+   foreach(var person in capitalPeople){
+    var post=person.post;var body=person.actor.body;
+    if(body==null||!capitalGrid.TryHeight(post.X,post.Z,out float h))continue;
+    V local=new V(post.X,h,post.Z);
+    if(Flat(local-new V(0,0,-121)).sqrMagnitude>40*40)continue;
+    restored.Add((body,body.position,body.rotation,body.gameObject.activeSelf));
+    body.SetPositionAndRotation(CapitalOrigin+local,Quaternion.identity);body.gameObject.SetActive(true);
+   }
+   preview.transform.SetPositionAndRotation(new V(TurnX+.37f,CapitalOrigin.y+2.51f,SouthRoad+7-5.02f),Quaternion.Euler(15.36f,0,0));
+   preview.Render();
+   Debug.Log(System.FormattableString.Invariant($"CAPITAL_RENDER_PREWARM_PASS bridge={bridge} city={timer.ElapsedMilliseconds-bridge} tier={tier} residents={restored.Count}"));
+  }catch(Exception e){Debug.LogWarning("CAPITAL_RENDER_PREWARM_FALLBACK "+e.GetType().Name+" "+e.Message);}
+  finally{
+   foreach(var x in restored){x.body.gameObject.SetActive(false);x.body.SetPositionAndRotation(x.pos,x.rot);x.body.gameObject.SetActive(x.active);}
+   capitalRoot.gameObject.SetActive(false);
+   QualitySettings.shadows=oldShadow;QualitySettings.shadowResolution=oldRes;QualitySettings.shadowDistance=oldDist;QualitySettings.shadowCascades=oldCascades;sun.shadows=oldSunShadow;sun.shadowStrength=oldStrength;
+   if(preview!=null)preview.targetTexture=null;
+   RenderTexture.active=oldTarget;if(target!=null){target.Release();Destroy(target);}if(obj!=null)Destroy(obj);
+  }
+#endif
+ }
  void ClearCapitalMotion(){
   lift=0;velocity=V.zero;rollRequest=jumpRequest=attackRequest=0;chain=impacts=0;stance=0;rollRecovery=0;freeze=0;drag=false;stick=Vector2.zero;
   attackFinger=moveFinger=hotbarFinger=lookFinger=-1;
