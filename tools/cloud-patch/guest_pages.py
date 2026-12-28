@@ -3,7 +3,7 @@ from pathlib import Path
 
 patch,source,out=map(Path,sys.argv[1:4])
 manifest=json.loads((patch/'manifest.json').read_text())
-expected='5f318f4c33473051b081fac3939c8b1093bfae5f'
+expected='19d30cbd7b01a03f39526a0766258d9369059ce3'
 assert manifest['schema']==1 and manifest['version']==expected
 files=manifest['files']
 assert set(files)=={'MioWeb.loader.js','MioWeb.framework.js','MioWeb.data','MioWeb.wasm'}
@@ -40,7 +40,7 @@ def replace(a,b):
  html=html.replace(a,b)
 replace('__ASSET_HASHES__',json.dumps(hashes))
 replace('__REV__',expected[:12])
-replace('const asset=ext=>\'/Build/MioWeb.\'+ext+\'?h=\'+assetHashes[ext]', f"let patchMode=new URLSearchParams(location.search).get('patch')==='1'&&!!(navigator.serviceWorker&&window.isSecureContext&&window.DecompressionStream&&window.crypto?.subtle&&window.caches);\nconst asset=ext=>new URL(patchMode?'./patch/{expected}/file/MioWeb.'+ext:'./Build/'+assetHashes[ext]+'/MioWeb.'+ext,location.href).href")
+replace('const asset=ext=>\'/Build/MioWeb.\'+ext+\'?h=\'+assetHashes[ext]', f"let patchMode=new URLSearchParams(location.search).get('patch')!=='0'&&!!(navigator.serviceWorker&&window.isSecureContext&&window.DecompressionStream&&window.crypto?.subtle&&window.caches);\nconst asset=ext=>new URL(patchMode?'./patch/{expected}/file/MioWeb.'+ext:'./Build/'+assetHashes[ext]+'/MioWeb.'+ext,location.href).href")
 start=html.index('const assetCache=url=>')
 end=html.index('\n',start)
 html=html[:start]+"const assetCache=url=>!patchMode&&Object.keys(assetHashes).some(ext=>new URL(url,location.href).href===asset(ext))?'immutable':'no-store'"+html[end:]
@@ -49,12 +49,12 @@ replace('url(/','url(./')
 replace('href="/','href="./')
 replace('src="/','src="./')
 replace("el('accountEntry').onclick=()=>show('login')","el('accountEntry').hidden=true")
-replace('游客进度保存在本机','云端游客试玩 · 进度保存在本机；暂不支持账号同步')
-replace("el('leave').textContent=online?'保存并退出登录':'返回登录'","el('leave').textContent=online?'保存并退出登录':'返回主菜单'")
+replace('�οͽ��ȱ����ڱ���','�ƶ��ο����� �� ���ȱ����ڱ������ݲ�֧���˺�ͬ��')
+replace("el('leave').textContent=online?'���沢�˳���¼':'���ص�¼'","el('leave').textContent=online?'���沢�˳���¼':'�������˵�'")
 # This explicitly offline edition never sends or accepts account credentials.
 start=html.index('async function api(path,body={})')
 end=html.index('\nconst notes=',start)
-html=html[:start]+"async function api(){throw Error('游客预览版暂未开放云账号')}"+html[end:]
+html=html[:start]+"async function api(){throw Error('�ο�Ԥ������δ�������˺�')}"+html[end:]
 start=html.index("api('me').then(")
 end=html.index('\n',start)
 html=html[:start]+html[end:]
@@ -68,8 +68,9 @@ replace(' document.head.append(s)', ''' if(patchMode){
  window.skyportPatchMode=patchMode;
  document.head.append(s)''')
 # A genuine fetch/decode failure uses the existing full-build URL on a fresh navigation.
-replace("const fail=e=>{","const fail=e=>{if(patchMode){const u=new URL(location.href);u.searchParams.delete('patch');location.replace(u.href);return;}")
+replace("const fail=e=>{","const fail=e=>{if(patchMode){const u=new URL(location.href);u.searchParams.set('patch','0');try{sessionStorage.setItem('skyportGuestFallback','1')}catch(_){}location.replace(u.href);return;}")
 
+replace("\nshow('welcome')\n", "\nshow('welcome')\ntry{if(new URLSearchParams(location.search).get('patch')==='0'&&sessionStorage.getItem('skyportGuestFallback')==='1'){sessionStorage.removeItem('skyportGuestFallback');setTimeout(startGuest,0)}}catch(_){}\n")
 (out/'index.html').write_text(html,encoding='utf8')
 (out/'.nojekyll').write_text('')
 (out/'version.json').write_text(json.dumps({'source':expected,'mode':'guest-local-only','assets':hashes,'patch_preview':True}))
