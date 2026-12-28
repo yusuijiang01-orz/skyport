@@ -16,6 +16,7 @@ public partial class Pass {
  bool TryBuildMarketStall(int kind,string name,V center,float yaw){
   if(kind<1||kind>5)return false;
   if(kind==2&&TryBuildGrocer(name,center,yaw)){marketLandmarks++;return true;}
+  if((kind==4||kind==5)&&TryBuildTradeCounter(kind,name,center,yaw)){marketLandmarks++;return true;}
   bool built=TryBuildTownLandmark("market-"+kind,name+" · 新市集摊位",center,yaw,1.61f,.87f,2.75f,0);if(built)marketLandmarks++;return built;
  }
  bool TryBuildTownLandmark(string key,string name,V center,float yaw,float halfWidth,float halfDepth,float height,float radius){

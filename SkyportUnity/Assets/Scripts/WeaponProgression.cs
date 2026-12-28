@@ -9,6 +9,20 @@ public static class WeaponProgression {
  public static int Rank(int rank)=>rank<0||rank>MaxRank?0:rank;
  public static string Name(int rank)=>names[Rank(rank)];
  public static int NextCost(int rank)=>rank>=0&&rank<MaxRank?prices[rank]:0;
+ public const int AmberDiscount=15,AmberSaleValue=10;
+ public enum AmberGuide {None,Upgrade,SellSpare,Train,Earn}
+ public static int AmberCost(int rank)=>NextCost(rank)>0?Math.Max(1,NextCost(rank)-AmberDiscount):0;
+ public static int AmberShortfall(int rank,float coins)=>float.IsNaN(coins)||float.IsInfinity(coins)?AmberCost(rank):Math.Max(0,(int)Math.Ceiling(AmberCost(rank)-Math.Max(0,coins)));
+ // Preserve one ore crystal for the discount. Recommend selling only
+ // surplus crystals when their proceeds actually fund the next weapon.
+ public static AmberGuide AmberPlan(int rank,float coins,int crystals,int tuition){
+  int cost=AmberCost(rank);
+  if(cost<=0||crystals<=0||float.IsNaN(coins)||float.IsInfinity(coins)||coins<0)return AmberGuide.None;
+  if(coins>=cost)return AmberGuide.Upgrade;
+  if(crystals>1&&coins+(crystals-1)*(double)AmberSaleValue>=cost)return AmberGuide.SellSpare;
+  if(tuition>0&&coins>=tuition)return AmberGuide.Train;
+  return AmberGuide.Earn;
+ }
  public static bool CanUpgrade(int rank,float coins)=>rank>=0&&rank<MaxRank&&!float.IsInfinity(coins)&&coins>=NextCost(rank);
  public static bool TryUpgrade(ref int rank,ref float coins){
   if(!CanUpgrade(rank,coins))return false;

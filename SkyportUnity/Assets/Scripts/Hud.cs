@@ -73,13 +73,26 @@ public partial class Pass{
   bool DockContext=>hero!=null&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&DockEntranceNear(Place("dock"));
   Rect DockTalkRect=>new Rect(W/2-145,Ht-229,290,64);
   bool DeliveryAtDestination=>state.parcel&&DockEntranceNear(Place("bread"));
-  bool TownGoalVisible=>!bridgeHint&&!DockContext&&!InQuarry&&!CapitalExploring&&page==0&&(DeliveryRouteVisible&&!DeliveryAtDestination||!state.parcel&&!state.delivery&&(JourneyChoices||MerchantGuideVisible||CapitalGuideVisible));
+  bool GardenContext=>hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&(InBed||aim==-2);
+  bool GardenSaleGuide=>GardenContext&&Merchandise()>0;
+  bool TownGoalVisible=>GardenContext?GardenSaleGuide:!bridgeHint&&!DockContext&&!InQuarry&&!CapitalExploring&&page==0&&(DeliveryRouteVisible&&!DeliveryAtDestination||!state.parcel&&!state.delivery&&(JourneyChoices||MerchantGuideVisible||CapitalGuideVisible));
   bool MerchantGuideVisible=>hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&pin==null&&!state.parcel&&!state.delivery;
   int MerchantOpeningCapital=>data.shop+9;
   string MerchantGuideLabel=>life.shops>0?"经营商铺  >":state.cash>=MerchantOpeningCapital?"开店 · 第一批进货  >":"开店资金  "+Coins(state.cash)+" / "+MerchantOpeningCapital+" 金";
   void GuideMerchant()=>Navigate(Place(life.shops>0||state.cash>=MerchantOpeningCapital?"shop":"dock"));
  bool DeliveryRouteVisible=>hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&walking==null&&state.parcel&&!state.delivery;
  bool GrowthAffordable=>WeaponProgression.CanUpgrade(life.weaponRank,state.cash)||TideSkillRules.TrainingCost(life.tideRank)>0&&state.cash>=TideSkillRules.TrainingCost(life.tideRank);
+ WeaponProgression.AmberGuide AmberTownGuide=>CommissionJourney||!JourneyChoices?WeaponProgression.AmberGuide.None:WeaponProgression.AmberPlan(life.weaponRank,state.cash,life.amber,TideSkillRules.TrainingCost(life.tideRank));
+ string AmberTownHint(WeaponProgression.AmberGuide plan){
+  int cost=WeaponProgression.AmberCost(life.weaponRank),missing=WeaponProgression.AmberShortfall(life.weaponRank,state.cash);
+  switch(plan){
+   case WeaponProgression.AmberGuide.Upgrade:return "1琥珀 + "+cost+"金强化";
+   case WeaponProgression.AmberGuide.SellSpare:return "卖多余琥珀，保留1枚";
+   case WeaponProgression.AmberGuide.Train:return "学技能 "+TideSkillRules.TrainingCost(life.tideRank)+"金，强化差"+missing+"金";
+   case WeaponProgression.AmberGuide.Earn:return "保留琥珀，强化差"+missing+"金";
+   default:return "";
+  }
+ }
  bool CommissionAvailable=>QuarryCommissionRules.Available(life.quarryClears,life.quarryOrders,life.ore);
  bool CommissionJourney=>hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&!inspect&&walking==null&&pin==null&&!state.parcel&&!state.delivery&&CommissionAvailable;
  bool JourneyChoices=>CommissionJourney||hero!=null&&page==0&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&walking==null&&pin==null&&!state.parcel&&!state.delivery&&life.quarryClears<2&&life.weaponRank<2;
@@ -208,7 +221,7 @@ public partial class Pass{
   }
   if(page==0)OfflineBanner();
   if(fade>0&&(page==0||!checking)){
-   float y=page==0?(CapitalExploring?14:!InQuarry&&Safe?124:MineFocused?Ht-235:Ht-262):14;
+   float y=page==0?(CapitalExploring?14:!InQuarry&&Safe?124:MineFocused?Ht-56:Ht-262):14;
    Box(new Rect(W/2-210,y,420,42),night,21);Text(message,W/2-210,y+21,18,cream,true,420);
   }
  }
@@ -235,14 +248,20 @@ public partial class Pass{
    title=capitalGuideRequested?"前往主城 · 白帆码头":pin!=null?"前往 "+pin.name:Inside?"潮声公寓 · 早安":state.delivery?"药箱委托":state.parcel?"送货 · "+data.deliveryPay+" 金币":"白帆码头正在招工";
    note=walking!=null?"自动行走 · 移动摇杆中止":pin!=null?"跟随金色标记，点罗盘朝北":Inside?"向前走出门，右侧滑动转向":state.delivery?"出北门，过桥去左侧药店":state.parcel?"去广场南边的麦穗面包房":"喷泉右转，找猫咪领班";
   }
+  var amberGuide=AmberTownGuide;
   if(JourneyChoices&&!DockContext){
    title=CommissionJourney?"矿洞战利品":life.weaponRank>0?"试剑旅程":"冒险与生活";
    int price=WeaponProgression.NextCost(life.weaponRank);
    note=CommissionJourney?"交4矿石，领取18金币":GrowthAffordable?"用收入强化装备，再入矿洞":life.weaponRank>0?"去矿洞检验新武器":"码头接单，赚取金币";
+   if(amberGuide!=WeaponProgression.AmberGuide.None){title="琥珀与装备";note=AmberTownHint(amberGuide);}
+
   }
   if(DeliveryAtDestination&&!DockContext){title="送货 · "+data.deliveryPay+" 金币";note="与店员交付面粉";}
   if(bridgeHint&&!InQuarry){title="白帆长桥 · 主城";note="沿码头向东走，到桥头向北";}
   else if(DockContext){title=state.parcel?"送货 · "+data.deliveryPay+" 金币":"码头委托";note=state.parcel?"将面粉送到面包房":"与领班交谈，领取工作";}
+  if(GardenContext){
+   title="农场经营";note=GardenSaleGuide?"收成价值 "+Merchandise()+" 金":aim==-2?"补水后可继续灌溉":aim>=0?GardenVerb(aim):"面向地块，种植或收获";
+  }
   bool goal=TownGoalVisible;
   Paint(Trim.Quest,new Rect(2,189,346,goal?157:100));
   Text(title,67,goal?224:219,Min(28,219/Max(1,title.Length)),cream,false,224);
@@ -252,10 +271,18 @@ public partial class Pass{
   // One primary objective; alternate locations remain on the minimap guide and at each NPC.
   if(goal){
    var r=townGoalRect;
-   if(DeliveryRouteVisible&&!DeliveryAtDestination){if(PortAction(r,"前往面包房  >"))Navigate(Place("bread"));}
+   if(GardenSaleGuide){if(PortAction(r,"出售收成  >"))Navigate(Place("shop"));}
+   else if(DeliveryRouteVisible&&!DeliveryAtDestination){if(PortAction(r,"前往面包房  >"))Navigate(Place("bread"));}
    else if(JourneyChoices){
+    var plan=amberGuide;
+    if(plan!=WeaponProgression.AmberGuide.None){
+     string label=plan==WeaponProgression.AmberGuide.Upgrade?"琥珀强化":plan==WeaponProgression.AmberGuide.SellSpare?"出售多余琥珀":plan==WeaponProgression.AmberGuide.Train?"装备与技能":"码头筹资";
+     string target=plan==WeaponProgression.AmberGuide.SellSpare?"shop":plan==WeaponProgression.AmberGuide.Earn?"dock":"gear";
+     if(PortAction(r,label))Navigate(Place(target));
+    }else{
     bool ready=GrowthAffordable;
     if(PortAction(r,CommissionJourney?"铁匠委托":ready?"装备成长":life.weaponRank>0?"矿洞冒险":"码头接单"))Navigate(Place(CommissionJourney?"smith":ready?"gear":life.weaponRank>0?"mine":"dock"));
+    }
    }
    else if(MerchantGuideVisible){if(PortAction(r,MerchantGuideLabel))GuideMerchant();}
    else if(CapitalGuideVisible){if(PortAction(r,"主城路线  >"))GuideCapital();}

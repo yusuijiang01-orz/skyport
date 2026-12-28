@@ -1,5 +1,5 @@
 """Drive a running WebGL guest via browser inputs. No scene selection or state writes."""
-import math, time, json
+import math, time, json, os
 
 def circuit(mask):
     for plan in range(32):
@@ -11,6 +11,10 @@ def circuit(mask):
 
 def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
     assert route in ('bridge','amber')
+    if os.environ.get('SKYPORT_QA_TRADE_ART')=='1':
+        for value in ('TRADE_STALL_NATIVE_PASS smith','TRADE_STALL_NATIVE_PASS gear','HARBOR_ARTISAN_NATIVE Harbor smith','HARBOR_ARTISAN_NATIVE Harbor outfitter'):
+            assert any(value in x for x in logs),value
+
     keys=set()
     photos=[]
     def press(want):
@@ -45,6 +49,52 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             page.wait_for_timeout(900)
             photo("10-payout")
             assert ('amber=1 bridge=True vein=False' if west else 'amber=2 bridge=False vein=True') in reward and 'ore=8 cash=21' in reward,reward
+            if os.environ.get('SKYPORT_QA_GATE_ART')=='1':
+                for k in ('gate-wide','gate-west','gate-east'):
+                    assert any('MINE_GATE_NATIVE_PASS '+k in line for line in logs),k
+                for k in ('gate-wide','gate-west','gate-east'):
+                    assert any('MINE_GATE_LIFT_START Native mine '+k in line for line in logs),k+' no lift start'
+                    assert any('MINE_GATE_LIFT_END Native mine '+k in line for line in logs),k+' no lift end'
+            if os.environ.get('SKYPORT_QA_AMBER_ART')=='1':
+                assert any('AMBER_NATIVE_PASS' in line for line in logs),'native amber asset missing'
+            if os.environ.get('SKYPORT_QA_AMBER_GUIDE')=='1':
+                # Follow the primary HUD action only. No fixture state changes.
+                def marker(step,cash,rank=1,tide=0,seconds=90):
+                    wanted=f"PROGRESSION_QA {step} cash={cash:.2f} jobs=2 parcel=False weapon={rank} tide={tide}"
+                    limit=time.monotonic()+seconds
+                    while time.monotonic()<limit:
+                        if any(wanted in x for x in logs):return
+                        page.wait_for_timeout(250)
+                    photo('post-guide-failure')
+                    raise AssertionError((wanted,logs[-12:]))
+                def goal():tap(88,305)
+                def interact():tap(width/2,height-180)
+                def close():tap(width/2+249,height/2-221);page.wait_for_timeout(450)
+                def record(name):page.wait_for_timeout(450);photo(name)
+                render_checks={}
+                def measure(name):
+                    if os.environ.get('SKYPORT_QA_RENDER_COUNTERS')!='1':return
+                    page.wait_for_timeout(500)
+                    render_checks[name]=page.evaluate("""()=>new Promise(resolve=>{let n=0,t=performance.now(),prev=t,ds=[],c=window.__skyportRenderQA.calls,i=window.__skyportRenderQA.indices;function tick(now){ds.push(now-prev);prev=now;n++;if(now-t<3000)requestAnimationFrame(tick);else{ds.sort((a,b)=>a-b);resolve({fps:n*1000/(now-t),median:ds[Math.floor(ds.length*.5)],p95:ds[Math.floor(ds.length*.95)],drawsPerRaf:(window.__skyportRenderQA.calls-c)/n,submittedIndicesPerRaf:(window.__skyportRenderQA.indices-i)/n})}}requestAnimationFrame(tick)})""")
+                    (out/'post-render.json').write_text(json.dumps(render_checks,indent=2))
+                    record('render-'+name)
+
+                page.wait_for_timeout(2200) # Finish the post-combat recovery before tapping the town objective.
+                goal();marker('arrive-smith',21);measure('smith');interact();marker('open-smith',21)
+                tap(width/2,height/2+167);marker('mine-commission',39)
+                record('post-01-commission');close();record('post-02-amber-guide')
+                if west:
+                    goal();marker('arrive-gear',39);measure('gear');interact();marker('open-gear',39)
+                    tap(width/2,height/2-1);marker('skill-trained',4,tide=1)
+                    record('post-03-west-skill');close();record('post-04-west-next')
+                else:
+                    goal();marker('arrive-shop',39);measure('grocer');interact();marker('open-shop',39)
+                    tap(width/2,height/2+232);marker('amber-sold',49)
+                    record('post-03-east-sale');close();record('post-04-east-gear-guide')
+                    goal();marker('arrive-gear',49);measure('gear');interact();marker('open-gear',49)
+                    tap(width/2,height/2+232);marker('amber-upgraded',9,rank=2)
+                    record('post-05-east-weapon');close();record('post-06-merchant-guide')
+                print('POST QUARRY AMBER GUIDE PASS',route,flush=True)
             # Re-enter the same guest through the login page, then open
             # the town map and bag for visual persistence evidence.
             page.wait_for_timeout(1700)
@@ -101,6 +151,11 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             stage=room;way=0
             press('')
             photo("0%d-entry"%stage)
+            if room==2 and os.environ.get('SKYPORT_QA_MINE_RENDER')=='1':
+                # Fork remains idle at the central arrival; no attack or state injection.
+                result=page.evaluate("""()=>new Promise(resolve=>{let n=0,t=performance.now(),prev=t,ds=[],c=window.__skyportRenderQA.calls,i=window.__skyportRenderQA.indices;function tick(now){ds.push(now-prev);prev=now;n++;if(now-t<1600)requestAnimationFrame(tick);else{ds.sort((a,b)=>a-b);resolve({fps:n*1000/(now-t),median:ds[Math.floor(ds.length*.5)],p95:ds[Math.floor(ds.length*.95)],drawsPerRaf:(window.__skyportRenderQA.calls-c)/n,submittedIndicesPerRaf:(window.__skyportRenderQA.indices-i)/n})}}requestAnimationFrame(tick)})""")
+                (out/'mine-fork-render.json').write_text(json.dumps(result,indent=2));print('MINE_FORK_RENDER',result,flush=True)
+
         if hp<=0:
             if not fallen:falls+=1
             fallen=True
@@ -175,6 +230,7 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
                 press('a' if x>1.75 else '');photo('04-vein');continue
             press(move(tx-x,tz-z))
             continue
+        if room==2 and bridge and -3.45<x<2.45 and abs(z-4)<.9:photo('04-bridge-deck')
         if clear:
             if room==1:press(move(-x,-1.6-z));continue
             if room==3:
@@ -207,6 +263,7 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             photo('08-broken')
             if 0<rock<.38:page.keyboard.press('Space')
             if rock>0:photo("overload")
+        if room==3 and armor and d<1.8:photo("08-close-hero")
         if room==2 and wind>0 and len(foes)==1:photo("06-elite")
         if room==2 and not west and 0<rock<.32 and act in ("Run","Idle","Guard"):
             page.keyboard.press("Space")

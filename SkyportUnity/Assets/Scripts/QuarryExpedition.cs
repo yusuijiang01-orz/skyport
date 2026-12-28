@@ -26,8 +26,10 @@ public partial class Pass {
   if(westRail==null){
    westRail=MineGate(-2.6f,5.55f,2.4f);
    eastRail=MineGate(3.55f,2.62f,4);
-   var f=new Form();
    var brass=Hex(0xe4ac51);var steel=Hex(0x465b68);
+   winch=LoadNaturalMineProp("winch",mineRouteRoot);
+   if(winch==null){
+   var f=new Form();
    f.Block(new V(0,.42f,0),new V(.39f,.84f,.36f),steel);
    f.Block(new V(0,.1f,0),new V(.65f,.2f,.58f),brass);
    for(int i=0;i<12;i++){
@@ -38,7 +40,10 @@ public partial class Pass {
    }
    f.RoundProp(new V(0,.91f,-.27f),V.one*.13f,Hex(0x64ffe1),8);
    winch=f.Finish("木桥转轮",mineRouteRoot,toon);
+   }
    winch.localPosition=new V(-3.6f,MineFloor(-3.6f,4.35f),4.45f);
+   spanDeck=LoadNaturalMineProp("bridge",mineRouteRoot);
+   if(spanDeck==null){
    var deck=new Form();
    for(int i=0;i<20;i++){
     float x=-3.3f+i*.295f;
@@ -54,10 +59,11 @@ public partial class Pass {
     }
    }
    spanDeck=deck.Finish("矿道木桥",mineRouteRoot,Below?oldOak:toon);
+   }
   }
   spanDeck.gameObject.SetActive(bridgeDown);
   winch.gameObject.SetActive(ForkPending);
-  eastRail.gameObject.SetActive(ForkPending);
+  if(ForkPending)eastRail.gameObject.SetActive(true);else OpenMineGate(eastRail);
   // Preserve the encounter slots used by the contact and animation systems.
   for(int i=0;i<quarryEnemies.Length;i++){
    var m=quarryEnemies[i];
@@ -88,6 +94,9 @@ public partial class Pass {
  void BuildAmberVein(){
   // Just inside the ore hall, right of the pit on the native floor.
   // A low breakable outcrop can be walked over to bait a locked drop.
+  amberVein=LoadNaturalMineProp("amber",quarryRoot);
+  if(amberVein!=null)Debug.Log("AMBER_NATIVE_PASS");
+  if(amberVein==null){
   var f=new Form();
   for(int i=-1;i<=1;i++){
    V foot=new V(i*.31f,0,i==0?0:.14f);
@@ -96,6 +105,7 @@ public partial class Pass {
    f.PropPipe(tip,tip+V.up*.19f,.105f,.008f,Hex(0xffeb85),6);
   }
   amberVein=f.Finish("琥珀矿簇",quarryRoot,toon);
+  }
   V world=QuarryCenter+VeinOffset;
   amberVein.position=new V(world.x,MineGroundWorld(world),world.z);
  }

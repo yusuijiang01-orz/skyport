@@ -74,7 +74,32 @@ public partial class Pass{
   foreach(var m in mobs)if(m.down<=0&&(m.obj.position-p).sqrMagnitude<size*size*.43f) moving.DrawRenderer(m.surface,stamp,0,0);
   moving.SetGlobalTexture("_Actors",movingField);
   moving.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
+  MineHeroVisibility();
  }
+ CommandBuffer mineHeroReveal;
+ Material mineHeroRevealMaterial;
+ void MineHeroVisibility(){
+  // Only the final chamber needs this pass, and only when the crystal
+  // beast is close enough to cover the avatar. No other scenes pay for it.
+  bool nearby=false;
+  if(naturalMine&&QuarryDuel&&quarryEnemies!=null&&hp>0)
+   foreach(var m in quarryEnemies)if(m!=null&&m.hp>0&&m.maxHp>5&&V.Distance(m.center,hero.position)<3.1f){nearby=true;break;}
+  if(mineHeroReveal!=null)mineHeroReveal.Clear();
+  if(!nearby||!playerSkin||!playerSkin.enabled||!cam)return;
+  if(mineHeroReveal==null){
+   var shader=Resources.Load<Shader>("NaturalMine/HeroOcclusion");
+   if(!shader||!shader.isSupported)return;
+   mineHeroRevealMaterial=new Material(shader);
+   mineHeroReveal=new CommandBuffer{name="Close guardian player readability"};
+   cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque,mineHeroReveal);
+  }
+  // Same player rig as the existing shadow stamp; no duplicate animation.
+  var mf=playerSkin as SkinnedMeshRenderer;
+  int count=mf&&mf.sharedMesh?mf.sharedMesh.subMeshCount:1;
+  for(int i=0;i<count;i++)mineHeroReveal.DrawRenderer(playerSkin,mineHeroRevealMaterial,i,0);
+  for(int i=0;i<count;i++)mineHeroReveal.DrawRenderer(playerSkin,mineHeroRevealMaterial,i,1);
+ }
+
  // The canopy already occludes the direct sun. Keep a soft foot contact
  // in shade too, with one shared two-triangle patch for these three actors.
  Mesh harborFootMesh;
@@ -98,6 +123,11 @@ public partial class Pass{
   surface.shadowCastingMode=ShadowCastingMode.Off;surface.receiveShadows=false;
  }
  void ReleaseFields(){
+  if(mineHeroReveal!=null){
+   if(cam)cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque,mineHeroReveal);
+   mineHeroReveal.Release();mineHeroReveal=null;
+  }
+  if(mineHeroRevealMaterial)Destroy(mineHeroRevealMaterial);
   if(harborFootMesh)Destroy(harborFootMesh);
   if(harborFootMaterial)Destroy(harborFootMaterial);
   if(moving==null)return;

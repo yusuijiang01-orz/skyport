@@ -99,7 +99,7 @@ public partial class Pass {
    grocerLOD.SetLODs(new[]{new LOD(.24f,new Renderer[]{close}),new LOD(0,new Renderer[]{distant})});
    grocerLOD.RecalculateBounds();
    root.gameObject.AddComponent<GrocerAsset>().Own(grocerNear,grocerFar,grocerMaterial);
-   blocks.Add(close);
+   blocks.Add(close);BuildOwnedShopSign(root);
    return true;
   }catch(Exception e){
    if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}

@@ -15,6 +15,17 @@ public static class WebForge {
    EditorApplication.Exit(0);
   }catch(System.Exception ex){Debug.LogException(ex);EditorApplication.Exit(1);}
  }
+ // Public staging build: never define the local QA bypass.
+ public static void BuildCloudCandidate(){
+  try{
+   var project=System.IO.Directory.GetParent(Application.dataPath).FullName;
+   var root=System.IO.Directory.GetParent(project).FullName;
+   var path=System.IO.Path.Combine(root,"build","WebGL","MioWeb");
+   System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+   BuildAt(path,false);
+   EditorApplication.Exit(0);
+  }catch(System.Exception ex){Debug.LogException(ex);EditorApplication.Exit(1);}
+ }
  static void BuildAt(string path,bool localQa=false){
   PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Disabled;
   PlayerSettings.WebGL.memorySize=512;

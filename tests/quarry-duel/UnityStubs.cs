@@ -48,7 +48,7 @@ namespace UnityEngine {
  public struct Bounds{public Bounds(V center,V size){}}
  public enum SkinQuality{Bone1}
  public class Material{public void SetTexture(string name,Texture2D texture){}public string name;readonly System.Collections.Generic.Dictionary<string,float> values=new();public void SetFloat(string n,float v)=>values[n]=v;public float GetFloat(string n)=>values.TryGetValue(n,out var v)?v:0;public Material(){}public Material(Shader s){}public Texture2D mainTexture;public void SetColor(string n,Color c){} readonly System.Collections.Generic.Dictionary<string,Vector4> vec=new();public void SetVector(string n,Vector4 v)=>vec[n]=v;public Vector4 GetVector(string n)=>vec.TryGetValue(n,out var v)?v:Vector4.zero;}
- public static class Debug{public static void LogWarning(string s)=>Console.WriteLine(s);public static void LogError(string s)=>Console.WriteLine(s);}
+ public static class Debug{public static void Log(string s)=>Console.WriteLine(s);public static void LogWarning(string s)=>Console.WriteLine(s);public static void LogError(string s)=>Console.WriteLine(s);}
  public static class Resources{
   public static bool NaturalEnabled;
   public static T Load<T>(string path) where T:class{
@@ -68,7 +68,9 @@ namespace UnityEngine {
   public void RecalculateBounds(){} public void MarkDynamic(){}public void RecalculateNormals(){}public void SetVertices(System.Collections.Generic.List<V> v)=>vertices=v.ToArray();public void SetUVs(int channel,System.Collections.Generic.List<Vector2> v)=>uv=v.ToArray();public void SetColors(System.Collections.Generic.List<Color> v)=>colors=v.ToArray();public void SetTriangles(System.Collections.Generic.List<int> v,int submesh)=>triangles=v.ToArray();
  }
  public class MeshFilter {public Mesh sharedMesh=new();}
- public static class Time{public static float deltaTime=.05f;}
+ public static class Time{public static float deltaTime=.05f,unscaledDeltaTime=.05f,unscaledTime=0;}
+ public enum KeyCode{Q,E,R}
+ public static class Input{public static bool rightMouse;public static bool GetMouseButton(int n)=>n==1&&rightMouse;public static bool GetKey(KeyCode k)=>false;public static bool GetKeyDown(KeyCode k)=>false;}
  public static class Mathf {
   public static float Clamp(float x,float a,float b)=>System.Math.Clamp(x,a,b);
   public const float Deg2Rad=0.017453293f; public static float Tan(float angle)=>System.MathF.Tan(angle);
@@ -94,6 +96,7 @@ namespace UnityEngine {
  public class MeshRenderer:Renderer{public Material sharedMaterial;public bool enabled;}
  public class SkinnedMeshRenderer:Renderer{public Mesh sharedMesh;public Transform[] bones;public Transform rootBone;public Material[] sharedMaterials;public SkinQuality quality;public Bounds localBounds;public bool updateWhenOffscreen;}
  public class Transform {
+  public static implicit operator bool(Transform t)=>t!=null;
   public V TransformPoint(V p)=>position+p; // Translation only, like InverseTransformPoint below.
   readonly Renderer renderer=new();
   readonly MeshFilter meshFilter=new();

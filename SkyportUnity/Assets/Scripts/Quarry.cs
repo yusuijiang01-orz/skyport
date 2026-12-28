@@ -161,7 +161,7 @@ public partial class Pass {
   dockJourney=false;counterTarget=null;counterTime=0;
   if(quarryManualSaved){ClearQuarryMarkers();autoFight=quarryOldAuto;quarryManualSaved=false;}
   depthHall=0;trial=0;quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();
-  if(mineRouteRoot!=null){DestroyMineObject(mineRouteRoot);mineRouteRoot=null;ReleaseNaturalMineMaterials();naturalMine=false;naturalNav=null;}
+  if(mineRouteRoot!=null){mineGateRises.Clear();DestroyMineObject(mineRouteRoot);mineRouteRoot=null;ReleaseNaturalMineMaterials();naturalMine=false;naturalNav=null;}
   else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}
   quarryRoot=null;
   hero.SetPositionAndRotation(quarryReturn,quarryFacing);orbit=quarryYaw;

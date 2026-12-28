@@ -146,7 +146,7 @@ public partial class Pass {
   V p=hero.position;
   bool Near(float x,float z,float r=2.6f)=>Abs(p.x-x)<r&&Abs(p.z-z)<r;
   bool Action(string s)=>PortAction(new Rect(w/2-148,h-224,296,62),s);
-  if(bridgeHint||!DockContext&&!DeliveryAtDestination&&(Safe||pin!=null)){
+  if(bridgeHint||!GardenContext&&!DockContext&&!DeliveryAtDestination&&(Safe||pin!=null)){
    V target=state.delivery?Pier(0,-6):state.parcel?Pier(-3.7f,-42):Pier(8,-31);
    if(Inside)target=Pier(0,-48);
    else if(!state.delivery&&!state.parcel&&p.z< -35&&p.x< -3)target=Pier(-2,-35);
@@ -219,7 +219,8 @@ public partial class Pass {
     if(Action("交付面粉  +"+data.deliveryPay)){TownJob();pin=null;}return;
    }
    if(nearest.id!="guild"){
-    if(Action(nearest.name)){if(nearest.stall==2&&grocerKeeper!=null&&grocerKeeper.body.gameObject.activeSelf)grocerKeeper.imported.Speak();location=nearest;page=nearest.id=="desk"?1:nearest.id=="bank"?2:5;ProgressionEvidence("open-"+nearest.id);}
+    string title=nearest.id=="shop"&&life.shops>0?(life.branches[0].open?"我的商铺 · 营业中":"我的商铺 · 休业中"):nearest.name;
+    if(Action(title)){if(nearest.stall!=0){var keeper=people.Find(a=>a.imported!=null&&a.body.gameObject.activeSelf&&a.place>=0&&a.place<data.venues.Length&&data.venues[a.place]==nearest);if(keeper!=null)keeper.imported.Speak();}location=nearest;page=nearest.id=="desk"?1:nearest.id=="bank"?2:5;ProgressionEvidence("open-"+nearest.id);}
     return;
    }
   }

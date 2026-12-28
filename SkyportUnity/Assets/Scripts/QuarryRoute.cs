@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 using static UnityEngine.Mathf;
 using static Form;
 using V=UnityEngine.Vector3;
@@ -7,6 +8,8 @@ using RouteRules=QuarryRouteRules;
 public partial class Pass {
  static readonly V MineOrigin=new V(220,0,0);
  Transform mineRouteRoot,firstGate,secondGate,mineCache,mineSteamWarning,mineSteam;
+ sealed class MineGateRise {public Transform gate;public V start;public float age,width;}
+ readonly List<MineGateRise> mineGateRises=new();
  bool mineCacheUsed,mineSteamHit;
  float mineSteamClock;
  bool ContinuousMine=>InQuarry&&trial==0&&mineRouteRoot!=null;
@@ -16,7 +19,7 @@ public partial class Pass {
  V MineRoomCenter(int stage)=>Below&&(stage==3||depthHall>0)?MineOrigin+new V(0,0,stage==3?DeepCourse.Boss:DeepCourse.Centers[depthHall]):MineOrigin+new V(naturalMine?NaturalMineNav.CenterX(stage):RouteRules.CenterX(stage),0,naturalMine?NaturalMineNav.CenterZ(stage):RouteRules.CenterZ(stage));
  void BuildMineRoute(){
   mineRouteRoot=Node("旧采石场 · 连续矿井",transform,MineOrigin);
-  depthHall=0;ResetExpedition();
+  depthHall=0;ResetExpedition();mineGateRises.Clear();
   mineCacheUsed=mineSteamHit=false;mineSteamClock=0;naturalMine=false;naturalNav=null;
   if(!TryBuildNaturalMine()){
   var f=new Form();
@@ -131,6 +134,10 @@ public partial class Pass {
   mineSteam.localPosition=new V(sx,MineFloor(sx,sz),sz);mineSteam.gameObject.SetActive(false);
  }
  Transform MineGate(float x,float z,float width=3){
+  // Native replacements retain the exact width, ground and route collision.
+  string key=z>=DeepCourse.Start?null:Abs(width-10)<.01f?"gate-wide":Abs(width-2.4f)<.01f?"gate-west":Abs(width-4)<.01f?"gate-east":null;
+  var native=key==null?null:LoadNaturalMineProp(key,mineRouteRoot);
+  if(native!=null){native.localPosition=new V(x,MineFloor(x,z),z);Debug.Log("MINE_GATE_NATIVE_PASS "+key);return native;}
   var f=new Form();
   int bars=Max(7,CeilToInt(width/.42f));
   for(int i=0;i<bars;i++)f.Block(new V((i-(bars-1)*.5f)*width/bars,1.18f,0),new V(.10f,2.36f,.17f),Hex(0x61747a));
@@ -186,12 +193,34 @@ public partial class Pass {
   }
   return true;
  }
+ bool MineGateClosed(Transform gate)=>gate!=null&&gate.gameObject.activeSelf&&!mineGateRises.Exists(r=>r.gate==gate);
+ void OpenMineGate(Transform gate){
+  if(!MineGateClosed(gate))return;
+  // Fallback maps keep the existing immediate visibility behavior; only
+  // native gate geometry lifts. Navigation always uses QuarryClear, not mesh.
+  if(!naturalMine||!gate.name.StartsWith("Native mine gate",System.StringComparison.Ordinal)){gate.gameObject.SetActive(false);return;}
+  var rise=new MineGateRise{gate=gate,start=gate.localPosition,width=gate.name.EndsWith("wide")?10:gate.name.EndsWith("west")?2.4f:4};
+  mineGateRises.Add(rise);Debug.Log("MINE_GATE_LIFT_START "+gate.name);
+ }
+ void TickMineGateRises(float dt){
+  for(int i=mineGateRises.Count-1;i>=0;i--){
+   var r=mineGateRises[i];if(r.gate==null||!r.gate.gameObject.activeSelf){mineGateRises.RemoveAt(i);continue;}
+   r.age+=Clamp(dt,0,.08f);
+   // The physical route unlocks immediately. If a player is already crossing,
+   // raise the visible bottom edge beyond head height without delaying them.
+   if(Abs(MinePosition.z-r.start.z)<.60f&&Abs(MinePosition.x-r.start.x)<r.width*.5f+.2f)r.age=Max(r.age,.19f);
+   float u=Clamp01(r.age/.52f);float inv=1-u;float y=3.2f*(1-inv*inv*inv);
+   r.gate.localPosition=r.start+V.up*y;
+   if(u>=1){r.gate.gameObject.SetActive(false);mineGateRises.RemoveAt(i);Debug.Log("MINE_GATE_LIFT_END "+r.gate.name);}
+  }
+ }
  void MineRouteTick(float dt){
-  if(Below&&quarryStage==2&&MinePosition.z>=DeepCourse.Start){DepthTick(dt);return;}
+  if(Below&&quarryStage==2&&MinePosition.z>=DeepCourse.Start){TickMineGateRises(dt);DepthTick(dt);return;}
   if(quarryStage==1&&hp>0)TrackCrawlerPair(dt);
   bool clear=QuarryClear;
-  if(quarryStage==1&&clear&&firstGate.gameObject.activeSelf){firstGate.gameObject.SetActive(false);Talk("矿道铁闸升起 · 沿矿轨向深处探索");}
-  if(quarryStage==2&&clear&&secondGate.gameObject.activeSelf){if(westRail!=null)westRail.gameObject.SetActive(false);secondGate.gameObject.SetActive(false);Talk("第二道铁闸升起 · 前往深井");}
+  if(quarryStage==1&&clear&&MineGateClosed(firstGate)){OpenMineGate(firstGate);Talk("矿道铁闸升起 · 沿矿轨向深处探索");}
+  if(quarryStage==2&&clear&&MineGateClosed(secondGate)){if(westRail!=null)OpenMineGate(westRail);OpenMineGate(secondGate);Talk("第二道铁闸升起 · 前往深井");}
+  TickMineGateRises(dt);
   if(MineForwardStage(quarryStage,clear,MinePosition.z)!=quarryStage)QuarryAdvance();
   MineBridgeTick(dt);
  }
@@ -224,29 +253,64 @@ public partial class Pass {
   if(mineCache!=null)mineCache.gameObject.SetActive(false);
   Talk("矿工的补给 · 生命恢复 20");
  }
- float pursuitView;
+ float pursuitView,mineBossCameraYaw,mineBossCameraGoal,mineBossCameraNext,mineBossManualUntil;
+ static readonly float[] mineBossCameraAngles={0,-25,25,-48,48,-68,68};
+ float MineCameraDistance(V back,float limit){
+  for(float t=.3f;t<=limit;t+=.25f){
+   V p=MinePosition+back*t;
+   if(Below&&p.z>=144&&p.z<230&&Abs(p.x)<15)continue;
+   if(naturalMine?!OnMineSpan(p.x,p.z)&&!naturalNav.Surface(p.x,p.z,.05f):!RouteRules.FloorAt(p.x,p.z))return Max(1.45f,t-.2f);
+  }
+  return limit;
+ }
+ float MineBossCameraScore(V back,V toBoss,float angle){
+  float d=MineCameraDistance(back,5.65f);
+  // A body in the hero-to-camera corridor can cover the player even when
+  // the eye is technically outside its mesh. Score that corridor, not HP.
+  float along=V.Dot(back,toBoss),segment=Clamp(along,0,d);
+  float clearance=(toBoss-back*segment).magnitude;
+  float overlap=along>.15f?1-SmoothStep(0,1,Clamp01(clearance/1.4f)):0;
+  float tooNear=1-Clamp01((toBoss-back*d).magnitude/2.0f);
+  float lateral=Abs(V.Dot(V.Cross(V.up,back),toBoss));
+  return d-6.5f*overlap-3f*tooNear+.40f*Min(lateral,2.4f)-Abs(angle)*.023f;
+ }
  void MineCamera(){
   if(naturalMine)SetMineBackdrop(true);
   V focus=hero.position+V.up*.88f,back=View*V.back;
-  // Offset only on a confirmed nearby launch. Keep the existing wall
-  // probe on the rotated sight line and leave joystick aim unchanged.
+  // Existing pursuit shoulder move is kept. Assist never changes View,
+  // attack direction or input; deliberate manual orbit takes priority.
   bool chase=naturalMine&&(SpinPursuit||spinJump&&Flying);
   pursuitView=MoveTowards(pursuitView,chase?1:0,Time.deltaTime*(chase?2.45f:3.2f));
   float arc=SmoothStep(0,1,pursuitView);
   back=Quaternion.AngleAxis(27*arc,V.up)*back;
-  float distance=4.8f;
-  for(float t=.3f;t<=4.8f;t+=.25f){
-   V p=MinePosition+back*t;
-   // Open air over the fault is safe for the eye, never for walking.
-   if(Below&&p.z>=144&&p.z<230&&Abs(p.x)<15)continue;
-   if(naturalMine?!OnMineSpan(p.x,p.z)&&!naturalNav.Surface(p.x,p.z,.05f):!RouteRules.FloorAt(p.x,p.z)){distance=Max(1.45f,t-.2f);break;}
+  bool manual=lookFinger>=0||Input.GetMouseButton(1)||Input.GetKey(KeyCode.Q)||Input.GetKey(KeyCode.E)||Input.GetKeyDown(KeyCode.R)||cameraPinchedThisFrame;
+  if(manual)mineBossManualUntil=Time.unscaledTime+1.25f;
+  Mob boss=null;
+  if(naturalMine&&quarryStage==3&&QuarryDuel&&quarryEnemies!=null)
+   foreach(var m in quarryEnemies)if(m!=null&&m.hp>0&&m.maxHp>5&&m.obj){boss=m;break;}
+  V toBoss=boss==null?V.zero:Flat(boss.center-hero.position);
+  bool assist=boss!=null&&toBoss.sqrMagnitude<36&&Time.unscaledTime>=mineBossManualUntil&&!chase;
+  if(!assist){mineBossCameraGoal=0;mineBossCameraNext=0;}
+  else if(Time.unscaledTime>=mineBossCameraNext){
+   mineBossCameraNext=Time.unscaledTime+.17f;
+   float normal=MineBossCameraScore(back,toBoss,0);
+   float best=MineBossCameraScore(Quaternion.AngleAxis(mineBossCameraGoal,V.up)*back,toBoss,mineBossCameraGoal);
+   float goal=mineBossCameraGoal;
+   foreach(float angle in mineBossCameraAngles){
+    float score=MineBossCameraScore(Quaternion.AngleAxis(angle,V.up)*back,toBoss,angle);
+    if(score>best+.35f){best=score;goal=angle;}
+   }
+   // Avoid swinging the camera just to gain a fraction of a metre.
+   mineBossCameraGoal=best>normal+.65f?goal:0;
   }
-  // A jump must not drag the third-person eye into the low timber ceiling.
-  // Follow part of the lift with the aim, but keep the eye close to its ground height.
+  mineBossCameraYaw=MoveTowards(mineBossCameraYaw,mineBossCameraGoal,Time.unscaledDeltaTime*(manual?300:125));
+  back=Quaternion.AngleAxis(mineBossCameraYaw,V.up)*back;
+  float distance=MineCameraDistance(back,boss!=null&&(!Below||assist)?5.65f:4.8f);
+  // The jump must not pull the eye into the low timber ceiling.
   float jumpLift=naturalMine?Mathf.Max(0,lift):0f;
   V eyeFocus=focus-V.up*(jumpLift*.88f);
   focus-=V.up*(jumpLift*.62f);
-  float h=naturalMine?(distance<2.6f?1.85f:1.45f):(distance<2.6f?2.65f:2.5f);float pitch=CameraGestureRules.ConfinedPitch(cameraPitch);
+  float h=naturalMine?(distance<2.6f?1.85f:boss!=null&&(!Below||assist)?1.75f:1.45f):(distance<2.6f?2.65f:2.5f);float pitch=CameraGestureRules.ConfinedPitch(cameraPitch);
   h=Clamp(h+Tan(pitch*Deg2Rad)*distance,.42f,naturalMine?1.85f:3.3f);
   V eye=eyeFocus+back*distance;
   if(Below&&MinePosition.z>DeepCourse.Start){
@@ -266,7 +330,9 @@ public partial class Pass {
    }
   }
   cam.transform.position=eye+V.up*h;
-  cam.transform.LookAt(focus+View*V.forward*(.52f*arc)-V.up*(pitch*.017f));
+  V aim=focus+View*V.forward*(.52f*arc)-V.up*(pitch*.017f);
+  if(assist)aim+=V.ClampMagnitude(toBoss*.24f,.85f)+V.up*.1f;
+  cam.transform.LookAt(aim);
  }
  string MineRouteHint(){
   if(depthHall>0)return DepthHint();

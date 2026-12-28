@@ -45,6 +45,8 @@ try:
   browser=pw.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',headless=True,args=['--use-angle=d3d11','--enable-webgl'])
   width,height=844,390
   ctx=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=1,has_touch=True,is_mobile=True)
+  if os.environ.get('SKYPORT_QA_RENDER_COUNTERS')=='1':
+   ctx.add_init_script("""(()=>{const m=window.__skyportRenderQA={calls:0,indices:0};for(const T of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){if(!T)continue;for(const [name,index] of [['drawElements',1],['drawArrays',2],['drawElementsInstanced',1],['drawArraysInstanced',2]]){const own=Object.getOwnPropertyDescriptor(T.prototype,name);if(!own||typeof own.value!=='function')continue;const f=own.value;Object.defineProperty(T.prototype,name,{...own,value:function(...a){m.calls++;m.indices+=Number(a[index]||0)*(name.endsWith('Instanced')?Number(a[a.length-1]||1):1);return f.apply(this,a)}})}}})()""")
   page=ctx.new_page();page.on('console',lambda m:(logs.append(m.text),log_times.append(time.monotonic())));page.on('pageerror',lambda e:errors.append(str(e)))
   response=page.goto('http://127.0.0.1:18784/',wait_until='domcontentloaded',timeout=60000);assert response.headers['x-skyport']==revision
   page.locator('#quickGuest').click(timeout=30000)
@@ -118,7 +120,28 @@ try:
    def attack():tap(W-104,H-102)
    def roll():tap(W-260,H-86)
    def skill():tap(W-260,H-226)
-   if os.environ.get('SKYPORT_QA_WALK_CAPTURE')=='1':
+   if os.environ.get('SKYPORT_QA_AIR_PROBE')=='1':
+    # Separate acceptance probe: actual guest input, no injected state or practice fixture.
+    # Capture the entire jump and repeated attack taps, not a selected still.
+    page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+      if(!canvas)throw Error('game canvas missing');const stream=canvas.captureStream(30);const chunks=[];
+      const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:3500000});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      window.airProbe={recorder,stream,chunks};recorder.start(100);}""")
+    page.wait_for_timeout(650);start_air=len(logs);tap(W-91,H-264)
+    jump=wait_trace('play-Jump',start_air,seconds=2)
+    page.wait_for_timeout(185);attack();strike=wait_trace('play-AirStrike',start_air,seconds=2)
+    page.wait_for_timeout(120);attack();page.wait_for_timeout(90);attack()
+    land=wait_trace('air-land',start_air,seconds=2);page.wait_for_timeout(800)
+    import base64
+    captured=page.evaluate("""() => new Promise(resolve=>{const {recorder,stream,chunks}=window.airProbe;
+      recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(new Blob(chunks,{type:'video/webm'}));};recorder.stop();})""")
+    (out/'air-combat-actual.webm').write_bytes(base64.b64decode(captured))
+    contact=[e for e in trace(start_air) if e['event']=='air-contact']
+    evidence={'requested_basic_attacks':3,'actual_air_contacts':len(contact),'jump':jump,'strike':strike,'land':land,'trace':trace(start_air),'errors':errors}
+    assert not errors and len(contact)==1 and strike['auto']=='0',evidence
+    (out/'air-probe.json').write_text(json.dumps(evidence,indent=2),encoding='utf8');print('AIR PROBE OBSERVED ONE BASIC CONTACT FOR THREE TAPS',json.dumps(evidence),flush=True)
+    browser.close();raise SystemExit(0)
+   elif os.environ.get('SKYPORT_QA_WALK_CAPTURE')=='1':
     # Ordinary joystick gait capture, no debug placement or gameplay calls.
     page.evaluate("""() => {const canvas=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
       if(!canvas)throw Error('game canvas missing');const stream=canvas.captureStream(30);const chunks=[];

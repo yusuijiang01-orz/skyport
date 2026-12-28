@@ -97,19 +97,20 @@ Shader "Skyport/NaturalMineLit" {
     if(_CrystalMode>.5){
      float3 p=i.world;half3 view=viewDir;
      half face=saturate(dot(n,view));half edge=1-face;edge=edge*edge;
-     half density=saturate(_Tint.b*.70+_Tint.g*.43);
+     bool amber=_CrystalMode>1.5;
+     half density=amber?saturate(_Tint.r*.42+_Tint.g*.69):saturate(_Tint.b*.70+_Tint.g*.43);
      float phase=p.y*11.8+p.x*2.6-p.z*1.5;
      half band=sin(phase+sin(p.y*2.1+p.z*1.9)*.65)*.5+.5;
      half hair=1-abs(sin(p.x*26+p.z*19+p.y*1.7));hair=hair*hair*hair*hair;
      half veil=sin(p.y*3.4+p.x*4.2+p.z*2.2)*.5+.5;
      half internalGlow=(.28+.72*band)*(.35+.65*veil);
-     half3 body=lerp(half3(.018,.054,.105),half3(.08,.40,.52),density);
-     half3 pale=half3(.46,.83,.89);
+     half3 body=amber?lerp(half3(.10,.028,.006),half3(.61,.26,.034),density):lerp(half3(.018,.054,.105),half3(.08,.40,.52),density);
+     half3 pale=amber?half3(1,.77,.39):half3(.46,.83,.89);
      half3 h=normalize(view+normalize(half3(-.44,.84,.32)));
      half spec=saturate(dot(n,h));spec=spec*spec;spec=spec*spec;spec=spec*spec;spec=spec*spec;
-     c=body*(.69+.66*internalGlow)+half3(.035,.24,.30)*internalGlow*density;
+     c=body*(.69+.66*internalGlow)+(amber?half3(.27,.085,.008):half3(.035,.24,.30))*internalGlow*density;
      half split=pow(saturate(dot(n,normalize(view+half3(.81,.47,-.35)))),48);
-     c+=half3(.55,.92,1)*split*(.46+.35*band);
+     c+=(amber?half3(1,.85,.49):half3(.55,.92,1))*split*(.46+.35*band);
      c+=pale*(.30*edge+.22*hair*internalGlow+.67*spec)+half3(.22,.10,.025)*warm;
     }
     half fog=saturate((i.distanceFog-10)*.018);

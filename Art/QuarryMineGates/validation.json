@@ -1,0 +1,92 @@
+{
+  "gate-wide": [
+    {
+      "name": "Gate weathered oak",
+      "texture": "timber",
+      "vertices": 192,
+      "triangles": 88
+    },
+    {
+      "name": "Gate forged iron",
+      "texture": "iron",
+      "vertices": 3552,
+      "triangles": 1628
+    },
+    {
+      "name": "Gate worn metal",
+      "texture": "iron",
+      "vertices": 7200,
+      "triangles": 3748
+    },
+    {
+      "name": "Gate aged bronze",
+      "texture": "iron",
+      "vertices": 5568,
+      "triangles": 2552
+    }
+  ],
+  "gate-west": [
+    {
+      "name": "Gate weathered oak",
+      "texture": "timber",
+      "vertices": 192,
+      "triangles": 88
+    },
+    {
+      "name": "Gate forged iron",
+      "texture": "iron",
+      "vertices": 1344,
+      "triangles": 616
+    },
+    {
+      "name": "Gate worn metal",
+      "texture": "iron",
+      "vertices": 1968,
+      "triangles": 1028
+    },
+    {
+      "name": "Gate aged bronze",
+      "texture": "iron",
+      "vertices": 1152,
+      "triangles": 528
+    },
+    {
+      "name": "Route winch enamel",
+      "texture": "",
+      "vertices": 540,
+      "triangles": 300
+    }
+  ],
+  "gate-east": [
+    {
+      "name": "Gate weathered oak",
+      "texture": "timber",
+      "vertices": 192,
+      "triangles": 88
+    },
+    {
+      "name": "Gate forged iron",
+      "texture": "iron",
+      "vertices": 1824,
+      "triangles": 836
+    },
+    {
+      "name": "Gate worn metal",
+      "texture": "iron",
+      "vertices": 3168,
+      "triangles": 1648
+    },
+    {
+      "name": "Gate aged bronze",
+      "texture": "iron",
+      "vertices": 1920,
+      "triangles": 880
+    },
+    {
+      "name": "Route amber enamel",
+      "texture": "",
+      "vertices": 288,
+      "triangles": 160
+    }
+  ]
+}

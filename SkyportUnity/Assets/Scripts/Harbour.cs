@@ -340,8 +340,8 @@ public partial class Pass {
  void Acres(){
   for(int k=0;k<2;k++){
    float x=k==0?-8:8;
-   B(x,.04f,-11.95f,7.52f,.12f,6.86f,Hex(0x86a83a));
-   for(int s=-1;s<=1;s+=2)for(int j=-3;j<=3;j++){
+   B(x,.04f,-11.95f,7.52f,.12f,6.86f,Hex(k==0?0xb49a73:0x86a83a));
+   if(k==1)for(int s=-1;s<=1;s+=2)for(int j=-3;j<=3;j++){
     if(!(k==0&&s<0&&Abs(j)<=1))B(x+j,.47f,-12+s*3,.105f,.94f,.105f,limestone);
     if(Abs(j)<3)B(x+3*s,.47f,-12+j,.105f,.94f,.105f,limestone);
     if(j==0)foreach(float y in new[]{.42f,.75f}){
@@ -354,7 +354,7 @@ public partial class Pass {
    }
    if(k==0){
     // Keep the crop beds enclosed while leaving a clear 1.8 m walking gate.
-    foreach(float side in new[]{-1.12f,1.12f})B(x+side,.47f,-15,.105f,.94f,.105f,limestone);
+    // The visual fence is now batched in FarmArt; these original blockers remain unchanged.
     walls.Add(new Vector4(x-3.33f,-12,.12f,3.34f));
     walls.Add(new Vector4(x+3.33f,-12,.12f,3.34f));
     walls.Add(new Vector4(x,-8.66f,3.33f,.12f));
@@ -420,21 +420,26 @@ public partial class Pass {
  }
  Local grocerKeeper;
  Local MarketResident(int i,int post){
-  bool keeper=i>=10&&data.venues[post].stall==2;
+  bool grocer=i>=10&&data.venues[post].stall==2;
+  bool artisan=i>=10&&(data.venues[post].stall==4||data.venues[post].stall==5);
+  bool keeper=grocer||artisan;
   if(!keeper&&i!=1&&i!=3)return MakeHarborResident(i,transform);
-  var anchor=Node(keeper?"Harbor grocer":"Market courier "+i,transform,V.zero);
-  if(!CapitalImportedActor.TryCreate(anchor,keeper?0:i==3?1:2,out var actor)){
+  string role=grocer?"Harbor grocer":artisan?(data.venues[post].stall==4?"Harbor smith":"Harbor outfitter"):"Market courier "+i;
+  var anchor=Node(role,transform,V.zero);
+  int variant=grocer?0:artisan?(data.venues[post].stall==4?4:5):i==3?1:2;
+  if(!CapitalImportedActor.TryCreate(anchor,variant,out var actor)){
    Destroy(anchor.gameObject);return MakeHarborResident(i,transform);
   }
-  actor.UseHarborLighting();
+  actor.UseHarborLighting(artisan);
+  if(artisan)Debug.Log("HARBOR_ARTISAN_NATIVE "+role);
   HarborFootShade(actor.transform);
   // Keep the original interaction anchor. Only the visible keeper steps out
   // from the counter, leaving room for the delivery stop and hand gestures.
-  if(keeper)actor.transform.localPosition=V.forward*.69f;
+  if(keeper)actor.transform.localPosition=V.forward*(artisan?.78f:.69f);
   var parts=actor.GetComponentsInChildren<SkinnedMeshRenderer>(true);
   var local=new Local{body=anchor,imported=actor,casters=Array.FindAll(parts,r=>
    r.sharedMesh!=null&&!r.name.StartsWith("Eye",StringComparison.OrdinalIgnoreCase))};
-  if(keeper)grocerKeeper=local;
+  if(grocer)grocerKeeper=local;
   return local;
  }
  void Residents(){

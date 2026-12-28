@@ -1,5 +1,5 @@
 Shader "Port/CapitalResidentLit" {
- Properties { _HarborResident("Harbor lighting",Float)=0  _MainTex("Original albedo",2D)="white"{} _NormalTex("Original normal RGB",2D)="bump"{} _Tint("Resident color",Color)=(1,1,1,1) }
+ Properties { _HarborResident("Harbor lighting",Float)=0 _HarborArtisan("Counter lantern bounce",Float)=0  _MainTex("Original albedo",2D)="white"{} _NormalTex("Original normal RGB",2D)="bump"{} _Tint("Resident color",Color)=(1,1,1,1) }
  SubShader {
   Tags { "RenderType"="Opaque" "Queue"="Geometry" }
   Cull Off
@@ -14,7 +14,7 @@ Shader "Port/CapitalResidentLit" {
    sampler2D _MainTex,_NormalTex;
    float4 _MainTex_ST,_Tint;
    float4 _CapitalSkySun,_CapitalSkyMoon;
-   float _HarborResident,_HarbourDusk;
+   float _HarborResident,_HarborArtisan,_HarbourDusk;
    float4 _SunOffset;
    float _CapitalSkyNight,_CapitalSkyTwilight;
    struct appdata {float4 vertex:POSITION;float3 normal:NORMAL;float4 tangent:TANGENT;float2 uv:TEXCOORD0;};
@@ -39,6 +39,8 @@ Shader "Port/CapitalResidentLit" {
     if(_HarborResident>.5){
      key=half3(.68,.57,.39)*ndl*(1-.84*night);
      fill=half3(.11,.084,.057)*(1-night)*saturate(n.y+.65);
+     // Warm low-intensity counter bounce at dusk; no extra dynamic light.
+     fill+=half3(.20,.135,.075)*night*_HarborArtisan*(.55+.45*saturate(n.y+.25));
     }else fill=CapitalLocalFill(i.world,n);
     fixed4 result=fixed4(albedo*(ambient+key+fill),1);UNITY_APPLY_FOG(i.fogCoord,result);return result;
    }

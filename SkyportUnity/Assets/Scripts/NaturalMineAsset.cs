@@ -88,7 +88,7 @@ public partial class Pass {
     var mat=new Material(shader);naturalMineMaterials.Add(mat);
     mat.SetColor("_Tint",tintColor);mat.SetColor("_EmissionTint",emission);
     if(name=="Rail_worn"||name=="Iron_oxidized"||texture=="iron")mat.SetFloat("_MetalMode",1);
-    mat.SetFloat("_CrystalMode",name.StartsWith("Crystal_cyan_facet_",StringComparison.Ordinal)?1:0);
+    mat.SetFloat("_CrystalMode",name.StartsWith("Crystal_cyan_facet_",StringComparison.Ordinal)?1:name.StartsWith("Crystal_amber_facet_",StringComparison.Ordinal)?2:0);
     if(!string.IsNullOrEmpty(texture)){
      var refined=texture=="slate"?Resources.Load<Texture2D>("NaturalMine/slate-detail-base"):texture=="earth"?Resources.Load<Texture2D>("NaturalMine/earth-detail-base"):null;
      var tex=refined!=null?refined:Resources.Load<Texture2D>("NaturalMine/"+texture+"-base");

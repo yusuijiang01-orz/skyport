@@ -9,9 +9,11 @@ public partial class Pass {
  bool DepthAction=>false;string DepthButton=>"";
  void DepthUse(int side){} void DepthTick(float dt){} string DepthHint()=>"";
  float cameraPitch;
+ int lookFinger=-1;bool cameraPinchedThisFrame;
  bool CapitalExploring,capitalFullActive;
  void SetCapitalSky(bool on){}
  bool TryBuildGrocer(string name,V center,float yaw)=>false;
+ bool TryBuildTradeCounter(int kind,string name,V center,float yaw)=>false;
  class Mob {
   public Transform obj,warning;public Renderer surface;public V center,baseScale,aim;public MineBossRig bossRig;public int pattern,dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap,windup,radius,recovery;
   public int kind,hp,maxHp,lastDamage,lastImpact;public float cool,death,flash;public bool exposed;
@@ -102,7 +104,7 @@ public partial class Pass {
  static void NaturalTests(){
   Resources.NaturalEnabled=true;
   var p=new Pass(1);p.BuildMineRoute();
-  Assert(p.naturalMine&&p.naturalNav!=null&&p.naturalMineMaterials.Count==24+6&&p.mineCache.name=="Native mine supply","native mesh, texture and nav resources parse");
+  Assert(p.naturalMine&&p.naturalNav!=null&&p.naturalMineMaterials.Count==24+6+8&&p.mineCache.name=="Native mine supply","native mesh, texture and nav resources parse");
   Assert(p.naturalMineMaterials.FindAll(m=>m.GetFloat("_CrystalMode")>.5f).Count==5,"all five active crystal material groups");
   var n=p.naturalNav;
   n.LongRoute=true;
@@ -149,12 +151,16 @@ public partial class Pass {
   }
   p.quarryStage=2;p.quarryEnemies=new[]{p.QuarryEnemy(1,0,0),p.QuarryEnemy(1,1,1),p.QuarryEnemy(2,2,2)};
   p.SetupMineFork();
+  Assert(p.winch.name=="Native mine winch"&&p.spanDeck.name=="Native mine bridge","fork props load native original assets");
+  Assert(p.naturalMineMaterials.Count==24+6+8+7+8+10,"native props load bounded material groups");
+  Assert(p.winch.gameObject.activeSelf&&!p.spanDeck.gameObject.activeSelf,"winch and deck are mutually exclusive");
   Assert(p.ForkPending&&!p.MineWalkable(0,4,false)&&!p.MineWalkable(3,2.5f,false),"closed span and east grille");
   p.hero.position=MineOrigin+new V(-3,0,4);
   p.UseExpeditionAction();
   Assert(p.packedKit&&p.PreparedCracks==0&&!p.ForkPending&&p.bridgeDown&&!p.veinBroken&&p.MineWalkable(0,4,false)&&p.MineWalkable(3,2.5f,false),"west opens span and return path");
   for(int i=-30;i<=30;i++)Assert(p.MineWalkable(i*.1f,4,false),"continuous bridge");
   Assert(p.quarryEnemies[1].hp==0&&p.quarryEnemies[2].hp>0,"bridge bypasses ranged guard only");
+  Assert(!p.winch.gameObject.activeSelf&&p.spanDeck.gameObject.activeSelf,"lowered bridge is visible and winch hidden");
   p.bridgeDown=false;p.veinBroken=true;p.SetupMineFork();
   Assert(!p.MineWalkable(0,4,false)&&p.MineWalkable(3,2.5f,false),"east route");
   p.ResetExpedition();p.quarryStage=1;
@@ -172,7 +178,11 @@ public partial class Pass {
   p.MineTravel(V.forward*20);
   Assert(p.MinePosition.z<=NaturalMineNav.GateOne,"root motion cannot tunnel through natural gate");
   p.QuarryClear=true;p.MineRouteTick(.05f);
-  Assert(!p.firstGate.gameObject.activeSelf,"natural gate opens after clear");
+  Assert(!p.MineGateClosed(p.firstGate)&&p.firstGate.gameObject.activeSelf&&p.mineGateRises.Exists(r=>r.gate==p.firstGate),"natural gate starts visible lift while route unlocks");
+  Assert(p.MineWalkable(0,-3.2f,true),"visual lift never delays unlocked navigation");
+  var riseCount=p.mineGateRises.Count;p.OpenMineGate(p.firstGate);Assert(p.mineGateRises.Count==riseCount,"no repeated lift");
+  for(int i=0;i<8;i++)p.TickMineGateRises(.08f);
+  Assert(!p.firstGate.gameObject.activeSelf&&!p.mineGateRises.Exists(r=>r.gate==p.firstGate),"gate clears visually and removes animation state");
   p.hero.position=MineOrigin+new V(0,p.MineFloor(0,-2.5f),-2.5f);V pos=p.hero.position;
   p.MineRouteTick(.05f);
   Assert(p.quarryStage==2&&V.Distance(p.hero.position,pos)==0,"natural stage transition preserves position");
@@ -186,6 +196,15 @@ public partial class Pass {
   var boss=p.quarryEnemies[0];
   Assert(boss.bossRig!=null&&boss.bossRig.beast&&boss.bossRig.joints.Count==22,"final fight binds original beast skin");
   Assert(n.Surface(boss.center.x-MineOrigin.x,boss.center.z-MineOrigin.z,.4f),"guardian spawn is on real floor");
+  p.hero.position=MineOrigin+new V(0,p.MineFloor(0,18),18);
+  V blocking=V.back*2.4f;
+  float direct=p.MineBossCameraScore(V.back,blocking,0);
+  float flank=Math.Max(p.MineBossCameraScore(Quaternion.AngleAxis(48,V.up)*V.back,blocking,48),p.MineBossCameraScore(Quaternion.AngleAxis(-48,V.up)*V.back,blocking,-48));
+  Assert(flank>direct,"boss between camera and hero favors an unobstructed shoulder");
+  boss.center=p.hero.position+blocking;
+  Time.unscaledTime=10;p.MineCamera();Assert(Math.Abs(p.mineBossCameraGoal)>0,"obstructed nearby boss triggers camera assistance");
+  Input.rightMouse=true;p.MineCamera();Assert(p.mineBossCameraGoal==0,"manual orbit immediately suppresses assist");Input.rightMouse=false;
+  boss.center=boss.obj.position;
   V d=Flat(p.nodes[0].position-boss.center).normalized;
   p.hero.position=p.nodes[0].position+d*.3f;
   p.AdvanceTo(boss,Rules.Move.ChargeWarning);
@@ -199,6 +218,13 @@ public partial class Pass {
   Resources.NaturalEnabled=true;
   var p=new Pass();p.SetupQuarryDuel();var m=p.quarryEnemies[0];
   Assert(m.bossRig!=null&&m.bossRig.surface.sharedMesh.boneWeights.Length>50000,"original beast rigid mesh loaded");
+  int stoneDetail=0,crystalOptics=0;
+  foreach(var mat in m.bossRig.surface.sharedMaterials){
+   if(mat.GetFloat("_RockDetail")>0){stoneDetail++;Assert(mat.mainTexture.name=="slate-detail-base","beast uses the existing scanned surface");}
+   if(mat.GetFloat("_CrystalOptics")>0)crystalOptics++;
+  }
+  Assert(stoneDetail==7&&crystalOptics==4,"stone and crystal material modes are independently scoped");
+
   p.step=1;p.guardianTimer=0;p.Place(m.center-p.QuarryCenter+V.back);
   p.Frame(m);Assert(p.guardianMove==Rules.Move.SweepWarning&&p.guardianCombo==1&&p.hp==100,"first claw warns without damage");
   p.Frame(m,.85f);Assert(p.guardianCombo==2&&p.guardianMove==Rules.Move.SweepWarning&&p.hp==85,"first claw strikes once and warns next");
@@ -259,6 +285,13 @@ public partial class Pass {
   int gearRank=0;float balance=5+2*12;
   Assert(WeaponProgression.TryUpgrade(ref gearRank,ref balance)&&gearRank==1&&balance==9,"two job wages fund first upgrade with nine coins remaining");
   Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref balance)&&gearRank==1&&balance==9,"insufficient second upgrade is atomic");
+  Assert(WeaponProgression.AmberCost(1)==40&&WeaponProgression.AmberShortfall(1,39)==1,"first quarry commission leaves one coin difference");
+  Assert(WeaponProgression.AmberPlan(1,39,1,35)==WeaponProgression.AmberGuide.Train,"one amber retained when skill is affordable");
+  Assert(WeaponProgression.AmberPlan(1,39,2,35)==WeaponProgression.AmberGuide.SellSpare,"two amber: one sale funds upgrade without sacrificing discount");
+  Assert(WeaponProgression.AmberPlan(1,49,1,35)==WeaponProgression.AmberGuide.Upgrade,"sale proceeds fund actual discounted weapon");
+  Assert(WeaponProgression.AmberPlan(1,20,1,35)==WeaponProgression.AmberGuide.Earn,"insufficient balance guides earnings instead of blind repeats");
+  Assert(WeaponProgression.AmberPlan(4,100,2,35)==WeaponProgression.AmberGuide.None&&WeaponProgression.AmberPlan(1,float.NaN,2,35)==WeaponProgression.AmberGuide.None,"max rank and malformed state do not recommend amber spending");
+
   float endless=float.PositiveInfinity;Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref endless)&&gearRank==1,"invalid balance never equips");
   Assert(UndertowRules.CanLift(1,3,.4f,false)&&UndertowRules.CanLift(1,3,0,false),"lift on early warning or idle");
   Assert(!UndertowRules.CanLift(0,3,0,false)&&!UndertowRules.CanLift(1,6,0,false)&&

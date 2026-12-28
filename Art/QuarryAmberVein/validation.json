@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Amber host stone",
+    "texture": "slate",
+    "vertices": 855,
+    "triangles": 960
+  },
+  {
+    "name": "Crystal_amber_facet_1",
+    "texture": "",
+    "vertices": 528,
+    "triangles": 264
+  },
+  {
+    "name": "Crystal_amber_facet_0",
+    "texture": "",
+    "vertices": 408,
+    "triangles": 204
+  },
+  {
+    "name": "Crystal_amber_facet_3",
+    "texture": "",
+    "vertices": 184,
+    "triangles": 92
+  },
+  {
+    "name": "Crystal_amber_facet_2",
+    "texture": "",
+    "vertices": 512,
+    "triangles": 222
+  }
+]
