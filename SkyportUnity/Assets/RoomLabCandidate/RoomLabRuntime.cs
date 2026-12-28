@@ -75,12 +75,7 @@ public partial class Pass {
   screens.Add(new Vector4(-.55f,-54.25f,2.95f,.18f));
   screens.Add(new Vector4(-1.93f,-49.35f,1.39f,.18f));
   screens.Add(new Vector4(1.44f,-49.35f,.89f,.18f));
-  // A small permanent roof sits on the actual authored house. Reuse the
-  // original roof model at the correct dimensions instead of an open shell.
-  if(roomRoof){
-   var rf=roomRoof.GetComponent<MeshFilter>();var rr=roomRoof.GetComponent<Renderer>();
-   if(rf&&rf.sharedMesh&&rr){var b=rf.sharedMesh.bounds;float sx=6.45f/Mathf.Max(.1f,b.size.x),sz=5.58f/Mathf.Max(.1f,b.size.z);roomRoof.localScale=new V(sx,1,sz);roomRoof.SetPositionAndRotation(RoomOrigin+new V(-b.center.x*sx,3.14f-b.min.y,-b.center.z*sz),Quaternion.identity);rr.enabled=true;}
-  }
+  BuildResidenceExterior();
   // Interior accent lighting is confined to the model, never disables the
   // real sky, the outdoor sun, NPCs or the character's original materials.
   void Accent(string name,V local,V target,Color color,float power,float radius){
