@@ -259,6 +259,7 @@ public partial class Pass {
   for(float t=.3f;t<=limit;t+=.25f){
    V p=MinePosition+back*t;
    if(Below&&p.z>=144&&p.z<230&&Abs(p.x)<15)continue;
+   if(naturalMine&&Below&&quarryStage==3&&!QuarryClear&&p.z<MineThirdEntry+.32f)return Max(.18f,t-.22f);
    if(naturalMine?!OnMineSpan(p.x,p.z)&&!naturalNav.Surface(p.x,p.z,.05f):!RouteRules.FloorAt(p.x,p.z))return Max(1.45f,t-.2f);
   }
   return limit;
@@ -322,6 +323,7 @@ public partial class Pass {
     float margin=DeepCourse.Width(z)-.83f;
     eye.x=MineOrigin.x+Clamp(eye.x-MineOrigin.x,-margin,margin);
     if(z>279.7f)eye.z=MineOrigin.z+279.7f;
+    if(quarryStage==3&&!QuarryClear)eye.z=Max(eye.z,MineOrigin.z+MineThirdEntry+.32f);
     if(z>=230){
      float opening=SmoothStep(0,1,(MinePosition.z-256)/9)*(1-SmoothStep(0,1,(MinePosition.z-272)/4));
      h=Clamp(h+.95f-1.33f*opening,.83f,3.1f);

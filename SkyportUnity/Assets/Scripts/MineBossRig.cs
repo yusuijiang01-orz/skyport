@@ -14,6 +14,7 @@ public partial class Pass {
   public Transform root;
   public SkinnedMeshRenderer surface;
   public bool beast,quartz;
+  public float footprintRadius;
   public readonly Dictionary<string,V> rest=new();
   public readonly Dictionary<string,V> partMin=new();
   public V PawTipOffset(string side){
@@ -163,6 +164,9 @@ public partial class Pass {
    }
    if(total!=nt*3||r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException("bad mesh length");
    mesh.RecalculateBounds();
+   // Actual rest geometry, not the small character capsule. Reserve an
+   // additional 35cm for the animated paw swing and torso sway.
+   if(quartz){float radius2=0;foreach(var v in vertices)radius2=Max(radius2,v.x*v.x+v.z*v.z);rig.footprintRadius=(float)Math.Sqrt(radius2)+.35f;}
    if(beast)mesh.RecalculateTangents();
    var skin=model.gameObject.AddComponent<SkinnedMeshRenderer>();
    skin.sharedMesh=mesh;skin.bones=bone;skin.rootBone=model;skin.sharedMaterials=mats.ToArray();

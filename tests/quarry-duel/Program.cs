@@ -194,7 +194,7 @@ public partial class Pass {
   p.quarryStage=3;p.hero.position=MineOrigin+new V(0,p.MineFloor(0,17.5f),17.5f);
   p.quarryRoot=new Transform{position=p.QuarryCenter};p.SetupQuarryDuel();
   var boss=p.quarryEnemies[0];
-  Assert(boss.bossRig!=null&&boss.bossRig.beast&&boss.bossRig.joints.Count==22,"final fight binds original beast skin");
+  Assert(boss.bossRig!=null&&boss.bossRig.beast&&boss.bossRig.quartz&&boss.bossRig.joints.Count==18&&boss.bossRig.footprintRadius>1.5f,"final fight binds Quartz skin and actual body clearance");
   Assert(n.Surface(boss.center.x-MineOrigin.x,boss.center.z-MineOrigin.z,.4f),"guardian spawn is on real floor");
   p.hero.position=MineOrigin+new V(0,p.MineFloor(0,18),18);
   V blocking=V.back*2.4f;
@@ -217,13 +217,13 @@ public partial class Pass {
  static void BeastCombo(){
   Resources.NaturalEnabled=true;
   var p=new Pass();p.SetupQuarryDuel();var m=p.quarryEnemies[0];
-  Assert(m.bossRig!=null&&m.bossRig.surface.sharedMesh.boneWeights.Length>50000,"original beast rigid mesh loaded");
+  Assert(m.bossRig!=null&&m.bossRig.quartz&&m.bossRig.surface.sharedMesh.boneWeights.Length==54581,"exact Quartz rigid mesh loaded");
   int stoneDetail=0,crystalOptics=0;
   foreach(var mat in m.bossRig.surface.sharedMaterials){
    if(mat.GetFloat("_RockDetail")>0){stoneDetail++;Assert(mat.mainTexture.name=="slate-detail-base","beast uses the existing scanned surface");}
    if(mat.GetFloat("_CrystalOptics")>0)crystalOptics++;
   }
-  Assert(stoneDetail==7&&crystalOptics==4,"stone and crystal material modes are independently scoped");
+  Assert(stoneDetail==5&&crystalOptics==5,"stone and crystal material modes are independently scoped");
 
   p.step=1;p.guardianTimer=0;p.Place(m.center-p.QuarryCenter+V.back);
   p.Frame(m);Assert(p.guardianMove==Rules.Move.SweepWarning&&p.guardianCombo==1&&p.hp==100,"first claw warns without damage");
@@ -449,6 +449,18 @@ public partial class Pass {
   FountainTests();Console.WriteLine("PASS landmark native resource decode and missing-resource fallback");
   ImpactTests();WeaponTests();Console.WriteLine("PASS actual weapon damage progression, cost and cap");
   RulesTests();Console.WriteLine("PASS geometry, hit-shape, boundaries, timings and damage");
+  // Exact fractional endpoint and swept full-body clearance at the final
+  // gallery (including reverse toward its locked gate).
+  Assert(Math.Abs(Rules.SafeTravel(.137f,t=>t<=.125f)-.125f)<.001f,"fractional endpoint must not tunnel");
+  Assert(Rules.SafeTravel(3,t=>false)==0,"invalid body start cannot move");
+  for(int angle=0;angle<360;angle+=5){
+   double rad=angle*Math.PI/180;float dx=(float)Math.Cos(rad),dz=(float)Math.Sin(rad),radius=2.1f;
+   bool Valid(float t){float x=dx*t,z=276.7f+dz*t;return z-radius>=270&&z+radius<=281&&Math.Abs(x)+radius<=6.3f;}
+   float end=Rules.SafeTravel(8,Valid);
+   Assert(Valid(end)&&end>=0&&end<=8,"full Quartz perimeter stops inside boss gallery");
+   Assert(end==8||!Valid(end+.003f),"charge should use all available safe floor");
+  }
+  Console.WriteLine("PASS swept Quartz clearance, 72 directions including closed gate and fractional endpoint");
   PillarRoute();Console.WriteLine("PASS armor, locked charge, stagger, dodge-counter, enrage and clear");
   MissedChargeAndFallback(); Console.WriteLine("PASS missed charge / three-finisher alternate break");
   HitOnce();Console.WriteLine("PASS charge resolves player damage once");

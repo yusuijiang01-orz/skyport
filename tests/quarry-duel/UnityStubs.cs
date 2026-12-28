@@ -22,6 +22,7 @@ namespace UnityEngine {
   public static Vector3 Cross(Vector3 a,Vector3 b)=>new(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
   public static Vector3 MoveTowards(Vector3 a,Vector3 b,float max)=>(b-a).magnitude<=max?b:a+(b-a).normalized*max;
   public static float Distance(Vector3 a,Vector3 b)=>(a-b).magnitude;
+  public static Vector3 Min(Vector3 a,Vector3 b)=>new(Math.Min(a.x,b.x),Math.Min(a.y,b.y),Math.Min(a.z,b.z));
   public static Vector3 Lerp(Vector3 a,Vector3 b,float t)=>a+(b-a)*Mathf.Clamp01(t);
   public static Vector3 ClampMagnitude(Vector3 a,float max)=>a.magnitude>max?a.normalized*max:a;
  }

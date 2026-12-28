@@ -16,6 +16,16 @@ public partial class Pass{
   PreviewAssert(MineContactPoint(p,out float floor),"native support paw outside terrain "+key);
   return Abs(p.y-floor-m.bossRig.PawSole(key+"_paw",sole));
  }
+ void QuartzPoseWallCheck(Mob m,string phase){
+  if(!Below||!m.bossRig.quartz)return;
+  var skin=m.bossRig.surface;var baked=new Mesh();skin.BakeMesh(baked);
+  int outside=0;var vertices=baked.vertices;
+  foreach(var v in vertices){V p=skin.transform.TransformPoint(v)-MineOrigin;
+   if(p.z<MineThirdEntry+.08f||!DeepCourse.Surface(p.x,p.z))outside++;
+  }
+  Destroy(baked);PreviewAssert(outside==0,"actual skinned Quartz vertices outside gallery "+phase+" n="+outside);
+  Debug.Log("QUARTZ_SKIN_CLEAR phase="+phase+" vertices="+vertices.Length);
+ }
  void BeastMotionFixture(int pattern){
   if(InQuarry)ExitQuarry("Close previous isolated encounter");
   if(CapitalExploring)LeaveCapital();
@@ -34,6 +44,10 @@ public partial class Pass{
   GuardianTick(qaBeast,guardianTimer+.001f);qaBeastStart=qaBeast.center;qaBeastMaxForeLift=0;
   PreviewAssert(guardianMove==(pattern<0?Rules.Move.ChargeWarning:pattern==0?Rules.Move.SweepWarning:Rules.Move.SlamWarning),"unexpected actual move");
   PreviewAssert(hp==100,"warning dealt damage");
+  if(pattern<0){V endpoint=QuarryCenter-MineOrigin+guardianEnd;float radius=qaBeast.bossRig.footprintRadius;
+   PreviewAssert(radius>1.5f&&endpoint.z>=MineThirdEntry+radius-.003f&&naturalNav.Surface(endpoint.x,endpoint.z,radius),"full Quartz charge endpoint outside cave");
+   Debug.Log("QUARTZ_WALL_CLEARANCE endpoint="+endpoint+" radius="+radius);
+  }
  }
  void BeastMotionCamera(){
   Follow();var m=qaBeast;V focus=m.center+V.up*.94f;
@@ -42,19 +56,19 @@ public partial class Pass{
   bool found=false;
   foreach(float side in new[]{1.45f,-1.45f,0f}){
    V pos=m.center+front*3.9f+m.obj.right*side+V.up*2.0f;
-   if(!MineContactPoint(pos,out _))continue;
+   if(!MineContactPoint(pos,out _)||Below&&pos.z-MineOrigin.z<MineThirdEntry+.32f)continue;
    bool clear=true;
    for(int i=1;i<9;i++){
     V q=V.Lerp(focus,pos,i/9f);
-    if(!MineContactPoint(q,out _)){clear=false;break;}
+    if(!MineContactPoint(q,out _)||Below&&q.z-MineOrigin.z<MineThirdEntry+.32f){clear=false;break;}
     for(int j=0;j<2;j++)if(nodes[j]!=null&&nodes[j].gameObject.activeSelf&&Flat(q-nodes[j].position).magnitude<.65f){clear=false;break;}
     if(!clear)break;
    }
    if(!clear)continue;
    cam.transform.position=pos;found=true;break;
   }
-  if(!found){V p=m.center+front*2.65f+m.obj.right*.65f+V.up*1.8f;cam.transform.position=MineContactPoint(p,out _)?p:m.center+V.up*2.3f-front*2.1f;}
-  cam.transform.LookAt(focus);fade=0;
+  if(found)cam.transform.LookAt(focus); // Otherwise keep the real gameplay camera from Follow.
+  fade=0;
  }
  void PreviewBeastMotion(string scenario){
   string[] parts=scenario.Split('-');string move=parts[2],phase=parts[3];
@@ -74,7 +88,7 @@ public partial class Pass{
    PreviewAssert(support<.14f,"native support paws floating "+support);
    Debug.Log("BEAST_NATIVE_SUPPORT "+move+" maxHeightError="+support);
    Debug.Log("BEAST_NATIVE_LOAD "+move+" L="+qaBeastLoadL+" R="+qaBeastLoadR+" hp="+hp);
-   BeastMotionCamera();return;
+   QuartzPoseWallCheck(qaBeast,move+"-load");BeastMotionCamera();return;
   }
   if(phase=="legacy"){
    PreviewAssert(qaBeastPattern==pattern&&guardianTimer>0,"missing native comparison state");
@@ -103,7 +117,7 @@ public partial class Pass{
     PreviewAssert(beastFxResolved&&beastSpectacle!=null&&beastSpectacle.renderer.enabled&&beastSpectacle.VertexCount>20,"actual strike visual missing");
     Debug.Log("BEAST_NATIVE_CONTACT "+move+" L="+left+" R="+right+" tipL="+BeastClawTip(qaBeast,"L")+" hp="+hp);
    }
-   BeastMotionCamera();return;
+   QuartzPoseWallCheck(qaBeast,move+"-contact");BeastMotionCamera();return;
   }
   if(phase=="recover"){
    int before=hp;
@@ -115,7 +129,7 @@ public partial class Pass{
     GuardianTick(qaBeast,.09f);PreviewAssert(hp==before&&guardianImpact>0,"paw recovery repeated damage or missing");
    }
    Debug.Log("BEAST_NATIVE_RECOVERY "+move+" hp="+hp+" move="+guardianMove+" armor="+step);
-   BeastMotionCamera();return;
+   QuartzPoseWallCheck(qaBeast,move+"-recover");BeastMotionCamera();return;
   }
   if(phase=="mirror"){
    BeastMotionFixture(0);

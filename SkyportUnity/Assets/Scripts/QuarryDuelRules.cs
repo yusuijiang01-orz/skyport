@@ -35,6 +35,16 @@ public static class QuarryDuelRules {
   if(dz<-.0001f)t=Math.Min(t,(-ArenaZ-z)/dz);
   return Math.Max(0,t);
  }
+ // Return the last safe point of a swept path, including a fractional final
+ // step. A full body-footprint predicate is supplied by the actual cave.
+ public static float SafeTravel(float max,Func<float,bool> safe){
+  if(max<=0||!safe(0))return 0;
+  float last=0;
+  for(float t=Math.Min(.12f,max);;t=Math.Min(t+.12f,max)){
+   if(!safe(t)){float lo=last,hi=t;for(int i=0;i<7;i++){float m=(lo+hi)*.5f;if(safe(m))lo=m;else hi=m;}return lo;}
+   last=t;if(t>=max)return max;
+  }
+ }
  // Earliest entry into a support's collision circle, or -1. Unlike
  // closest-point checks this also chooses the first of multiple supports.
  public static float CircleEntry(float ax,float az,float dx,float dz,float cx,float cz,float distance,float radius) {

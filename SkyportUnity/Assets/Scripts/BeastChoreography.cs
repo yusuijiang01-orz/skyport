@@ -76,12 +76,13 @@ public partial class Pass{
    BeastStride(beastHL,distance,.55f,false),BeastStride(beastHR,distance,.73f,false),18,8*Sin(cycle));
  }
  Mob beastVisualOwner;V beastPelvisRest;
- BeastFrame beastVisualFrame=beastNeutral,beastRecoveryStart=beastNeutral;
+ BeastFrame beastVisualFrame=beastNeutral,beastRecoveryStart=beastNeutral,beastWarningStart=beastNeutral;
+ bool beastBraking;
  float beastChargeTravel;
  void InitBeastPose(Mob boss){
   if(beastVisualOwner==boss)return;
   beastVisualOwner=boss;beastPelvisRest=boss.bossRig.joints["pelvis"].localPosition;
-  beastVisualFrame=beastRecoveryStart=beastNeutral;beastChargeTravel=0;ResetBeastEffects();
+  beastVisualFrame=beastRecoveryStart=beastWarningStart=beastNeutral;beastBraking=false;beastChargeTravel=0;ResetBeastEffects();
  }
  void ApplyBeastFrame(Mob boss,BeastFrame f){
   var rig=boss.bossRig;var root=rig.root;var j=rig.joints;
@@ -112,12 +113,16 @@ public partial class Pass{
   float u=1-Clamp01(guardianTimer/Max(.01f,guardianDuration));BeastFrame f=beastNeutral;
   if(before==Rules.Move.ChargeWarning&&guardianMove==Rules.Move.Charge)beastChargeTravel=0;
   if(before==Rules.Move.Charge||guardianMove==Rules.Move.Charge)beastChargeTravel=Flat(boss.center-QuarryCenter-guardianFrom).magnitude;
-  if(guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.SweepWarning||guardianMove==Rules.Move.SlamWarning)f=BeastWarning(guardianMove,guardianClaw,u);
+  if(guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.SweepWarning||guardianMove==Rules.Move.SlamWarning){
+   if(before!=guardianMove||guardianImpact>=.159f)beastWarningStart=beastVisualFrame;
+   f=BeastFrame.Mix(beastWarningStart,BeastWarning(guardianMove,guardianClaw,u),BeastEase((guardianDuration-guardianTimer)/.18f));
+  }
   else if(guardianMove==Rules.Move.Charge)f=BeastFrame.Mix(beastChargeLoad,BeastRun(beastChargeTravel),BeastEase(beastChargeTravel/.44f));
   else if(guardianMove==Rules.Move.Recovery){
-   if(before!=Rules.Move.Recovery)beastRecoveryStart=before==Rules.Move.Charge?beastChargeBrake:beastVisualFrame;
+   if(before!=Rules.Move.Recovery){beastRecoveryStart=beastVisualFrame;beastBraking=before==Rules.Move.Charge;}
    var rest=boss.exposed?beastStunned:beastNeutral;
-   f=BeastFrame.Mix(beastRecoveryStart,rest,BeastEase((guardianDuration-guardianTimer)/.36f));
+   float elapsed=guardianDuration-guardianTimer;
+   f=beastBraking?(elapsed<.13f?BeastFrame.Mix(beastRecoveryStart,beastChargeBrake,BeastEase(elapsed/.13f)):BeastFrame.Mix(beastChargeBrake,rest,BeastEase((elapsed-.13f)/.45f))):BeastFrame.Mix(beastRecoveryStart,rest,BeastEase(elapsed/.36f));
   }else if(guardianMove==Rules.Move.Wait&&before==Rules.Move.Recovery)f=beastVisualFrame;
   if(guardianImpact>0){
    float q=1-Clamp01(guardianImpact/.16f);
