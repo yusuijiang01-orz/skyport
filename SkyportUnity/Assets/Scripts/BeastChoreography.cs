@@ -93,6 +93,11 @@ public partial class Pass{
   Leg("hind_L",f.hindL,false,1);Leg("hind_R",f.hindR,false,-1);
   void Leg(string name,V target,bool front,int side){
    float baseY=front?.290f:.332f,air=Max(0,target.y-baseY);
+   if(rig.quartz){
+    var legacy=front?(side>0?beastFL:beastFR):(side>0?beastHL:beastHR);
+    target=rig.rest[name+"_paw"]+(target-legacy);
+    baseY=rig.PawSole(name+"_paw",baseY);
+   }
    V p=root.TransformPoint(target);
    if(naturalMine&&MineContactPoint(p,out float floor))p.y+=Clamp(floor+baseY+air-p.y,-.28f,.28f);
    var paw=j[name+"_paw"];

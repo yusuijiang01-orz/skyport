@@ -13,7 +13,14 @@ public partial class Pass {
  sealed class MineBossRig {
   public Transform root;
   public SkinnedMeshRenderer surface;
-  public bool beast;
+  public bool beast,quartz;
+  public readonly Dictionary<string,V> rest=new();
+  public readonly Dictionary<string,V> partMin=new();
+  public V PawTipOffset(string side){
+   if(!quartz)return new V(0,-.197f,-.447f);
+   string name="fore_"+side+"_paw";var d=partMin[name]-rest[name];return new V(0,d.y,d.z);
+  }
+  public float PawSole(string name,float legacy)=>quartz?rest[name].y-partMin[name].y:legacy;
   public readonly Dictionary<string,Transform> joints=new();
   public void Rotate(string name,float x=0,float y=0,float z=0){
    if(joints.TryGetValue(name,out var t))t.localRotation=Quaternion.Euler(x,y,z);
@@ -83,9 +90,15 @@ public partial class Pass {
   }
  }
  static V RigVector(BinaryReader r)=>new V(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
- MineBossRig LoadMineBoss(Transform parent,bool beast)=>LoadMineRig(parent,beast?"beast":"dwarf");
+ MineBossRig LoadMineBoss(Transform parent,bool beast){
+  // Keep original asset as a fallback while new Quartz is validated.
+  if(!beast)return LoadMineRig(parent,"dwarf");
+  var rig=LoadMineRig(parent,"quartz");
+  if(rig==null){Debug.LogWarning("QUARTZ_RIG_FALLBACK_ORIGINAL");return LoadMineRig(parent,"beast");}
+  Debug.Log("QUARTZ_RIG_READY 18 bones 19318 triangles");return rig;
+ }
  MineBossRig LoadMineRig(Transform parent,string key){
-  bool beast=key=="beast",crawler=key=="crawler";
+  bool quartz=key=="quartz",beast=key=="beast"||quartz,crawler=key=="crawler";
   var raw=Resources.Load<TextAsset>("MineBosses/"+key);
   var shader=Resources.Load<Shader>("MineBosses/MineBossLit");
   if(raw==null||shader==null||!shader.isSupported){Debug.LogError("Missing MineBosses/"+key+" resource/shader");return null;}
@@ -94,14 +107,14 @@ public partial class Pass {
    using var r=new BinaryReader(new MemoryStream(raw.bytes,false));
    if(r.ReadUInt32()!=0x31424b53)throw new InvalidDataException("SKB1");
    int nb=r.ReadInt32(),nm=r.ReadInt32(),nv=r.ReadInt32(),nt=r.ReadInt32();
-   if(nb!=(crawler?17:beast?22:16)||nm<1||nm>16||nv<3||nv>65535||nt!=(crawler?8486:beast?18302:17972))throw new InvalidDataException("boss counts");
+   if(nb!=(quartz?18:crawler?17:beast?22:16)||nm<1||nm>16||nv<3||nv>65535||nt!=(quartz?19318:crawler?8486:beast?18302:17972))throw new InvalidDataException("boss counts");
    model=Node(crawler?"Rock crawler · original rig":beast?"矿晶巨兽 · Blender 原模":"矮人符文守护者 · Blender 原模",parent,V.zero);
-   var rig=new MineBossRig{root=model,beast=beast};
+   var rig=new MineBossRig{root=model,beast=beast,quartz=quartz};
    var bone=new Transform[nb];var head=new V[nb];var binds=new Matrix4x4[nb];
    for(int i=0;i<nb;i++){
     string name=MineString(r);int p=r.ReadInt32();head[i]=RigVector(r);
     if(p>=i||p < -1||rig.joints.ContainsKey(name))throw new InvalidDataException("bone hierarchy");
-    bone[i]=Node(name,p<0?model:bone[p],head[i]-(p<0?V.zero:head[p]));rig.joints.Add(name,bone[i]);
+    bone[i]=Node(name,p<0?model:bone[p],head[i]-(p<0?V.zero:head[p]));rig.joints.Add(name,bone[i]);rig.rest.Add(name,head[i]);
     binds[i]=bone[i].worldToLocalMatrix*model.localToWorldMatrix;
    }
    for(int i=0;i<nm;i++){
@@ -129,10 +142,16 @@ public partial class Pass {
 
    }
    var vertices=new V[nv];var normals=new V[nv];var uv=new Vector2[nv];var weights=new BoneWeight[nv];
+   var minPart=new V[nb];for(int i=0;i<nb;i++)minPart[i]=V.one*float.PositiveInfinity;
    for(int i=0;i<nv;i++){
     vertices[i]=RigVector(r);normals[i]=RigVector(r);uv[i]=new Vector2(r.ReadSingle(),r.ReadSingle());
     int index=r.ReadUInt16();if(index>=nb)throw new InvalidDataException("bone index");
     weights[i]=new BoneWeight{boneIndex0=index,weight0=1};
+    minPart[index]=V.Min(minPart[index],vertices[i]);
+   }
+   for(int i=0;i<nb;i++)if(!float.IsInfinity(minPart[i].y))rig.partMin.Add(bone[i].name,minPart[i]);
+   if(quartz)foreach(string prefix in new[]{"fore_L","fore_R","hind_L","hind_R"}){
+    if(!rig.partMin.ContainsKey(prefix+"_paw")||!rig.joints.ContainsKey(prefix+"_upper")||!rig.joints.ContainsKey(prefix+"_shin"))throw new InvalidDataException("Quartz limb binding");
    }
    mesh=new Mesh{name=key+" native rigid skin"};
    mesh.vertices=vertices;mesh.normals=normals;mesh.uv=uv;mesh.boneWeights=weights;mesh.bindposes=binds;mesh.subMeshCount=nm;

@@ -10,11 +10,11 @@ public partial class Pass{
  int qaBeastPattern;
  float qaBeastMaxForeLift;
  V BeastPaw(Mob m,string side)=>m.bossRig.root.InverseTransformPoint(m.bossRig.joints["fore_"+side+"_paw"].position);
- V BeastClawTip(Mob m,string side)=>m.bossRig.root.InverseTransformPoint(m.bossRig.joints["fore_"+side+"_paw"].TransformPoint(new V(0,-.197f,-.447f)));
+ V BeastClawTip(Mob m,string side)=>m.bossRig.root.InverseTransformPoint(m.bossRig.joints["fore_"+side+"_paw"].TransformPoint(m.bossRig.PawTipOffset(side)));
  float BeastSupportError(Mob m,string key,float sole){
   V p=m.bossRig.joints[key+"_paw"].position;
   PreviewAssert(MineContactPoint(p,out float floor),"native support paw outside terrain "+key);
-  return Abs(p.y-floor-sole);
+  return Abs(p.y-floor-m.bossRig.PawSole(key+"_paw",sole));
  }
  void BeastMotionFixture(int pattern){
   if(InQuarry)ExitQuarry("Close previous isolated encounter");
@@ -22,7 +22,7 @@ public partial class Pass{
   life.quarryReady=0;trial=0;hp=100;immune=0;hurt=0;freeze=0;lift=0;velocity=V.zero;orbit=0;Halt();
   EnterQuarry();LoadQuarryRoom(3);
   qaBeast=quarryEnemies[0];qaBeastPattern=pattern;
-  PreviewAssert(naturalMine&&qaBeast.bossRig!=null&&qaBeast.bossRig.beast,"original native beast rig missing");
+  PreviewAssert(naturalMine&&qaBeast.bossRig!=null&&qaBeast.bossRig.beast&&qaBeast.bossRig.quartz,"new Quartz native beast rig missing or fallback");
   // Non-charge fixtures begin after armor break; only the controlled test
   // sets this state. The normal full run independently exercises armor.
   if(pattern>=0){step=1;qaBeast.bossRig.CrackArmor();guardianPattern=pattern;}

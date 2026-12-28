@@ -44,7 +44,7 @@ public partial class Pass{
   mesh.vertices=v;mesh.colors=color;mesh.RecalculateBounds();
   var renderer=marker.GetComponent<Renderer>();renderer.sharedMaterial=beastTelegraphMaterial;
  }
- static V BeastTip(Mob boss,string side)=>boss.bossRig.joints["fore_"+side+"_paw"].TransformPoint(new V(0,-.197f,-.447f));
+ static V BeastTip(Mob boss,string side)=>boss.bossRig.joints["fore_"+side+"_paw"].TransformPoint(boss.bossRig.PawTipOffset(side));
  void AppendBeastTrace(V p){
   if(beastTraceCount>0&&V.Distance(beastTrace[beastTraceCount-1],p)<.035f)return;
   if(beastTraceCount==beastTrace.Length){for(int i=1;i<beastTraceCount;i++)beastTrace[i-1]=beastTrace[i];beastTraceCount--;}

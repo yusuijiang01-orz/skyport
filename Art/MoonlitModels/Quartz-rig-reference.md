@@ -1,0 +1,7 @@
+# Quartz mobile rigid skin reference
+
+This development candidate uses the original authored sculpt and explicit hard-part rigid weights. It is **not** a claimed UniRig inference result. It remains unaccepted until real Unity game tests pass.
+
+- Source high-poly: Quartz.blend, 55,714 triangles. Editable mobile reference: Quartz-mobile-reference.blend, 19,318 triangles / 18 semantic bones / 16 materials. The GLB round trip is 19,030 triangles (export drops 288 source faces); all weights and four-paw movement remain valid.
+- `tools/boss-rig/export_quartz.py` exports the actual mobile reference into SKB1 native rigid format. Invoke Blender in background with `--python tools/boss-rig/export_quartz.py -- <output-dir>`. It transforms the authored model into comparable game world dimensions, uses source material colors and planar UVs for existing slate. Zero custom corner normals from decimation are replaced using actual geometric face normals.
+- Quartz runtime candidate uses the native loader with original beast restored as fallback. It retains duel hit rules, damage, armor breaks, encounters, rewards and saves; only model and retargeted visual paw motion were changed. Ground height and effect origin use the new rig's actual paw bounds. QA must fail on fallback. Do not ship until a real run verifies claw movement, charge, hit timing, attack effects, pillar break, defeat/drop, and mobile performance.
