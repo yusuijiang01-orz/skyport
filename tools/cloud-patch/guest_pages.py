@@ -49,12 +49,12 @@ replace('url(/','url(./')
 replace('href="/','href="./')
 replace('src="/','src="./')
 replace("el('accountEntry').onclick=()=>show('login')","el('accountEntry').hidden=true")
-replace('�οͽ��ȱ����ڱ���','�ƶ��ο����� �� ���ȱ����ڱ������ݲ�֧���˺�ͬ��')
-replace("el('leave').textContent=online?'���沢�˳���¼':'���ص�¼'","el('leave').textContent=online?'���沢�˳���¼':'�������˵�'")
+replace('游客进度保存在本机','云端游客试玩 · 进度保存在本机；暂不支持账号同步')
+replace("el('leave').textContent=online?'保存并退出登录':'返回登录'","el('leave').textContent=online?'保存并退出登录':'返回主菜单'")
 # This explicitly offline edition never sends or accepts account credentials.
 start=html.index('async function api(path,body={})')
 end=html.index('\nconst notes=',start)
-html=html[:start]+"async function api(){throw Error('�ο�Ԥ������δ�������˺�')}"+html[end:]
+html=html[:start]+"async function api(){throw Error('游客预览版暂未开放云账号')}"+html[end:]
 start=html.index("api('me').then(")
 end=html.index('\n',start)
 html=html[:start]+html[end:]
