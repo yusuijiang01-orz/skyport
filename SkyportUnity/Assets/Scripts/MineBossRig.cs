@@ -13,7 +13,7 @@ public partial class Pass {
  sealed class MineBossRig {
   public Transform root;
   public SkinnedMeshRenderer surface;
-  public bool beast,quartz;
+  public bool beast,quartz; public string key; public bool Astra=>key!=null&&key.StartsWith("astra-",StringComparison.Ordinal);
   public float footprintRadius;
   public readonly Dictionary<string,V> rest=new();
   public readonly Dictionary<string,V> partMin=new();
@@ -93,13 +93,13 @@ public partial class Pass {
  static V RigVector(BinaryReader r)=>new V(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
  MineBossRig LoadMineBoss(Transform parent,bool beast){
   // Keep original asset as a fallback while new Quartz is validated.
-  if(!beast)return LoadMineRig(parent,"dwarf");
+  if(!beast)return LoadMineRig(parent,"astra-hearthguard")??LoadMineRig(parent,"dwarf");
   var rig=LoadMineRig(parent,"quartz");
   if(rig==null){Debug.LogWarning("QUARTZ_RIG_FALLBACK_ORIGINAL");return LoadMineRig(parent,"beast");}
   Debug.Log("QUARTZ_RIG_READY 18 bones 19318 triangles");return rig;
  }
  MineBossRig LoadMineRig(Transform parent,string key){
-  bool quartz=key=="quartz",beast=key=="beast"||quartz,crawler=key=="crawler";
+  bool quartz=key=="quartz",beast=key=="beast"||quartz,astra=key.StartsWith("astra-",StringComparison.Ordinal),crawler=key=="crawler"||key=="astra-jade"||key=="astra-suncrown";
   var raw=Resources.Load<TextAsset>("MineBosses/"+key);
   var shader=Resources.Load<Shader>("MineBosses/MineBossLit");
   if(raw==null||shader==null||!shader.isSupported){Debug.LogError("Missing MineBosses/"+key+" resource/shader");return null;}
@@ -108,9 +108,18 @@ public partial class Pass {
    using var r=new BinaryReader(new MemoryStream(raw.bytes,false));
    if(r.ReadUInt32()!=0x31424b53)throw new InvalidDataException("SKB1");
    int nb=r.ReadInt32(),nm=r.ReadInt32(),nv=r.ReadInt32(),nt=r.ReadInt32();
-   if(nb!=(quartz?18:crawler?17:beast?22:16)||nm<1||nm>16||nv<3||nv>65535||nt!=(quartz?19318:crawler?8486:beast?18302:17972))throw new InvalidDataException("boss counts");
+   int expectedBones=quartz?18:crawler?(astra?30:17):beast?22:16;
+   int expectedTriangles=quartz?19318:crawler?8486:beast?18302:17972;
+   switch(key){
+    case "astra-ember":expectedBones=17;expectedTriangles=21204;break;
+    case "astra-tide":expectedBones=17;expectedTriangles=23176;break;
+    case "astra-jade":expectedTriangles=20086;break;
+    case "astra-suncrown":expectedTriangles=21122;break;
+    case "astra-hearthguard":expectedBones=18;expectedTriangles=30404;break;
+   }
+   if(nb!=expectedBones||nm<1||nm>16||nv<3||nv>65535||nt!=expectedTriangles)throw new InvalidDataException("boss counts");
    model=Node(crawler?"Rock crawler · original rig":beast?"矿晶巨兽 · Blender 原模":"矮人符文守护者 · Blender 原模",parent,V.zero);
-   var rig=new MineBossRig{root=model,beast=beast,quartz=quartz};
+   var rig=new MineBossRig{root=model,beast=beast,quartz=quartz,key=key};
    var bone=new Transform[nb];var head=new V[nb];var binds=new Matrix4x4[nb];
    for(int i=0;i<nb;i++){
     string name=MineString(r);int p=r.ReadInt32();head[i]=RigVector(r);
@@ -122,7 +131,7 @@ public partial class Pass {
     string name=MineString(r),tex=MineString(r);
     V c=RigVector(r),e=RigVector(r);
     var mat=new Material(shader){name=name};mats.Add(mat);
-    if(Below){
+    if(Below&&!astra){
      mat.SetTexture("_Stone",Resources.Load<Texture2D>("NaturalMine/GrottoStone"));
      mat.SetFloat("_MineDetail",beast?1:.54f);
     }
@@ -139,7 +148,7 @@ public partial class Pass {
       mat.SetFloat("_RockDetail",name.Contains("horn")||name.Contains("claws")?.42f:.72f);
      }
     }
-    if(!Below&&beast&&name.Contains("Crystal")&&!name.Contains("armor"))mat.SetFloat("_CrystalOptics",1);
+    if((!Below&&beast&&name.Contains("Crystal")&&!name.Contains("armor"))||(astra&&(name.Contains("Topaz")||name.Contains("Jade"))))mat.SetFloat("_CrystalOptics",1);
 
    }
    var vertices=new V[nv];var normals=new V[nv];var uv=new Vector2[nv];var weights=new BoneWeight[nv];
@@ -173,7 +182,7 @@ public partial class Pass {
    skin.quality=SkinQuality.Bone1;
    skin.localBounds=crawler?new Bounds(V.up*.4f,new V(2.4f,1.8f,2.4f)):new Bounds(V.up*1.15f,new V(5.0f,4.0f,5.5f));
    skin.updateWhenOffscreen=false;skin.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;skin.receiveShadows=false;
-   rig.surface=skin;return rig;
+   rig.surface=skin;if(astra)Debug.Log("ASTRA_NATIVE_READY "+key+" "+nb+" bones "+nt+" triangles "+nv+" vertices");return rig;
   }catch(Exception e){
    Debug.LogError("Mine boss "+key+" could not load: "+e.Message);
    if(mesh!=null)Destroy(mesh);foreach(var mat in mats)Destroy(mat);

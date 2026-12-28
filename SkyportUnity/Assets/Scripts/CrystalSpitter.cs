@@ -9,7 +9,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  const float SpitWindup=1.05f,SpitRange=6.2f,SpitWidth=.48f,SpitSpeed=7.4f;
  Mob CrystalSpitter(float x,float z){
-  var m=QuarryEnemy(1,x,z);if(m.crawlerRig==null||!naturalMine)return m;
+  var m=QuarryEnemy(1,x,z,amberCrawler:true);if(m.crawlerRig==null||!naturalMine)return m;
   m.spitter=true;m.obj.name="晶刺虫";
   foreach(var mat in m.crawlerRig.surface.sharedMaterials){
    if(mat.name.StartsWith("Jade mineral")){

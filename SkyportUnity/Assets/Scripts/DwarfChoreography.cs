@@ -71,7 +71,9 @@ public partial class Pass {
   var contact=DwarfFrames(mode)[4];var follow=mode==0?dwarfShieldFollow:mode==2?dwarfSlamFollow:dwarfSweepFollow;
   return u<.30f?DwarfFrame.Blend(contact,follow,SmoothStep(0,1,u/.30f)):DwarfFrame.Blend(follow,dwarfNeutral,SmoothStep(0,1,(u-.30f)/.70f));
  }
- static V DwarfWeaponPoint(MineBossRig rig,int mode)=>mode==0?rig.joints["forearm.L"].TransformPoint(dwarfShieldMarker):rig.joints["hand.R"].TransformPoint(dwarfHammerMarker);
+ static V AstraHammerMarker(MineBossRig rig)=>rig.Astra?new V(-.120373f,-.738247f,-.048322f):dwarfHammerMarker;
+ static V AstraShieldMarker(MineBossRig rig)=>rig.Astra?new V(.263357f,-.257715f,-.598646f):dwarfShieldMarker;
+ static V DwarfWeaponPoint(MineBossRig rig,int mode)=>mode==0?(rig.Astra?rig.joints["shield"].TransformPoint(AstraShieldMarker(rig)-(rig.rest["shield"]-rig.rest["forearm.L"])):rig.joints["forearm.L"].TransformPoint(dwarfShieldMarker)):rig.joints["hand.R"].TransformPoint(AstraHammerMarker(rig));
  void InitDwarfVisual(Mob m){
   if(dwarfVisualOwner==m)return;
   dwarfVisualOwner=m;dwarfPelvisRest=m.bossRig.joints["pelvis"].localPosition;
@@ -93,15 +95,18 @@ public partial class Pass {
   // root and collision remain fixed throughout the warning/impact.
   for(int side=-1;side<=1;side+=2){
    string suffix=side<0?".R":".L";var foot=j["foot"+suffix];
-   V p=root.TransformPoint(new V(side*(.23f+f.spread),.164f,.027f+side*f.lead));
-   if(ContinuousMine&&naturalMine&&MineContactPoint(p,out float y))p.y+=Clamp(y+.164f-p.y,-.15f,.15f);
+   V footRest=rig.Astra?rig.rest["foot"+suffix]:new V(side*.23f,.164f,.027f);
+   V p=root.TransformPoint(footRest+new V(side*f.spread,0,side*f.lead));
+   if(ContinuousMine&&naturalMine&&MineContactPoint(p,out float y))p.y+=Clamp(y+footRest.y-p.y,-.15f,.15f);
    SolveGaleLimb(j["thigh"+suffix],j["shin"+suffix],foot,p,-root.forward);foot.rotation=root.rotation;
   }
   var right=j["hand.R"];var left=j["hand.L"];var shield=j["forearm.L"];
-  SolveGaleLimb(j["upper_arm.R"],j["forearm.R"],right,root.TransformPoint(f.right),root.TransformDirection(new V(-1,-.25f,.16f)));
-  SolveGaleLimb(j["upper_arm.L"],shield,left,root.TransformPoint(f.left),root.TransformDirection(new V(1,-.12f,.14f)));
+  V rightTarget=rig.Astra?rig.rest["hand.R"]+.84f*(f.right-dwarfNeutral.right):f.right;
+  V leftTarget=rig.Astra?rig.rest["hand.L"]+.84f*(f.left-dwarfNeutral.left):f.left;
+  SolveGaleLimb(j["upper_arm.R"],j["forearm.R"],right,root.TransformPoint(rightTarget),root.TransformDirection(new V(-1,-.25f,.16f)));
+  SolveGaleLimb(j["upper_arm.L"],shield,left,root.TransformPoint(leftTarget),root.TransformDirection(new V(1,-.12f,.14f)));
   V wanted=root.TransformDirection(f.hammer.normalized);
-  if(wanted.sqrMagnitude>.01f)right.rotation=Quaternion.FromToRotation(right.TransformDirection(dwarfHammerMarker.normalized),wanted)*right.rotation;
+  if(wanted.sqrMagnitude>.01f)right.rotation=Quaternion.FromToRotation(right.TransformDirection(AstraHammerMarker(rig).normalized),wanted)*right.rotation;
   // Twist only around the shield forearm's existing axis, so the arm/hand
   // connection stays intact while the real shield surface faces the player.
   V axis=(left.position-shield.position).normalized;

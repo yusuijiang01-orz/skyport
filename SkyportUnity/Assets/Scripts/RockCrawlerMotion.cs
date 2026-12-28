@@ -23,7 +23,7 @@ public partial class Pass {
   r.root.localPosition+=V.forward*(-.08f*recoil*strength)+V.up*(.045f*recoil);
   float airborne=m.crawlerLaunch?Clamp01(m.air/.45f):0;
   float tumble=m.spinLift?airborne:0;
-  r.root.localRotation*=Quaternion.Euler(-18*airborne-32*tumble,0,14*airborne+23*tumble);
+  r.root.localRotation=Quaternion.Euler(-18*airborne-32*tumble,0,14*airborne+23*tumble);
   r.Rotate("chest",12*load-17*contact-17*recoil*strength-20*airborne,0,Sin(m.crawlerGait)*2*motion+11*tilt);
   r.Rotate("head",(m.spitter?-28:22)*load-28*contact-18*recoil*strength,Sin(time*2)*2+9*tilt);
   for(int s=-1;s<=1;s+=2){

@@ -1008,7 +1008,7 @@ public partial class Pass {
     var target=quarryEnemies[0];
     PreviewAssert(target.crawlerRig!=null&&target.bossRig==null&&target.hp==3&&target.kind==1,"crawler model missing or incorrectly classified as Boss");
     var skin=target.crawlerRig.surface;
-    PreviewAssert(skin!=null&&skin.sharedMesh!=null&&skin.bones.Length==17&&skin.sharedMesh.vertexCount==7013,"actual crawler native skin invalid");
+    PreviewAssert(skin!=null&&skin.sharedMesh!=null&&target.crawlerRig.key=="astra-jade"&&skin.bones.Length==30&&skin.sharedMesh.vertexCount==40380,"actual crawler native skin invalid");
     if(scenario=="crawler-legacy"){
      DestroyMineObject(target.obj);target=QuarryEnemy(1,-1.2f,0,false,true);quarryEnemies[0]=target;
      PreviewAssert(target.crawlerRig==null&&target.hp==3,"original comparison mesh not present");

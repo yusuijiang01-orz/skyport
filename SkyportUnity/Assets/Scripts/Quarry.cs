@@ -71,13 +71,24 @@ public partial class Pass {
   }
   Talk(trial==10?"潮落礁滩":trial==0?(stage==1?"旧采石场 · 沿矿轨走向入口矿区":stage==2?"左路放桥得补给 · 右路引落石取琥珀":"矿晶巨兽 · 引导冲锋撞柱"):trials[trial]);
  }
- Mob QuarryEnemy(int kind,float x,float z,bool elite=false,bool legacyCrawler=false){
+ Mob QuarryEnemy(int kind,float x,float z,bool elite=false,bool legacyCrawler=false,bool amberCrawler=false){
   if(kind==1&&trial==0&&!legacyCrawler){
    var actor=Node("碎岩虫",quarryRoot,new V(x,0,z));
-   var crawler=LoadMineRig(actor,"crawler");
+   var crawler=LoadMineRig(actor,amberCrawler?"astra-suncrown":"astra-jade")??LoadMineRig(actor,"crawler");
    if(crawler!=null){
     if(ContinuousMine&&naturalMine)actor.position=NaturalEncounterPoint(actor.position);
     return new Mob{obj=actor,surface=crawler.surface,crawlerRig=crawler,center=actor.position,kind=kind,hp=3,maxHp=3,baseScale=V.one,cool=.7f};
+   }
+   actor.gameObject.SetActive(false);Destroy(actor.gameObject);
+  }
+  // Existing twins retain their linked-health/warning AI; only their visual
+  // skeletons are replaced. Left is shield, right hammer, as in the original.
+  if(kind==2&&depthHall==4&&elite){
+   var actor=Node(x<0?"Tide Aegis":"Ember Forge",quarryRoot,new V(x,0,z));
+   var statue=LoadMineRig(actor,x<0?"astra-tide":"astra-ember");
+   if(statue!=null){
+    if(ContinuousMine&&naturalMine)actor.position=NaturalEncounterPoint(actor.position);
+    return new Mob{obj=actor,surface=statue.surface,statueRig=statue,center=actor.position,kind=kind,hp=15,maxHp=15,baseScale=V.one,cool=.7f};
    }
    actor.gameObject.SetActive(false);Destroy(actor.gameObject);
   }

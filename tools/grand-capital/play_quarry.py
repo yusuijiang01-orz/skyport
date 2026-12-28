@@ -29,6 +29,7 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
     start=time.monotonic()
     last,stage,way=0,0,0
     west=route=='bridge'
+    contact_spacing=os.environ.get('SKYPORT_QA_CONTACT_SPACING')=='1'
     path=[(0,-1.7),(-3,-1.6),(-3.9,.15),(-4,1.9),(-3.4,3.8)] if west else [(0,-1.45),(2.3,-1.3),(2.4,1.2)]
     exit_path=[(3.55,5.9),(2.45,7.44),(.35,7.65),(0,9),(0,13.4)]
     prev=None
@@ -279,6 +280,25 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
         if room==2 and wind>0 and len(foes)==1:photo("06-elite")
         if room==2 and not west and 0<rock<.32 and act in ("Run","Idle","Guard"):
             page.keyboard.press("Space")
+        # Native Quartz body radius reaches 1.72m, normal ground strikes reach 2.44m.
+        # A genuine player can stop outside the collision body and use a clear exit,
+        # rather than hold movement into its center until a warning arrives.
+        if contact_spacing and room==3 and armor and boss in ('SweepWarning','SlamWarning'):
+            if d<2.85 or boss=='SweepWarning':
+                opts=[]
+                for ux,uz in ((1,0),(-1,0),(0,1),(0,-1),(1,1),(-1,1),(1,-1),(-1,-1)):
+                    length=math.hypot(ux,uz);ux/=length;uz/=length
+                    nx,nz=x+ux*1.45,z+uz*1.45
+                    # Prefer open space, then distance from the boss or a sideways dodge.
+                    wall=max(0,abs(nx)-5.45)+max(0,270.65-nz)+max(0,nz-281.8)
+                    gain=math.hypot(nx-ex,nz-ez)-d
+                    tangent=abs((dx*uz-dz*ux)/max(d,.1))
+                    score=gain-3.5*wall+(.65*tangent if boss=='SweepWarning' else 0)
+                    opts.append((score,ux,uz))
+                _,ux,uz=max(opts)
+                press(move(ux,uz,.25))
+                if timer<.28:page.keyboard.press('k')
+                continue
         if room==3 and boss in ('SweepWarning','SlamWarning') and timer<.24:
             press('')
             page.keyboard.press('k')
@@ -295,7 +315,7 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
         if hall==4 and d<2 and gale<=0:page.keyboard.press('i')
         if not hall and room==2 and 0<wind<.28 and hp<60:
             press('a' if x>3.6 else 'd');page.keyboard.press('k');continue
-        if d>1.47:
+        if d>(2.12 if contact_spacing and room==3 and armor else 1.47):
             press(move(dx,dz,.39))
             if d<3.7 and tide<=0 and (room!=3 or armor and boss=='Recovery'):page.keyboard.press('l')
         else:
