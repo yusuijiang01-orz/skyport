@@ -1,10 +1,9 @@
-name: Publish verified cloud guest preview
+name: Publish verified local WebGL guest preview
 on:
   push:
     branches: [codex/cloud-guest-preview]
 permissions:
   contents: read
-  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -17,13 +16,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: skyport-patch-candidate-a51b466acea695322ffc10c60a991c5f0f089d38
-          run-id: 52204997465
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: candidate
-      - name: Reassemble and verify the earlier cloud build
+      - name: Fetch exact locally built guest patch archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download skyport-webgl-local-508fb1e --repo "$GITHUB_REPOSITORY" --pattern candidate.zip --dir payload
+          echo 'c43f811c63552a7c9ea82f587c6ca09a3fb336bbca705e88169f238512978e4d  payload/candidate.zip' | sha256sum -c -
+          unzip -q payload/candidate.zip -d candidate
+      - name: Verify and reconstruct guest site
         run: python3 tools/cloud-patch/guest_pages.py candidate server site
       - uses: actions/upload-pages-artifact@v4
         with:
