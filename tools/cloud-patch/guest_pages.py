@@ -3,7 +3,7 @@ from pathlib import Path
 
 patch,source,out=map(Path,sys.argv[1:4])
 manifest=json.loads((patch/'manifest.json').read_text())
-expected='79f139f56240d2d615528303a8f3bdb296cbe6e9'
+expected='e0c90367f5c30da5dddbfbaba0978a9ebe2d14cf'
 assert manifest['schema']==1 and manifest['version']==expected
 files=manifest['files']
 assert set(files)=={'MioWeb.loader.js','MioWeb.framework.js','MioWeb.data','MioWeb.wasm'}
@@ -49,7 +49,7 @@ replace('url(/','url(./')
 replace('href="/','href="./')
 replace('src="/','src="./')
 replace("el('accountEntry').onclick=()=>show('login')","el('accountEntry').hidden=true")
-replace('游客进度保存在本机','云端游客试玩 · 进度保存在本机；暂不支持账号同步')
+replace('游客进度保存在本机','游客试玩 · 进度保存在本机')
 replace("el('leave').textContent=online?'保存并退出登录':'返回登录'","el('leave').textContent=online?'保存并退出登录':'返回主菜单'")
 # This explicitly offline edition never sends or accepts account credentials.
 start=html.index('async function api(path,body={})')
