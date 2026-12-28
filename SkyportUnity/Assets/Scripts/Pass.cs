@@ -73,6 +73,7 @@ public partial class Pass:MonoBehaviour{
   if(farmMigrated||starterGranted||state.prologuePending)Persist();
   World();Hero();SetupUI();Swarm();InitLight();MarketStart();
   if(!checking&&LoadCapital())StartCapitalLife();
+  if(!checking)RoomLabPrepare();
   hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();if(!checking&&state.prologuePending)BeginPrologue();
 #if UNITY_STANDALONE || UNITY_EDITOR
   if(fullCapitalQA){StartCoroutine(CapitalFullDesktopQA());return;}

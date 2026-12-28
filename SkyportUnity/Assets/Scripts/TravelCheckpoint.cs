@@ -27,7 +27,7 @@ public partial class Pass {
   if(hero==null)return;
   V p=hero.position;Quaternion facing=hero.rotation;float view=orbit;
   bool capital=capitalActive,entrance=false;
-  if(roomLabActive){p=roomLabReturn;facing=roomLabReturnFacing;view=roomLabOldYaw;capital=false;}
+  if(roomLabActive){p=roomLabReturn;facing=roomLabReturnFacing;view=orbit;capital=false;}
   else
   if(InQuarry){p=quarryReturn;facing=quarryFacing;view=quarryYaw;entrance=!capital;}
   else if(roomLayout!=null){p=houseReturn;facing=houseFacing;view=houseYaw;capital=false;}
