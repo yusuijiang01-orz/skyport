@@ -70,7 +70,42 @@ public partial class Pass{
   if(found)cam.transform.LookAt(focus); // Otherwise keep the real gameplay camera from Follow.
   fade=0;
  }
+ void PreviewQuartzTurn(){
+  BeastMotionFixture(-1);
+  guardianMove=Rules.Move.Wait;guardianTimer=guardianDuration=10;guardianImpact=0;qaBeast.exposed=false;
+  qaBeast.obj.rotation=Quaternion.identity;beastVisualFrame=beastNeutral;ResetQuartzStance();
+  var root=qaBeast.bossRig.root;var rawLast=new V[4];var solvedLast=new V[4];var groundedLast=new bool[4];
+  float raw=0,solved=0,maxGap=0,turn=0;int samples=0,lifted=0;
+  Quaternion last=root.rotation;
+  for(int k=0;k<121;k++){
+   float yaw=k*1.15f;
+   hero.position=NaturalEncounterPoint(qaBeast.center+Quaternion.Euler(0,yaw,0)*V.back*2.7f);
+   GuardianPose(qaBeast,Rules.Move.Wait,1f/60);
+   turn+=Quaternion.Angle(last,root.rotation);last=root.rotation;
+   PreviewAssert(quartzStanceActive,"Quartz turn plant did not activate");
+   for(int i=0;i<4;i++){
+    V actual=qaBeast.bossRig.joints[quartzPaws[i]+"_paw"].position;
+    float gap=BeastSupportError(qaBeast,quartzPaws[i],i<2?.290f:.332f);
+    bool grounded=quartzStepPair<0||QuartzPair(i)!=quartzStepPair;
+    if(grounded){
+     maxGap=Max(maxGap,gap);
+     if(k>0&&groundedLast[i]){
+      raw+=QuartzFlatDelta(rawLast[i],quartzDesired[i]);solved+=QuartzFlatDelta(solvedLast[i],actual);samples++;
+     }
+    }else if(gap>.045f)lifted++;
+    groundedLast[i]=grounded;rawLast[i]=quartzDesired[i];solvedLast[i]=actual;
+   }
+   if(k%40==0)QuartzPoseWallCheck(qaBeast,"turn-"+k);
+  }
+  Debug.Log(System.FormattableString.Invariant($"QUARTZ_TURN_PLANT turn={turn:F2} samples={samples} rawSlip={raw:F3} solvedSlip={solved:F3} maxGap={maxGap:F3} liftFrames={lifted}"));
+  PreviewAssert(turn>80&&samples>100&&lifted>12,"Quartz turn sample/visible alternating steps not exercised");
+  PreviewAssert(raw>1&&solved<raw*.80f,"World-space planted paw slip not reduced");
+  PreviewAssert(maxGap<.14f,"Grounded paw height error during turning");
+  PreviewAssert(hp==100&&guardianMove==Rules.Move.Wait,"Visual turning changed original gameplay state");
+  BeastMotionCamera();
+ }
  void PreviewBeastMotion(string scenario){
+  if(scenario=="beast-motion-turn-measure"){PreviewQuartzTurn();return;}
   string[] parts=scenario.Split('-');string move=parts[2],phase=parts[3];
   int pattern=move=="charge"?-1:move=="support"?-2:move=="slam"?1:0;
   if(phase=="load"){

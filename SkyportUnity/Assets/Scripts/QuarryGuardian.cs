@@ -184,7 +184,7 @@ public partial class Pass {
   V facing=guardianMove==Rules.Move.Wait||guardianMove==Rules.Move.Recovery?Flat(TrialPosition-(boss.center-QuarryCenter)):guardianDirection;
   // Finish the contacting claw before turning toward the next locked lane.
   if(guardianImpact<=0&&facing.sqrMagnitude>.01f)
-   boss.obj.rotation=Quaternion.RotateTowards(boss.obj.rotation,Quaternion.LookRotation(-facing),dt*(boss.bossRig!=null&&boss.bossRig.quartz?(guardianMove==Rules.Move.Wait||guardianMove==Rules.Move.Recovery?180f:360f):580f));
+   boss.obj.rotation=Quaternion.RotateTowards(boss.obj.rotation,Quaternion.LookRotation(-facing),dt*(boss.bossRig!=null&&boss.bossRig.quartz?(guardianMove==Rules.Move.Wait?110f:guardianMove==Rules.Move.Recovery?180f:360f):580f));
   if(boss.bossRig!=null){bool posed=false;GuardianNativePose(boss,before,dt,ref posed);if(!posed)boss.bossRig.BeastPose(guardianMove,u,guardianImpact,guardianLastStrike,guardianClaw,guardianLastClaw,time,boss.exposed);return;}
   float bend=guardianMove==Rules.Move.ChargeWarning?Lerp(0,-58,u):guardianMove==Rules.Move.SlamWarning?Lerp(0,-125,u):guardianMove==Rules.Move.SweepWarning?Lerp(0,-78,u):guardianMove==Rules.Move.Charge?-65:guardianMove==Rules.Move.Recovery?20:0;
   guardianLeft.localRotation=Quaternion.Euler(bend,0,guardianMove==Rules.Move.SweepWarning?-45:10);

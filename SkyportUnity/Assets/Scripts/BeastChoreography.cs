@@ -75,6 +75,54 @@ public partial class Pass{
    BeastStride(beastFL,distance,0,true),BeastStride(beastFR,distance,.18f,true),
    BeastStride(beastHL,distance,.55f,false),BeastStride(beastHR,distance,.73f,false),18,8*Sin(cycle));
  }
+ // World-space paw contact for Quartz's ordinary turning. Only visual
+ // stance is changed; attack target/damage/guardian state remain unchanged.
+ static readonly string[] quartzPaws={"fore_L","fore_R","hind_L","hind_R"};
+ readonly V[] quartzAnchor=new V[4],quartzStepFrom=new V[4],quartzDesired=new V[4],quartzDrawn=new V[4];
+ readonly Quaternion[] quartzAnchorYaw=new Quaternion[4],quartzStepYaw=new Quaternion[4],quartzPoseYaw=new Quaternion[4];
+ bool quartzStanceActive;
+ int quartzStepPair=-1;
+ float quartzStepTime;
+ static int QuartzPair(int i)=>(i==0||i==3)?0:1;
+ static float QuartzFlatDelta(V a,V b){V d=a-b;d.y=0;return d.magnitude;}
+ void ResetQuartzStance(){quartzStanceActive=false;quartzStepPair=-1;quartzStepTime=0;}
+ BeastFrame PlantQuartzTurn(Mob boss,Rules.Move before,float dt,BeastFrame f){
+  var rig=boss.bossRig;var root=rig.root;
+  if(!rig.quartz||!naturalMine||guardianMove!=Rules.Move.Wait||before!=Rules.Move.Wait||guardianImpact>0||boss.exposed||dt<=0||dt>.10f){ResetQuartzStance();return f;}
+  V Foot(int i)=>i==0?f.foreL:i==1?f.foreR:i==2?f.hindL:f.hindR;
+  V Legacy(int i)=>i==0?beastFL:i==1?beastFR:i==2?beastHL:beastHR;
+  for(int i=0;i<4;i++)quartzDesired[i]=root.TransformPoint(rig.rest[quartzPaws[i]+"_paw"]+(Foot(i)-Legacy(i)));
+  if(!quartzStanceActive){
+   quartzStanceActive=true;
+   for(int i=0;i<4;i++){quartzAnchor[i]=quartzDrawn[i]=quartzDesired[i];quartzAnchorYaw[i]=quartzPoseYaw[i]=root.rotation;}
+  }
+  if(quartzStepPair<0){
+   float a=Max(QuartzFlatDelta(quartzAnchor[0],quartzDesired[0]),QuartzFlatDelta(quartzAnchor[3],quartzDesired[3]));
+   float b=Max(QuartzFlatDelta(quartzAnchor[1],quartzDesired[1]),QuartzFlatDelta(quartzAnchor[2],quartzDesired[2]));
+   if(Max(a,b)>.12f){
+    quartzStepPair=a>=b?0:1;quartzStepTime=0;
+    for(int i=0;i<4;i++)if(QuartzPair(i)==quartzStepPair){quartzStepFrom[i]=quartzDrawn[i];quartzStepYaw[i]=quartzPoseYaw[i];}
+   }
+  }
+  if(quartzStepPair>=0)quartzStepTime+=dt;
+  float u=Clamp01(quartzStepTime/.17f);
+  // Two diagonal feet support the torso while the other pair lifts. Keep
+  // the visual IK correction inside the collision envelope and leg reach.
+  for(int i=0;i<4;i++){
+   bool swing=quartzStepPair>=0&&QuartzPair(i)==quartzStepPair;
+   V want=quartzDesired[i],p;float rise=0;
+   if(swing){p=V.Lerp(quartzStepFrom[i],want,BeastEase(u));rise=Sin(u*PI)*.13f;quartzPoseYaw[i]=Quaternion.Slerp(quartzStepYaw[i],root.rotation,BeastEase(u));}
+   else{V shift=quartzAnchor[i]-want;shift.y=0;p=want+V.ClampMagnitude(shift,.23f);quartzPoseYaw[i]=quartzAnchorYaw[i];}
+   if(!MineContactPoint(p,out _)){p=want;rise=0;quartzPoseYaw[i]=root.rotation;quartzAnchor[i]=want;quartzAnchorYaw[i]=root.rotation;}
+   quartzDrawn[i]=p;
+   V from=root.InverseTransformPoint(want),to=root.InverseTransformPoint(p);
+   V v=Foot(i)+new V(to.x-from.x,rise,to.z-from.z);
+   if(i==0)f.foreL=v;else if(i==1)f.foreR=v;else if(i==2)f.hindL=v;else f.hindR=v;
+   if(swing&&u>=1){quartzAnchor[i]=want;quartzAnchorYaw[i]=root.rotation;}
+  }
+  if(quartzStepPair>=0&&u>=1){quartzStepPair=-1;quartzStepTime=0;}
+  return f;
+ }
  Mob beastVisualOwner;V beastPelvisRest;
  BeastFrame beastVisualFrame=beastNeutral,beastRecoveryStart=beastNeutral,beastWarningStart=beastNeutral;
  bool beastBraking;
@@ -82,7 +130,7 @@ public partial class Pass{
  void InitBeastPose(Mob boss){
   if(beastVisualOwner==boss)return;
   beastVisualOwner=boss;beastPelvisRest=boss.bossRig.joints["pelvis"].localPosition;
-  beastVisualFrame=beastRecoveryStart=beastWarningStart=beastNeutral;beastBraking=false;beastChargeTravel=0;ResetBeastEffects();
+  beastVisualFrame=beastRecoveryStart=beastWarningStart=beastNeutral;beastBraking=false;beastChargeTravel=0;ResetQuartzStance();ResetBeastEffects();
  }
  void ApplyBeastFrame(Mob boss,BeastFrame f){
   var rig=boss.bossRig;var root=rig.root;var j=rig.joints;
@@ -105,7 +153,8 @@ public partial class Pass{
    SolveGaleLimb(j[name+"_upper"],j[name+"_shin"],paw,p,root.TransformDirection(new V(.13f*side,0,-1)));
    // Orient the rigid claw independent of the folded shin, avoiding claws
    // sticking into the cave on grounded contact. Lifted claws open slightly.
-   paw.rotation=root.rotation*Quaternion.Euler(-Min(24,air*28),side*Min(11,air*12),0);
+   int i=front?(side>0?0:1):(side>0?2:3);Quaternion yaw=quartzStanceActive?quartzPoseYaw[i]:root.rotation;
+   paw.rotation=yaw*Quaternion.Euler(-Min(24,air*28),side*Min(11,air*12),0);
   }
  }
  partial void GuardianNativePose(Mob boss,Rules.Move before,float dt,ref bool posed){
@@ -129,6 +178,6 @@ public partial class Pass{
    f=BeastFrame.Mix(BeastAfter(guardianLastStrike,guardianLastClaw,q),f,BeastEase(q));
    if(q<.01f&&guardianMove==Rules.Move.Recovery)beastRecoveryStart=f;
   }
-  beastVisualFrame=f;ApplyBeastFrame(boss,f);PaintBeastEffects(boss,before,dt,u);
+  f=PlantQuartzTurn(boss,before,dt,f);beastVisualFrame=f;ApplyBeastFrame(boss,f);PaintBeastEffects(boss,before,dt,u);
  }
 }
