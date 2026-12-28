@@ -53,6 +53,7 @@ public partial class Pass {
   // No large dialog-card: text shadows and a thin rail retain scene visibility.
   MineLine(heading.x+20,heading.y+6,heading.w-40,mineBronze);
   if(QuarryDuel){GuardianHUD();}
+  else if(depthHall>0)DrawDepthHeading(heading.x,heading.y,heading.w);
   else{
    Text(quarryStage==1?"旧采石场 · 入口":ForkPending?"旧采石场 · 断桥":"旧采石场 · 矿脉",heading.x,heading.y+29,27,minePaper,true,heading.w);
    string progress=MineRouteHint();
@@ -64,7 +65,9 @@ public partial class Pass {
     Text(progress,heading.x,heading.y+105,19,minePaper,true,heading.w);
    }else Text(progress,heading.x,heading.y+68,22,minePaper,true,heading.w);
   }
-  for(int i=1;i<=3;i++)Box(new Rect(w/2-44+(i-1)*32,heading.y+heading.h-7,24,3),i<=quarryStage?mineBronze:new Color(.67f,.66f,.64f,.26f),0);
+  int sections=Below?7:3;
+  int progressIndex=quarryStage==3?sections:quarryStage+depthHall;
+  for(int i=1;i<=sections;i++)Box(new Rect(w/2-(sections*16-4)+(i-1)*32,heading.y+heading.h-7,24,3),i<=progressIndex?mineBronze:new Color(.67f,.66f,.64f,.26f),0);
 
   // Keep the middle of the screen free for the hero and enemy attack silhouettes.
   var fixedStick=l.Stick;
@@ -107,7 +110,11 @@ public partial class Pass {
   if(MineCacheNear){
    if(MineGuiButton(l.Interact,"补给 +20 · F",true))MineCacheUse();
   }else if(ExpeditionAction){
-   if(MineGuiButton(l.Interact,ExpeditionButton,true))UseExpeditionAction();
+   if(depthHall==1){
+    var b=l.Interact;
+    if(MineGuiButton(new MineHudLayout.Region(b.x,b.y,132,b.h),"左轨 · F",true))DepthUse(-1);
+    if(MineGuiButton(new MineHudLayout.Region(b.x+138,b.y,132,b.h),"右轨 · G",true))DepthUse(1);
+   }else if(MineGuiButton(l.Interact,ExpeditionButton,true))UseExpeditionAction();
   }else if(QuarryClear&&quarryStage==3&&MineGuiButton(l.Interact,"结算并返回 · F",true))QuarryAdvance();
  }
  void GuardianHUD(){
@@ -119,6 +126,8 @@ public partial class Pass {
   Box(new Rect(w/2-164,85,328,11),night,5);
   Box(new Rect(w/2-162,87,324f*boss.hp/boss.maxHp,7),boss.exposed?mint:hot,3);
   string hint=guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.Charge?"冲锋 · 横向离开红区":guardianMove==Rules.Move.SlamWarning?"震地 · 离开红圈":guardianMove==Rules.Move.SweepWarning?"横扫 · 侧滚":guardianMove==Rules.Move.Recovery?(step==0?"硬直 · 风刃或第三刀裂甲":boss.exposed?"反击时机 · 第三击伤害更高":"硬直 · 抓紧输出"):"观察动作，不要贪刀";
+  if(echoTime>0)hint="余震 · 靠近中心或跳起";
+  if(rockTime>0)hint="落石锁定 · 离开红圈";
   if(QuarryClear)hint=veinBroken?"琥珀 ×2 · 可强化武器或进货":"琥珀 ×1 · 可强化武器或进货";
   else if(step==0&&guardianMove==Rules.Move.Wait)hint="引巨兽撞柱，锁定后侧闪";
   Text(hint,w/2-200,111,17,gold,true,400);

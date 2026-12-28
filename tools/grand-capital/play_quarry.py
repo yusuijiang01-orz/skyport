@@ -1,6 +1,14 @@
 """Drive a running WebGL guest via browser inputs. No scene selection or state writes."""
 import math, time, json
 
+def circuit(mask):
+    for plan in range(32):
+        state=mask
+        for i in range(5):
+            if (plan>>i)&1:state^=((7<<i)>>1)&31
+        if state==31:return [i for i in range(5) if (plan>>i)&1]
+    raise AssertionError(mask)
+
 def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
     assert route in ('bridge','amber')
     keys=set()
@@ -21,9 +29,14 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
     exit_path=[(3.55,5.9),(2.45,7.44),(.35,7.65),(0,9),(0,13.4)]
     prev=None
     samples=[]
+    recent=[]
+    sections={}
+    twin_entry=None
+    falls=0
+    fallen=False
     def move(dx,dz,tol=.31):
         return ('d' if dx>tol else 'a' if dx< -tol else '')+('w' if dz>tol else 's' if dz< -tol else '')
-    while time.monotonic()-start<190:
+    while time.monotonic()-start<510:
         page.wait_for_timeout(32)
         reward=next((x for x in reversed(logs) if 'MINE_REWARD ' in x),None)
         if reward:
@@ -44,11 +57,14 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             tap(width/2+305,height/2-280)
             page.wait_for_timeout(650)
             photo("11-reloaded-bag")
-            assert all(name in photos for name in ('02-entry','03-entry','08-broken','09-victory')), photos
+            assert all(name in photos for name in ('02-entry','rail-2','crossing','twins','03-entry','08-broken','09-victory')), photos
             assert not errors and not any('SKYPORT_LOCAL_QA_' in v or 'Exception:' in v for v in logs),errors
-            data=dict(route=route,revision=revision,reward=reward,entry_to_reward_seconds=round(elapsed,2),photos=photos,logs=logs)
+            assert twin_entry==([18,18] if west else [12,12]),twin_entry
+            assert ('supplies' in photos)==west
+            assert list(sections)==['entry','fork','rail','circuit','fault','twins','beast'],sections
+            data=dict(section_arrivals=sections,falls=falls,twin_entry=twin_entry,route=route,revision=revision,reward=reward,entry_to_reward_seconds=round(elapsed,2),photos=photos,logs=logs)
             (out/'run.json').write_text(json.dumps(data,ensure_ascii=False),encoding='utf8')
-            print("ORDINARY WEBGL GUEST PASS",route,reward,flush=True)
+            print("ORDINARY WEBGL GUEST PASS",route,reward,round(elapsed,2),falls,flush=True)
             return
         line=next((x for x in reversed(logs) if 'MINE_WALK ' in x),None)
         if not line:continue
@@ -59,8 +75,22 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
         hp=int(fields[3]);act=fields[4]
         bridge,amber,clear=[v=='True' for v in fields[5:8]]
         rock=float(fields[8]);boss=fields[9];timer=float(fields[10]);armor=int(fields[11]);tide,gale=map(float,fields[14:16])
-        foes=[tuple(map(float,v.split(','))) for v in fields[16:]]
+        hall=int(fields[16]);cart=float(fields[17]);fork,side,mask=map(int,fields[18:21]);cache=fields[21]=='True'
+        foes=[tuple(map(float,v.split(','))) for v in fields[22:]]
         now=time.monotonic()
+        recent=[s for s in recent if now-s[0]<10]
+        recent.append((now,x,z))
+        if now-recent[0][0]>9 and act=='Run' and all(math.hypot(x-u,z-v)<.2 for _,u,v in recent):
+            photo("obstacle-%d"%int(z))
+            press("a" if x>0 else "d")
+            page.wait_for_timeout(475)
+            press("")
+            recent=[]
+            continue
+        section=('rail','circuit','fault','twins')[hall-1] if hall else ('entry','fork','beast')[room-1]
+        if section not in sections:
+            sections[section]=round(now-start,2)
+            print("ENTER",section,sections[section],flush=True)
         if now-last>6 or room!=stage:
             print(round(now-start),line.strip(),flush=True)
             last=now
@@ -68,6 +98,54 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             stage=room;way=0
             press('')
             photo("0%d-entry"%stage)
+        if hp<=0:
+            if not fallen:falls+=1
+            fallen=True
+            press('')
+            continue
+        fallen=False
+        if hall:
+            if hall==4 and twin_entry is None:
+                twin_entry=[int(m[2]) for m in foes]
+                print("TWIN ENTRY",twin_entry,flush=True)
+            if hall==1:
+                if fork<3 and side==0 and cart>=22+16*fork and abs(cart-z)<2.6:
+                    press('')
+                    photo("rail-%d"%fork)
+                    # The bridge run keeps cargo. The amber run rams one obstacle.
+                    right=(fork==1)^west
+                    if not west and fork==0:right=not right
+                    page.keyboard.press('g' if right else 'f')
+                else:press(move(-x,(78 if clear else cart-1.95)-z))
+                continue
+            if hall==3:
+                def axis(t):return 8*math.sin((t-148)*math.pi/24) if 148<t<220 else 0
+                if 156<z<158.5 or 180<z<182.5 or 206<z<208.5:page.keyboard.press('Space')
+                if 150<z<154:photo("crossing")
+                if 161<z<165:photo("fault")
+                if 172.8<z<175.5 and not cache and west:
+                    dx=axis(174)-3.8-x
+                    if abs(dx)<1.17:
+                        press('');photo("supplies");page.keyboard.press('f');page.wait_for_timeout(300)
+                    else:press(move(dx,174-z))
+                else:
+                    dx=axis(z+1.05)-x
+                    press(move(dx,2 if abs(dx)<1.55 else 0,.39))
+                continue
+            if hall==2 and mask!=31 and (not foes or z<99):
+                plan=circuit(mask)
+                nodes=[(-7,94),(7,100),(-7,111),(7,118),(0,129)]
+                tx,tz=nodes[plan[0]]
+                if math.hypot(tx-x,tz-z)<1.45:
+                    press('');photo('lamp-%d'%mask);page.keyboard.press('f');page.wait_for_timeout(400)
+                else:press(move(tx-x,tz-z))
+                continue
+            if clear:
+                # Pass to the side of the final solid pedestal.
+                tx=2.2 if hall==2 and 119<z<131 else 0
+                press(move(tx-x,(146 if hall==2 else 272)-z))
+                continue
+            if hall==4 and 244.5<z<252:photo("twins")
         # Navigate out of concave corners before pursuing a distant target.
         samples=[p for p in samples if now-p[0]<2.6]
         samples.append((now,x,z))
@@ -104,7 +182,7 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             press(move(tx-x,tz-z))
             continue
         if not foes:press('');continue
-        if room==2:
+        if room==2 and not hall:
             if '05-hall' not in photos:
                 way=0;press('');photo('05-hall')
             if not west and z<1.6:
@@ -114,29 +192,39 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
         ex,ez,_,wind=min(foes,key=lambda m:math.hypot(m[0]-x,m[1]-z))
         dx,dz=ex-x,ez-z
         d=math.hypot(dx,dz)
-        if room==3 and west and 0<hp<=68:page.keyboard.press('f')
-        if room==3 and not armor and boss=='Wait' and abs(ex)<.1 and ez>18:
-            press(move(2.85-x,15.25-z,.23));continue
+        if room==3 and 0<hp<=78:page.keyboard.press('f')
+        if room==3 and not armor and boss=='Wait' and abs(ex)<.1 and ez>275.5:
+            press(move(3.52-x,272.65-z,.23));continue
         if room==3 and boss=='ChargeWarning':photo('07-charge')
-        if room==3 and armor:photo('08-broken')
+        if room==3 and armor:
+            photo('08-broken')
+            if 0<rock<.38:page.keyboard.press('Space')
+            if rock>0:photo("overload")
         if room==2 and wind>0 and len(foes)==1:photo("06-elite")
         if room==2 and not west and 0<rock<.32 and act in ("Run","Idle","Guard"):
             page.keyboard.press("Space")
-        if room==3 and armor and d<2.8 and gale<=0:
+        if room==3 and boss in ('SweepWarning','SlamWarning') and timer<.24:
+            press('')
+            page.keyboard.press('k')
+            continue
+        if room==3 and armor and d<2.8 and gale<=0 and boss in ('Recovery','Wait'):
             page.keyboard.press("i")
-        if room==3 and not armor and boss=='ChargeWarning' and ex==0 and ez>18:
+        if room==3 and not armor and boss=='ChargeWarning' and ex==0 and ez>275.5:
             press('a' if x>.35 else '');continue
-        if room==3 and boss=='ChargeWarning' and timer<.45 and d>2:
+        if room==3 and boss=='ChargeWarning' and timer<.26:
             press('d' if x<0 else 'a');page.keyboard.press('k');continue
         if room==3 and boss=='Charge' and d>2:continue
-        if room==2 and 0<wind<.28 and hp<60:
+        if hall==4 and 0<wind<.25:
+            press('');page.keyboard.press('k');continue
+        if hall==4 and d<2 and gale<=0:page.keyboard.press('i')
+        if not hall and room==2 and 0<wind<.28 and hp<60:
             press('a' if x>3.6 else 'd');page.keyboard.press('k');continue
         if d>1.47:
             press(move(dx,dz,.39))
-            if d<3.7 and tide<=0 and (room!=3 or armor):page.keyboard.press('l')
+            if d<3.7 and tide<=0 and (room!=3 or armor and boss=='Recovery'):page.keyboard.press('l')
         else:
             press('j')
             if room==3 and not armor and boss=='Recovery' and gale<=0:page.keyboard.press('i')
-            if room==3 and armor and tide<=0:page.keyboard.press('l')
+            if room==3 and armor and tide<=0 and boss=='Recovery':page.keyboard.press('l')
     photo('failure')
     raise AssertionError(('route timeout',route,prev,errors))

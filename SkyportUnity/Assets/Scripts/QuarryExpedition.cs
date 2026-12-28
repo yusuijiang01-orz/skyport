@@ -5,14 +5,15 @@ using V=UnityEngine.Vector3;
 using Rules=QuarryDuelRules;
 
 public partial class Pass {
- // Only the two optional feats yield wedges. Neither writes to inventory.
+ // Wedges and medicine belong to this expedition only.
+ int bonusWedge,salve;
  const float PairSeconds=7f;
  float pairRemaining;
  bool pairStarted,pairWon,pairClosed,veinBroken,packedKit,kitSpent;
  Transform amberVein;
  static readonly V VeinOffset=new V(-1.6f,0,-2.6f);
  int MineWedges=>(pairWon?1:0)+(veinBroken?1:0);
- int PreparedCracks=>MineWedges-(!bridgeDown&&(packedKit||kitSpent)?1:0);
+ int PreparedCracks=>Min(2,bonusWedge+MineWedges-(!bridgeDown&&(packedKit||kitSpent)?1:0));
 
  bool bridgeDown;
  Transform westRail,eastRail,winch,spanDeck;
@@ -66,6 +67,7 @@ public partial class Pass {
   }
  }
  void ResetExpedition(){
+  bonusWedge=salve=0;
   bridgeDown=false;westRail=eastRail=winch=spanDeck=null;
   pairRemaining=0;
   pairStarted=pairWon=pairClosed=veinBroken=packedKit=kitSpent=false;
@@ -113,11 +115,12 @@ public partial class Pass {
   amberVein.gameObject.SetActive(false);
   Talk("落石击碎琥珀 · 破甲楔 +1");
  }
- bool PreparingMine=>!bridgeDown&&ContinuousMine&&quarryStage==2&&QuarryClear&&MineWedges>0;
- bool MineKitReady=>ContinuousMine&&quarryStage==3&&!QuarryClear&&packedKit;
- bool ExpeditionAction=>WinchNear||PreparingMine||MineKitReady;
- string ExpeditionButton=>WinchNear?"放下木桥 · F":PreparingMine?(packedKit?"换回破甲楔 · F":"一楔换急救 +20 · F"):"急救 +20 · F";
+ bool PreparingMine=>depthHall==0&&!bridgeDown&&ContinuousMine&&quarryStage==2&&QuarryClear&&MineWedges>0;
+ bool MineKitReady=>ContinuousMine&&quarryStage==3&&!QuarryClear&&(packedKit||salve>0);
+ bool ExpeditionAction=>depthHall>0?DepthAction:WinchNear||PreparingMine||MineKitReady;
+ string ExpeditionButton=>depthHall>0?DepthButton:WinchNear?"放下木桥 · F":PreparingMine?(packedKit?"换回破甲楔 · F":"一楔换急救 +20 · F"):"急救 +20 · F";
  void UseExpeditionAction(){
+  if(depthHall>0){DepthUse(-1);return;}
   if(page!=0||hp<=0)return;
   if(WinchNear){
    bridgeDown=true;packedKit=true;ClearQuarryMarkers();SetupQuarryRock();
@@ -129,7 +132,7 @@ public partial class Pass {
   if(!MineKitReady)return;
   if(hp>=100){Talk("生命已满 · 急救包保留");return;}
   int heal=Min(20,100-hp);
-  hp+=heal;packedKit=false;kitSpent=true;
+  hp+=heal;if(salve>0)salve--;else{packedKit=false;kitSpent=true;}
   Talk("急救包 · 生命 +"+heal);
  }
  void ApplyMinePreparation(){

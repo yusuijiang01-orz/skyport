@@ -15,7 +15,7 @@ public partial class Pass {
  bool InQuarry=>quarryStage!=0;
  Mob[] ActiveEnemies=>InQuarry?(ForkPending?System.Array.Empty<Mob>():quarryEnemies):CapitalExploring?capitalEnemies:mobs;
  V QuarryCenter=>trial==0?MineRoomCenter(quarryStage):new V(220,0,(quarryStage-1)*22);
- bool QuarryClear=>trial!=0?finished:!ForkPending&&PackClear;
+ bool QuarryClear=>trial!=0?finished:depthHall>0?DeepClear:!ForkPending&&PackClear;
  bool PackClear=>System.Array.TrueForAll(quarryEnemies,m=>m.hp<=0&&m.death<=0);
  bool CanEnterQuarry=>Now>=life.quarryReady;
 
@@ -23,7 +23,7 @@ public partial class Pass {
   if(InQuarry||trial!=10&&!CanEnterQuarry||hp<=0)return;
   mineLeaveUntil=0;quarryReturn=hero.position;quarryFacing=hero.rotation;quarryYaw=orbit;
   CancelGarden();CancelFishing();Halt();
-  if(trial==0){ResetTideSkill(true);ResetGaleSkill(true);quarryManualSaved=true;quarryOldAuto=autoFight;autoFight=false;BuildMineRoute();}
+  if(trial==0){ResetTideSkill(true);ResetGaleSkill(true);quarryManualSaved=true;quarryOldAuto=autoFight;autoFight=false;BuildMineRoute();if(naturalMine)OpenLowerMine();}
   LoadQuarryRoom(1);
   ProgressionEvidence("mine-entered");
   if(capitalActive)CapitalMineVisibility(true);
@@ -62,7 +62,7 @@ public partial class Pass {
    if(!veinBroken&&!bridgeDown)BuildAmberVein();
    if(naturalMine)SetupMineFork();
   }
-  if(trial==0&&stage==3)ApplyMinePreparation();
+  if(trial==0&&stage==3){ApplyMinePreparation();if(Below)StartDeepBoss();}
   page=0;aboard=inspect=false;
   if(!walkIn){
    velocity=V.zero;lift=0;orbit=0;
@@ -90,6 +90,30 @@ public partial class Pass {
    for(int s=-1;s<=1;s+=2)for(int i=-1;i<=1;i++)
     f.Beam(new V(s*.22f,.25f,.24f*i),new V(s*.53f,.025f,.28f*i+.14f),.095f,rockColor);
   }else{
+   if(depthHall==4){
+    rockColor=Hex(x<0?0x405561:0x593945);
+    crystal=Hex(x<0?0x57f7de:0xffae49);
+    var rim=Hex(0xb78a52);
+    for(int i=-1;i<=1;i+=2){
+     V pa=new V(i*.47f,.99f,0);
+     f.RoundProp(pa,new V(.28f,.23f,.34f),rockColor,8,.27f);
+     f.PropPipe(pa,pa+new V(i*.21f,.4f,.12f),.13f,.01f,crystal,6);
+     f.Block(new V(i*.47f,.55f,-.04f),new V(.36f,.1f,.45f),rim);
+     f.Block(new V(i*.18f,.12f,-.065f),new V(.32f,.21f,.49f),rockColor);
+    }
+    f.Block(V.up*.5f,new V(.71f,.12f,.47f),rim);
+    f.PropPipe(V.up*1.29f,V.up*1.47f,.28f,.1f,rim,6);
+    V grip=new V(.48f,.54f,-.27f);
+    if(x<0){
+     f.PropPipe(grip,grip+V.back*.13f,.48f,.39f,rim,8);
+     f.PropPipe(grip+V.back*.13f,grip+V.back*.18f,.38f,.34f,rockColor,8);
+     f.Block(grip+V.back*.19f,new V(.17f,.17f,.05f),crystal,Quaternion.Euler(0,0,45));
+    }else{
+     f.Beam(grip-V.up*.32f,grip+V.up*.69f,.08f,rim);
+     f.Block(grip+V.up*.65f,new V(.35f,.34f,.65f),rockColor);
+     f.Block(grip+V.up*.65f,new V(.38f,.37f,.12f),crystal);
+    }
+   }
    f.Block(V.up*.72f,new V(.69f,.65f,.45f),rockColor);
    f.Block(new V(0,.77f,-.236f),new V(.25f,.26f,.085f),crystal,Quaternion.Euler(0,0,45));
    f.Block(V.up*1.2f,new V(.41f,.3f,.43f),rockColor);
@@ -107,6 +131,7 @@ public partial class Pass {
   return new Mob{obj=obj,surface=obj.GetComponent<Renderer>(),center=obj.position,kind=kind,hp=health,maxHp=health,baseScale=obj.localScale,cool=.7f};
  }
  void QuarryAdvance(){
+  if(trial==0&&Below&&quarryStage==2)return;
   if(!InQuarry||trial==10||!QuarryClear||hp<=0)return;
   if(trial==0&&quarryStage<3){
    int next=MineForwardStage(quarryStage,true,MinePosition.z);
@@ -133,7 +158,7 @@ public partial class Pass {
   ResetTideSkill(true);ResetGaleSkill(true);ResetSkillSpectacleHits();ResetNativeDwarfVisual();ResetBeastEffects();if(act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep)Play(Act.Idle,.10f);
   dockJourney=false;counterTarget=null;counterTime=0;
   if(quarryManualSaved){ClearQuarryMarkers();autoFight=quarryOldAuto;quarryManualSaved=false;}
-  trial=0;quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();
+  depthHall=0;trial=0;quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();
   if(mineRouteRoot!=null){DestroyMineObject(mineRouteRoot);mineRouteRoot=null;ReleaseNaturalMineMaterials();naturalMine=false;naturalNav=null;}
   else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}
   quarryRoot=null;
@@ -155,9 +180,15 @@ public partial class Pass {
  }
  void RetryMineFight(){
   velocity=V.zero;lift=0;immune=2;
+  if(depthHall>0){
+   int h=depthHall;
+   BeginDepth(h,true);
+   hero.position=MineOrigin+BelowPoint(0,h==1?14:DeepCourse.Gates[h-1]+1);
+   return;
+  }
   if(QuarryClear)return;
   LoadQuarryRoom(quarryStage);
-  V point=quarryStage==2&&naturalMine?(ForkPending?new V(0,0,-1.7f):bridgeDown?new V(-3,0,4):new V(2.5f,0,1.2f)):QuarryCenter-MineOrigin+V.back*2;
+  V point=Below&&quarryStage==3?new V(0,0,DeepCourse.BossEntry+.6f):quarryStage==2&&naturalMine?(ForkPending?new V(0,0,-1.7f):bridgeDown?new V(-3,0,4):new V(2.5f,0,1.2f)):QuarryCenter-MineOrigin+V.back*2;
   hero.position=NaturalEncounterPoint(MineOrigin+point);
   Talk("重新挑战 · 保留矿道进度");
  }
@@ -173,13 +204,14 @@ public partial class Pass {
    V q=m.obj.position-MineOrigin;
    targets+=System.FormattableString.Invariant($" {q.x:F2},{q.z:F2},{m.hp},{m.windup:F2}");
   }
-  Debug.Log(System.FormattableString.Invariant($"MINE_WALK {quarryStage} {p.x:F2} {p.z:F2} {hp} {act} {bridgeDown} {veinBroken} {QuarryClear} {rockTime:F2} {guardianMove} {guardianTimer:F2} {step} {guardianCracks} {orbit:F1} {tideCooldown:F1} {galeCooldown:F1}{targets}"));
+  Debug.Log(System.FormattableString.Invariant($"MINE_WALK {quarryStage} {p.x:F2} {p.z:F2} {hp} {act} {bridgeDown} {veinBroken} {QuarryClear} {rockTime:F2} {guardianMove} {guardianTimer:F2} {step} {guardianCracks} {orbit:F1} {tideCooldown:F1} {galeCooldown:F1} {depthHall} {cartZ:F2} {junction} {cartSide} {powerMask} {gotCache}{targets}"));
  }
 #endif
  void QuarryTick(float dt){
   counterTime=Max(0,counterTime-dt);
   if(!InQuarry)return;
   if(trial==10){ReefTick(dt);return;}
+  if(page==0&&depthHall==1&&Input.GetKeyDown(KeyCode.G))DepthUse(1);
   if(page==0&&Input.GetKeyDown(KeyCode.F)){
    if(MineCacheNear)MineCacheUse();
    else if(ExpeditionAction)UseExpeditionAction();
@@ -192,8 +224,8 @@ public partial class Pass {
 #endif
    MineRouteTick(dt);
   }
-  if(trial!=0||quarryStage==3){TrialTick(dt);return;}
-  if(quarryStage==2)ExpeditionRockTick(dt);
+  if(trial!=0||quarryStage==3){TrialTick(dt);if(trial==0&&Below&&page==0)DeepBossTick(dt);return;}
+  if(quarryStage==2&&depthHall==0)ExpeditionRockTick(dt);
  }
  bool QuarryCommission(){
   if(!QuarryCommissionRules.Claim(life.quarryClears,ref life.quarryOrders,ref life.ore,ref state.cash))return false;
@@ -275,7 +307,7 @@ public partial class Pass {
        swingId++;impacts=1;Sweep();Check(m.hp==m.maxHp,"armor blocks damage");
        V dir=(nodes[0].position-m.center).normalized;
        hero.position=nodes[0].position+dir*.25f;
-       GuardianTick(m,.9f);Check(guardianMove==Rules.Move.ChargeWarning,"charge telegraph");
+       GuardianTick(m,Below?1.7f:.9f);Check(guardianMove==Rules.Move.ChargeWarning,"charge telegraph");
        V locked=guardianEnd;
        hero.position=QuarryCenter+V.right*4+V.back*4;
        GuardianTick(m,1.2f);Check(guardianMove==Rules.Move.Charge&&guardianEnd==locked,"charge locks target");
@@ -294,9 +326,14 @@ public partial class Pass {
      if(stage<3){
       V before=hero.position;QuarryAdvance();
       Check(quarryStage==stage&&hero.position==before,"cleared room cannot teleport to next section");
-      float entryX=naturalMine?0:stage==1?5:-4;float entryZ=(stage==1?MineSecondEntry:MineThirdEntry)+.03f;
+      float entryX=naturalMine?0:stage==1?5:-4;float entryZ=(stage==1?MineSecondEntry:Below?DeepCourse.Start:MineThirdEntry)+.03f;
       hero.position=MineOrigin+new V(entryX,MineFloor(entryX,entryZ),entryZ);
       V atEntry=hero.position;MineRouteTick(.05f);
+      if(stage==2&&Below){
+       Check(depthHall==1&&hero.position==atEntry,"cart reached without teleport");
+       // Isolate the duel fixture. Full traversal belongs to the guest run.
+       hero.position=atEntry=MineOrigin+BelowPoint(0,DeepCourse.BossEntry+.3f);BeginDepth(5);
+      }
       Check(quarryStage==stage+1&&hero.position==atEntry,"walking threshold loads next encounter without moving player");
      }else QuarryAdvance();
     }

@@ -4,6 +4,9 @@ using V=UnityEngine.Vector3;
 using Rules=QuarryDuelRules;
 
 public partial class Pass {
+ bool DepthBlocked(float x,float z)=>false;
+ bool DepthAction=>false;string DepthButton=>"";
+ void DepthUse(int side){} void DepthTick(float dt){} string DepthHint()=>"";
  float cameraPitch;
  bool CapitalExploring,capitalFullActive;
  void SetCapitalSky(bool on){}
@@ -101,6 +104,29 @@ public partial class Pass {
   Assert(p.naturalMine&&p.naturalNav!=null&&p.naturalMineMaterials.Count==24+6&&p.mineCache.name=="Native mine supply","native mesh, texture and nav resources parse");
   Assert(p.naturalMineMaterials.FindAll(m=>m.GetFloat("_CrystalMode")>.5f).Count==5,"all five active crystal material groups");
   var n=p.naturalNav;
+  n.LongRoute=true;
+  for(int j=123;j<=2790;j++){
+   float z=j*.1f,x=DeepCourse.Axis(z);
+   Assert(n.Surface(x,z),"continuous mine floor "+z);
+   if(z>=13)Assert(!n.Surface(x+DeepCourse.Width(z)+.1f,z),"edge blocks walking "+z);
+  }
+  for(int i=1;i<5;i++){
+   p.depthHall=i;p.quarryStage=2;
+   float z=DeepCourse.Gates[i];
+   Assert(!p.MineWalkable(0,z,false)&&p.MineWalkable(0,z,true),"deep gate "+i);
+  }
+  Assert(n.Walkable(0,275,3,false)&&!n.Walkable(0,269,3,false),"boss floor");
+  foreach(int initial in new[]{31^3^14^24,31^7^28}){
+   for(int flips=0;flips<32;flips++){
+    int state=initial;
+    for(int i=0;i<5;i++)if((flips&(1<<i))!=0)state=DeepCourse.Circuit(state,i);
+    int solution=DeepCourse.Solution(state);
+    Assert(solution>=0,"mistakes never softlock the five switches");
+    for(int i=0;i<5;i++)if((solution&(1<<i))!=0)state=DeepCourse.Circuit(state,i);
+    Assert(state==31,"solution restores all power");
+   }
+  }
+  p.depthHall=0;p.quarryStage=1;n.LongRoute=false;
   bool Reach(float ax,float az,float bx,float bz,int stage,bool clear){
    (int,int) Cell(float x,float z)=>((int)Math.Round((x-n.X0)/n.Pitch),(int)Math.Round((z-n.Z0)/n.Pitch));
    var a=Cell(ax,az);var b=Cell(bx,bz);

@@ -8,6 +8,7 @@ Shader "Skyport/NaturalMineLit" {
   _EmissionTint("Emission",Color)=(0,0,0,1)
   _CrystalMode("Crystal optical detail",Float)=0
   _MetalMode("Worn iron",Float)=0
+  _PortalZ("North cut",Float)=10000
   _GroundMode("Weathered mine floor",Float)=0
   _MineLampA("Support lamp A",Vector)=(0,0,0,0)
   _MineLampB("Support lamp B",Vector)=(0,0,0,0)
@@ -23,6 +24,7 @@ Shader "Skyport/NaturalMineLit" {
    #include "UnityCG.cginc"
    sampler2D _MainTex,_Relief;
    float4 _MainTex_ST,_Tint,_EmissionTint,_MineLampA,_MineLampB,_WagonLamp;
+   float _PortalZ;
    half _MetalMode,_ReliefScale,_CrystalMode,_GroundMode;
    struct appdata{float4 vertex:POSITION;float3 normal:NORMAL;float4 tangent:TANGENT;float2 uv:TEXCOORD0;float4 color:COLOR;};
    struct v2f{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;half3 light:COLOR;float distanceFog:TEXCOORD1;float3 world:TEXCOORD2;half3 normal:TEXCOORD3;half4 tangent:TEXCOORD4;};
@@ -37,6 +39,7 @@ Shader "Skyport/NaturalMineLit" {
     return lamp.w*fade*fade*diffuse*.85/(1+d2*.20);
    }
    fixed4 frag(v2f i):SV_Target{
+    clip(_PortalZ-i.world.z);
     half3 albedo=tex2D(_MainTex,i.uv).rgb*_Tint.rgb;
     half3 n=normalize(i.normal);
     half3 viewDir=normalize(_WorldSpaceCameraPos.xyz-i.world);

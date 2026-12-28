@@ -169,11 +169,11 @@ public partial class Pass {
   }
  }
  void ReleaseNaturalMineMaterials(){foreach(var m in naturalMineMaterials)if(m!=null)Destroy(m);naturalMineMaterials.Clear();}
- float MineFloor(float localX,float localZ)=>OnMineSpan(localX,localZ)?SpanHeight(localX):naturalMine&&naturalNav.TryHeight(localX,localZ,out float y)?y:0;
+ float MineFloor(float localX,float localZ)=>Below&&localZ>=DeepCourse.Start?DeepCourse.Floor(localZ):OnMineSpan(localX,localZ)?SpanHeight(localX):naturalMine&&naturalNav.TryHeight(localX,localZ,out float y)?y:0;
  float MineGroundWorld(V world)=>MineOrigin.y+MineFloor(world.x-MineOrigin.x,world.z-MineOrigin.z);
  float MineEntryZ=>naturalMine?NaturalMineNav.EntryZ:QuarryRouteRules.EntryZ;
  float MineSecondEntry=>naturalMine?NaturalMineNav.SecondEntry:QuarryRouteRules.SecondEntry;
- float MineThirdEntry=>naturalMine?NaturalMineNav.ThirdEntry:QuarryRouteRules.ThirdEntry;
+ float MineThirdEntry=>naturalMine&&naturalNav.LongRoute?DeepCourse.BossEntry:naturalMine?NaturalMineNav.ThirdEntry:QuarryRouteRules.ThirdEntry;
  float MineCacheX=>naturalMine?NaturalMineNav.CacheX:QuarryRouteRules.CacheX;
  float MineCacheZ=>naturalMine?NaturalMineNav.CacheZ:QuarryRouteRules.CacheZ;
  int MineForwardStage(int stage,bool clear,float z)=>naturalMine?NaturalMineNav.ForwardStage(stage,clear,z):QuarryRouteRules.ForwardStage(stage,clear,z);

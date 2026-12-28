@@ -1,0 +1,42 @@
+[
+  {
+    "revision": "4649b120347e",
+    "route": "bridge",
+    "section_arrivals": {
+      "entry": 0.03,
+      "fork": 5.51,
+      "rail": 20.19,
+      "circuit": 35.0,
+      "fault": 59.95,
+      "twins": 83.56,
+      "beast": 106.2
+    },
+    "entry_to_reward_seconds": 127.83,
+    "twin_entry": [
+      18,
+      18
+    ],
+    "falls": 0,
+    "reward": "MINE_REWARD amber=1 bridge=True vein=False ore=8 cash=21\n"
+  },
+  {
+    "revision": "4649b120347e",
+    "route": "amber",
+    "section_arrivals": {
+      "entry": 0.05,
+      "fork": 5.38,
+      "rail": 34.47,
+      "circuit": 49.38,
+      "fault": 75.05,
+      "twins": 97.45,
+      "beast": 119.78
+    },
+    "entry_to_reward_seconds": 141.44,
+    "twin_entry": [
+      12,
+      12
+    ],
+    "falls": 0,
+    "reward": "MINE_REWARD amber=2 bridge=False vein=True ore=8 cash=21\n"
+  }
+]

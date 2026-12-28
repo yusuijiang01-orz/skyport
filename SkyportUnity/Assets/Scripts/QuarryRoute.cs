@@ -11,10 +11,12 @@ public partial class Pass {
  float mineSteamClock;
  bool ContinuousMine=>InQuarry&&trial==0&&mineRouteRoot!=null;
  V MinePosition=>Flat(hero.position-MineOrigin);
- V MineRoomCenter(int stage)=>MineOrigin+new V(naturalMine?NaturalMineNav.CenterX(stage):RouteRules.CenterX(stage),0,naturalMine?NaturalMineNav.CenterZ(stage):RouteRules.CenterZ(stage));
+ int depthHall;
+ bool Below=>naturalMine&&naturalNav!=null&&naturalNav.LongRoute;
+ V MineRoomCenter(int stage)=>Below&&(stage==3||depthHall>0)?MineOrigin+new V(0,0,stage==3?DeepCourse.Boss:DeepCourse.Centers[depthHall]):MineOrigin+new V(naturalMine?NaturalMineNav.CenterX(stage):RouteRules.CenterX(stage),0,naturalMine?NaturalMineNav.CenterZ(stage):RouteRules.CenterZ(stage));
  void BuildMineRoute(){
   mineRouteRoot=Node("旧采石场 · 连续矿井",transform,MineOrigin);
-  ResetExpedition();
+  depthHall=0;ResetExpedition();
   mineCacheUsed=mineSteamHit=false;mineSteamClock=0;naturalMine=false;naturalNav=null;
   if(!TryBuildNaturalMine()){
   var f=new Form();
@@ -166,12 +168,17 @@ public partial class Pass {
   hero.position=MineOrigin+new V(p.x,MineFloor(p.x,p.z)+lift,p.z);
  }
  bool MineWalkable(float x,float z,bool clear){
+  if(Below&&quarryStage==2){
+   if(depthHall>0&&DepthBlocked(x,z))return false;
+   if(depthHall>0&&z<=(depthHall==1?DeepCourse.Start:DeepCourse.Gates[depthHall-1]))return false;
+   if(depthHall>0&&!clear&&z>DeepCourse.Gates[depthHall]-.42f)return false;
+  }
   if(naturalMine&&quarryStage==2){
    if(OnMineSpan(x,z))return true;
    if(!clear&&x<0&&z>5.28f&&z<5.85f)return false;
    if(ForkPending&&x>0&&z>2.36f&&z<2.8f)return false;
   }
-  if(naturalMine?!naturalNav.Walkable(x,z,quarryStage,clear):!RouteRules.Walkable(x,z,quarryStage,clear))return false;
+  if(naturalMine?!naturalNav.Walkable(x,z,quarryStage,clear||depthHall>0):!RouteRules.Walkable(x,z,quarryStage,clear))return false;
   if(quarryStage==3&&nodes!=null)foreach(var pillar in nodes){
    if(pillar==null||!pillar.gameObject.activeSelf)continue;
    V p=pillar.position-MineOrigin;
@@ -180,6 +187,7 @@ public partial class Pass {
   return true;
  }
  void MineRouteTick(float dt){
+  if(Below&&quarryStage==2&&MinePosition.z>=DeepCourse.Start){DepthTick(dt);return;}
   if(quarryStage==1&&hp>0)TrackCrawlerPair(dt);
   bool clear=QuarryClear;
   if(quarryStage==1&&clear&&firstGate.gameObject.activeSelf){firstGate.gameObject.SetActive(false);Talk("矿道铁闸升起 · 沿矿轨向深处探索");}
@@ -229,6 +237,8 @@ public partial class Pass {
   float distance=4.8f;
   for(float t=.3f;t<=4.8f;t+=.25f){
    V p=MinePosition+back*t;
+   // Open air over the fault is safe for the eye, never for walking.
+   if(Below&&p.z>=144&&p.z<230&&Abs(p.x)<15)continue;
    if(naturalMine?!OnMineSpan(p.x,p.z)&&!naturalNav.Surface(p.x,p.z,.05f):!RouteRules.FloorAt(p.x,p.z)){distance=Max(1.45f,t-.2f);break;}
   }
   // A jump must not drag the third-person eye into the low timber ceiling.
@@ -238,10 +248,24 @@ public partial class Pass {
   focus-=V.up*(jumpLift*.62f);
   float h=naturalMine?(distance<2.6f?1.85f:1.45f):(distance<2.6f?2.65f:2.5f);float pitch=CameraGestureRules.ConfinedPitch(cameraPitch);
   h=Clamp(h+Tan(pitch*Deg2Rad)*distance,.42f,naturalMine?1.85f:3.3f);
-  cam.transform.position=eyeFocus+back*distance+V.up*h;
+  V eye=eyeFocus+back*distance;
+  if(Below&&MinePosition.z>DeepCourse.Start){
+   float z=eye.z-MineOrigin.z;
+   if(z>=144&&z<230){
+    // See the next bend over the parapet without changing control yaw.
+    h=Clamp(h+1.18f,2.1f,3.35f);
+   }else if(z>=DeepCourse.Start){
+    float margin=DeepCourse.Width(z)-.83f;
+    eye.x=MineOrigin.x+Clamp(eye.x-MineOrigin.x,-margin,margin);
+    if(z>279.7f)eye.z=MineOrigin.z+279.7f;
+    if(z>=230)h=Clamp(h+.95f,1.8f,3.1f);
+   }
+  }
+  cam.transform.position=eye+V.up*h;
   cam.transform.LookAt(focus+View*V.forward*(.52f*arc)-V.up*(pitch*.017f));
  }
  string MineRouteHint(){
+  if(depthHall>0)return DepthHint();
   if(quarryStage<3)return ExpeditionHint();
   return QuarryClear?"守卫已击败 · 结算返回":"深井 · 击破矿晶巨兽";
  }

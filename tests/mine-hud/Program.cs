@@ -44,7 +44,8 @@ public partial class Pass {
  readonly Color cream=Hex(0xffefd0),mint=Hex(0x76efc2),hot=Hex(0xff936c),gold=Hex(0xffd999),night=new(.035f,.112f,.164f,.79f);
  MineHudLayout MineLayout=>new(W,Ht,galeAvailable);
  string MineRouteHint()=>quarryStage==1?"入口矿区 · 清理碎岩虫":"矿脉 · 清理敌人，闪避落石";
- bool ExpeditionAction=>false;string ExpeditionButton=>"急救";void UseExpeditionAction(){}
+ bool Below;float echoTime,rockTime; int depthHall;void DepthUse(int side){}void DrawDepthHeading(float x,float y,float w){}
+ bool ExpeditionAction=>depthHall==1;string ExpeditionButton=>"急救";void UseExpeditionAction(){}
  void Talk(string s){} void Cue(int n){} void ExitQuarry(string s){} void Strike(){} void RequestTideSkill(){FlashTouch(TouchTideSkill);} void RequestGaleSkill(){FlashTouch(TouchGaleSkill);} void MineCacheUse(){} void QuarryAdvance(){} void DamageLabels(){}
  bool counterCue;Vector2 Axis()=>stick;bool CounterReady(Vector2 axis)=>counterCue; bool PursuitJumpReady,PursuitStrikeReady;
  Vector2 MapTouch(V p)=>new(p.x,p.y);
@@ -143,6 +144,23 @@ public partial class Pass {
  public static void Main(string[] args){
   if(args.Length==4){var p=new Pass(float.Parse(args[0],System.Globalization.CultureInfo.InvariantCulture),float.Parse(args[1],System.Globalization.CultureInfo.InvariantCulture),int.Parse(args[2]));Verify(p);System.IO.File.WriteAllText(args[3],JsonSerializer.Serialize(p.commands));}
   else{
+   foreach(float width in new[]{1180f,1558f}){
+    var mine=new Pass(width,720,2){Below=true,depthHall=1};
+    mine.Capture();
+    var left=mine.commands.Single(c=>c.text=="左轨 · F");
+    var right=mine.commands.Single(c=>c.text=="右轨 · G");
+    var b=mine.MineLayout.Interact;
+    if(left.x<b.x||right.x+right.w>b.x+b.w||left.x+left.w>=right.x)
+     throw new Exception("two mine cart actions must fit in the reserved region");
+    if(mine.commands.Count(c=>c.type=="box"&&c.w==24&&c.h==3)!=7)
+     throw new Exception("long course must have seven progress ticks");
+    var boss=new Pass(width,720,3){Below=true,echoTime=.5f};
+    boss.Capture();
+    if(!boss.commands.Any(c=>c.text=="余震 · 靠近中心或跳起"))throw new Exception("shock warning");
+    boss.rockTime=.7f;boss.Capture();
+    if(!boss.commands.Any(c=>c.text=="落石锁定 · 离开红圈"))throw new Exception("rock warning");
+   }
+   Console.WriteLine("PASS cart actions, seven stages, quake and rock warning priority");
    var fork=new Pass(1558,720,2){ForkPending=true};fork.Capture();
    if(!fork.commands.Any(c=>c.text=="旧采石场 · 断桥")||fork.commands.Any(c=>c.text=="矮人符文守护者"))throw new Exception("fork HUD");
    VerifyTouchStates();VerifyGale();VerifyTideRankPips();VerifyCounterCue();VerifyPursuitCue();foreach(var wh in new[]{(1180f,720f),(1558f,720f),(1180f,885f)})foreach(int stage in new[]{1,2,3})Verify(new Pass(wh.Item1,wh.Item2,stage));Console.WriteLine("PASS actual MineHUD draw methods: three stages × three safe-area canvases; ready/pressed/cooldown/joystick/fallback and safe regions; headless drawing contract, not Unity renderer.");}

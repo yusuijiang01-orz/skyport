@@ -125,12 +125,28 @@ public partial class Pass {
    Mob enemy=null;float nearest=999;
    foreach(var m in quarryEnemies)if(m.hp>0){float dist=V.Distance(Flat(m.obj.position),Flat(hero.position));if(dist<nearest){nearest=dist;enemy=m;}}
    Vector2 axis=Vector2.zero;bool attack=false;
-   if(ForkPending){
+   if(depthHall==1){
+    if(CartStopped&&AtCart)DepthUse(DeepCourse.Lane(junction,bridgeDown));
+    axis=QAMineAxis(new V(0,0,DeepClear?78:cartZ-1));
+   }else if(depthHall==3){
+    float z=MinePosition.z;
+    foreach(int vent in VentZ)if(z>vent-2&&z<vent-1.6f)RequestJump(.28f);
+    axis=QAMineAxis(new V(DeepCourse.Axis(z+1),0,z+1));
+   }else if(depthHall==2&&powerMask!=31&&(enemy==null||MinePosition.z<99)){
+    int plan=DeepCourse.Solution(powerMask);
+    for(int i=0;i<5;i++)if((plan&(1<<i))!=0){
+     if(NearNode()==i)DepthUse(-1);
+     else axis=QAMineAxis(new V(DeepCourse.SwitchX[i],0,DeepCourse.SwitchZ[i]));
+     break;
+    }
+   }else if(depthHall>0&&DeepClear){
+    axis=QAMineAxis(new V(0,0,DeepCourse.Gates[depthHall]+1));
+   }else if(ForkPending){
     var dest=QuarryCenter+VeinOffset-MineOrigin;
     if(replan--<=0){waypoint=QAMineWaypoint(dest,.3f);replan=5;}
     axis=QAMineAxis(waypoint);
    }else if(enemy==null){
-    if(QuarryClear){var dest=new V(0,0,(quarryStage==1?MineSecondEntry:MineThirdEntry)+.35f);if(replan--<=0){waypoint=QAMineWaypoint(dest,.07f);replan=8;}axis=QAMineAxis(waypoint);}
+    if(QuarryClear){var dest=new V(0,0,(quarryStage==1?MineSecondEntry:Below?DeepCourse.Start:MineThirdEntry)+.35f);if(replan--<=0){waypoint=QAMineWaypoint(dest,.07f);replan=8;}axis=QAMineAxis(waypoint);}
    }else{
     V dest=Flat(enemy.obj.position-MineOrigin);V toward=dest-MinePosition;float facing=V.Dot(hero.forward,toward.normalized);
     bool beast=QuarryDuel;float range=beast?2.2f:1.75f;
@@ -148,7 +164,7 @@ public partial class Pass {
     }else if((!beast||step>0)&&(undertow?nearest<1.85f&&nearest>.65f:nearest<3.25f&&nearest>1.3f)&&facing>.78f&&Ready&&galeCooldown<=0){
      RequestGaleSkill();qaMineGales++;
     }else if(nearest<=range&&facing>-.1f){attack=true;if(Ready)qaMineAttacks++;}
-    else if(nearest<=range){axis=QAMineAxis(dest);}
+    else if(nearest<=range||depthHall>0||beast&&Below){axis=QAMineAxis(dest);}
     else {if(replan--<=0){waypoint=QAMineWaypoint(dest,range*.75f);replan=8;}axis=QAMineAxis(waypoint);}
    }
    if(ForkPending&&rockTime>0&&rockTime<.32f&&cool<=0&&act!=Act.Roll&&V.Distance(Flat(rockTarget),Flat(TrialPosition))<1.65f){

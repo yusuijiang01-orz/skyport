@@ -234,7 +234,7 @@ public partial class Pass {
    float distance=Rules.RayLimit(guardianFrom.x,guardianFrom.z,guardianDirection.x,guardianDirection.z);
    if(naturalMine)for(float t=.14f;t<=distance;t+=.14f){
     V p=QuarryCenter-MineOrigin+guardianFrom+guardianDirection*t;
-    if(p.z<NaturalMineNav.ThirdEntry+.45f||!naturalNav.Surface(p.x,p.z,.48f)){distance=Max(0,t-.14f);break;}
+    if(p.z<MineThirdEntry+.45f||!naturalNav.Surface(p.x,p.z,.48f)){distance=Max(0,t-.14f);break;}
    }
    for(int i=0;i<2;i++){
     if(nodes[i]==null||!nodes[i].gameObject.activeSelf)continue;
