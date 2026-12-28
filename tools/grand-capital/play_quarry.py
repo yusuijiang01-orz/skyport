@@ -1,5 +1,5 @@
 """Drive a running WebGL guest via browser inputs. No scene selection or state writes."""
-import math, time, json, os
+import math, time, json, os, base64
 
 def circuit(mask):
     for plan in range(32):
@@ -45,6 +45,9 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
         reward=next((x for x in reversed(logs) if 'MINE_REWARD ' in x),None)
         if reward:
             elapsed=time.monotonic()-start
+            if os.environ.get('SKYPORT_QA_BOSS_VIDEO')=='1':
+                captured=page.evaluate("""()=>new Promise((resolve,reject)=>{let v=window.quarryVideo;if(!v){reject('No boss recording started');return;}v.recorder.onstop=()=>{v.stream.getTracks().forEach(x=>x.stop());const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(new Blob(v.chunks,{type:'video/webm'}));};v.recorder.stop();})""")
+                (out/'ordinary-boss-fight.webm').write_bytes(base64.b64decode(captured))
             press('')
             page.wait_for_timeout(900)
             photo("10-payout")
@@ -151,6 +154,8 @@ def play_quarry(page, logs, errors, out, route, revision, tap, width, height):
             stage=room;way=0
             press('')
             photo("0%d-entry"%stage)
+            if room==3 and os.environ.get('SKYPORT_QA_BOSS_VIDEO')=='1':
+                page.evaluate("""()=>{const canvas=document.querySelector('canvas');if(!canvas)throw Error('Unity canvas missing');const stream=canvas.captureStream(30),chunks=[],recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:3500000});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};window.quarryVideo={recorder,stream,chunks};recorder.start(100)}""")
             if room==2 and os.environ.get('SKYPORT_QA_MINE_RENDER')=='1':
                 # Fork remains idle at the central arrival; no attack or state injection.
                 result=page.evaluate("""()=>new Promise(resolve=>{let n=0,t=performance.now(),prev=t,ds=[],c=window.__skyportRenderQA.calls,i=window.__skyportRenderQA.indices;function tick(now){ds.push(now-prev);prev=now;n++;if(now-t<1600)requestAnimationFrame(tick);else{ds.sort((a,b)=>a-b);resolve({fps:n*1000/(now-t),median:ds[Math.floor(ds.length*.5)],p95:ds[Math.floor(ds.length*.95)],drawsPerRaf:(window.__skyportRenderQA.calls-c)/n,submittedIndicesPerRaf:(window.__skyportRenderQA.indices-i)/n})}}requestAnimationFrame(tick)})""")
