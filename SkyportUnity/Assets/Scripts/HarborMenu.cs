@@ -141,11 +141,12 @@ public partial class Pass {
 #else
     SetTier((tier+1)%3);
 #endif
-   }else page=i==0?1:i==1?4:i==2?2:3;
+   }else if(i==0)OpenDesk();else page=i==1?4:i==2?2:3;
   }
   if(Btn(32,y+602,211,44,"画质   "+tiers[tier]+(fps>0?"    "+fps+" FPS":"")))SetTier((tier+1)%3);
   if(CanReplayPrologue&&Btn(256,y+602,220,44,"重看序章")){GUI.matrix=previous;BeginPrologue(true);return;}
-  if(Btn(32,y+657,444,46,"返回游戏",true))page=0;
+  if(LogArea&&Btn(32,y+657,211,50,"任务日志",true)){GUI.matrix=previous;OpenLog();return;}
+  if(Btn(LogArea?256:32,y+657,LogArea?220:444,50,"返回游戏"))page=0;
   GUI.matrix=previous;
  }
  Kinetic nativeScroll=new();

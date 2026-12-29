@@ -53,7 +53,7 @@ public partial class Pass {
   Debug.Log("SKYPORT_NAV_BAKE cells="+n+" ms="+((Time.realtimeSinceStartup-began)*1000).ToString("F0"));
  }
  bool Destination(V p,Venue v){
-  if(v.id=="bed")return (Flat(p)-Flat(v.point)).sqrMagnitude<.14f;
+  if(v.id=="bed"||v.id=="pen"||v.id=="line")return (Flat(p)-Flat(v.point)).sqrMagnitude<.14f;
   if(v.id=="home")return p.z< -50&&Abs(p.x)<1.25f;
   if(v.id=="gate")return p.z<=-6&&Abs(p.x)<1.3f;
   if(v.id=="mine"&&p.z>2.48f)return false; // approach the actual entrance from its open front
@@ -116,6 +116,9 @@ public partial class Pass {
   walking=pin=v;Talk("自动前往 "+v.name+" · 移动摇杆可中止");
  }
  void Halt(bool arrived=false){
+  if(arrived&&walking!=null&&(walking.id=="bed"||walking.id=="pen"||walking.id=="line")){
+   orbit=walking.id=="line"?90:0;cameraPitch=0;hero.rotation=Quaternion.Euler(0,orbit,0);
+  }
   if(arrived&&walking!=null){Talk(capitalGuideRequested?"已到码头 · 沿桥向东走":"已到达 "+walking.name);ProgressionEvidence("arrive-"+walking.id);}
   capitalGuideRequested=false;walking=pin=null;velocity=V.zero;
  }

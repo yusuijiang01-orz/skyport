@@ -20,6 +20,10 @@ public partial class Pass {
  bool CanEnterQuarry=>Now>=life.quarryReady;
 
  void EnterQuarry(){
+  if(trial!=0){Talk("这条航线尚未开放");return;}
+  EnterTrialRoom();
+ }
+ void EnterTrialRoom(){
   if(InQuarry||trial!=10&&!CanEnterQuarry||hp<=0)return;
   var entryTimer=System.Diagnostics.Stopwatch.StartNew();long routeMs=0,lowerMs=0;
   mineLeaveUntil=0;quarryReturn=hero.position;quarryFacing=hero.rotation;quarryYaw=orbit;
@@ -163,6 +167,7 @@ public partial class Pass {
 #if SKYPORT_LOCAL_QA
   if(!checking&&!shared)Debug.Log($"MINE_REWARD amber={life.amber} bridge={bridgeDown} vein={veinBroken} ore={life.ore+8} cash={state.cash+12}");
 #endif
+  if(trial==0&&state.chapter==3)state.chapter=4;
   life.quarryClears++;life.ore+=8;state.cash+=12;
   life.quarryReady=Now+Ticks(30);
   ExitQuarry(trial==0?"琥珀 +"+amber+" · 矿石 +8 · 金币 +12":"通关 · 矿石 +8 · 金币 +12");
@@ -366,7 +371,8 @@ public partial class Pass {
    Check(life.kills==0&&life.ore==8&&state.cash==60,"no wild kill payouts");
    for(int id=1;id<10;id++){
     trial=id;hp=100;immune=0;life.quarryReady=0;
-    EnterQuarry();
+    EnterQuarry();Check(!InQuarry,"closed trial "+id);
+    EnterTrialRoom();
     Check(!QuarryClear,"initial objective "+id);
     void Go(V pos){hero.SetPositionAndRotation(QuarryCenter+pos,Quaternion.identity);}
     void Use(int slot){Go(nodes[slot].localPosition);InteractTrial();}
@@ -400,7 +406,7 @@ public partial class Pass {
     QuarryAdvance();Check(!InQuarry&&life.quarryClears==previous+1,"payout "+id);
    }
    life.quarryReady=0;trial=2;dockJourney=true;hp=100;
-   EnterQuarry();
+   EnterTrialRoom();
    for(int i=0;i<120&&!finished;i++){
     hero.position=vehicle.position;TrialTick(.1f);
    }
@@ -417,7 +423,7 @@ public partial class Pass {
    Check(life.harborRescued&&!InQuarry,"harbor unlock");
    var loaded=JsonUtility.FromJson<Save>(JsonUtility.ToJson(state));
    Check(loaded.life.harborRescued,"harbor persists");
-   trial=10;EnterQuarry();Check(InQuarry,"reef during cooldown");
+   trial=10;EnterTrialRoom();Check(InQuarry,"reef during cooldown");
    hero.position=QuarryCenter;ReefTick(.2f);
    Check(Abs(TrialPosition.z)>2.5f,"high tide blocks the path");
    hero.position=QuarryCenter;ReefTick(5.1f);
@@ -425,7 +431,7 @@ public partial class Pass {
    hero.position=QuarryCenter+V.back*4;ReefAction();
    Check(!InQuarry,"return to harbor");
    Debug.Log("DOCK QA PASS ship, crab, unlock, save, tide and return");
-   Debug.Log("TRIALS QA PASS 10/10");
+   Debug.Log("TRIALS QA PASS public quarry only; closed room fixtures verified");
    Debug.Log("QUARRY QA PASS two runs, combat, bounds, withdrawal and commissions");
   } finally{
    if(InQuarry)ExitQuarry("测试结束");

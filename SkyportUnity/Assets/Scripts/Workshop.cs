@@ -8,6 +8,8 @@ public partial class Pass {
  int Ingredient(int k)=>k==0?life.produce[0]:k==1?life.flour:k==2?life.produce[1]:k==3?life.produce[2]:MealFish(life.fishing)>=0?1:0;
  void TakeProduct(){
   int k=recipe;if(k<0||grade==0||Ingredient(k)<1){Talk("原料不足");return;}
+  if((k==0||k==2||k==3)&&HaveCrop)state.errands|=UsedCrop;
+  if(k==4)state.errands|=FishDinner;
   if(k==0){life.produce[0]--;life.flour++;}
   if(k==1){life.flour--;life.bread+=grade;}
   if(k==2){life.produce[1]--;life.feed+=grade;}

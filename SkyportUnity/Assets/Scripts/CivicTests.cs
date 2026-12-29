@@ -21,7 +21,7 @@ public partial class Pass {
   Check(inventoryReload?.life?.items?.Validate()==ItemError.None&&inventoryReload.life.items.hotbar.slots[0]=="qa-hoe"&&inventoryReload.life.items.stacks[0].durability==6,"item and hotbar JSON roundtrip");
   Save originalState=state;bool wasChecking=checking;state=new Save();
   bool granted=GrantStarterKit();bool replay=GrantStarterKit();
-  Check(granted&&!replay&&life.starterClaimed&&life.itemSchema==1&&life.items.stacks.Count==3&&
+  Check(granted&&!replay&&life.starterClaimed&&life.itemSchema==1&&life.items.stacks.Count==6&&SeedCount(1)==3&&SeedCount(2)==3&&SeedCount(3)==3&&!HasShortcuts&&
    life.items.stacks[0].itemId==ItemIds.Hoe&&life.items.stacks[1].itemId==ItemIds.WateringCan&&
    life.items.stacks[2].itemId==ItemIds.SeedPumpkin&&life.items.stacks[2].count==3&&life.items.Validate()==ItemError.None,
    "starter kit is granted once");

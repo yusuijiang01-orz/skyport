@@ -11,6 +11,7 @@ public partial class Pass:MonoBehaviour{
  float time,signal=-1; int page;string message="";float fade;bool checking,inspect;
  [Serializable] public class Save{
   public System.Collections.Generic.List<ExitRow> exits=new();
+  public int chapter,tracked,errands;
   public int count,ruins;public float cash,margin,amount,entry;public int asset,direction;
   public bool parcel,manor,boat,delivery,pledged,prologuePending;public float days,news=-1,peak;
   public Life life=new();public TravelCheckpoint checkpoint;
@@ -69,6 +70,18 @@ public partial class Pass:MonoBehaviour{
    else farmMigrated=true;
   }
   bool starterGranted=!checking&&GrantStarterKit();
+  if(life.items.Validate()==ItemError.None) {
+   var slots=life.items.hotbar.slots;
+   for(int i=0;i<slots.Length;i++){
+    var stack=life.items.stacks.Find(x=>x.stackId==slots[i]);
+    if(stack!=null&&(ItemIds.IsTool(stack.itemId)||stack.itemId.StartsWith("seed_"))){slots[i]="";starterGranted=true;}
+   }
+  }
+  state.chapter=Clamp(state.chapter,0,5);
+  state.tracked=Clamp(state.tracked,0,4);
+  if(HaveFish)state.errands|=CaughtFish;
+  if(life.pigs.Valid)foreach(var pig in life.pigs.slots)if(pig.food>0||pig.kg>12)state.errands|=FedPig;
+  if(life.produce[0]+life.produce[1]+life.produce[2]+life.stock[0]>0)state.errands|=FirstCrop;
   time=state.days;signal=state.news;
   if(farmMigrated||starterGranted||state.prologuePending)Persist();
   World();Hero();SetupUI();Swarm();
@@ -216,7 +229,7 @@ public partial class Pass:MonoBehaviour{
   time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();
   if(offlineFade>0f)offlineFade-=dt;
   if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15f;Persist();}
-  bool combatWasFrozen=freeze>0;Tick(dt,FishingActive||bucketMenu?Vector2.zero:Axis(),page==0&&!AtFishingSpot&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);HousingTick(dt);
+  bool combatWasFrozen=freeze>0;Tick(dt,FishingActive||bucketMenu?Vector2.zero:Axis(),page==0&&!WorkingHere&&!AtFishingSpot&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);HousingTick(dt);
  }
  IEnumerator Preview(){
   yield return new WaitForSecondsRealtime(3f);

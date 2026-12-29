@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,mkdirSync,readdirSync,copyFileSync,writeFileSync,existsSync,rmSync} from 'node:fs'
+import {mkdtempSync,mkdirSync,readdirSync,copyFileSync,writeFileSync,readFileSync,existsSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -10,6 +10,7 @@ import {once} from 'node:events'
 // Real isolated local server and account API. Tiny fake build files are only
 // a harness to exercise packaging and HTTP, not evidence of a Unity build.
 test('bundle preview creates a local account and never accepts the live origin',{timeout:25000},async()=>{
+ const opening=JSON.parse(readFileSync(new URL('../town.json',import.meta.url))).startCash
  const root=mkdtempSync(join(tmpdir(),'skyport-preview-')),server=join(root,'server')
  let child
  try{
@@ -45,7 +46,7 @@ test('bundle preview creates a local account and never accepts the live origin',
    const headers={cookie:session.split(';')[0]}
    const call=(path,b={})=>post('/api/'+path,{uid:id,...b},headers)
    const life={ore:0,ready:[0,0,0],stock:[0,0,0],kills:0,gear:0,inventory:0,shops:0,sold:0}
-   const state={cash:5,count:0,life}
+   const state={cash:opening,count:0,life}
    async function save(version){
     const res=await call('save',{version,schema:2,save:JSON.stringify(state)})
     assert.equal(res.status,200,await res.text())
@@ -76,7 +77,7 @@ test('bundle preview creates a local account and never accepts the live origin',
   const headers={cookie:login.headers.get('set-cookie').split(';')[0]}
   const restored=await (await post('/api/load',{uid:account.id},headers)).json()
   assert.equal(restored.version,4)
-  assert.equal(JSON.parse(restored.save).cash,51)
+  assert.equal(JSON.parse(restored.save).cash,opening+46)
   assert.equal(JSON.parse(restored.save).life.ore,0)
   const {relief}=await (await post('/api/market',{uid:account.id},headers)).json()
   assert.equal(relief.delivered,24);assert.equal(relief.bonus,0)

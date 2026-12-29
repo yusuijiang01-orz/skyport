@@ -210,9 +210,10 @@ public partial class Pass {
   Emblem(Trim.Seed,b+23,y+134,54);Heading("经营物资",b+62,y+134,27,paperGold);
   Pair(b,y+201,"货物","南瓜 "+life.stock[0]+"    仔猪 "+life.stock[1]+"    柑橘 "+life.stock[2]);
   Pair(b,y+253,"农产","麦 "+life.produce[0]+"    玉米 "+life.produce[1]+"    萝卜 "+life.produce[2]);
-  Pair(b,y+305,"店铺",life.shops.ToString());
+  Pair(b,y+305,"商铺 / 饲料",life.shops+" 家     "+life.feed+" 份");
   Pair(b,y+357,"待售货值",life.inventory+" 金");
   Pair(b,y+409,"累计营业额",Money(life.sold*1.5f)+" 金");
+  Text("种子   瓜 "+SeedCount(0)+"    麦 "+SeedCount(1)+"    玉米 "+SeedCount(2)+"    萝卜 "+SeedCount(3),b,y+469,19,mint,false,442);
   Text(life.rentEnd>Now?"租期剩余 "+Seconds(life.rentEnd)+" 秒":"潮声公寓可免费休息",b,y+551,19,quietInk,false,col);
  }
  void LedgerButton(float x,float y,float w,string label){

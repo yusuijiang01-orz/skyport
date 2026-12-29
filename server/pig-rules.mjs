@@ -9,7 +9,7 @@ const check = ok => {
 }
 const count = x => Number.isInteger(x) && x>=0 && x<=2147483647
 const time = x => Number.isSafeInteger(x) && x>=0
-const same = (a,b) => fields.every(k=>a[k]===b[k])
+const same = (a,b) => fields.every(k=>a[k]===b[k]) && !!a.litterTaken===!!b.litterTaken
 const growing = p => p.food>0 && p.water>0 && p.kg<60
 function read(life){
   const s=life?.pigs??blank()
@@ -17,13 +17,13 @@ function read(life){
   check(count(s.rev) && time(s.at) && (s.slot===0||s.slot===1))
   check(Array.isArray(s.slots) && s.slots.length===2)
   for(const p of s.slots){
-    check(p && Object.keys(p).every(k=>fields.includes(k)) && fields.every(k=>k==='since'?time(p[k]):count(p[k])))
+    check(p && Object.keys(p).every(k=>fields.includes(k)||k==='litterTaken') && typeof (p.litterTaken??false)==='boolean' && fields.every(k=>k==='since'?time(p[k]):count(p[k])))
     if(!p.id) check(same(p,empty()))
     else check(p.id<=s.rev && p.kg>=12 && p.kg<=60 && p.health>=40 && p.health<=100 &&
                p.clean<=6 && p.water<=6 && p.food<=4 && p.since<=s.at)
   }
   if(!s.rev)check(!s.at && !s.slot && s.op==='')
-  else check(s.at>0 && ['buy','legacy','water','clean','feed','sell'].includes(s.op))
+  else check(s.at>0 && ['buy','legacy','water','clean','feed','sell','sack','collect'].includes(s.op))
   return s
 }
 function advance(before,at){
@@ -61,7 +61,7 @@ export function validate(oldLife,newLife,nowMs){
   check(b.rev===a.rev+1 && b.at>=a.at && b.at<=nowMs+2000 && b.at>=nowMs-30000)
   const i=b.slot
   check(same(a.slots[1-i],b.slots[1-i]))
-  check(next===feed-(b.op==='feed'?1:0))
+  check(next===feed+(b.op==='sack'?2:b.op==='feed'?-1:0))
   let p=advance(a.slots[i],b.at), delta=0
   const running=growing(p)
   if(b.op==='buy'||b.op==='legacy'){
@@ -76,6 +76,10 @@ export function validate(oldLife,newLife,nowMs){
   }else{
     check(p.id)
     switch(b.op){
+      case 'sack': check(!feed && p.kg<60 && !p.food); delta=-2; break
+      case 'collect':
+        check(p.kg===60 && !p.litterTaken && count(oldLife.stock?.[1]) && oldLife.stock[1]<9999 && newLife.stock?.[1]===oldLife.stock[1]+1)
+        p.litterTaken=true;break
       case 'feed': check(p.water && !p.food && p.kg<60); p.food=4; break
       case 'water': check(p.water<6); p.water=6; break
       case 'clean': check(p.clean<6); p.clean=6; break

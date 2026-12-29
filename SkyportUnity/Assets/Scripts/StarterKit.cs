@@ -29,9 +29,8 @@ public partial class Pass
         {
             itemId = ItemIds.SeedPumpkin, stackId = seedId, count = 3
         });
-        if (error == ItemError.None) error = kit.TryBind(0, hoeId);
-        if (error == ItemError.None) error = kit.TryBind(1, canId);
-        if (error == ItemError.None) error = kit.TryBind(2, seedId);
+        foreach(string seed in new[]{ItemIds.SeedWheat,ItemIds.SeedCorn,ItemIds.SeedRadish})
+            if(error==ItemError.None) error=kit.TryAdd(new ItemStack{itemId=seed,stackId=seed,count=3});
         if (error != ItemError.None || kit.Validate() != ItemError.None)
         {
             Debug.LogError("Starter kit construction failed: " + error);

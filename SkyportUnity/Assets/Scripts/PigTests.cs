@@ -39,6 +39,9 @@ public static class PigTests {
   }
   feed=1;
   Check(s.slots[0].At(t).Price==60&&!Act(0,"feed")&&feed==1,"adult cap");
+  int n=stock;Check(Act(0,"collect")&&stock==n+1&&!Act(0,"collect"),"one litter");
+  s=new PigSave();cash=15;feed=0;
+  Check(Act(0,"buy")&&Act(0,"sack")&&cash==1&&feed==2&&!Act(0,"sack"),"feed sack");
  }
 }
 

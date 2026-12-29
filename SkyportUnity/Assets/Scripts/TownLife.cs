@@ -42,7 +42,7 @@ public partial class Pass {
   bool present=false;
   for(int i=0;i<count;i++){
    var t=Input.GetTouch(i);
-   if(t.phase==TouchPhase.Began&&AtFishingSpot&&FishTouch(MapTouch(t.position)))continue;
+   if(t.phase==TouchPhase.Began&&(WorkHit(MapTouch(t.position))||AtFishingSpot&&FishTouch(MapTouch(t.position))))continue;
    if(t.fingerId==moveFinger||t.fingerId==attackFinger||t.fingerId==hotbarFinger)continue;
    Vector2 q=(t.position-new Vector2(padL,padB))/scale;
    if(t.phase==TouchPhase.Began)BeginLook(t.fingerId,q);
@@ -56,6 +56,13 @@ public partial class Pass {
  bool NearHarborMineCamera(V p)=>p.z> -3&&p.z<10&&Abs(p.x+7.4f)<6;
  void HarbourCamera(V p){
   V focus=p+V.up*1.13f;
+  if(WorkingHere){
+   float blend=GardenContext?1f:.68f;
+   V center=p+View*V.forward*.83f;
+   cam.transform.position=center+View*CameraOrbitOffset(new V(.36f,4.65f*blend+1,-4.1f));
+   cam.transform.LookAt(center+V.up*.54f);
+   return;
+  }
   V localOffset=CameraOrbitOffset(new V(.71f,1.04f,-4.12f));V offset=View*localOffset;
   float limit=Lerp(.71f,1,SmoothStep(0,1,(p.z+49.5f)/3));
   if(Inside){
@@ -118,7 +125,7 @@ public partial class Pass {
   return p.z<10?"落风山径":p.z<18?"碧水桥":p.z<37?"灯笼村":"天空港";
  }
  void TownJob(){
-  if(state.parcel){state.parcel=false;state.cash+=data.deliveryPay;state.count++;Talk("面包房收到了面粉，工钱 +"+data.deliveryPay+" 金币");}
+  if(state.parcel){if(state.chapter==0)state.chapter=1;state.parcel=false;state.cash+=data.deliveryPay;state.count++;Talk("面包房收到了面粉，工钱 +"+data.deliveryPay+" 金币");}
   else{state.parcel=true;Talk("把面粉送往广场南侧的面包房");}
   Persist();ProgressionEvidence(state.parcel?"parcel-accepted":"parcel-delivered");
  }
@@ -127,8 +134,8 @@ public partial class Pass {
   float w=760,h=570,x=(W-w)/2,y=(Ht-h)/2;
   Box(new Rect(0,0,W,Ht),new Color(.015f,.03f,.05f,.52f),0);
   Book(new Rect(x,y,w,h));
-  Text("白帆码头 · 领班",x+35,y+42,34,cream,false,620);
-  Text(state.parcel?"面粉已经装好，送到面包房。":"来找工作，还是准备出发？",x+35,y+91,24,reliefMuted,false,690);
+  Text("白帆码头 · 阿岚",x+35,y+42,34,cream,false,620);
+  Text(state.parcel?"面粉已经装好，送到面包房。":state.chapter==5?"商会撤了你的欠单。七号船今天又要出港了。":state.chapter==0?"七号船没沉。把缝过的面粉袋捎给麦穗。":"查账的事我记着。缺盘缠也能在这里接活。",x+35,y+91,24,reliefMuted,false,690);
   if(Btn(x+w-81,y+14,60,54,"×")){page=0;return;}
   if(ReliefMain(x+35,y+125,w-70,state.parcel?"指引到面包房":"接单 · 运送面粉",true)){
    page=0;if(!state.parcel)TownJob();Navigate(Place("bread"));return;
@@ -139,8 +146,8 @@ public partial class Pass {
   if(Btn(rr,y+271,bw,72,"港务委托")&&relief!=null){reliefLot=6;reliefChoose=reliefDetails=false;page=10;return;}
   if(Btn(l,y+355,bw,72,"矿洞冒险")){page=0;Navigate(Place("mine"));return;}
   if(Btn(rr,y+355,bw,72,MerchantGuideLabel)){if(life.shops==0&&state.cash<MerchantOpeningCapital){Talk("先接单赚取金币");return;}page=0;GuideMerchant();return;}
-  if(Btn(l,y+439,bw,72,CanEnterQuarry?"救援货船":"航线冷却 "+Seconds(life.quarryReady)+" 秒")&&CanEnterQuarry){page=0;trial=2;dockJourney=true;EnterQuarry();return;}
-  if(life.harborRescued&&Btn(rr,y+439,bw,72,"乘船 · 潮落礁滩")){page=0;trial=10;EnterQuarry();return;}
+  if(Btn(l,y+439,bw,72,"任务日志"))OpenLog();
+  if(Btn(rr,y+439,bw,72,"去栈桥钓鱼"))FollowLog(3);
  }
  void TownHUD(float w,float h){
   if(InQuarry){QuarryHUD();return;}
@@ -148,13 +155,14 @@ public partial class Pass {
   V p=hero.position;
   bool Near(float x,float z,float r=2.6f)=>Abs(p.x-x)<r&&Abs(p.z-z)<r;
   bool Action(string s)=>PortAction(new Rect(w/2-148,h-224,296,62),s);
-  if(bridgeHint||!GardenContext&&!DockContext&&!DeliveryAtDestination&&(Safe||pin!=null)){
+  if(bridgeHint||!WorkingHere&&!DockContext&&!DeliveryAtDestination&&(Safe||pin!=null)){
    V target=state.delivery?Pier(0,-6):state.parcel?Pier(-3.7f,-42):Pier(8,-31);
    if(Inside)target=Pier(0,-48);
    else if(!state.delivery&&!state.parcel&&p.z< -35&&p.x< -3)target=Pier(-2,-35);
    else if(state.parcel&&p.z> -34&&p.x>=0)target=Pier(2.5f,-35);
    else if(p.x<4&&p.z< -35&&!state.parcel&&!state.delivery)target=Pier(3,-34);
    else if(state.parcel&&p.z< -34&&p.x>0)target=Pier(-2,-35);
+   if(LogOn&&pin==null&&state.tracked==0&&state.chapter<5)target=Place(StoryTarget).point;
    if(pin!=null){
     target=pin.point;
     if(Inside&&pin.id!="home")target=Pier(0,-48);
@@ -182,7 +190,7 @@ public partial class Pass {
   if(bridgeHint){if(Action("取消指引"))bridgeHint=false;return;}
   if(walking!=null){if(Action("停止导航"))Halt();return;}
   if(Inside){if(Action("休息 · 恢复体力")){hp=100;Persist();if(roomLabObject)Debug.Log("MERCHANT_ROOM_REST hp="+hp);Talk("休息好了，出门沿街走到喷泉右转");}return;}
-  if(GardenHUD()||FishingActive)return;
+  if(WorkingHere||FishingActive)return;
   Venue nearest=null;float best=2.72f*2.72f;
   foreach(var shop in data.venues){
    if(shop.id=="home"||shop.id=="gate")continue;
@@ -190,6 +198,17 @@ public partial class Pass {
    if(r<best){nearest=shop;best=r;}
   }
   if(nearest!=null){
+   if(nearest.id==StoryTarget&&state.chapter!=3){
+    bool dock=nearest.id=="dock";
+    if(PortAction(DockTalkRect,state.chapter==0?(state.parcel?"主线 · 交给麦穗":"主线 · 询问领班"):state.chapter==1?"主线 · 查货单":state.chapter==2?"主线 · 查船印":"主线 · 交还原账")){
+     StartConversation();return;
+    }
+    if(PortAction(new Rect(w/2-145,h-150,290,62),dock?"码头服务":nearest.name)){
+     location=nearest;
+     if(dock)page=11;else if(nearest.id=="desk")OpenDesk();else page=5;
+    }
+    return;
+   }
    if(nearest.id=="dock"){
     var r=DockTalkRect;
     if(PortAction(r,"与领班交谈"))page=11;
@@ -200,12 +219,12 @@ public partial class Pass {
    }
    if(nearest.id!="guild"){
     string title=nearest.id=="shop"&&life.shops>0?(life.branches[0].open?"我的商铺 · 营业中":"我的商铺 · 休业中"):nearest.name;
-    if(Action(title)){if(nearest.stall!=0){var keeper=people.Find(a=>a.imported!=null&&a.body.gameObject.activeSelf&&a.place>=0&&a.place<data.venues.Length&&data.venues[a.place]==nearest);if(keeper!=null)keeper.imported.Speak();}location=nearest;page=nearest.id=="desk"?1:nearest.id=="bank"?2:5;ProgressionEvidence("open-"+nearest.id);}
+    if(Action(title)){if(nearest.stall!=0){var keeper=people.Find(a=>a.imported!=null&&a.body.gameObject.activeSelf&&a.place>=0&&a.place<data.venues.Length&&data.venues[a.place]==nearest);if(keeper!=null)keeper.imported.Speak();}location=nearest;if(nearest.id=="desk")OpenDesk();else page=nearest.id=="bank"?2:5;ProgressionEvidence("open-"+nearest.id);}
     return;
    }
   }
   if(Safe&&!Near(-4,-21))foreach(var local in people)if(local.body.gameObject.activeSelf&&V.Distance(local.body.position,p)<1.82f){
-    if(Action("和居民聊聊")){if(local.imported!=null)local.imported.Speak();Talk(local.line);}return;
+    if(Action("和居民聊聊")){if(local.imported!=null)local.imported.Speak();Talk(state.parcel?"麦穗正在等面粉，去广场南边找她。":state.chapter==1?"林舟在交易所，他手里有每一趟船的底账。":state.chapter==2?"铁匠铺在广场西边，老炉认得船印。":state.chapter==4?"阿岚还在等你，快带原账去码头。":local.line);}return;
   }
   if(!state.delivery&&(Near(-4,-21)||p.z>=-6&&p.z<5)&&Action("接取药箱")){state.delivery=true;hp=100;Talk("出北门过桥，靠左到药店");Persist();}
   if(state.delivery&&p.z>20&&p.z<29&&p.x<0&&Action("交付药箱")){state.delivery=false;Reward();}

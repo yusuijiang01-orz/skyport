@@ -180,7 +180,7 @@ public partial class Pass {
  }
  bool AtFishingSpot {
   get {
-   if(hero==null||page!=0||inspect||hidden||aboard||walletOpen||walking!=null||
+   if(hero==null||page!=0||inspect||hidden||WorkingHere||aboard||walletOpen||walking!=null||
     PrologueActive||InQuarry||CapitalExploring||Inside||!Ready||hp<=0)return false;
    if(!Safe&&ActiveEnemies!=null)foreach(var m in ActiveEnemies)
     if(m!=null&&m.obj&&m.obj.gameObject.activeInHierarchy&&m.hp>0&&m.down<=0&&(m.obj.position-hero.position).sqrMagnitude<25)return false;
@@ -341,6 +341,7 @@ public partial class Pass {
      int old=PlayerPrefs.GetInt(key,0);
      record=c.species<EdibleFish&&c.cm>old;bestCm=Max(old,c.cm);
      if(record){PlayerPrefs.SetInt(key,bestCm);PlayerPrefs.Save();}
+     if(c.species<EdibleFish)state.errands|=CaughtFish;
      RefreshCreel();Persist();
     }
     break;

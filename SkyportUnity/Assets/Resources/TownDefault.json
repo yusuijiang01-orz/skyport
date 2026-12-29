@@ -1,7 +1,7 @@
 {
   "schema":1,"revision":1,
   "deliveryPay":12,"breakfast":2,"rent":4,"yacht":180,"shop":35,
-  "startCash":5,"growth":[45,100,60],"cost":[2,5,1],"sale":[4,12,3],
+  "startCash":40,"growth":[45,100,60],"cost":[2,5,1],"sale":[4,12,3],
   "daySeconds":480,"stockInterval":28,
   "venues":[
     {"id":"home","name":"潮声公寓","x":0,"z":-53},

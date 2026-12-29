@@ -79,6 +79,8 @@ function itemChange(old,next,plantPumpkin,seedKind,watered){
   requireOk(next.cash===old.cash&&next.count===(old.count??0),'领取礼包时不能同时结算金币或任务')
   const kit=new Map([['hoe',[1,100,100,0,0,0]],['watering_can',[1,100,100,0,5,5]],
    ['seed_pumpkin',[3,0,0,0,0,0]]])
+  // Accept the previous three-item kit from older clients as well.
+  if(after.size===6)for(const seed of ['seed_corn','seed_wheat','seed_radish'])kit.set(seed,[3,0,0,0,0,0])
   requireOk(before.size===0&&after.size===kit.size,'初始礼包数量不匹配')
   for(const s of after.values()){
    const expected=kit.get(s.itemId)
@@ -244,7 +246,7 @@ function townChange(old,next,now){
  const flour=d('flour'),bread=d('bread'),dishes=d('dishes')
  if(flour>0){requireOk(flour===1);used[0]--}
  if(bread>0)requireOk(bread<=2&&flour===-1)
- if(d('feed')>0)used[1]--
+ if(d('feed')>0&&!(b.pigs?.op==='sack'&&b.pigs.rev===(a.pigs?.rev??0)+1))used[1]--
  if(dishes>0){
   requireOk(dishes<=2)
   if(!a.fishing?.fish.some((n,i)=>i<6&&n>b.fishing.fish[i]))used[2]--
@@ -256,6 +258,7 @@ function townChange(old,next,now){
   const previous=a.ready?.[i]||0,ready=b.ready[i]
   if(a.farm||b.farm)requireOk(previous===ready)
   let grown=farmHarvest[i]
+  if(i===1&&b.pigs?.op==='collect'&&b.pigs.rev===(a.pigs?.rev??0)+1)grown++
   if(!previous&&ready){requireOk(due(ready)>=now+config.growth[i]*1000-5000);delta-=config.cost[i]}
   else if(previous&&!ready){requireOk(due(previous)<=now+2000);grown=i===1?1:3}
   else requireOk(previous===ready)

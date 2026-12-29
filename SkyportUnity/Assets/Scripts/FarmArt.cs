@@ -161,6 +161,7 @@ public partial class Pass {
     if(moist)wet[i]=t;else soil[i]=t;
    }
   }
+  BuildFieldEffects();
   farmPrefabs=new Transform[6,2];
   string[] kinds={FarmCrop.Pumpkin,FarmCrop.Pig,FarmCrop.Fruit,"wheat","corn","radish"};
   for(int k=0;k<kinds.Length;k++)for(int stage=0;stage<2;stage++){
@@ -179,20 +180,21 @@ public partial class Pass {
    soil[i].gameObject.SetActive(plot!=null&&plot.tilled&&(plot.dry||plot.readyAtMs==0));
    wet[i].gameObject.SetActive(plot!=null&&plot.tilled&&!plot.dry&&plot.readyAtMs>0);
    if(plot==null||plot.Status(now)==FarmStatus.Idle||plot.Status(now)==FarmStatus.Invalid){
+    sprouts[i].gameObject.SetActive(false);
     if(farmPlants[i]!=null)farmPlants[i].gameObject.SetActive(false);
     farmPlantKinds[i]="";continue;
    }
    bool ripe=plot.Status(now)==FarmStatus.Mature;
    if(farmPlants[i]!=null&&farmPlantKinds[i]==plot.cropId&&farmPlantMature[i]==ripe){
     farmPlants[i].gameObject.SetActive(true);
-    farmPlants[i].localScale=V.one*(ripe?1:plot.dry?.4f:Clamp(1-(plot.readyAtMs-now)/130000f,.5f,1));
+    ScaleCrop(i,plot,now,ripe);
     continue;
    }
    if(farmPlants[i]!=null)Destroy(farmPlants[i].gameObject);
    int kind=plot.cropId==FarmCrop.Pig?1:plot.cropId==FarmCrop.Fruit?2:plot.cropId=="wheat"?3:plot.cropId=="corn"?4:plot.cropId=="radish"?5:0;
    Transform plant=Instantiate(farmPrefabs[kind,ripe?1:0],transform);
    plant.gameObject.SetActive(true);plant.position=FarmWorldPosition(i)+V.up*.14f;
-   farmPlants[i]=plant;farmPlantKinds[i]=plot.cropId;farmPlantMature[i]=ripe;
+   farmPlants[i]=plant;farmPlantKinds[i]=plot.cropId;farmPlantMature[i]=ripe;ScaleCrop(i,plot,now,ripe);
   }
  }
 }

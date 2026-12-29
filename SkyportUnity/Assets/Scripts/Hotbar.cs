@@ -5,13 +5,14 @@ public partial class Pass
 {
     int hotbarFinger = -1;
     // Keep the last slot out of the roll target on narrower displays.
+    bool HasShortcuts=>life?.items?.hotbar?.slots!=null&&!WorkingHere&&System.Array.Exists(life.items.hotbar.slots,k=>!string.IsNullOrEmpty(k));
     float SlotPitch => Handheld?Mathf.Clamp((W*.5f-391)/2.5f,60,82):56;
-    Rect HotbarRect => new Rect((W-SlotPitch*HotbarState.Size)*.5f,Ht-(Handheld?148:80),SlotPitch*HotbarState.Size,Handheld?78:55);
+    Rect HotbarRect => !HasShortcuts?Rect.zero:new Rect((W-SlotPitch*HotbarState.Size)*.5f,Ht-(Handheld?148:80),SlotPitch*HotbarState.Size,Handheld?78:55);
     Rect HotbarSlotRect(int slot) => new Rect(HotbarRect.x+slot*SlotPitch,HotbarRect.y,SlotPitch-3,HotbarRect.height);
 
     int HotbarHit(Vector2 screenPoint)
     {
-        if (MineFocused || page != 0 || inspect || life?.items?.hotbar == null) return -1;
+        if (MineFocused || page != 0 || inspect || !HasShortcuts) return -1;
         Vector2 p = MapTouch(screenPoint);
         Rect row = HotbarRect;
         if (new Rect(row.x - 51, row.y + 5, 45, 50).Contains(p)) return -2;
@@ -46,7 +47,7 @@ public partial class Pass
     }
     void HotbarInput()
     {
-        if (MineFocused || page != 0 || inspect || life?.items?.hotbar == null) return;
+        if (MineFocused || page != 0 || inspect || !HasShortcuts) return;
         if(Input.touchCount==0&&Time.unscaledTime>=touchUntil)
             SlotPointer(-5,Input.mousePosition,Input.GetMouseButtonDown(0),Input.GetMouseButtonUp(0),false);
         for (int i = 0; i < HotbarState.Size; i++)
@@ -55,7 +56,7 @@ public partial class Pass
 
     void DrawHotbar()
     {
-        if (life?.items?.hotbar == null) return;
+        if (!HasShortcuts) return;
         HotbarState bar = life.items.hotbar;
         Rect row=HotbarRect;
         Rect toggle=new Rect(row.x-51,row.y+5,45,50);

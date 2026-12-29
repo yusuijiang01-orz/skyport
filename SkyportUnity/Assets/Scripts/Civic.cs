@@ -99,6 +99,7 @@ public partial class Pass {
  void Consign(bool retail){
   int value=Merchandise();
   if(value==0){Talk("先去农场、牧场或果园收获");return;}
+  if(HaveCrop)state.errands|=UsedCrop;
   Array.Clear(life.stock,0,3);Array.Clear(life.produce,0,3);
   if(retail){
    if(life.inventory==0)life.nextSale=Now+Ticks(data.stockInterval);
@@ -172,7 +173,7 @@ public partial class Pass {
    case "shop":
     Info(life.shops==0?"开店 "+data.shop+" 金 · 第一批进货 9 金":"农货价值 "+Merchandise()+" 金   ·   已开 "+life.shops+" 家店");
     if(life.amber>0&&Btn(x+25,y+473,560,46,"琥珀 "+life.amber+" · 出售 1 枚 +10 金",true)){SellAmber();return;}
-    if(Do(0,"按收购价卖出全部农货"))Consign(false);
+    if(Do(0,"卖出全部农货（含库存仔猪）  +"+Merchandise()+" 金"))Consign(false);
     int cost=data.shop*(life.shops+1);
     if(Do(1,life.shops==3?"已开满三家店":(life.shops==0?"开店":"开分店")+"  ·  "+cost+" 金")&&life.shops<3&&Spend(cost)){life.shops++;Finish("店铺已开张");MerchantEvidence("shop-opened");}
     if(life.shops>0&&Do(2,"进入商店 · 补货与经营")){store=0;page=8;}
@@ -187,8 +188,8 @@ public partial class Pass {
     if(!life.yacht&&Do(0,"购买游艇  ·  "+data.yacht+" 金")&&Spend(data.yacht)){life.yacht=true;life.yachtValue=data.yacht;Finish("游艇已停靠在栈桥旁");}
     if(life.yacht&&Do(1,"登船观景")){page=0;aboard=true;orbit=90;Talk("移动即可返回栈桥");}break;
    case "mine":
-    Info("十个副本 · 通关得矿石 8 块、金币 12 枚");
-    if(Do(0,CanEnterQuarry?"选择挑战副本":"下一轮 "+Seconds(life.quarryReady)+" 秒")&&CanEnterQuarry)page=9;
+    Info("旧采石场 · 通关得矿石、琥珀及 12 金");
+    if(Do(0,CanEnterQuarry?"查看旧采石场":"下一轮 "+Seconds(life.quarryReady)+" 秒")&&CanEnterQuarry)page=9;
     if(Do(1,"前往铁匠铺 · 加工与委托"))Navigate(Place("smith"));
     break;
    case "ruin":

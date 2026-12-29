@@ -278,6 +278,12 @@ public partial class Pass {
   if((Flat(hero.position)-Flat(prologueTrail[prologueTrail.Count-1])).sqrMagnitude>.11f*.11f)prologueTrail.Add(At(hero.position.x,hero.position.z));
   if(prologueGrace>0){
    prologueGrace=Max(0,prologueGrace-dt);
+   for(int j=0;j<2;j++){
+    var pursuer=prologuePursuers[j];if(!pursuer)continue;
+    V offset=Flat(pursuer.position-hero.position);
+    if(offset.magnitude<1.55f)StepPrologueCreditor(pursuer,pursuer.position+(offset.sqrMagnitude<.01f?V.right:offset.normalized),1.1f,dt,j);
+    else pursuer.rotation=Quaternion.RotateTowards(pursuer.rotation,Quaternion.LookRotation(-offset),200*dt);
+   }
    return;
   }
   for(int i=0;i<2;i++){
@@ -286,7 +292,22 @@ public partial class Pass {
    int index=prologuePursuitIndex[i];
    while(index<prologueTrail.Count-1&&(Flat(p.position)-Flat(prologueTrail[index])).sqrMagnitude<.025f)index++;
    prologuePursuitIndex[i]=index;
-   bool moved=StepPrologueCreditor(p,prologueTrail[index],i==0?3.0f:2.7f,dt,i);
+   // One creditor follows the trail. The other cuts visible corners on the
+   // open quay, falling back to the recorded walkable route in narrow alleys.
+   V goal=prologueTrail[index];
+   if(i==1){
+    for(int k=Min(index+29,prologueTrail.Count-1);k>index;k-=4){
+     V point=prologueTrail[k];
+     if(ClearPath(p.position,point)){goal=point;prologuePursuitIndex[i]=index=k;break;}
+    }
+    V dir=Flat(goal-p.position);
+    if(dir.sqrMagnitude>.05f&&V.Distance(p.position,hero.position)>2.1f){
+     V flank=goal+V.Cross(V.up,dir.normalized)*.78f;
+     if(Free(flank.x,flank.z)&&ClearPath(p.position,flank))goal=flank;
+    }
+    if(V.Distance(p.position,prologuePursuers[0].position)<.84f&&V.Distance(goal,prologuePursuers[0].position)<.84f)continue;
+   }
+   bool moved=StepPrologueCreditor(p,goal,i==0?3.0f:2.7f,dt,i);
    if(!moved){
     prologueBlockedTime[i]+=dt;
     // Rejoin a nearby later breadcrumb only if the entire segment is
@@ -548,9 +569,9 @@ public partial class Pass {
   float w=W,h=Ht;
   if(prologueStage==PrologueStage.Chase){
    Box(new Rect(20,17,350,100),new Color(.03f,.04f,.06f,.78f),8);
-   Text("白帆码头",35,38,24,cream);Text(prologuePursuitReleased?"追兵停手，去商铺。":prologueCaught?"安全时间，快离开！":"没有武器，快逃！",35,67,18,Color.white);
+   Text("白帆码头",35,38,24,cream);Text(prologuePursuitReleased?"追兵走了，去面包房":prologueGrace>0?"趁他们退开，往前跑！":"往面包房跑，跟着金色箭头",35,67,18,Color.white);
    Text(Handheld?"摇杆移动  ·  跳跃 / 闪避":"WASD 移动  ·  空格跳跃  ·  K 闪避",35,92,14,cream);
-   if((prologueCaught||prologuePursuitReleased||prologueElapsed>=9f)&&Btn(20,125,216,46,"前往商铺",true))AssistPrologueEscape();
+   if((prologueCaught||prologuePursuitReleased||prologueElapsed>=4f)&&Btn(20,125,216,46,"带我去面包房",true))AssistPrologueEscape();
    var bread=Place("bread");
    if(bread!=null){
     V relative=Quaternion.Inverse(View)*(bread.point-hero.position);
@@ -571,8 +592,8 @@ public partial class Pass {
    Rose(43,29,14,true);Text("序  章",73,29,17,paperGold,false,93);
    Stroke(144,20,144,38,Wash(brass,.6f));Heading(chapter,165,29,22,cream);
 
-   string line=prologueStage==PrologueStage.Shop?(prologueElapsed<6?"那批货物消失后，我失去了一切。":prologueElapsed<13?"债主：开门！今天必须还钱！":"这座城没有我的容身之处了。"):prologueStage==PrologueStage.Voyage?(prologueElapsed<10?"下一艘商船，前往白帆码头。":"远方就是浮空港。也许这里还有机会。"):"商人：你先躲在这里。码头正缺人送货。";
-   if(prologueStage==PrologueStage.Confrontation)line=prologueElapsed<2.4f?"债主：就是这个商人！抓住他！":prologueElapsed<6.9f?"债主：欠的钱怎么还？！":"有人来了！快走！";
+   string line=prologueStage==PrologueStage.Shop?(prologueElapsed<6?"七号船失踪了。商会要我独自赔偿整船货。":prologueElapsed<13?"门外有人喊，七号船的货款今天到期。":"可我昨夜收到了水手的信，船还在。"):prologueStage==PrologueStage.Voyage?(prologueElapsed<10?"信上只写了四个字，白帆码头。":"只要找到原账，我就能证明货物没有丢。"):"麦穗说，等他们走了，去找码头领班阿岚。";
+   if(prologueStage==PrologueStage.Confrontation)line=prologueElapsed<2.4f?"追债人喊道，别让她带着信上岸！":prologueElapsed<6.9f?"同伙低声说，拿到信就走，别惊动领班。":"麦穗在招手，快进面包房！";
    StoryLine(line,prologueStage==PrologueStage.Welcome);
    if(prologueStage==PrologueStage.Welcome){
     Text("浮空港",w/2-210,h*.36f,58,cream,true,420);

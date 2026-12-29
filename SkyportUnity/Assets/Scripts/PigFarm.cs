@@ -10,6 +10,7 @@ public class PigSave {
  [Serializable]
  public class Pig {
   public int id,kg,health,clean,water,food;
+  public bool litterTaken;
   public long since;
   public string Name => (id%2==1?"桃桃":"栗子")+" · "+id;
   public string Stage => kg<30?"仔猪":kg<50?"育肥":"成猪";
@@ -51,6 +52,14 @@ public class PigSave {
   }else{
    if(p.id==0)return "请先入栏";
    switch(action){
+    case "sack":
+     if(feed!=0||p.kg>=60||p.food>0)return "还有余粮";
+     if(cash<2)return "饲料需 2 金，也可用玉米加工";
+     cash-=2;feed+=2;break;
+    case "collect":
+     if(p.kg<60||p.litterTaken)return "这一窝还不能领";
+     if(stock>=9999)return "库存已满";
+     p.litterTaken=true;stock++;break;
     case "feed":
      if(p.kg>=60 || p.food>0)return "已长足或仍有余粮";
      if(p.water==0)return "先给水槽加水";
@@ -89,13 +98,16 @@ public partial class Pass {
   long now=FarmNow();int old=save.slots[pigSelection].At(now).Price;
   pigHint=save.Apply(pigSelection,action,now,ref life.feed,ref life.stock[1],ref state.cash);
   if(pigHint!="")return;
-  pigHint=action=="sell"?"已出售，收入 "+old+" 金":action=="feed"?"投喂成功，消耗 1 份玉米饲料":
+  if(action=="feed")state.errands|=FedPig;
+  if(action=="collect")state.errands|=RaisedPig;
+  pigHint=action=="collect"?"仔猪已入库，可放入空栏":action=="sack"?"买到两份饲料，点喂猪":
+   action=="sell"?"已出售，收入 "+old+" 金":action=="feed"?"投喂成功，消耗 1 份玉米饲料":
    action=="clean"?"围栏已清理":action=="water"?"水槽已加满":"仔猪已入栏";
   Persist();
  }
  void PigMenu(){
   var save=Pen();
-  float x=(W-510)/2,y=(Ht-528)/2+4;
+  float x=(W-510)/2,y=(Ht-528)/2+7;
   if(save==null||!save.Valid||life.stock==null||life.stock.Length<2){
    Text("牧场数据异常，请重新进入",x+22,y+100,18,hot);return;
   }
@@ -116,14 +128,15 @@ public partial class Pass {
   }else{
    Text(p.Stage+"   "+p.kg+" 公斤    健康 "+p.health+"    饥饿 "+p.Hunger,x+22,y+192,20,cream);
    Text("清洁 "+p.clean+"/6     水量 "+p.water+"/6     余粮 "+p.food+"/4",x+22,y+227,18,mint);
-   string status=p.kg>=60?"已长足，可以出售":p.food==0?"饲料已耗尽，暂停增重":p.water==0?"缺水，暂停增重":
+   string status=p.kg>=60?"已长足，可领一窝或出售":p.food==0?"饲料已耗尽，暂停增重":p.water==0?"缺水，暂停增重":
     "增重中 · "+((p.since+15999-now)/1000)+" 秒后 +2 公斤";
    Text(status+(p.clean==0?"  ·  脏污损害健康":""),x+22,y+264,17,gold);
-   if(Btn(x+20,y+286,150,53,"投喂 1 份"))PigDo("feed");
+   bool collect=p.kg>=60&&!p.litterTaken;
+   if(Btn(x+20,y+286,150,53,collect?"领仔猪":life.feed==0?"买料 2 金":"投喂 1 份"))PigDo(collect?"collect":life.feed==0?"sack":"feed");
    else if(Btn(x+180,y+286,150,53,"加水"))PigDo("water");
    else if(Btn(x+340,y+286,150,53,"清理"))PigDo("clean");
    else if(Btn(x+20,y+354,470,53,(pigConfirm==p.id?"确认出售 ":"出售 ")+p.Name+" · "+p.Price+" 金")){
-    if(pigConfirm==p.id)PigDo("sell");else pigConfirm=p.id;
+    if(pigConfirm==p.id)PigDo("sell");else{pigConfirm=p.id;pigHint=collect?"还可先领一只仔猪，卖出会放弃领取。":"再次点击确认，出售后不可撤回。";}
    }
   }
   Text(pigHint,x+22,y+484,17,Color.white,false,462);
@@ -131,7 +144,7 @@ public partial class Pass {
 
  // Two reusable rigs in the existing fenced yard centred at (8,-12).
  class PigRig {
-  public Transform root,body,head,grain,water,dirt;
+  public Transform root,body,head,grain,water,dirt,young;
   public Transform[] legs=new Transform[4];
   public int id;
   public PigSave.Pig source,view;
@@ -149,6 +162,8 @@ public partial class Pass {
   r.water=f.Finish("Water",yard,toon);
   f=new Form();f.RoundProp(new V(.4f,.01f,.5f),new V(.67f,.02f,.49f),Hex(0x765239));
   r.dirt=f.Finish("Mud",yard,toon);
+  f=new Form();FarmModel(f,FarmCrop.Pig,false);
+  r.young=f.Finish("Piglet awaiting collection",yard,toon);
   r.root=Node("Pig",yard,V.zero);
   Color skin=Hex(i==0?0xffb49f:0xf7ceab),rose=Hex(0xe97677);
   f=new Form();f.Ball(V.zero,new V(.46f,.43f,.68f),skin,16);
@@ -182,6 +197,11 @@ public partial class Pass {
     r.source=a;r.view=a.At(now);
    }
    var p=r.view;
+   r.young.gameObject.SetActive(p.kg>=60&&!p.litterTaken);
+   if(r.young.gameObject.activeSelf){
+    r.young.localPosition=new V(.74f,.035f+.019f*Sin(time*9),-.45f+.7f*Sin(time*.8f));
+    r.young.localRotation=Quaternion.Euler(0,90-90*Cos(time*.8f),0);
+   }
    r.root.gameObject.SetActive(p.id!=0);
    r.grain.gameObject.SetActive(p.food>0);
    r.dirt.gameObject.SetActive(p.id!=0 && p.clean<=2);

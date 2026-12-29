@@ -72,14 +72,14 @@ public partial class Pass{
 #endif
   BindJournal();
  }
- Rect autoRect=>Handheld?new Rect(28,CommissionJourney&&!Safe?342:295,158,64):new Rect(96,CommissionJourney&&!Safe?155:106,134,41);
+ Rect autoRect=>Handheld?new Rect(28,(LogOn||CommissionJourney)&&!Safe?342:295,158,64):new Rect(96,(LogOn||CommissionJourney)&&!Safe?155:106,134,41);
  Rect townGoalRect=>Handheld?new Rect(35,277,278,57):new Rect(95,99,230,51);
   bool DockContext=>hero!=null&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&DockEntranceNear(Place("dock"));
   Rect DockTalkRect=>new Rect(W/2-145,Ht-229,290,64);
   bool DeliveryAtDestination=>state.parcel&&DockEntranceNear(Place("bread"));
-  bool GardenContext=>hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&(InBed||aim==-2);
+  bool GardenContext=>hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&!OnCauseway&&(InBed||AtPump);
   bool GardenSaleGuide=>GardenContext&&Merchandise()>0;
-  bool TownGoalVisible=>GardenContext?GardenSaleGuide:!bridgeHint&&!DockContext&&!InQuarry&&!CapitalExploring&&page==0&&(DeliveryRouteVisible&&!DeliveryAtDestination||!state.parcel&&!state.delivery&&(JourneyChoices||MerchantGuideVisible||CapitalGuideVisible));
+  bool TownGoalVisible=>LogOn?walking==null:GardenContext?GardenSaleGuide:!bridgeHint&&!DockContext&&!InQuarry&&!CapitalExploring&&page==0&&(DeliveryRouteVisible&&!DeliveryAtDestination||!state.parcel&&!state.delivery&&(JourneyChoices||MerchantGuideVisible||CapitalGuideVisible));
   bool MerchantGuideVisible=>hero!=null&&page==0&&!PrologueActive&&!InQuarry&&!CapitalExploring&&Safe&&!inspect&&!Inside&&!aboard&&walking==null&&pin==null&&!state.parcel&&!state.delivery;
   int MerchantOpeningCapital=>data.shop+9;
   string MerchantGuideLabel=>life.shops>0?"经营商铺  >":state.cash>=MerchantOpeningCapital?"开店 · 第一批进货  >":"开店资金  "+Coins(state.cash)+" / "+MerchantOpeningCapital+" 金";
@@ -117,7 +117,8 @@ public partial class Pass{
   if(MineFocused)hotbarFinger=-1;else HotbarInput();
   if(page!=1)keypad=0;
   touchHeld=false;
-  if(page!=4&&Input.GetKeyDown(KeyCode.Tab))page=page==1?0:1;
+  if(page!=4&&Input.GetKeyDown(KeyCode.Tab)){if(page==1||page==14)page=0;else OpenDesk();}
+  if(Input.GetKeyDown(KeyCode.M)&&LogArea){if(page==13)page=0;else if(page==0)OpenLog();}
   if(Input.GetKeyDown(KeyCode.Escape)){page=0;inspect=false;}
   if(page==6){
    if(Input.GetKeyDown(KeyCode.DownArrow))drawerChoice=(drawerChoice+1)%6;
@@ -129,7 +130,8 @@ public partial class Pass{
   if(page==0){
    if(Input.GetKeyDown(KeyCode.Space))RequestJump(.16f);
    if(Input.GetKeyDown(KeyCode.LeftShift)||Input.GetKeyDown(KeyCode.K))RequestRoll(.18f);
-   if(Input.GetKeyDown(KeyCode.J)&&!AtFishingSpot){FlashTouch(TouchAttack);Strike();}
+   if(WorkingHere&&(Input.GetKeyDown(KeyCode.J)||Input.GetKeyDown(KeyCode.F)))WorkNow();
+   else if(Input.GetKeyDown(KeyCode.J)&&!AtFishingSpot){FlashTouch(TouchAttack);Strike();}
    if(Input.GetKeyDown(KeyCode.L)&&MineFocused)RequestTideSkill();
    if(Input.GetKeyDown(KeyCode.I)&&MineFocused)RequestGaleSkill();
    if(!CapitalExploring&&Input.GetKeyDown(KeyCode.F6))Injure(false);
@@ -160,7 +162,7 @@ public partial class Pass{
       else if(hit==MineHudLayout.Action.GaleSkill){ManualTrace("touch-gale");RequestGaleSkill();}
       else if(moveFinger<0&&layout.CanMove(q.x,q.y,MineInteractVisible)){moveFinger=t.fingerId;anchor=pos;}
      }else{
-     if(AtFishingSpot&&FishTouch(MapTouch(pos)))continue;
+     if(WorkHit(MapTouch(pos))||LogHit(MapTouch(pos))||AtFishingSpot&&FishTouch(MapTouch(pos)))continue;
      int slot=HotbarHit(pos);
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
      var local=MapTouch(pos);
@@ -169,7 +171,7 @@ public partial class Pass{
      if(moveFinger<0&&pos.x<Screen.width*.46f&&pos.y<Screen.height*.6f){moveFinger=t.fingerId;anchor=pos;}
      else{
       var d=new Vector2(Screen.width-padR-pos.x,pos.y-padB)/scale;
-      if(Vector2.Distance(d,attackPos)<=92){attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
+      if(Vector2.Distance(d,attackPos)<=92&&!WorkingHere){attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
       else if(Vector2.Distance(d,jumpPos)<=72)RequestJump(.28f);
       else if(Vector2.Distance(d,rollPos)<=72)RequestRoll(.25f);
      }
@@ -184,7 +186,7 @@ public partial class Pass{
   moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
   if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
   var mouseLocal=MapTouch(Input.mousePosition);
-  if(Input.GetMouseButtonDown(0)&&page==0&&!(AtFishingSpot&&FishTouch(mouseLocal))&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!LocalChart.Contains(mouseLocal)&&HotbarHit(Input.mousePosition)==-1&&!HotbarRect.Contains(mouseLocal)&&(!TownGoalVisible||!townGoalRect.Contains(mouseLocal))&&(!ReliefNoticeVisible||!ReliefNoticeRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
+  if(Input.GetMouseButtonDown(0)&&page==0&&!WorkHit(mouseLocal)&&!LogHit(mouseLocal)&&!(AtFishingSpot&&FishTouch(mouseLocal))&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!LocalChart.Contains(mouseLocal)&&HotbarHit(Input.mousePosition)==-1&&!HotbarRect.Contains(mouseLocal)&&(!TownGoalVisible||!townGoalRect.Contains(mouseLocal))&&(!ReliefNoticeVisible||!ReliefNoticeRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
    anchor=Input.mousePosition;drag=true;
   }
   if(!Input.GetMouseButton(0)||page!=0)drag=false;
@@ -277,7 +279,8 @@ public partial class Pass{
   if(GardenContext){
    title="农场经营";note=GardenSaleGuide?"收成价值 "+Merchandise()+" 金":aim==-2?"补水后可继续灌溉":aim>=0?GardenVerb(aim):"面向地块，种植或收获";
   }
-  bool goal=TownGoalVisible;
+  if(LogOn)JournalHud(ref title,ref note);
+  bool goal=!LogOn&&TownGoalVisible;
   QuestLine(title,note);
   if(goal){
    var r=townGoalRect;
@@ -301,7 +304,7 @@ public partial class Pass{
   DrawTouchJoystick(center,96,stick,drag);
   if(Circle(w-rollPos.x,h-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
   if(Circle(w-jumpPos.x,h-jumpPos.y,66,TouchJump))RequestJump(.28f);
-  if(!DrawFishingControl()&&Circle(w-attackPos.x,h-attackPos.y,92,TouchAttack,touchHeld))Strike();
+  if(!DrawWorkControl()&&!DrawFishingControl()&&Circle(w-attackPos.x,h-attackPos.y,92,TouchAttack,touchHeld))Strike();
 
   if((!Safe||InQuarry)&&Btn(autoRect.x,autoRect.y,autoRect.width,autoRect.height,autoFight?"自动攻击":"手动攻击",!autoFight)&&Time.unscaledTime>=touchUntil)autoFight=!autoFight;
 
@@ -320,6 +323,9 @@ public partial class Pass{
   DrawHotbar();
  }
  void Panel(){
+  if(page==13){DrawJournal();return;}
+  if(page==14){DrawTradeLesson();return;}
+  if(page==15){DrawStoryTalk();return;}
   if(page==12){CapitalGuideMenu();return;}
   if(page==11){DockServices();return;}
   if(page==10){ReliefBoard();return;}

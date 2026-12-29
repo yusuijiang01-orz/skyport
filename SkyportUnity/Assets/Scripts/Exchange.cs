@@ -148,7 +148,10 @@ public partial class Pass {
 #else
   if(Chapter(x+387,y+369,226,46,"历史仓位"))page=7;
 #endif
-  if(rows.Count==0)Text(book==0?"暂无持仓，右侧可选择金额下单":"暂无限价挂单",x+29,y+480,18,cream);
+  if(rows.Count==0){
+   Text(book==0?"先选公司，右侧输入金额，买入后在这里卖出。":"限价未到时资金会冻结，点撤单退回。",x+29,y+467,21,cream,false,570);
+   Text(shared?"没有钻石？点右上角兑换金币或钻石。":"余额不足时，去码头送货或卖出收成。",x+29,y+512,19,mint,false,564);
+  }
   GUI.BeginGroup(LedgerArea);
   float left=x;x=-22;
   for(int i=FloorToInt(bookScroll.offset/106);i<rows.Count;i++){
@@ -178,7 +181,7 @@ public partial class Pass {
   if(Chapter(x+222,y+150,216,48,"限价",limitMode)){limitMode=true;quoteLimit=Round(now*100)/100;}
   if(limitMode){
    if(Btn(x+6,y+212,432,51,"委托价   "+Money(quoteLimit)+"   ·   点击修改")){digits="";keypad=2;}
-  }else Text("按当前模拟行情立即成交",x+16,y+237,18,cream);
+  }else Text(spotMode?"市价立即成交，点下方金额或比例":"开多看涨，开空看跌。杠杆会放大亏损。",x+16,y+237,19,cream,false,420);
   if(Btn(x+6,y+275,432,54,(spotMode?"买入金额  ":"保证金  ")+Balance(Funds)+Currency+"   ·   点击修改")){digits="";keypad=1;}
   for(int i=0;i<5;i++)if(Btn(x+6+i*87,y+342,81,48,parts[i]+"%",budget<0&&portion==i)){portion=i;budget=-1;}
   if(!spotMode){
@@ -192,8 +195,9 @@ public partial class Pass {
   }
   if(OrderButton(x+6,spotMode?432:210,spotMode?"买入现货":"开多",Hex(0x336854)))Submit(1,Funds,limitMode?quoteLimit:0);
   if(!spotMode&&OrderButton(x+224,214,"开空",Hex(0xb44256)))Submit(-1,Funds,limitMode?quoteLimit:0);
-  Text(spotMode?"现货无强平  ·  挂单可撤回":"每单独立  ·  维持保证金 4%",x+12,y+586,16,cream);
-  Text(shared?"服务器持续结算  ·  模拟交易":"离线行情最多补算 24 小时",x+12,y+612,15,Color.white);
+  if(Btn(x+271,y+571,166,56,"买卖练习")){StartLesson();return;}
+  Text(spotMode?"现货无强平 · 挂单可撤":"杠杆放大亏损 · 可能强平",x+12,y+586,16,cream,false,245);
+  Text(shared?"服务器持续结算  ·  模拟交易":"离线行情最多补算 24 小时",x+12,y+612,15,Color.white,false,245);
  }
 }
 
