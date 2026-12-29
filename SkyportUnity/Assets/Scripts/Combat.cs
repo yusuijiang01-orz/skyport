@@ -218,7 +218,8 @@ public partial class Pass{
     m.stun=m.vy=0;m.shove=V.zero;
    }
    Tint(m,1);
-   kick=impacts==3?.030f:.013f;if(!aerial)freeze=impacts==3?.065f:impacts==2?.038f:.029f;
+   if(aerial)kick=.013f;
+   else{kick=impacts==3?.067f:.036f;freeze=impacts==3?.082f:.042f;}
    int baseDamage=QuarryGuardian(m)?QuarryDuelRules.Damage(m.exposed,impacts):m.exposed?2:1;
    int damage=WeaponProgression.Damage(life.weaponRank,impacts,baseDamage);
    m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);ManualTrace(aerial?"air-damage":"melee-damage",m.lastDamage);

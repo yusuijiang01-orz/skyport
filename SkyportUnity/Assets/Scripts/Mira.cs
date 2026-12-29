@@ -41,8 +41,7 @@ public partial class Pass{
    bool tide=(Act)i==Act.TideSkill,gale=(Act)i==Act.GaleSkill,counter=(Act)i==Act.CounterStep,airStrike=(Act)i==Act.AirStrike;
    string path="Mio/"+(tide||gale?Act.Guard:counter?Act.Run:airStrike?Act.Air:(Act)i);
    var asset=Resources.Load<AnimationClip>(path);
-   bool groundCut=(Act)i==Act.Combo||(Act)i==Act.Recover1||(Act)i==Act.Recover2;
-   var p=AnimationClipPlayable.Create(rig,groundCut?Resources.Load<AnimationClip>("Mio/Guard"):asset);
+   var p=AnimationClipPlayable.Create(rig,asset);
    p.SetSpeed(0);
    clips[i]=new TrackData{handle=p,length=tide?TideSkillRules.Duration:gale?GaleSkillRules.Duration:counter?CounterStepDuration:airStrike?.54f:asset.length,offset=tide||gale?.10f:counter?.12f:airStrike?.18f:0,travel=Resources.Load<Travel>(tide?"Mio/ComboTravel":path+"Travel").z,loop=!tide&&!gale&&!counter&&!airStrike&&asset.isLooping};
    rig.Connect(p,0,mixer,i);
@@ -147,7 +146,6 @@ public partial class Pass{
   if(next==Act.Jump)Cue(4);
   if(next==Act.Land)BarefootContact(next);
   if(next==Act.Roll)Cue(6);
-  if(next==Act.Combo)StartCuts();
   if(next==Act.Roll||next==Act.Hurt||next==Act.Fall||next==Act.Knock||next==Act.Idle){
    points=0;if(glint)glint.enabled=false;
   }
@@ -167,11 +165,11 @@ public partial class Pass{
    c.weight=Lerp(c.from,active?1:0,k);
    mixer.SetInputWeight(i,c.weight);
    if(c.weight<=0&&!active)continue;
-   if(active||i!=(int)Act.Combo)c.t+=dt*(active?rate:1);
+   c.t+=dt*(active?rate:1);
    if(c.loop)c.t%=c.length;else c.t=Min(c.t,c.length);
-   c.handle.SetTime(i>=(int)Act.Combo&&i<=(int)Act.Recover2?.10f:(i==(int)Act.TideSkill||i==(int)Act.GaleSkill)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
+   c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
   }
-  rig.Evaluate(0);var combo=clips[(int)Act.Combo];PoseCuts(combo.t,combo.weight);
+  rig.Evaluate(0);
   var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);CarryBladeInRoll();FootstepAfterPose(dt,footBefore,footAdvance);FollowHair(dt);
   blade.gameObject.SetActive(BladeVisible);
  }
@@ -303,10 +301,7 @@ public partial class Pass{
    else if(airTime>.715f)attackRequest=.33f;
    return;
   }
-  if(act==Act.Combo){
-   if(current.t>=2.09f)attackRequest=.29f;
-   else chain=Max(chain,current.t>=.44f?3:2);
-  }
+  if(act==Act.Combo)chain=Min(3,chain+1);
   else if(act==Act.CounterStep)counterChain=Min(3,counterChain+1);
   else attackRequest=.23f;
  }
@@ -320,7 +315,7 @@ public partial class Pass{
  void Tick(float dt,Vector2 axis,bool attackHeld,bool simulate){
   // Keep the same elapsed time on slow frames. A fast edge can change
   // direction twice inside one WebGL frame, so sample the actual rig in steps.
-  bool armed=act==Act.Combo||act==Act.GaleSkill||act==Act.TideSkill||act==Act.AirStrike;
+  bool armed=act==Act.GaleSkill||act==Act.TideSkill||act==Act.AirStrike;
   int n=armed?Clamp(CeilToInt(dt*55),1,5):1;
   for(int j=0;j<n;j++)MotionStep(dt/n,axis,attackHeld,simulate);
  }
@@ -332,6 +327,7 @@ public partial class Pass{
   if(axis.magnitude>.1f||page!=0||rollRequest>0||jumpRequest>0||attackRequest>0||attackHeld||tideSkill.Requested||galeSkill.Requested)inspect=false;
   if(walking!=null&&(axis.magnitude>.1f||jumpRequest>0||attackRequest>0||attackHeld||rollRequest>0||tideSkill.Requested||galeSkill.Requested||Down))Halt();
   if(freeze>0){
+   if(act==Act.Combo){freeze-=dt;return;}
    float paused=Min(dt,freeze);freeze-=paused;dt-=paused;
    if(dt<.00001f)return;
   }
@@ -348,9 +344,9 @@ public partial class Pass{
   }
   if((act==Act.TideSkill||act==Act.GaleSkill)&&t>=current.length)Play(Act.Guard,.11f);
   if(act==Act.Combo){
-   if(pressing)chain=Max(chain,t>=.57f?3:2);
-   if(chain==1&&t>=13f/30)Play(Act.Recover1,.235f);
-   else if(chain==2&&t>=29f/30)Play(Act.Recover2,.245f);
+   if(pressing)chain=3;
+   if(chain==1&&t>=13f/30)Play(Act.Recover1,.09f);
+   else if(chain==2&&t>=29f/30)Play(Act.Recover2,.09f);
    else if(t>=2.33f||(t>=1.94f&&axis.magnitude>.1f))Play(Act.Guard,.16f);
   }
   if(Recovering&&(current.t>.68f||current.t>.19f&&axis.magnitude>.1f))Play(Act.Guard,.13f);
@@ -428,11 +424,16 @@ public partial class Pass{
   else if(act==Act.GaleSkill){Face(galeDirection,dt);rate=1f;}
   else if(act==Act.CounterStep){Face(counterDirection,dt);rate=1f;}
   else if(act==Act.Combo){
-   // Commit the cut once the blade accelerates. Re-aim only in the next preparation.
-   if(current.t<.135f||current.t>.37f&&current.t<.56f||current.t>1&&current.t<1.35f){
-    if(direction.sqrMagnitude>.15f)Face(direction,dt);
-    else if(target!=null)Face(target.obj.position-hero.position,dt);
+   float frame=30*current.t;
+   rate=Min(Abs(frame-7.5f),Min(Abs(frame-21.5f),Abs(frame-48)))<1.3f?.82f:1.14f;
+   // Shorten only the committed three-hit bridge, after impact two's active
+   // window and before the finisher's contact. Root curve and hit frames stay
+   // authored; easing protects the visible anticipation and heavy hit-stop.
+   if(chain==3&&frame>26&&frame<44){
+    float bridge=SmoothStep(0,1,Clamp01((frame-26)/3f))*SmoothStep(0,1,Clamp01((44-frame)/4f));
+    rate+=.94f*bridge;
    }
+   if(target!=null&&current.t<1.64f)Face(target.obj.position-hero.position,dt);
   }else if(Ready||Flying)Face(direction,dt);
   V locomotionStart=hero.position;
   if(Ready||Flying||act==Act.Land){
@@ -451,7 +452,6 @@ public partial class Pass{
   float before=current.t;
   if(act==Act.TideSkill&&dt>0)rate=TideSkillRules.PoseStep(before,dt)/dt;
   if(act==Act.GaleSkill&&!undertow)rate=1.18f;
-  if(act==Act.Combo)AdvanceCut(before,before+dt*rate);
   if(act==Act.TideSkill){
    float next=before+rate*dt;
    float stride=TideSkillRules.TravelAt(next)-TideSkillRules.TravelAt(before);
@@ -465,9 +465,10 @@ public partial class Pass{
    float travel=counterLimit*(CounterProgress(current.t)-CounterProgress(before));
    if(travel>0)TravelBy(counterDirection*travel);
   }
-  if(act==Act.Roll||act==Act.Knock||act==Act.Fall){
+  if(act==Act.Roll||act==Act.Combo||act==Act.Knock||act==Act.Fall||Recovering){
    float from=current.offset+before,to=current.offset+current.t;
    float dz=current.travel.Evaluate(to)-current.travel.Evaluate(from);
+   if(act==Act.Combo&&target!=null&&dz>0)dz=Min(dz,Max(0,V.Distance(target.obj.position,hero.position)-1.05f));
    TravelBy(act==Act.Roll?rollDir*Max(0,dz):hero.forward*dz);
   }
   UpdateGale(before,current.t,simulate);
