@@ -38,10 +38,12 @@ Shader "Port/ClearTide" {
     float alpha=lerp(.39,.94,depth)+sparkle*.29;
     if(_Creel.w>0.5 && i.p.y>_Creel.w-.12 && distance(st,_Creel.xy)<.72){
      float d=length(st-_Creel.xy);
-     float ripple=sin(59*d-t*5+wave*.35);
-     c=lerp(half3(.05,.41,.37),half3(.63,.94,.88),.32+.16*ripple);
+     float2 eddy=tex2D(_LichenRelief,st*.68+float2(-.021,.064)*t).gr*2-1;
+     float ripple=sin(46*d-t*4+wave*.41)*saturate(1-_Creel.z*.79)+.8*eddy.x;
+     c=lerp(half3(.04,.34,.33),half3(.64,.9,.91),.44+.14*ripple+.22*eddy.y);
+     c+=half3(.56,.61,.55)*smoothstep(.43,.79,eddy.x+eddy.y);
      c+=.52*(1-smoothstep(.01,.035,abs(d-_Creel.z*.83)));
-     alpha=.35;
+     alpha=.38+.10*eddy.y;
     }else if(_Spray<.5 && st.x>12.6) {
      float2 swell=tex2D(_LichenRelief,st*.084+float2(.019,.044)*t).rg*2-1;
      float2 chop=tex2D(_LichenRelief,st.yx*float2(.22,.15)+float2(-.057,.019)*t+swell*.044).gr*2-1;
@@ -65,9 +67,9 @@ Shader "Port/ClearTide" {
       float pool=1-smoothstep(1.,4.4,d);
       c=lerp(c,half3(.06,.48,.51)+.08*crest+.04*chop.x,pool*.68);
       alpha=lerp(alpha,.42,pool);
-      float wavefront=abs(frac(d*2.35-_Time.y*1.24+.067*chop.y)-.5);
-      float rings=(1-smoothstep(.015,.06,wavefront))*(1-smoothstep(.1,1.2,d));
-      rings+=1-smoothstep(.01,.04,abs(d-_FloatWake.w*1.52));
+      float wavefront=abs(frac(d*2.75-_Time.y*1.38+.154*chop.y)-.5);
+      float rings=(1-smoothstep(.015,.06,wavefront))*(1-smoothstep(.04,.88,d))*(.6+.36*swell.x);
+      rings+=(1-smoothstep(.53,1.1,_FloatWake.w))*(1-smoothstep(.006,.027,abs(d+.034*swell.x-_FloatWake.w*1.28)));
       c+=half3(.54,.83,.85)*rings*_FloatWake.z;
       alpha=saturate(alpha+.36*rings);
      }

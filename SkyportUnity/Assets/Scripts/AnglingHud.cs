@@ -68,7 +68,9 @@ public partial class Pass {
  }
  bool DrawFishingControl()=>AtFishingSpot&&FishingHUD();
  bool FishingHUD(){
-  if(bucketMenu){FishStock();return true;}
+  if(bucketMenu){FishStock();
+   if(fade>0){Box(new Rect(41,Ht-130,340,62),night,14);Text(message,41,Ht-99,19,cream,true,340);}
+   return true;}
   if(!AtFishingSpot)return false;
    var c=castLine;
   Rect a=FishButton,b=FishExit;
@@ -94,7 +96,7 @@ public partial class Pass {
    string line=!prize?"未能放入，已放回":k<6?(record?"本机新纪录":"本机最长 "+bestCm+" 厘米")+"  ·  可烤制":k==7?"海龟可以放回大海":k<9?"已放入鱼桶":"已收入渔获";
    Text(lost?"观察浮漂，张力保持在青色区":line,x+28,top+139,17,mint,false,321);
    if(prize&&FishOption(new Rect(x+24,top+178,316,56),SellLabel(k),FishPrices[k]>0))TradeCatch(k);
-   RodAction(a,Handheld?"结束":"结束 F");return true;
+   RodAction(a,Handheld?"再抛一竿":"再抛 F");return true;
   }
   if(c.phase==CastPhase.Lift||c.phase==CastPhase.Drop){
    if(c.phase==CastPhase.Lift&&c.elapsed>.76f){
@@ -106,7 +108,7 @@ public partial class Pass {
   bool charge=c.phase==CastPhase.Charge,reel=c.phase==CastPhase.Reel,bite=c.phase==CastPhase.Bite;
   float v=reel?c.tension:charge?c.Reach:bite?1-c.elapsed/c.Window:0;
   string label=charge?"松手抛竿":reel?c.tension>.73f?"松手卸力":"按住收线":bite?"立即提竿":"等咬钩";
-  string hint=charge?(Handheld?"左右滑动瞄准":"A / D 调整方向"):reel?c.tension>.76f?"松手卸力":c.tension<.23f?"快收紧鱼线":c.run>.62f?"鱼在冲刺":"稳住张力":bite?"浮漂沉了，提竿！":c.phase==CastPhase.Flight?"鱼线放出":c.Nibble>.1f?"试饵，先别动":"等浮漂完全下沉";
+  string hint=charge?(openBay?(Handheld?"左右滑动瞄准":"A / D 调整方向"):"松手抛竿"):reel?c.tension>.76f?"松手卸力":c.tension<.23f?"快收紧鱼线":c.run>.62f?"鱼在冲刺":"稳住张力":bite?"浮漂沉了，提竿！":c.phase==CastPhase.Flight?"鱼线放出":c.Nibble>.1f?"试饵，先别动":"等浮漂完全下沉";
   string caption=reel?"剩余 "+(Vector3.Distance(waterHit,fishNear)).ToString("0.0")+" 米":charge?c.Reach<.38f?"浅滩":c.Reach<.76f?"湾口":"深水":waterHit.y<1?"溪流":openBay?"白帆栈桥":"海湾";
   Box(new Rect(x,y,469,120),Wash(oldInk,.88f),12);
   Heading(hint,x+24,y+37,23,bite?paperGold:cream,false,263);

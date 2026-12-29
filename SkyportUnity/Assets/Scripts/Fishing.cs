@@ -301,7 +301,10 @@ public partial class Pass {
   if(c.phase==CastPhase.Landed&&c.species<9&&c.elapsed<.55f&&c.elapsed+dt>=.55f){SampleSound(53,1,33);if(prize)Cue(18);}
   if(c.phase==CastPhase.Landed||c.phase==CastPhase.Lost){
    if(!held)buttonReleased=true;
-   if(c.elapsed>.42f&&held&&buttonReleased){CancelFishing();return;}
+   if(c.elapsed>.42f&&held&&buttonReleased){
+    c.Cancel();fishClock=crank=clickClock=fishPulse=fishShake=0;
+    prize=record=tense=buttonReleased=false;PrepareFishingGear();
+   }
   }
   fishClock+=dt;fishPulse=Max(0,fishPulse-dt);fishShake=Max(0,fishShake-dt);
   var before=c.phase;

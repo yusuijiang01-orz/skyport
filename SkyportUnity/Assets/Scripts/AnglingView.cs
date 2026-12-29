@@ -229,6 +229,12 @@ public partial class Pass {
   if(hunting&&k>=9||done&&k<9){target.body.gameObject.SetActive(false);return;}
   if((hunting||reel)&&waterHit.y<1)p0.y=waterHit.y-.046f;
   float length=k>=9?k==9||k==12?.24f:.43f:c.cm*.01f;
+  if(drop&&k<9){
+   float turn=RodEase(t,.69f,1.07f);
+   float angle=time*.67f;
+   var facing=Quaternion.Slerp(Quaternion.LookRotation(direction,up),Quaternion.LookRotation(new V(-Sin(angle),0,Cos(angle)),V.up),turn);
+   direction=facing*V.forward;up=facing*V.up;length=Lerp(length,CreelScale(k),turn);
+  }
   target.Pose(p0,direction,up,Max(.18f,length),fishClock*(reel?1.75f:1),reel?1.21f:.80f);
  }
  void FishingCamera(){

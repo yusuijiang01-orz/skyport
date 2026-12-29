@@ -177,16 +177,19 @@ public partial class Pass {
   }
   for(int i=residentsCount;i<residents.Length;i++)if(residents[i]!=null)residents[i].body.gameObject.SetActive(false);
  }
+ static float CreelScale(int k)=>k<6?Lerp(.21f,.43f,InverseLerp(12,85,Longest[k])):.27f;
  void SwimInBucket(){
   for(int j=0;j<residentsCount;j++){
    var fish=residents[j];
    float t=time*(.67f+.064f*(j%3))+j*6.28f/residentsCount;
-   float radius=.32f-.11f*(j%2);
+   float radius=.292f-.112f*(j%2)+.036f*Sin(time*1.56f+j);
    V tangent=new V(-Sin(t),0,Cos(t));
-   float length=fish.kind<6?Lerp(.21f,.43f,InverseLerp(12,85,Longest[fish.kind])):.27f;
+   float length=CreelScale(fish.kind);
+   float entry=prize&&j==0&&castLine.phase==CastPhase.Landed?RodEase(castLine.elapsed,0,.76f):1;
+   radius*=entry;
    V p=TankSurface+new V(radius*Cos(t),-.108f-.043f*(j%4)+.02f*Sin(3*t),radius*Sin(t));
    if(fish.kind==6)p.y=creel.position.y+.106f;
-   fish.Pose(p+tangent*length*.43f,tangent,V.up,length,time+j,.59f);
+   fish.Pose(p+tangent*length*.43f*entry,tangent,V.up,length,time+j,1.12f-.54f*entry);
   }
  }
 }
