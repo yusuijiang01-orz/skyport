@@ -34,7 +34,7 @@
 <div id="welcomeActions" aria-label="游戏主菜单">
  <button id="quickGuest" type="button" class="primary-action chosen" data-hint="游客进度保存在本机">开始游戏</button>
  <button id="accountEntry" type="button" class="secondary-action" data-hint="使用港民账号同步旅程">账号登录</button>
- <button id="titleOptions" type="button" data-hint="调整音乐、海风与动作音量">声音设置</button>
+ <button id="titleOptions" type="button" data-hint="调整音乐、环境和动作音量">声音设置</button>
  <p class="welcome-local">游客进度保存在本机</p></div>
 <label class="credential">
 <svg aria-hidden="true" viewBox="0 0 28 28"><circle cx="14" cy="9" r="5"/><path d="M4 24C5 13 23 13 24 24M8 24h12"/></svg>
@@ -53,7 +53,7 @@
 
 <section id="prefs" hidden><button style="float:right" id="closePrefs">关闭</button><h3>港湾设置</h3><p id="identity"></p>
 <label>音乐<input type="range" id="music" max="100" value="40"></label>
-<label>海风与环境<input type="range" id="sea" max="100" value="42"></label>
+<label>环境声<input type="range" id="sea" max="100" value="42"></label>
 <label>动作与界面<input type="range" id="effects" max="100" value="60"></label>
 <p id="syncNote"></p><button id="leave">退出登录</button></section>
 
@@ -94,76 +94,152 @@ s.onload=async()=>{window.townPatch=await patch;return createUnityInstance(canva
   if(window.portFirstFrame)finish()
   else{window.addEventListener('port-first-frame',finish,{once:true});setTimeout(finish,4700)}
  }).catch(fail)}
-let sound,buses,noise,beat=0,nextNote=0,zone=0
-const channels=['music','sea','effects']
-function volume(name){
- if(buses)buses[name].gain.setTargetAtTime((+el(name).value/100)**1.4,sound.currentTime,.04)
- localStorage.setItem('vol_'+name,el(name).value)
-}
-for(const name of channels){
- el(name).value=localStorage.getItem('vol_'+name)??el(name).value
- el(name).oninput=()=>volume(name)
-}
-function note(f,d,v,type='sine',delay=0,end=f,bus='effects'){
- if(!sound)return
- const t=sound.currentTime+delay,g=sound.createGain(),osc=type==='noise'?sound.createBufferSource():sound.createOscillator()
- let target=osc
- if(type==='noise'){
-  osc.buffer=noise;const filter=sound.createBiquadFilter();filter.type='bandpass';filter.frequency.value=f;osc.connect(filter);target=filter
- }else{osc.type=type;osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(end,t+d)}
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(bus==='music'?.035:.006));g.gain.exponentialRampToValueAtTime(.0001,t+d)
- target.connect(g).connect(buses[bus]);osc.start(t);osc.stop(t+d+.01)
-}
-function musicLoop(){
- if(!sound||sound.state!=='running')return
- if(nextNote<sound.currentTime)nextNote=sound.currentTime+.05
- while(nextNote<sound.currentTime+.25){
-  const dt=nextNote-sound.currentTime
-  const chord=[[50,57,62,66],[45,52,59,64],[47,54,62,66],[43,50,57,62],[42,49,57,64],[43,50,59,62],[40,47,55,62],[45,52,59,64]][(beat>>3)%8]
-  const hz=n=>440*2**((n-69)/12)
-  const n=chord[[0,2,1,3,2,1,3,2][beat%8]]
-  note(hz(n+12),1.9,.096,'triangle',dt,hz(n+12),'music')
-  if(beat%8===0)note(hz(chord[0]),3,.16,'sine',dt,hz(chord[0]),'music')
-  if(beat%4===2||beat%16===9){
-   const f=hz(chord[2+((beat>>2)%2)]+24)
-   note(f,2.4,.056,'sine',dt,f,'music');note(f*2,1,.009,'sine',dt,f*2,'music')
+// Shared with HarborAudio.cs. Unlock on a gesture and decode only the current soundscape.
+;(()=>{
+ const channels=['music','sea','effects']
+ const scores=['','quay','market','moon','duel'], beds=['','surf','wood','cave','dusk','town','surf']
+ const buses={}, pending=new Map(), decoding=new Map(), voices=new Set(), offsets=new Map()
+ const music={}, sea={}
+ let ctx, folio, loadingFolio, room=1, score=1, focus=0, side=.09, click=0, filter, echo, retry
+ function volume(name){
+  const value=el(name).value
+  if(ctx)buses[name].gain.setTargetAtTime(value/100,ctx.currentTime,.025)
+  localStorage.setItem('vol_'+name,value)
+ }
+ for(const name of channels){
+  const control=el(name)
+  control.value=localStorage.getItem('vol_'+name)??control.value
+  control.oninput=()=>volume(name)
+ }
+ function fetchTrack(name){
+  if(!pending.has(name)){
+   const request=fetch('./audio/'+name+'.mp3?v=__REV__').then(r=>{
+    if(!r.ok)throw Error('Audio HTTP '+r.status)
+    return r.arrayBuffer()
+   }).catch(()=>{pending.delete(name);return null})
+   pending.set(name,request)
   }
-  if(beat%16===0)for(let i=0;i<3;i++)note(1730+i*110,.14,.027,'sine',dt+.18*i,2480,'sea')
-  beat++;nextNote+=.36
+  return pending.get(name)
  }
-}
-function unlock(){
- if(!sound){
-  sound=new (window.AudioContext||window.webkitAudioContext)()
-  buses={};for(const n of channels){buses[n]=sound.createGain();buses[n].connect(sound.destination);volume(n)}
-  noise=sound.createBuffer(1,sound.sampleRate*4,sound.sampleRate)
-  const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
-  const air=sound.createBufferSource(),filter=sound.createBiquadFilter(),wind=sound.createGain()
-  air.buffer=noise;air.loop=true;filter.frequency.value=930;wind.gain.value=.086
-  air.connect(filter).connect(wind).connect(buses.sea);air.start()
-  const swell=sound.createOscillator(),amp=sound.createGain();swell.frequency.value=.17;amp.gain.value=.054;swell.connect(amp).connect(wind.gain);swell.start()
-  setInterval(musicLoop,100)
+ for(const key of ['folio','quay'])fetchTrack(key)
+ function decode(name){
+  if(!decoding.has(name)){
+   const job=fetchTrack(name).then(bytes=>bytes?ctx.decodeAudioData(bytes):null)
+    .catch(()=>null).finally(()=>{pending.delete(name);decoding.delete(name)})
+   decoding.set(name,job)
+  }
+  return decoding.get(name)
  }
- if(sound.state==='suspended')sound.resume().catch(()=>{})
-}
-addEventListener('pointerdown',unlock);addEventListener('keydown',unlock)
-document.addEventListener('visibilitychange',()=>{if(sound){if(document.hidden)sound.suspend();else sound.resume().catch(()=>{})}})
-window.portCue=n=>{
- if(n===1){note(875,.095,.068);note(1312,.08,.035,'sine',.025)}
- if(n===2){note(210,.086,.14,'triangle',0,83);note(770,.081,.13,'noise')}
- if(n===3)note(1310,.35,.25,'noise')
- if(n===4)note(344,.24,.11,'sine',0,680)
- if(n===5){note(280,.16,.17,'triangle',0,65);note(620,.16,.16,'noise')}
- if(n===6)note(815,.38,.3,'noise')
- if(n===7)[659,831,988].forEach((f,i)=>note(f,.48,.083,'sine',i*.074))
- if(n===8)note(1020,1.3,.19,'noise')
- if(n===9){note(670,.18,.26,'noise');note(2410,.13,.15,'noise',.027)}
- if(n===10){note(178,.15,.43,'sine',0,48);note(2180,.09,.43,'noise');note(560,.2,.26,'noise',.012)}
- if(n===12){note(124,.22,.52,'sine',0,39);note(420,.18,.45,'noise');note(1950,.13,.22,'noise',.025)}
- if(n===11){note(3620,.09,.29,'noise');note(1740,.21,.11,'sine',0,1390)}
-}
-window.mioHit=stage=>{note(stage===3?1320:2610,.16,.51,'noise');note(340,.23,.43,'sine',0,59);note(1030+stage*135,.28,.095)}
-document.addEventListener('click',e=>{if(e.target.closest('button'))window.portCue(1)})
+ function retryLater(){
+  clearTimeout(retry)
+  retry=setTimeout(()=>{if(!document.hidden)update()},6000)
+ }
+ async function layer(bus,name){
+  const track=bus==='music'?music:sea
+  if(track.request===name)return
+  track.request=name
+  if(track.name===name)return
+  const buffer=await decode(name)
+  if(track.request!==name)return
+  if(!buffer){track.request=null;retryLater();return}
+  const now=ctx.currentTime, fade=score===4?.85:2.25
+  if(track.source){
+   const {source,gain,started}=track
+   offsets.set(track.name,(now-started)%source.buffer.duration)
+   gain.gain.setTargetAtTime(0,now,fade/5)
+   source.stop(now+fade)
+  }
+  const source=ctx.createBufferSource(),gain=ctx.createGain()
+  source.buffer=buffer
+  source.loop=true
+  gain.gain.value=0
+  gain.gain.setTargetAtTime(1,now,fade/3.5)
+  source.connect(gain).connect(bus==='music'?buses.music:filter)
+  const at=name==='duel'?0:offsets.get(name)||0
+  source.start(now,at)
+  Object.assign(track,{name,source,gain,started:now-at})
+  balance()
+ }
+ function balance(){
+  const now=ctx.currentTime
+  const level=focus===2?.42:focus===1?.56:score===4?.82:1
+  const distance=room===6?.18:room===2||room===4?.58:1.18
+  buses.scoreMix.gain.setTargetAtTime(level,now,.21)
+  buses.bedMix.gain.setTargetAtTime(distance*(score===4?.53:focus?.7:1),now,.37)
+  filter.frequency.setTargetAtTime(room===6?950:14500,now,.3)
+  echo.gain.setTargetAtTime(room===3?.19:room===6?.065:0,now,.12)
+ }
+ function update(){
+  if(!ctx)return
+  if(!folio&&!loadingFolio){
+   loadingFolio=true
+   decode('folio').then(b=>{loadingFolio=false;folio=b;if(!b)retryLater()})
+  }
+  layer('music',scores[score])
+  layer('sea',beds[room])
+  balance()
+ }
+ function unlock(){
+  if(!ctx){
+   const AC=window.AudioContext||window.webkitAudioContext
+   if(!AC)return
+   try{ctx=new AC({sampleRate:32000})}catch{ctx=new AC()}
+   const limiter=ctx.createDynamicsCompressor(),master=ctx.createGain()
+   limiter.threshold.value=-6;limiter.knee.value=5;limiter.ratio.value=10
+   limiter.attack.value=.003;limiter.release.value=.16
+   master.gain.value=1.42
+   master.connect(limiter).connect(ctx.destination)
+   for(const name of channels){buses[name]=ctx.createGain();volume(name)}
+   for(const name of ['scoreMix','bedMix']){buses[name]=ctx.createGain();buses[name].connect(master)}
+   buses.music.connect(buses.scoreMix)
+   buses.sea.connect(buses.bedMix)
+   buses.effects.connect(master)
+   filter=ctx.createBiquadFilter();filter.Q.value=-3;filter.connect(buses.sea)
+   const delay=ctx.createDelay(.3),low=ctx.createBiquadFilter()
+   echo=ctx.createGain();echo.gain.value=0;delay.delayTime.value=.126;low.frequency.value=2900
+   buses.effects.connect(delay).connect(low).connect(echo).connect(master)
+   update()
+  }
+  if(ctx.state!=='running')ctx.resume().catch(()=>{})
+ }
+ function play(slot,level){
+  if(!folio||ctx.state!=='running'||slot<0||slot>=45||voices.size>=12)return
+  const src=ctx.createBufferSource(),env=ctx.createGain(),t=ctx.currentTime
+  src.buffer=folio
+  const step=(slot>=3&&slot<=8)||(slot>=31&&slot<=40)
+  const speed=1+(Math.random()-.5)*(step?.124:.064)
+  src.playbackRate.value=speed
+  const end=t+.795/speed
+  env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(level,t+.008)
+  env.gain.setValueAtTime(level,end-.049);env.gain.linearRampToValueAtTime(0,end)
+  src.connect(env)
+  if(step&&ctx.createStereoPanner){
+   const pan=ctx.createStereoPanner()
+   pan.pan.value=side=-side;env.connect(pan).connect(buses.effects)
+  }else env.connect(buses.effects)
+  voices.add(src);src.onended=()=>voices.delete(src)
+  src.start(t,slot*.8,.795)
+ }
+ window.portCue=n=>{
+  if(n>=1000)play(Math.floor((n-1000)/100),n%100/100)
+  else if(n>=200&&n<=202){focus=n-200;if(ctx)balance()}
+  else if(n>=100&&n<200){
+   const a=Math.floor((n-100)/10),b=n%10
+   if(beds[a]&&scores[b]){room=a;score=b;update()}
+  }
+  else if(n===1)play(click++%3,.27)
+  else if(n===7)play(19,.47)
+ }
+ for(const event of ['pointerdown','touchend','keydown'])addEventListener(event,unlock,{passive:true})
+ document.addEventListener('visibilitychange',()=>{
+  if(!ctx)return
+  if(document.hidden)ctx.suspend().catch(()=>{})
+  else{unlock();update()}
+ })
+ document.addEventListener('click',e=>{
+  if(e.target.closest('button'))e.target.id==='quickGuest'?play(44,.24):window.portCue(1)
+ })
+})()
 
 function el(id){return document.getElementById(id)}
 let account=null,mode,saveVersion=0,queuedSave=[],saving=false,conflict=false,trading=false,lastRequest=0,entering=false
