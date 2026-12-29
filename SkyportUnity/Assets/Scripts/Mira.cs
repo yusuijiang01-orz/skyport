@@ -150,6 +150,8 @@ public partial class Pass{
  }
  // Retain time on outgoing clips so an interrupted crossfade stays continuous.
  void Sample(float dt,float rate){
+  float footBefore=Moving?current.t/Max(.01f,current.length):0;
+  float footAdvance=Moving?dt*rate/Max(.01f,current.length):0;
   blend=fadeTime>0?Min(1,blend+dt/fadeTime):1;
   float k=SmoothStep(0,1,blend);
   for(int i=0;i<clips.Length;i++){
@@ -161,7 +163,7 @@ public partial class Pass{
    if(c.loop)c.t%=c.length;else c.t=Min(c.t,c.length);
    c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
   }
-  rig.Evaluate(0);var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);FollowHair(dt);
+  rig.Evaluate(0);var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);FootstepAfterPose(dt,footBefore,footAdvance);FollowHair(dt);
   blade.gameObject.SetActive(BladeVisible);
  }
  Vector2 Axis(){

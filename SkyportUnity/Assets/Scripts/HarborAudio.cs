@@ -8,7 +8,7 @@ using static UnityEngine.Mathf;
 public partial class Pass {
  readonly System.Random soundDice=new System.Random(48157);
  readonly int[] previousTake=new int[46];
- float beatDelay,dangerTo,listenAt;
+ float dangerTo,listenAt;
  Vector3 lastFoot;
  int soundRoom=-1,mixState=-1,lastAudioPage;
  bool footReady;
@@ -82,17 +82,42 @@ public partial class Pass {
    int scene=100+bed*10+score;
    if(soundRoom!=scene){soundRoom=scene;SoundMessage(scene);}
   }
-  float move=(p-lastFoot).sqrMagnitude;
-  lastFoot=p;
-  bool walking=footReady&&!nativeTitle&&!Flying&&panel==0&&Moving&&move>.0000005f&&move<2.25f;
-  footReady=true;
-  beatDelay=Max(0,beatDelay-Time.deltaTime);
-  if(!walking)return;
-  if(beatDelay<=0){
-   Cue(deck||Inside?15:grove?16:2);
-   beatDelay=act==Act.Walk?.44f:act==Act.Sprint?.235f:.303f;
-  }
  }
+ // Locomotion clips share the authored left/right stance windows used by
+ // MineFootPlant. Trigger at the midpoint of their heel-contact ramp, not
+ // a wall-clock metronome. The animation's actual sampled phase is the clock.
+ internal static bool FootContactCrossed(float phaseBefore,float phaseAdvance,float contact){
+  if(phaseAdvance<=0)return false;
+  float distance=Repeat(contact-phaseBefore,1);
+  return distance>0.00001f&&distance<=Min(phaseAdvance,.999f)+.00001f;
+ }
+ void FootstepAfterPose(float dt,float phaseBefore,float phaseAdvance){
+  if(!hero)return;
+  var p=hero.position;
+  float move=Flat(p-lastFoot).sqrMagnitude;
+  lastFoot=p;
+  bool walking=footReady&&!checking&&!probe&&!nativeTitle&&!walletOpen&&page==0&&Moving&&!Flying&&
+   dt>0&&move>.0000005f&&move<2.25f&&current.weight>=.5f;
+  footReady=true;
+  if(!walking)return;
+  // Walk: 0..0.525, Run: .032.. .190, Sprint: 0.. .235.
+  // The opposite foot repeats exactly half a normalized cycle later.
+  float left=act==Act.Walk?.018f:act==Act.Run?.0445f:.0125f;
+  bool l=FootContactCrossed(phaseBefore,phaseAdvance,left),
+       r=FootContactCrossed(phaseBefore,phaseAdvance,left+.5f);
+  if(!l&&!r)return;
+  bool deck=OnCauseway||(!CapitalExploring&&!InQuarry&&p.x>12&&Abs(p.z+31)<2.2f);
+  bool grove=!CapitalExploring&&!InQuarry&&!deck&&p.z>-6;
+  bool wood=deck||Inside||(PrologueActive&&prologueStage==PrologueStage.Shop);
+  // A delayed frame can cross two contacts. Play at most one sound instead
+  // of bunching delayed steps; the most recent actual contact takes priority.
+  bool right=r&&(!l||Repeat(left+.5f-phaseBefore,1)>Repeat(left-phaseBefore,1));
+  Cue(wood?15:grove?16:2);
+#if UNITY_EDITOR || SKYPORT_LOCAL_QA
+  Debug.Log(System.FormattableString.Invariant($"FOOTSTEP_SYNC {act} {(right?"R":"L")} phase={current.t/current.length:F4} from={phaseBefore:F4} advance={phaseAdvance:F4} contact={(left+(right?.5f:0)):F4} move={Sqrt(move):F4} weight={current.weight:F3} time={Time.realtimeSinceStartup:F4}"));
+#endif
+ }
+
 #if !UNITY_WEBGL || UNITY_EDITOR
  HarborPlayback playerAudio;
 #endif
