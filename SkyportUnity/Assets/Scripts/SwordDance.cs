@@ -108,6 +108,7 @@ public partial class Pass {
   if(weight<.001f||galeHip==null)return;
   weight*=SpinEase(t,0,.09f)*(1-SpinEase(t,2.07f,2.325f));
   if(weight<.001f)return;
+  V rest=hero.InverseTransformDirection(weaponGrip.forward);
   CutKey key=CutAt(t);float lead=CutAt(t+.043f).torso.x*.50f;
   V up=hero.up;
   galeHip.position+=hero.TransformDirection(key.shift)*weight;
@@ -116,6 +117,23 @@ public partial class Pass {
   galeChest.rotation=Quaternion.AngleAxis((key.torso.x-lead)*weight,up)*galeChest.rotation;
   CutFoot(ref leftPlant,true,t,weight);CutFoot(ref rightPlant,false,t,weight);
   CutArms(key.hand,key.off,key.edge,weight);
+  // Blend the sword in the guard's frame. Blending a world correction after
+  // solving the elbow can take a different arc as the arm straightens.
+  if(Recovering){
+   float yaw=Lerp(Atan2(rest.x,rest.z)*Rad2Deg,key.edge.x,weight);
+   float pitch=Lerp(Asin(Clamp(rest.y,-1,1))*Rad2Deg,key.edge.y,weight);
+   DirectBlade(hero.rotation*Quaternion.Euler(-pitch,yaw,0)*V.forward);
+  }
+ }
+ void DirectBlade(V direction){
+  galeHand.rotation=Quaternion.FromToRotation(weaponGrip.forward,direction)*galeHand.rotation;
+ }
+ void CarryBladeInRoll(){
+  if(act!=Act.Roll||!BladeVisible||!galeHand)return;
+  // The unarmed roll clip turns the palm under the body. Carry steel
+  // outside the rolling shoulder until the hand is clear on the way up.
+  float t=current.t,carry=SpinEase(t,.185f,.38f)*(1-SpinEase(t,.665f,.865f));
+  if(carry>0)DirectBlade(V.Slerp(weaponGrip.forward,(hero.right-.35f*hero.forward+.07f*hero.up).normalized,carry));
  }
  // Cache the exact edge from the last evaluated pose, not an aim vector.
  readonly struct SwordSample {

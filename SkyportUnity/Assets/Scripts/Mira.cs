@@ -101,7 +101,9 @@ public partial class Pass{
   renderedWeaponRank=rank;
   blade.gameObject.SetActive(BladeVisible);
  }
- bool BladeVisible=>act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||
+ bool bladeInRoll,bladeInJump;
+ bool BladeVisible=>bladeInRoll&&act==Act.Roll||bladeInJump&&(Flying||act==Act.Land)||
+  act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||
   act==Act.CounterStep||act==Act.AirStrike||Recovering||spinJump&&Flying||
   airStrikeUsed&&MineFocused&&(act==Act.Air||act==Act.Land);
  class Strand{
@@ -138,6 +140,8 @@ public partial class Pass{
  }
  void Play(Act next,float duration){
   ManualTrace("play-"+next);
+  if(next==Act.Roll)bladeInRoll=BladeVisible;
+  if(next==Act.Jump)bladeInJump=BladeVisible;
   if(next==Act.Jump){airReturn=airFollow=false;impacts=0;}
   if(act==Act.GaleSkill&&next!=Act.GaleSkill)ResetGaleSkill(false);
   if(next==Act.Jump)Cue(4);
@@ -168,7 +172,7 @@ public partial class Pass{
    c.handle.SetTime(i>=(int)Act.Combo&&i<=(int)Act.Recover2?.10f:(i==(int)Act.TideSkill||i==(int)Act.GaleSkill)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
   }
   rig.Evaluate(0);var combo=clips[(int)Act.Combo];PoseCuts(combo.t,combo.weight);
-  var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);FootstepAfterPose(dt,footBefore,footAdvance);FollowHair(dt);
+  var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);CarryBladeInRoll();FootstepAfterPose(dt,footBefore,footAdvance);FollowHair(dt);
   blade.gameObject.SetActive(BladeVisible);
  }
  Vector2 Axis(){
