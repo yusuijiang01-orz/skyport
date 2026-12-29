@@ -94,6 +94,11 @@ public partial class Pass{
    if(m.death>0){
     m.death=Max(0,m.death-dt);
     float u=1-m.death/.68f;
+    if(QuarryGuardian(m)&&m.bossRig!=null){
+     BeastDefeat(m,u);
+     if(m.death<=0){m.obj.gameObject.SetActive(false);m.down=15;}
+     continue;
+    }
     if(m.statueRig!=null){PoseAstraStatueDefeat(m,u);if(m.death<=0){m.obj.gameObject.SetActive(false);m.down=15;}continue;}
     if(m.crawlerRig!=null){
      PoseCrawlerDefeat(m,u);
@@ -222,7 +227,7 @@ public partial class Pass{
    else{kick=impacts==3?.067f:.036f;freeze=impacts==3?.082f:.042f;}
    int baseDamage=QuarryGuardian(m)?QuarryDuelRules.Damage(m.exposed,impacts):m.exposed?2:1;
    int damage=WeaponProgression.Damage(life.weaponRank,impacts,baseDamage);
-   m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);ManualTrace(aerial?"air-damage":"melee-damage",m.lastDamage);
+   m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);if(QuarryGuardian(m))GuardianHealth(m);ManualTrace(aerial?"air-damage":"melee-damage",m.lastDamage);
    // Preserve ordinary second-hit impulse. A successful exposed first-hit
    // counter offers the same launch opportunity without adding damage.
    // Native surviving crawlers only, never interrupt a committed attack.

@@ -27,7 +27,8 @@ public partial class Pass {
    if(joints.TryGetValue(name,out var t))t.localRotation=Quaternion.Euler(x,y,z);
   }
   public void Reset(){foreach(var t in joints.Values)t.localRotation=Quaternion.identity;}
-  public void CrackArmor(){foreach(var m in surface.sharedMaterials)m.SetFloat("_Broken",1);}
+  public void CrackArmor()=>Fracture(1);
+  public void Fracture(float amount){foreach(var m in surface.sharedMaterials)m.SetFloat("_Broken",amount);}
   public void BeastPose(Rules.Move move,float u,float impact,Rules.Move last,int claw,int lastClaw,float t,bool exposed){
    Reset();
    float gait=move==Rules.Move.Charge?Sin(t*24):Sin(t*3)*.14f;

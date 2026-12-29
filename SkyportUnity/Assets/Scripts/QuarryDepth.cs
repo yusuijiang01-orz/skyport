@@ -230,12 +230,12 @@ public partial class Pass {
  }
  void DeepBossTick(float dt){
   var boss=quarryEnemies[0];
-  if(step>0||boss.hp<=0)foreach(var plate in mantle)if(plate!=null&&plate.gameObject.activeSelf)plate.gameObject.SetActive(false);
+  foreach(var plate in mantle)if(plate!=null&&plate.gameObject.activeSelf!=(step==0&&boss.hp>0))plate.gameObject.SetActive(step==0&&boss.hp>0);
   if(boss.hp<=0||hp<=0){
    ClearMarker(ref fieldWarn);ClearMarker(ref rockWarn);ClearMarker(ref rockDrop);ClearMarker(ref rockFall);
    rockTime=echoTime=0;return;
   }
-  if(boss.hp*3<=boss.maxHp)QuarryRockTick(dt);
+  if(boss.exposed){chargingEcho=false;echoTime=0;ClearMarker(ref fieldWarn);return;}
   if(guardianMove==QuarryDuelRules.Move.Charge)chargingEcho=true;
   if(echoTime>0){
    echoTime-=dt;

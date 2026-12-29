@@ -44,15 +44,38 @@ public partial class Pass{
   mesh.vertices=v;mesh.colors=color;mesh.RecalculateBounds();
   var renderer=marker.GetComponent<Renderer>();renderer.sharedMaterial=beastTelegraphMaterial;
  }
- static V BeastTip(Mob boss,string side)=>boss.bossRig.joints["fore_"+side+"_paw"].TransformPoint(boss.bossRig.PawTipOffset(side));
  void AppendBeastTrace(V p){
   if(beastTraceCount>0&&V.Distance(beastTrace[beastTraceCount-1],p)<.035f)return;
   if(beastTraceCount==beastTrace.Length){for(int i=1;i<beastTraceCount;i++)beastTrace[i-1]=beastTrace[i];beastTraceCount--;}
   beastTrace[beastTraceCount++]=p;
  }
+ int pawLifted;
+ V dustPoint;
+ float dustAge;
+ void ResetBeastSteps(){pawLifted=0;dustPoint=V.zero;dustAge=0;}
+ void BeastSteps(Mob b,float dt){
+  if(!naturalMine)return;
+  dustAge+=dt;
+  for(int i=0;i<4;i++){
+   string key=quartzPaws[i]+"_paw";
+   var rig=b.bossRig;var paw=rig.joints[key];
+   if(!MineContactPoint(paw.position,out float floor))continue;
+   float air=paw.position.y-rig.PawSole(key,i<2?.29f:.332f)-floor;
+   int bit=1<<i;
+   if(air>.085f)pawLifted|=bit;
+   if(air>.045f||(pawLifted&bit)==0)continue;
+   pawLifted&=~bit;
+   if(guardianMove==Rules.Move.Charge||guardianMove==Rules.Move.Wait||guardianLastStrike==Rules.Move.Pounce&&guardianImpact>.15f){
+    if(dustAge>.055f){
+     SampleSound(3,6,54);dustAge=0;
+     dustPoint=guardianMove==Rules.Move.Charge?paw.position:V.zero;
+    }
+   }
+  }
+ }
  void PaintBeastEffects(Mob boss,Rules.Move before,float dt,float u){
   if(!naturalMine)return;
-  bool contact=guardianImpact>.159f&&(before==Rules.Move.SweepWarning||before==Rules.Move.SlamWarning);
+  bool contact=guardianImpact>.159f&&(before==Rules.Move.SweepWarning||before==Rules.Move.SlamWarning||before==Rules.Move.Pounce);
   bool brake=before==Rules.Move.Charge&&guardianMove==Rules.Move.Recovery;
   if(contact||brake){
    beastFxMove=brake?Rules.Move.Charge:guardianLastStrike;beastFxClaw=guardianLastClaw;
@@ -71,9 +94,26 @@ public partial class Pass{
    }
    AppendBeastTrace(BeastTip(boss,guardianClaw%2==0?"L":"R"));
   }
-  if(!beastFxStarted){beastSpectacle?.Hide();return;}
+  bool wave=guardianMove==Rules.Move.Shock;
+  bool dust=guardianMove==Rules.Move.Charge&&dustAge<.2f&&dustPoint!=V.zero;
+  if(!beastFxStarted&&!wave&&!dust){beastSpectacle?.Hide();return;}
   var fx=EnsureSpectacle(ref beastSpectacle,"Native beast claw and cave contact");if(fx==null)return;
   fx.Begin();
+  if(wave){
+   V center=QuarryCenter+impactSite;
+   for(int i=0;i<32;i++){
+    V a=SkillGround(center+Quaternion.Euler(0,i*11.25f,0)*V.forward*waveRadius,.10f);
+    V b=SkillGround(center+Quaternion.Euler(0,(i+1)*11.25f,0)*V.forward*waveRadius,.10f);
+    if(!SkillVisualWalkable(a)||!OpenStrike(impactSite,Flat(a-QuarryCenter)))continue;
+    var ice=Glow(.32f,.85f,1,.86f);var clear=Glow(.2f,.55f,1,0);
+    fx.Ribbon(a,b,V.up*.12f,V.up*.12f,ice,ice,clear,clear);
+    if(i%2==0)fx.Diamond(a,cam.transform.right*.065f,V.up*(.14f+.13f*Sin(PI*waveRadius/Rules.ShockRange)),ice);
+   }
+  }
+  if(dust)for(int i=0;i<5;i++){
+   V p=SkillGround(dustPoint+Quaternion.Euler(0,i*72,0)*V.forward*(.09f+dustAge*1.6f),.05f+dustAge*.45f);
+   if(SkillVisualWalkable(p))fx.Diamond(p,cam.transform.right*.135f,V.up*.065f,Glow(.72f,.56f,.43f,.46f*(1-dustAge*5)));
+  }
   float fade=beastFxResolved?1-Clamp01(beastFxAge/.34f):1;
   Color edge=Glow(.2f,.67f,1,0);
   // Claw sweep streaks sample the bone in world space; no body aura and
@@ -88,7 +128,7 @@ public partial class Pass{
   }
   // Only actual charge stop or completed ground slam emits cave debris.
   // Small local dust plumes stay on valid floor and within the strike zone.
-  if(beastFxResolved&&(beastFxMove==Rules.Move.SlamWarning||beastFxMove==Rules.Move.Charge)){
+  if(beastFxResolved&&(beastFxMove==Rules.Move.SlamWarning||beastFxMove==Rules.Move.Pounce||beastFxMove==Rules.Move.Charge)){
    float t=Clamp01(beastFxAge/.34f);
    for(int foot=0;foot<2;foot++){
     V anchor=foot==0?beastFxL:beastFxR;

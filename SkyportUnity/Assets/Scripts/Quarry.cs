@@ -336,12 +336,12 @@ public partial class Pass {
      foreach(var m in quarryEnemies){
       if(m.hp<=0)continue;
       if(stage==3){
-       Check(QuarryDuel&&step==0&&m.bossRig!=null&&m.bossRig.beast,"guardian begins armored with real beast skin");
+       Check(QuarryDuel&&step==1&&m.bossRig!=null&&m.bossRig.beast,"guardian begins unarmored with real beast skin");
        hero.SetPositionAndRotation(m.obj.position+V.back,Quaternion.identity);
-       swingId++;impacts=1;Sweep();Check(m.hp==m.maxHp,"armor blocks damage");
+       swingId++;impacts=1;Sweep();Check(m.hp<m.maxHp,"opening permits damage");m.hp=m.maxHp*7/10;GuardianHealth(m);
        V dir=(nodes[0].position-m.center).normalized;
        hero.position=nodes[0].position+dir*.25f;
-       GuardianTick(m,Below?1.7f:.9f);Check(guardianMove==Rules.Move.ChargeWarning,"charge telegraph");
+       for(int n=0;n<60&&guardianMove==Rules.Move.Wait;n++)GuardianTick(m,.05f);Check(guardianMove==Rules.Move.ChargeWarning,"charge telegraph");
        V locked=guardianEnd;
        hero.position=QuarryCenter+V.right*4+V.back*4;
        GuardianTick(m,1.2f);Check(guardianMove==Rules.Move.Charge&&guardianEnd==locked,"charge locks target");

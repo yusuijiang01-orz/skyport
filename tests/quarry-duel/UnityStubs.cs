@@ -4,6 +4,8 @@
 using System;
 using UnityEngine;
 using V=UnityEngine.Vector3;
+using Q=System.Numerics.Quaternion;
+using N=System.Numerics.Vector3;
 namespace UnityEngine {
  public struct Vector3 {
   public float x,y,z;
@@ -30,13 +32,25 @@ namespace UnityEngine {
  public struct Vector2{public Vector2(float x,float y){}}
  public struct Vector2Int {public int x,y;public Vector2Int(int x,int y){this.x=x;this.y=y;}}
  public struct Quaternion {
-  float yaw;
-  public static Quaternion AngleAxis(float angle,V axis)=>Euler(0,angle*axis.normalized.y,0);
-  public static Quaternion identity=>new();
-  public static Quaternion Euler(float x,float y,float z)=>new(){yaw=y};
-  public static Quaternion LookRotation(V v)=>new(){yaw=(float)(Math.Atan2(v.x,v.z)*180/Math.PI)};
-  public static Quaternion RotateTowards(Quaternion a,Quaternion b,float d)=>b;
-  public static V operator*(Quaternion q,V v){float a=q.yaw*Mathf.PI/180;return new V(v.x*Mathf.Cos(a)+v.z*Mathf.Sin(a),v.y,-v.x*Mathf.Sin(a)+v.z*Mathf.Cos(a));}
+  readonly Q q;
+  Quaternion(Q value){q=Q.Normalize(value);}
+  public static Quaternion AngleAxis(float angle,V axis)=>new(Q.CreateFromAxisAngle(N.Normalize(new N(axis.x,axis.y,axis.z)),angle*Mathf.Deg2Rad));
+  public static Quaternion identity=>new(Q.Identity);
+  public static Quaternion Euler(float x,float y,float z)=>new(Q.CreateFromYawPitchRoll(y*Mathf.Deg2Rad,x*Mathf.Deg2Rad,z*Mathf.Deg2Rad));
+  public static Quaternion LookRotation(V v)=>Euler(0,MathF.Atan2(v.x,v.z)*Mathf.Rad2Deg,0);
+  public static Quaternion Inverse(Quaternion v)=>new(Q.Conjugate(v.q));
+  public static Quaternion Slerp(Quaternion a,Quaternion b,float t)=>new(Q.Slerp(a.q,b.q,Mathf.Clamp01(t)));
+  public static Quaternion RotateTowards(Quaternion a,Quaternion b,float d){
+   float angle=2*MathF.Acos(Math.Min(1,Math.Abs(Q.Dot(a.q,b.q))))*Mathf.Rad2Deg;
+   return angle<=d?b:Slerp(a,b,d/angle);
+  }
+  public static Quaternion FromToRotation(V from,V to){
+   V a=from.normalized,b=to.normalized,c=V.Cross(a,b);float w=1+V.Dot(a,b);
+   if(w<1e-6f)return AngleAxis(180,V.Cross(a,Math.Abs(a.y)<.9f?V.up:V.right));
+   return new(new Q(c.x,c.y,c.z,w));
+  }
+  public static Quaternion operator*(Quaternion a,Quaternion b)=>new(a.q*b.q);
+  public static V operator*(Quaternion q,V v){N n=N.Transform(new N(v.x,v.y,v.z),q.q);return new(n.X,n.Y,n.Z);}
  }
  public struct Color32{public Color32(byte r,byte g,byte b,byte a){} public static implicit operator Color32(Color c)=>new();}
  public struct Color{public float r,g,b,a;public Color(float r,float g,float b,float a=1){this.r=r;this.g=g;this.b=b;this.a=a;}public static Color black=>new(0,0,0);public static Color Lerp(Color a,Color b,float t)=>new(Mathf.Lerp(a.r,b.r,t),Mathf.Lerp(a.g,b.g,t),Mathf.Lerp(a.b,b.b,t),Mathf.Lerp(a.a,b.a,t));public static Color operator*(Color a,float t)=>new(a.r*t,a.g*t,a.b*t,a.a*t);}
@@ -74,6 +88,9 @@ namespace UnityEngine {
  public static class Input{public static bool rightMouse;public static bool GetMouseButton(int n)=>n==1&&rightMouse;public static bool GetKey(KeyCode k)=>false;public static bool GetKeyDown(KeyCode k)=>false;}
  public static class Mathf {
   public static float Clamp(float x,float a,float b)=>System.Math.Clamp(x,a,b);
+  public const float Rad2Deg=57.29578f;
+  public static float Atan2(float y,float x)=>MathF.Atan2(y,x);
+  public static float LerpAngle(float a,float b,float t)=>a+MathF.IEEERemainder(b-a,360)*Clamp01(t);
   public const float Deg2Rad=0.017453293f; public static float Tan(float angle)=>System.MathF.Tan(angle);
   public const float PI=(float)Math.PI;
   public static float Max(float a,float b)=>Math.Max(a,b);public static float Min(float a,float b)=>Math.Min(a,b);
@@ -87,25 +104,30 @@ namespace UnityEngine {
   public static float SmoothStep(float a,float b,float t){t=Clamp01(t);return Lerp(a,b,t*t*(3-2*t));}
   public static float Clamp01(float a)=>Math.Clamp(a,0,1);
   public static float Lerp(float a,float b,float t)=>a+(b-a)*Clamp01(t);
+  public static float Exp(float a)=>MathF.Exp(a);
   public static float Sin(float a)=>(float)Math.Sin(a);
   public static float Cos(float a)=>(float)Math.Cos(a);
  }
  public class GameObject {public bool activeSelf=true;public void SetActive(bool a)=>activeSelf=a;public T AddComponent<T>() where T:new()=>new T();}
  public enum CameraClearFlags {Skybox,SolidColor}
  public class Camera{public Transform transform=new();public Color backgroundColor;public CameraClearFlags clearFlags;}
- public class Renderer {public Rendering.ShadowCastingMode shadowCastingMode;public bool receiveShadows;}
+ public class MaterialPropertyBlock{public void SetFloat(int id,float value){}}
+ public class Renderer {public void SetPropertyBlock(MaterialPropertyBlock value){}public Rendering.ShadowCastingMode shadowCastingMode;public bool receiveShadows;}
  public class MeshRenderer:Renderer{public Material sharedMaterial;public bool enabled;}
  public class SkinnedMeshRenderer:Renderer{public Mesh sharedMesh;public Transform[] bones;public Transform rootBone;public Material[] sharedMaterials;public SkinQuality quality;public Bounds localBounds;public bool updateWhenOffscreen;}
  public class Transform {
   public static implicit operator bool(Transform t)=>t!=null;
-  public V TransformPoint(V p)=>position+p; // Translation only, like InverseTransformPoint below.
+  public V TransformPoint(V p)=>position+rotation*p;
+  public V TransformDirection(V d)=>rotation*d;
   readonly Renderer renderer=new();
   readonly MeshFilter meshFilter=new();
   readonly Transform parent;
   public string name="";public Transform(Transform p=null){parent=p;}
   public Matrix4x4 worldToLocalMatrix,localToWorldMatrix;public V localPosition,localScale=V.one;
-  public V position {get=>parent==null?localPosition:parent.position+localPosition;set=>localPosition=parent==null?value:value-parent.position;}
-  public Quaternion rotation,localRotation;public V forward=>rotation*V.forward;public V InverseTransformPoint(V p)=>p-position;
+  public V position {get=>parent==null?localPosition:parent.TransformPoint(localPosition);set=>localPosition=parent==null?value:parent.InverseTransformPoint(value);}
+  public Quaternion localRotation=Quaternion.identity;
+  public Quaternion rotation {get=>parent==null?localRotation:parent.rotation*localRotation;set=>localRotation=parent==null?value:Quaternion.Inverse(parent.rotation)*value;}
+  public V forward=>rotation*V.forward;public V InverseTransformPoint(V p)=>Quaternion.Inverse(rotation)*(p-position);
   public GameObject gameObject=new();
   public void LookAt(V pos){}
   public T GetComponent<T>() where T:class=>typeof(T)==typeof(MeshFilter)?meshFilter as T:renderer as T;

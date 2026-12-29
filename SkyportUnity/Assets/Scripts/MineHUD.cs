@@ -130,18 +130,18 @@ public partial class Pass {
  void GuardianHUD(){
   var boss=quarryEnemies[0];
   float w=W;
-  string phase=step==0?"护甲 · "+guardianCracks+"/3 裂纹":guardianEnraged?"晶核过载":boss.exposed?"晶核暴露 · 输出窗口":"护甲已破";
+  string phase=guardianStage==1?"1 · 试探":step==0?"2 · 晶甲 "+guardianCracks+"/3 裂纹":guardianEnraged?"3 · 碎甲狂袭":boss.exposed?"晶核暴露 · 输出窗口":"护甲已破";
   Text("矿晶巨兽",w/2-230,46,25,cream,true,460);
   Text(phase,w/2-230,72,17,cream,true,460);
   Box(new Rect(w/2-164,85,328,11),night,5);
   Box(new Rect(w/2-162,87,324f*boss.hp/boss.maxHp,7),boss.exposed?mint:hot,3);
-  string hint=guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.Charge?"冲锋 · 横向离开红区":guardianMove==Rules.Move.SlamWarning?"震地 · 离开红圈":guardianMove==Rules.Move.SweepWarning?"横扫 · 侧滚":guardianMove==Rules.Move.Recovery?(step==0?"硬直 · 风刃或第三刀裂甲":boss.exposed?"反击时机 · 第三击伤害更高":"硬直 · 抓紧输出"):"观察动作，不要贪刀";
+  string hint=guardianMove==Rules.Move.Pounce?"扑击 · 离开落点":guardianMove==Rules.Move.Shock?"晶浪 · 跳起":guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.Charge?"冲锋 · 横向离开红区":guardianMove==Rules.Move.SlamWarning?"震地 · 离开红圈":guardianMove==Rules.Move.SweepWarning?"横扫 · 侧滚":guardianMove==Rules.Move.Recovery?(step==0?"硬直 · 风刃或第三刀裂甲":boss.exposed?"反击时机 · 第三击伤害更高":"硬直 · 抓紧输出"):"观察动作，不要贪刀";
   if(echoTime>0)hint="余震 · 靠近中心或跳起";
   if(rockTime>0)hint="落石锁定 · 离开红圈";
   if(QuarryClear)hint=veinBroken?"琥珀 ×2 · 可强化武器或进货":"琥珀 ×1 · 可强化武器或进货";
   else if(step==0&&guardianMove==Rules.Move.Wait)hint="引巨兽撞柱，锁定后侧闪";
   Text(hint,w/2-200,111,17,gold,true,400);
-  if(guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.SlamWarning||guardianMove==Rules.Move.SweepWarning||guardianMove==Rules.Move.Recovery){
+  if(guardianMove==Rules.Move.Pounce||guardianMove==Rules.Move.ChargeWarning||guardianMove==Rules.Move.SlamWarning||guardianMove==Rules.Move.SweepWarning||guardianMove==Rules.Move.Recovery){
    float t=Clamp01(guardianTimer/Max(.01f,guardianDuration));
    Box(new Rect(w/2-94,124,188,6),night,3);
    Box(new Rect(w/2-92,125,184*t,4),guardianMove==Rules.Move.Recovery?mint:hot,2);

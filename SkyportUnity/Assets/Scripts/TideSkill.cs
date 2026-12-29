@@ -132,7 +132,7 @@ public partial class Pass {
     continue;
    }
    int damage=Rule.Damage(life.weaponRank,m.exposed,false);
-   m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
+   m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);if(QuarryGuardian(m))GuardianHealth(m);
    if(m.lastDamage>0){EmitSkillSpectacleHit(contact,tideDirection,true);ManualTrace("tide-damage",m.lastDamage);}
    if(!tideStruck&&m.lastDamage>0){
     tideStruck=true;
