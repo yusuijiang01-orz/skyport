@@ -36,27 +36,12 @@ public partial class Pass {
   if(int.TryParse(amount,out int n)&&n>=0)state.cash=n;
   walletOpen=false;
  }
- float steps,waves;
  float Available=>shared?feed.cash:state.cash;
 #if UNITY_WEBGL && !UNITY_EDITOR
  [DllImport("__Internal")] static extern string PortRead(int kind);
  [DllImport("__Internal")] static extern void PortSend(int kind,string raw);
  [DllImport("__Internal")] static extern void PortSound(int n);
 #endif
- void Cue(int n){
-#if UNITY_WEBGL && !UNITY_EDITOR
-  PortSound(n);
-#endif
- }
- void AudioTick(float dt){
-  if(Moving&&!Flying){
-   steps-=dt;
-   if(steps<=0){Cue(2);steps=act==Act.Walk?.42f:.28f;}
-  }
-  if(hero.position.x>8||Vector3.Distance(hero.position,Pier(0,-31))<6){
-   waves-=dt;if(waves<=0){waves=1.15f;Cue(8);}
-  }
- }
  void SendTrade(Request r){
 #if UNITY_WEBGL && !UNITY_EDITOR
   PortSend(1,JsonUtility.ToJson(r));

@@ -206,9 +206,7 @@ public partial class Pass {
   boss.lastImpact=impact;EmitImpact(boss,impact,true);
   if(guardianMove==Rules.Move.Recovery&&impact==3){
    guardianCracks++;
-#if UNITY_WEBGL && !UNITY_EDITOR
-   MioHit(3);
-#endif
+   ImpactSound(3);
    boss.flash=.40f;boss.lastDamage=0;Tint(boss,.8f);kick=.04f;freeze=.04f;
    if(guardianCracks>=3)ExposeGuardian(boss,false);
    else Talk("护甲裂纹 "+guardianCracks+"/3 · 用风刃或连击第三段");

@@ -2,9 +2,6 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 using V=UnityEngine.Vector3;
 public partial class Pass{
- #if UNITY_WEBGL && !UNITY_EDITOR
- [System.Runtime.InteropServices.DllImport("__Internal")] static extern void MioHit(int stage);
- #endif
  // A committed strike keeps its target even when the attacker is hit.
  void Threat(Mob m,float dt){
   if(m.bossRig!=null&&!m.bossRig.beast){DwarfThreat(m,dt);return;}
@@ -206,9 +203,7 @@ public partial class Pass{
    }
    bool pursuit=aerial&&m.crawlerLaunch&&m.air>.10f;
    m.last=swingId;m.lastImpact=impacts;EmitImpact(m,impacts,false);
-   #if UNITY_WEBGL && !UNITY_EDITOR
-   if(!sounded){MioHit(m.hp==1?3:impacts);sounded=true;}
-   #endif
+   if(!sounded){ImpactSound(m.hp==1?3:impacts);sounded=true;}
    m.flash=.49f;if(m.kind==0)m.cool=1.05f;
    m.stun=impacts==1?.46f:.83f;
    m.shove=V.ClampMagnitude(m.shove+d.normalized*.22f,.44f);

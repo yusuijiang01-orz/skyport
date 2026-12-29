@@ -71,7 +71,11 @@ public partial class Pass:MonoBehaviour{
   bool starterGranted=!checking&&GrantStarterKit();
   time=state.days;signal=state.news;
   if(farmMigrated||starterGranted||state.prologuePending)Persist();
-  World();Hero();SetupUI();Swarm();if(!checking)RoomLabPrepare();InitLight();MarketStart();
+  World();Hero();SetupUI();Swarm();
+#if !UNITY_WEBGL || UNITY_EDITOR
+  if(!checking)playerAudio=gameObject.AddComponent<HarborPlayback>();
+#endif
+  if(!checking)RoomLabPrepare();InitLight();MarketStart();
   // Harbor footprints are static after World; bake the exact same navigation grid before accepting input.
   if(!checking)BakeWalk();
   if(!checking&&LoadCapital())StartCapitalLife();
@@ -201,12 +205,13 @@ public partial class Pass:MonoBehaviour{
   cam.transform.position+=strength*(cam.transform.right*(kick*Sin(kick*93))+V.up*(kick*.55f*Cos(kick*124)));
  }
  void Update(){
+  AudioTick();
   if(nativeTitle){TitleInput();return;}
   if(reliefPending){ReceiveRelief();return;}
   if(checking||probe||walletOpen)return;
   float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}
   UpdateCityView();
-  time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();if(!CapitalExploring)AudioTick(dt);
+  time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();
   if(offlineFade>0f)offlineFade-=dt;
   if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15f;Persist();}
   bool combatWasFrozen=freeze>0;Tick(dt,Axis(),page==0&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);HousingTick(dt);

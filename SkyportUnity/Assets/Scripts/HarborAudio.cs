@@ -1,0 +1,99 @@
+using System;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+// Sound follows the player's movement, not the framerate of the WebGL page.
+// 1xxx and above pack a sample slot (800 ms each) and linear percent gain.
+// 1xx selects environment / score, 20x is the current dialogue/menu mix.
+public partial class Pass {
+ readonly System.Random soundDice=new System.Random(48157);
+ readonly int[] previousTake=new int[46];
+ float beatDelay,dangerTo,listenAt;
+ Vector3 lastFoot;
+ int soundRoom=-1,mixState=-1,lastAudioPage;
+ bool footReady;
+ void SoundMessage(int value){
+#if UNITY_WEBGL && !UNITY_EDITOR
+  PortSound(value);
+#else
+  playerAudio?.Message(value);
+#endif
+ }
+ void SampleSound(int start,int count,int level){
+  int choice=count==1?0:(previousTake[start]+1+soundDice.Next(count-1))%count;
+  previousTake[start]=choice;
+  SoundMessage(1000+(start+choice)*100+level);
+ }
+ void Cue(int n){
+  if(checking||probe)return;
+  switch(n){
+   case 1:SampleSound(0,3,26);break;
+   case 2:SampleSound(3,6,36);break;
+   case 3:SampleSound(9,3,47);break;
+   case 4:SampleSound(12,2,32);break;
+   case 5:SampleSound(14,3,65);break;
+   case 6:SampleSound(17,2,49);break;
+   case 7:SampleSound(19,1,38);break;
+   case 9:SampleSound(20,2,64);break;
+   case 10:SampleSound(25,4,70);break;
+   case 11:SampleSound(22,3,51);break;
+   case 12:SampleSound(29,2,85);break;
+   case 13:SampleSound(25,4,67);break;
+   case 14:SampleSound(29,2,82);break;
+   case 15:SampleSound(31,5,33);break;
+   case 16:SampleSound(36,5,32);break;
+   case 17:SampleSound(41,3,32);break;
+   case 18:SampleSound(44,1,20);break;
+  }
+  if(!PrologueActive&&(n==10||n==11||n==12||n==13||n==14))dangerTo=Time.unscaledTime+7;
+ }
+ void ImpactSound(int stage)=>Cue(stage>=3?14:13);
+ void AudioTick(){
+  if(checking||probe||!hero||data==null)return;
+  int panel=walletOpen?99:page;
+  if(panel!=lastAudioPage){if(panel!=0)Cue(17);lastAudioPage=panel;}
+  int mix=PrologueActive?2:panel!=0?1:0;
+  if(mixState!=mix){mixState=mix;SoundMessage(200+mix);}
+  var p=hero.position;
+  bool deck=OnCauseway||(!CapitalExploring&&!InQuarry&&p.x>12&&Abs(p.z+31)<2.2f);
+  bool land=!CapitalExploring&&!InQuarry&&!deck;
+  bool grove=land&&p.z> -6;
+  float now=Time.unscaledTime;
+  if(now>=listenAt){
+   listenAt=now+.18f;
+   bool night=cycle>.292f&&cycle<.708f;
+   bool shore=land&&p.x>6;
+   int bed=InQuarry?3:Inside?6:deck||shore?1:night?4:grove?2:5;
+   int score=InQuarry||night||grove||Inside?3:deck||shore?1:2;
+   if(nativeTitle){bed=1;score=1;}
+   else if(PrologueActive){
+    bool interior=prologueStage==PrologueStage.Shop;
+    bed=interior?6:1;score=interior?3:prologueStage==PrologueStage.Chase?4:1;
+   }else{
+    if((InQuarry||grove)&&ActiveEnemies!=null){
+     foreach(var m in ActiveEnemies){
+      if(m==null||m.hp<=0||m.down>0||!m.obj||!m.obj.gameObject.activeInHierarchy)continue;
+      if((m.obj.position-p).sqrMagnitude<26f){dangerTo=now+6.5f;break;}
+     }
+    }
+    if(!InQuarry&&!grove)dangerTo=0;
+    if(now<dangerTo)score=4;
+   }
+   int scene=100+bed*10+score;
+   if(soundRoom!=scene){soundRoom=scene;SoundMessage(scene);}
+  }
+  float move=(p-lastFoot).sqrMagnitude;
+  lastFoot=p;
+  bool walking=footReady&&!nativeTitle&&!Flying&&panel==0&&Moving&&move>.0000005f&&move<2.25f;
+  footReady=true;
+  beatDelay=Max(0,beatDelay-Time.deltaTime);
+  if(!walking)return;
+  if(beatDelay<=0){
+   Cue(deck||Inside?15:grove?16:2);
+   beatDelay=act==Act.Walk?.44f:act==Act.Sprint?.235f:.303f;
+  }
+ }
+#if !UNITY_WEBGL || UNITY_EDITOR
+ HarborPlayback playerAudio;
+#endif
+}

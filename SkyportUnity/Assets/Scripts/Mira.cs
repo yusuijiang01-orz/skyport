@@ -140,7 +140,7 @@ public partial class Pass{
   if(next==Act.Jump)airReturn=false;
   if(act==Act.GaleSkill&&next!=Act.GaleSkill)ResetGaleSkill(false);
   if(next==Act.Jump)Cue(4);
-  if(next==Act.Land||next==Act.Hurt)Cue(5);
+  if(next==Act.Land)Cue(5);
   if(next==Act.Roll)Cue(6);
   if(next==Act.Combo)Cue(3);
   float phase=Moving?current.t/current.length:0;

@@ -21,6 +21,12 @@ for(const ext of ['loader.js','framework.js','data','wasm']){
  }
  add(path,ext.endsWith('js')?'application/javascript':ext==='wasm'?'application/wasm':'application/octet-stream',bytes)
 }
+const audioDir='MioWeb/StreamingAssets/TideAudio'
+if(fs.existsSync(audioDir)){
+ for(const name of fs.readdirSync(audioDir)){
+  if(/^[a-z]+\.mp3$/.test(name))add('/audio/'+name,'audio/mpeg',fs.readFileSync(audioDir+'/'+name))
+ }
+}
 add('/listings.js','application/javascript',fs.readFileSync('listings.js'))
 add('/harbor.png','image/png',fs.readFileSync('harbor.png'))
 add('/title-backdrop.jpg','image/jpeg',fs.readFileSync('title-backdrop.jpg'))
