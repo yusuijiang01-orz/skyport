@@ -172,9 +172,9 @@ public partial class Pass {
  Transform sail,spout;
  Transform vistaRoot;
  void BuildVista(HarborVista vista){
-  vista.Districts();
+  vista.BuildNetwork();
   BuildSpur(vista);
-  teaJunk=vista.Junk(false);windJunk=vista.Junk(true);
+  teaJunk=vista.Junk(false);windJunk=vista.Junk(true);BuildFerry();
   HarborTraffic();
   vista.Complete();
   // Continue the original bay out to the mountain foothills. Keep its mesh
@@ -192,6 +192,14 @@ public partial class Pass {
   Basin(109,-211,6,9,19,11);
   Basin(-107,-211,6,9,20,11);
   Basin(-107,-112,6,5,20,10);
+  // Close the view from above the mast. Extend on every exposed edge with a
+  // denser near border, then a coarse skirt beyond the mountain foothills.
+  Basin(-107,-427,6,18,55,12);
+  Basin(-419,-427,12,18,26,28);
+  Basin(223,-427,12,18,26,28);
+  Basin(-107,-62,6,139f/14,10,14);
+  Basin(-47,-62,6,48f/6,10,6);
+  Basin(-419,77,18,18,53,22);
   var openSea=new Material(clearWater);openSea.SetFloat("_Offshore",1);
   horizon.Finish("Southern sound",vistaRoot,openSea);
  }
@@ -498,6 +506,7 @@ public partial class Pass {
   TickHarborResidents(Min(Time.deltaTime,.08f));
   CapitalLifeTick();
   ApplyWorldDayTint(CapitalExploring&&capitalFullActive);
+  HarborVista.NearbySettlements(hero.position,time);
   sail.position=new V(32,2.54f+.13f*Sin(time),-5-PingPong(time,17));
   spout.Rotate(0,Time.deltaTime*14,0);
  }

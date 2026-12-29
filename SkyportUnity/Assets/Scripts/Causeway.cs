@@ -27,7 +27,7 @@ public partial class Pass {
    BridgeEvidence(CapitalExploring?"in-city":OnCauseway?"on-bridge":"in-town");
   }
   #endif
-  if(capitalActive||InQuarry||hero==null)return;
+  if(capitalActive||InQuarry||hero==null||CurrentIsle>=0||FerryAloft)return;
   var p=hero.position;
   if(OnCauseway){
    bridgeHint=false;
@@ -75,18 +75,21 @@ public partial class Pass {
   Debug.Log(System.FormattableString.Invariant($"CAUSEWAY {area} x={hero.position.x:F2} z={hero.position.z:F2} cash={state.cash}"));
  }
  void CausewayHUD(){
-  DrawHotbar();
   var p=hero.position;
   bool northLeg=returningOnFoot?p.z>TurnZ+HalfLane:p.x>=TurnX-HalfLane;
   float remaining=returningOnFoot?Max(0,p.z-TurnZ)+Max(0,p.x-PierEnd):Max(0,TurnX-p.x)+SouthRoad-p.z;
   string direction=returningOnFoot?(northLeg?"向南走":"向西走"):(northLeg?"向北走":"向东走");
   Box(new Rect(W/2-210,70,420,53),night,22);
   string sign=(returningOnFoot?"白帆码头":"王城南门")+"  ·  "+direction+"  "+CeilToInt(remaining)+" m";
-  if(OnBalcony(p.x,p.z))sign="听风台  ·  向北返回长桥";
+  if(OnBalcony(p.x,p.z))sign="北 · 白帆长桥     东南 · 晒盐亭";
   else if(SouthSpur(p.x,p.z))sign=velocity.z>.05f?"白帆长桥  ·  向北走  "+CeilToInt(TurnZ-p.z)+" m":
     "听风台  ·  向南走  "+CeilToInt(p.z-BalconyZ-LandingRadius)+" m";
   else if(Abs(p.z-TurnZ)<2.2f&&p.x>TurnX-6)sign="北 · 王城     南 · 听风台     西 · 码头";
   Text(sign,W/2-210,96,23,cream,true,420);
+  BridgeControls();
+ }
+ void BridgeControls(){
+  DrawHotbar();
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,W-70),Clamp(Ht-(anchor.y-padB)/scale,70,Ht-70)):new Vector2(128,Ht-117);
   DrawTouchJoystick(center,96,stick,drag);
   if(Circle(W-rollPos.x,Ht-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);

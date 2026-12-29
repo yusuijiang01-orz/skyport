@@ -12,6 +12,7 @@ public partial class Pass:MonoBehaviour{
  [Serializable] public class Save{
   public System.Collections.Generic.List<ExitRow> exits=new();
   public int chapter,tracked,errands;
+  public int isleLedger;
   public int count,ruins;public float cash,margin,amount,entry;public int asset,direction;
   public bool parcel,manor,boat,delivery,pledged,prologuePending;public float days,news=-1,peak;
   public Life life=new();public TravelCheckpoint checkpoint;
@@ -41,6 +42,10 @@ public partial class Pass:MonoBehaviour{
   LoadPatch();
   bool tour=Array.IndexOf(Environment.GetCommandLineArgs(),"-townQA")>=0;
   checking|=tour;
+#if UNITY_STANDALONE && DEVELOPMENT_BUILD && !UNITY_EDITOR
+  bool voyageTest=Array.IndexOf(Environment.GetCommandLineArgs(),"-islandWorldQA")>=0;
+  checking|=voyageTest;
+#endif
 #if UNITY_STANDALONE
   bool celestialQA=Array.IndexOf(Environment.GetCommandLineArgs(),"-celestialQA")>=0;checking|=celestialQA;
 #endif
@@ -99,6 +104,9 @@ public partial class Pass:MonoBehaviour{
   }
 #endif
   if(!checking&&state.prologuePending)BeginPrologue();
+#if UNITY_STANDALONE && DEVELOPMENT_BUILD && !UNITY_EDITOR
+  if(voyageTest){StartCoroutine(IslandNativeQA());return;}
+#endif
 #if UNITY_STANDALONE || UNITY_EDITOR
   if(fullCapitalQA){StartCoroutine(CapitalFullDesktopQA());return;}
 #endif
@@ -211,6 +219,12 @@ public partial class Pass:MonoBehaviour{
   if(reliefPending){ReceiveRelief();return;}
   if(checking||probe||walletOpen)return;
   float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}
+  if(FerryAloft){
+   float sailing=Min(Time.deltaTime,.08f);time+=sailing;fade-=sailing;
+   SafeControls();FerryStep(sailing);TownTime();Meter(sailing);
+   if(shared)ReadMarket();else MarketUpdate();
+   return;
+  }
   UpdateCityView();
   time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();
   if(offlineFade>0f)offlineFade-=dt;

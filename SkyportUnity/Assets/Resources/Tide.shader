@@ -63,7 +63,8 @@ Shader "Port/ClearTide" {
      c*=1-.47*saturate(1-max(0,pier)*1.48)*saturate(26-st.x);
      c+=half3(.07,.092,.08)*sin(st.x*2.+swell.y*10+st.y*1.4)*(1-depth);
      float horizon=smoothstep(54,180,length(_WorldSpaceCameraPos.xz-st));
-     c=lerp(c,unity_FogColor.rgb,horizon*.76);
+     c=lerp(c,unity_FogColor.rgb,horizon*.78);
+     if(_Offshore>.5)c=lerp(c,unity_FogColor.rgb,smoothstep(183,278,length(_WorldSpaceCameraPos.xz-st)));
      alpha=.86+.14*fresnel;
      if(_Shoal.z>0 && i.p.y<3.25){
       float d=distance(st,_Shoal.xy);

@@ -61,7 +61,7 @@ public partial class Pass {
   // at the far abutment so its skyline is already visible during the crossing.
   if(harborSkyActive&&hero!=null&&!CapitalExploring){
    V p=hero.position;
-   float marine=SmoothStep(0,1,(p.x-5)/36);
+   float marine=CurrentIsle>=0||FerryAloft?1:SmoothStep(0,1,(p.x-5)/36);
    RenderSettings.fogDensity=Lerp(.022f,Lerp(.0051f,.0019f,SmoothStep(0,1,(p.z+16)/67)),marine);
   }
   V moonKey=capitalMoonDir.y>.04f?capitalMoonDir:-capitalSunDir;

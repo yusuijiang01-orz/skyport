@@ -25,7 +25,7 @@ public partial class Pass{
   return Lerp(surface,CapitalOrigin.y-1.6f,SmoothStep(0,1,(z-38)/11)*SmoothStep(0,1,(x-12)/10));
  }
  static bool Bridge(float x,float z)=>Abs(x)<1.82f&&z>9.5f&&z<18.5f;
- static float Floor(float x,float z)=>CausewayFloor(x,z)?DeckHeight(z):z< -5?quay+TownFloor(x,z):Bridge(x,z)?Max(.44f+(18.5f-z)*.065f,H(x,z)):H(x,z);
+ static float Floor(float x,float z)=>IsleWorld.Surface(x,z,out _,out float h)?h:CausewayFloor(x,z)?DeckHeight(z):z< -5?quay+TownFloor(x,z):Bridge(x,z)?Max(.44f+(18.5f-z)*.065f,H(x,z)):H(x,z);
  static float TownFloor(float x,float z){
   if(Abs(z+31)<2.22f&&x>12.29f)return SmoothStep(.018f,.109f,(x-12.29f)/.53f);
   // Match the native residence oak floor and ease over its door threshold.

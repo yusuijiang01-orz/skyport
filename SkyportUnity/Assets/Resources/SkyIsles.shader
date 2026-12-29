@@ -10,7 +10,7 @@ Shader "Port/SkyIsles" {
  #include "Headland/Surface.cginc"
  float4 _CapitalSkySun, _CapitalSkyMoon;
  float _CapitalSkyNight, _CapitalSkyTwilight;
- sampler2D _Canopy;
+ sampler2D _Canopy,_Sward;
  struct f { float4 pos:SV_POSITION; float3 p:TEXCOORD0; half3 n:TEXCOORD1; half4 col:COLOR; float2 uv:TEXCOORD2; };
  f vert(appdata_full v) {
     f o;
@@ -20,6 +20,14 @@ Shader "Port/SkyIsles" {
     else if(v.color.a<.25) {
        float wind=_Time.y*2.3+p.x*.72+p.z*.29;
        p.xz+=v.texcoord.y*float2(.17*sin(wind),.11*cos(wind*.8));
+    }
+    if(v.color.a>.82&&v.color.a<.87){
+       float phase=v.texcoord.x;
+       float cycle=frac(phase+_Time.y*(.082+.052*phase));
+       float gust=6.2831853*cycle+phase*18;
+       p.x+=sin(gust)*.46+cycle*.79;
+       p.z+=cos(gust*2)*.30;
+       p.y+=4.1*(1-cycle);
     }
     o.p=p;o.pos=UnityWorldToClipPos(p);o.col=v.color;
     o.n=UnityObjectToWorldNormal(v.normal);o.uv=v.texcoord.xy;
@@ -68,7 +76,19 @@ Shader "Port/SkyIsles" {
     diffuse*=lerp(half3(1,1,1),half3(.32,.47,.73),_CapitalSkyNight);
     diffuse*=lerp(half3(1,1,1),half3(1,.79,.70),_CapitalSkyTwilight*.65);
     half3 c=baseColor*diffuse+spec*half3(1,.76,.41);
-    if(kind>.91)c=baseColor*(1.02+.31*_CapitalSkyNight);
+    if(kind>.87&&kind<.95){
+       float2 ground=i.p.xz;
+       half3 stone=tex2D(_Flagstones,ground*.31).rgb;
+       half3 grass=tex2D(_Sward,ground*.26).rgb;
+       float lane=smoothstep(.23,.84,i.uv.x+(.5-grass.r)*.38);
+       half2 slope=tex2D(_PavingRelief,ground*.31).xy*2-1;
+       float relief=1+lane*dot(slope,half2(-.4,.53));
+       half3 meadow=baseColor.g>.82?half3(.56,.93,.78):(baseColor.r>.84?half3(.91,.88,.50):half3(.48,.75,.88));
+       float cloud=.88+.12*tex2D(_Lichen,ground*.094+_Time.y*.009).r;
+       c=lerp(grass*meadow,stone*baseColor*1.19,lane)*diffuse*relief*cloud;
+    }
+    if(kind>.82&&kind<.87)c=baseColor;
+    if(kind>.95)c=baseColor*(1.02+.31*_CapitalSkyNight);
     // Retain the silhouette of the suspended districts across the whole bay.
     float d=max(0,distanceToEye-17)*.0056;
     float mist=.15*(1-smoothstep(1,13,i.p.y))*saturate(d*4);

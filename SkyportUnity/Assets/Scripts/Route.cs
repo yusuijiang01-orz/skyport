@@ -107,6 +107,7 @@ public partial class Pass {
   return true;
  }
  void Navigate(Venue v){
+  if(CurrentIsle>=0||FerryAloft){page=0;Talk("先乘航船回白帆码头，再导航");return;}
   if(InQuarry){Talk("请先离开采石场");return;}
   bridgeHint=false;
   if(CapitalGuideVenue(v))return;

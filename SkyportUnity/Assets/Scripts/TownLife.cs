@@ -6,7 +6,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  float workView,workVelocity,terrainLift;
  bool Inside=>roomLabObject?RoomLabInside(hero.position):hero.position.z< -49&&Abs(hero.position.x)<4;
- bool Safe=>OnCauseway||hero.position.z< -6;
+ bool Safe=>OnCauseway||hero.position.z< -6||CurrentIsle>=0||FerryAloft;
  float orbit;
  int lookFinger=-1;
  Quaternion View=>Quaternion.Euler(0,orbit,0);
@@ -42,7 +42,7 @@ public partial class Pass {
   bool present=false;
   for(int i=0;i<count;i++){
    var t=Input.GetTouch(i);
-   if(t.phase==TouchPhase.Began&&(WorkHit(MapTouch(t.position))||AtFishingSpot&&FishTouch(MapTouch(t.position))))continue;
+   if(t.phase==TouchPhase.Began&&(AtlasHit(MapTouch(t.position))||WorkHit(MapTouch(t.position))||AtFishingSpot&&FishTouch(MapTouch(t.position))))continue;
    if(t.fingerId==moveFinger||t.fingerId==attackFinger||t.fingerId==hotbarFinger)continue;
    Vector2 q=(t.position-new Vector2(padL,padB))/scale;
    if(t.phase==TouchPhase.Began)BeginLook(t.fingerId,q);
@@ -66,6 +66,17 @@ public partial class Pass {
   return eye+V.up*terrainLift;
  }
  void HarbourCamera(V p){
+  // A shared shoulder view for keeper conversations. Lift both faces clear
+  // of the lower dialogue panel and restore the player's orbit on close.
+  if(page==IslePage&&islePane==IslePageKind.Talk&&CurrentIsle>=0){
+   V npc=IsleWorld.Npc(CurrentIsle);
+   V facing=Flat(npc-p).normalized;
+   V right=V.Cross(V.up,facing);
+   V gaze=V.Lerp(p,npc,.54f)+V.up*.89f;
+   cam.transform.position=gaze+right*2.84f-facing*1.97f+V.up*.86f;
+   cam.transform.LookAt(gaze);
+   return;
+  }
   V focus=p+V.up*(page==15?.43f:1.13f);
   float goal=WorkingHere?(GardenContext?1:.68f):0;
   workView=SmoothDamp(workView,goal,ref workVelocity,.32f,2.4f,Time.unscaledDeltaTime);
@@ -114,6 +125,7 @@ public partial class Pass {
   V p=hero.position;
   if(InQuarry)return trial==10?"潮落礁滩":trials[trial];
   if(CapitalExploring)return CapitalDistrict();
+  if(CurrentIsle>=0)return IsleWorld.Name(CurrentIsle);
   if(OnBalcony(p.x,p.z))return "听风台";
   if(SouthSpur(p.x,p.z))return "登云栈道";
   if(OnCauseway)return "白帆长桥";

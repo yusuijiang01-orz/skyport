@@ -32,6 +32,7 @@ public partial class Pass {
  void BakeMap(Vector2 p){
   if(!island){island=new Texture2D(Span,Span,TextureFormat.RGBA32,false);island.wrapMode=TextureWrapMode.Clamp;}
   mapPos=p;
+  bool archipelago=CurrentIsle>=0;
   Color32 forest=Hex(0x778475),shore=Hex(0xcfbf98),paving=Hex(0xe2d5b5),block=Hex(0x887665),ocean=Hex(0x47777b),lawn=Hex(0xa9ad8b),pool=Hex(0x599698),jetty=Hex(0x90795e);
   for(int j=0;j<Span;j++){
    float lane=Track(p.y+(j-79.5f)*.225f);
@@ -62,6 +63,7 @@ public partial class Pass {
     float cx=x-CapitalOrigin.x,cz=z-CapitalOrigin.z;
     c=capitalGrid.TryHeight(cx,cz,out float elevation)?(Abs(cx)<5||Abs(cz)<4?paving:lawn):block;
    }
+   if(archipelago)c=IsleWorld.Land(x,z)>=0?lawn:IsleWorld.Surface(x,z,out _,out _)?jetty:ocean;
    float f=(1-.27f*SmoothStep(0,1,Clamp01((dx*dx+dz*dz-3900)/2450f)))*(.962f+.065f*PerlinNoise(i*.16f,j*.16f));
    tiles[k]=new Color32((byte)(c.r*f),(byte)(c.g*f),(byte)(c.b*f),227);
   }
@@ -116,7 +118,7 @@ public partial class Pass {
     Text(CapitalExploring?CapitalDistrict():District(),63,y,20,cream,false,250);
    }
   }
-  if(GUI.Button(map,"",GUIStyle.none)){Cue(1);page=CapitalExploring?12:4;}
+  if(GUI.Button(map,"",GUIStyle.none)){Cue(1);if(CurrentIsle>=0)OpenAtlas();else page=CapitalExploring?12:4;}
   var face=Handheld?new Rect(8,14,81,81):new Rect(24,26,61,61);
   if(Handheld||OnCauseway)FaceMedallion(face);
   if(GUI.Button(face,"",GUIStyle.none)){Cue(1);if(CapitalExploring)page=2;else inspect=true;}

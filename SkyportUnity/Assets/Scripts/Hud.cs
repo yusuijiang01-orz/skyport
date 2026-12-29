@@ -113,6 +113,7 @@ public partial class Pass{
    if(Input.touchCount>0)touchUntil=Time.unscaledTime+.32f;
    drag=touchHeld=false;stick=Vector2.zero;moveFinger=attackFinger=-1;ResetCameraPinch();return;
   }
+  VoyageInput();
   if(CameraPinchInput()){touchUntil=Time.unscaledTime+.32f;drag=false;stick=Vector2.zero;touchHeld=false;return;}
   if(MineFocused)hotbarFinger=-1;else HotbarInput();
   if(page!=1)keypad=0;
@@ -162,7 +163,7 @@ public partial class Pass{
       else if(hit==MineHudLayout.Action.GaleSkill){ManualTrace("touch-gale");RequestGaleSkill();}
       else if(moveFinger<0&&layout.CanMove(q.x,q.y,MineInteractVisible)){moveFinger=t.fingerId;anchor=pos;}
      }else{
-     if(WorkHit(MapTouch(pos))||LogHit(MapTouch(pos))||AtFishingSpot&&FishTouch(MapTouch(pos)))continue;
+     if(AtlasHit(MapTouch(pos))||WorkHit(MapTouch(pos))||LogHit(MapTouch(pos))||AtFishingSpot&&FishTouch(MapTouch(pos)))continue;
      int slot=HotbarHit(pos);
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
      var local=MapTouch(pos);
@@ -186,6 +187,7 @@ public partial class Pass{
   moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
   if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
   var mouseLocal=MapTouch(Input.mousePosition);
+  if(Input.GetMouseButtonDown(0)&&AtlasHit(mouseLocal)){drag=false;stick=Vector2.zero;return;}
   if(Input.GetMouseButtonDown(0)&&page==0&&!WorkHit(mouseLocal)&&!LogHit(mouseLocal)&&!(AtFishingSpot&&FishTouch(mouseLocal))&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!LocalChart.Contains(mouseLocal)&&HotbarHit(Input.mousePosition)==-1&&!HotbarRect.Contains(mouseLocal)&&(!TownGoalVisible||!townGoalRect.Contains(mouseLocal))&&(!ReliefNoticeVisible||!ReliefNoticeRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
    anchor=Input.mousePosition;drag=true;
   }
@@ -237,6 +239,9 @@ public partial class Pass{
   if(nativeTitle){DrawPortTitle();return;}
   if(PrologueActive){DrawPrologue();return;}if(hurt>0)Box(new Rect(0,0,W,Ht),new Color(1,.18f,.06f,hurt*.32f),0);
   if(FishingActive||bucketMenu){FishingHUD();return;}
+  if(FerryAloft){VoyageBar();return;}
+  if(page==RouteBook){VoyageMap();return;}
+  if(page==IslePage){IslandJournalHUD();return;}
   PageTurn();
   if(page==0)OfflineBanner();
   if(fade>0&&(page==0||!checking)){
@@ -249,6 +254,8 @@ public partial class Pass{
   if(MineFocused){DrawMineHUD();return;}
   if(CapitalExploring){CapitalHUD();return;}
   if(!InQuarry)CompassHUD();if(inspect||page!=0)return;
+  VoyageActions();
+  if(CurrentIsle>=0){IslandJournalHUD();BridgeControls();return;}
   if(OnCauseway){CausewayHUD();return;}
   if(Handheld||InQuarry)Text(District(),w/2-140,h-37,21,cream,true,280);
   if(hp<100||!Safe||InQuarry){

@@ -143,7 +143,10 @@ internal sealed partial class HarborVista {
   V Rim(int j)=>Dir(Lerp(gap,PI*2-gap,(float)j/arc));
   for(int i=0;i<=arc;i++){
    V side=Rim(i),a=origin+side*radius;
-   if(i<arc)Baluster(a,origin+Rim(i+1)*radius);
+   var walk=IsleWorld.links[0];
+   bool south=V.Dot(side,walk.axis)>.9f;
+   if(south&&Abs(V.Dot(side,walk.side))*radius<1.74f)continue;
+   if(i<arc&&(!south||V.Dot(Rim(i+1),walk.axis)<.96f))Baluster(a,origin+Rim(i+1)*radius);
    Rod(a-V.up*.46f,a+V.up*1.07f,.103f,.086f,indigo,Tile,8);
    Rod(a+V.up,a+V.up*1.12f,.146f,.155f,gold,Metal,8);
    if(i%6==0&&i!=18)Lantern(a,side,2.87f);

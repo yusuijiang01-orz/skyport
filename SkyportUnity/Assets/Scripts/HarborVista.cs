@@ -67,7 +67,16 @@ internal sealed partial class HarborVista {
  }
  // A tapering broken keel. Successive strata share their angular samples, so the
  // ravines in the lower stone can be traced back up to the vegetated rim.
- void Keel(V lip,float radius,float depth){
+ void Keel(V lip,float radius,float depth,int island=-1){
+  bool NearLanding(V at,float size){
+   if(island<0)return false;
+   V delta=at-lip;
+   foreach(var link in IsleWorld.links){
+    if(link.from!=island&&link.to!=island)continue;
+    if(V.Dot(delta,link.axis)*(link.from==island?1:-1)>0&&Abs(V.Dot(delta,link.side))<2.1f+size)return true;
+   }
+   return false;
+  }
   const int sides=32;
   float seed=Rand(0,41);
   float[] height={-1,-.82f,-.69f,-.54f,-.49f,-.28f,-.09f,0,.014f};
@@ -93,6 +102,8 @@ internal sealed partial class HarborVista {
    V d=Dir(i*2.4f+seed);
    float size=radius*Rand(.07f,.21f);
    V p=lip+d*(radius*Rand(.64f,.93f));
+   if(NearLanding(p,size*1.57f))continue;
+   if(island>=0)p-=V.up*Max(0,size*.52f-.41f);
    Orb(p-V.up*size*.42f,new V(size,size*.74f,size),Hex(0x487055),Cliff,6);
    Crown(p,size*1.57f,Color.Lerp(Hex(0x377353),Hex(0x98be61),Rand(0,1)));
    if(i%3==0){
@@ -111,6 +122,7 @@ internal sealed partial class HarborVista {
    if(i%4==1)Rod(lower,lower+V.up*depth*.185f,.016f,size*.24f,seaGlass,Light,4);
    if(i%3!=0)continue;
    V trail=lip+d*radius*Rand(.91f,1.05f);
+   if(NearLanding(trail,size))continue;
    for(int j=0;j<5;j++){
     V tip=trail+V.down*size*.46f+d*Rand(-.22f,.24f);
     Crown(tip,size*(1-.145f*j),j==3?Hex(0xd98aa1):Hex(0x62ac68));
@@ -179,7 +191,7 @@ internal sealed partial class HarborVista {
   float r=size;
   for(int tier=0;tier<floors;tier++){
    V roof=foot+V.up*r*.69f;
-   Rod(foot,foot+V.up*r*.12f,r*.86f,r*.84f,ivory,Tile,8);
+   Rod(foot,foot+V.up*r*.12f,r*.86f,r*.84f,Hex(0x677c76),Cliff,8);
    Rod(foot+V.up*r*.12f,roof,r*.58f,r*.58f,cedar,Wood,8);
    for(int i=0;i<8;i++){
     float a=i*PI/4;
@@ -237,46 +249,7 @@ internal sealed partial class HarborVista {
   Rod(top+V.up*5.24f,top+V.up*7.76f,.54f,.027f,gold,Metal);
   Orb(top+V.up*6.13f,V.one*.39f,seaGlass,Light,8);
  }
- void Isle(V p,float r,float depth,float yaw,int floors,bool fall,bool beacon=false){
-  Keel(p,r,depth);
-  V front=Dir(yaw),across=V.Cross(V.up,front);
-  for(int i=0;i<7;i++){
-   float a=i*2.4f;
-   Pine(p+Dir(a)*Rand(.56f,.78f)*r,r*Rand(.16f,.36f),i%3==1);
-  }
-  if(fall)Cascade(p,r,yaw,r*.122f,2.67f);
-  if(floors>0){
-   Pavilion(p-across*r*.21f,r*.29f,floors);
-   Pavilion(p+across*r*.43f,r*.144f,1);
-  }
-  if(beacon)Armillary(p+V.up*r*.58f-front*r*.28f, r*.57f,yaw+PI/2);
- }
- internal void Districts(){
-  Isle(new V(115,18.5f,-23),17,10.7f,-1.76f,0,true);
-  Beacon(new V(117,18.5f,-26),15.2f);
-  Pavilion(new V(111,18.5f,-17),3.2f,1);
-  Isle(new V(98,12,11),9,6,-2.1f,1,true);
-  Isle(new V(131,23,-69),13,14,-1.46f,2,true);
-  Isle(new V(132,33,31),7,8,-1.9f,0,false);
-  Batch("白帆东岸 · 天衡阁");
-  V garden=new V(30,21,-157);
-  Isle(garden,21,12,.24f,0,true);
-  Pine(garden-V.right,15.7f,true);
-  Pine(garden+new V(4,0,-5),10.7f,true);
-  Pine(garden+new V(-7,0,4),10.3f,true);
-  Pavilion(garden+new V(10,0,5),4.2f,1);
-  Cascade(garden,21,-.39f,1.59f,2.67f);
-  Isle(new V(75,14,-118),10,8,-.38f,1,true);
-  Isle(new V(-18,13,-109),14,9,.78f,2,true);
-  Isle(new V(48,30,-128),4,5,0,0,false);
-  Batch("南溟 · 双汐岛");
-  // Keep both keels clear of the real south wall and the western watchtowers.
-  Isle(new V(2,25,77),14.9f,8,PI,2,false,true);
-  Isle(new V(-48,25,50),12,9,2.64f,2,false);
-  Isle(new V(-83,18,-19),20,14,1.5f,3,false);
-  Isle(new V(-62,27,-67),10,12,1.29f,1,false);
-  Batch("北天 · 星槎行宫");
- }
+
  internal void Complete(){
   if(mist&&spray.pts.Count>0)Mesh(spray,"飞瀑与灯雾",root,mist);
  }

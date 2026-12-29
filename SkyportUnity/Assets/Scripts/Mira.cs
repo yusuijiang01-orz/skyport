@@ -179,6 +179,7 @@ public partial class Pass{
   return Input.GetKey(KeyCode.LeftControl)?input*.43f:input;
  }
  bool Free(float x,float z){
+  if(IsleWorld.Surface(x,z,out int islandId,out _))return IsleWorld.Open(islandId,x,z);
   if(CausewayFloor(x,z))return true;
   if(z< -5){if(z< -56.55f||x< -12.2f||x>12.36f&&(Abs(z+31)>1.85f||x>24.65f))return false;}
   else if(Abs(x)>11||z>43||(!Bridge(x,z)&&Bank(x,z)<2.45f))return false;
@@ -356,7 +357,7 @@ public partial class Pass{
    if(InQuarry&&trial==4&&dockJourney){LoadQuarryRoom(1);Talk("船坞重试 · 货船已安全");}
    else if(ContinuousMine&&quarryStage>=2)RetryMineFight();
    else if(InQuarry)ExitQuarry("挑战失败 · 已撤回入口");
-   else if(CapitalExploring||OnCauseway)Talk("原地休整");
+   else if(CapitalExploring||OnCauseway||CurrentIsle>=0)Talk("原地休整");
    else{hero.position=At(0,-53);orbit=0;Talk("已回到公寓休整");}
    Play(Act.Rise,.2f);
   }
