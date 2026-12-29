@@ -39,7 +39,8 @@ public partial class Pass {
     V p=wire?V.Lerp(V.Lerp(a,mid,u),V.Lerp(mid,b,u),u):V.Lerp(a,b,u)+deflection*u*u*u;
     V z=(i==0?b-a:p-prev).normalized;
     V x=V.Cross(z,Abs(z.y)>.97f?V.forward:V.up).normalized,y=V.Cross(z,x);
-    float r=wire?.0027f:Lerp(.009f,.0032f,u)+(i%6==0?.0012f:0);
+    // Keep the leader visible against the water at mobile resolution.
+    float r=wire?.00165f:Lerp(.0065f,.0019f,u)+(i%6==0?.0006f:0);
     for(int j=0;j<Sides;j++){
      float angle=j*PI*2/Sides;points[i*Sides+j]=p+r*(x*Cos(angle)+y*Sin(angle));
     }
@@ -54,13 +55,15 @@ public partial class Pass {
    tackle=Node("White Sail angling",transform,V.zero);
    var f=new Form();
    Color grip=Hex(0xbb793e),steel=Hex(0x273339);
-   f.PropPipe(V.back*.29f,V.forward*.17f,.0165f,.014f,grip,12);
+   f.PropPipe(V.back*.265f,V.forward*.17f,.014f,.0115f,grip,12);
    for(int j=0;j<5;j++){
-    V a=V.forward*(-.294f+.112f*j);f.PropPipe(a,a+V.forward*.009f,.017f,.017f,brass,12);
+    V a=V.forward*(-.265f+.106f*j);
+    float band=Lerp(.0146f,.0122f,j*.25f);
+    f.PropPipe(a,a+V.forward*.006f,band,band,brass,12);
    }
-   f.PropPipe(V.forward*.084f,new V(0,-.077f,.078f),.009f,.008f,steel);
-   f.PropPipe(new V(0,-.075f,.037f),new V(0,-.075f,.119f),.034f,.034f,brass,12);
-   f.PropPipe(new V(0,-.075f,.047f),new V(0,-.075f,.102f),.035f,.035f,steel,12);
+   f.PropPipe(V.forward*.084f,new V(0,-.077f,.078f),.007f,.006f,steel);
+   f.PropPipe(new V(0,-.075f,.043f),new V(0,-.075f,.109f),.030f,.030f,brass,12);
+   f.PropPipe(new V(0,-.075f,.050f),new V(0,-.075f,.098f),.031f,.031f,steel,12);
    fishRod=f.Finish("Cork grip",tackle,anglingMat);
    var crankMesh=new Form();
    crankMesh.PropPipe(V.zero,V.left*.095f,.014f,.014f,brass);
@@ -143,7 +146,7 @@ public partial class Pass {
   SolveGaleLimb(galeLeftUpper,galeLeftFore,galeLeftHand,support-fw*.06f,-right-up*.86f);
   var a=fishRod.position+direction*.16f;
   float bend=reel?.16f+c.tension*.53f+c.run*.22f:flight?.46f*Sin(t*17)*Exp(-t*3.4f):.06f+.16f*lift;
-  rodTip=blank.Bend(a,a+direction*2.11f,(fw*Sin(pitch*Deg2Rad)-up*Cos(pitch*Deg2Rad))*bend+
+  rodTip=blank.Bend(a,a+direction*1.89f,(fw*Sin(pitch*Deg2Rad)-up*Cos(pitch*Deg2Rad))*bend+
     right*(reel?Sin(t*6.2f)*c.run*.18f:0));
  }
  void DrawFishingGear(float dt){

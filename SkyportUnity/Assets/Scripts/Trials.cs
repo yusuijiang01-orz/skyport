@@ -15,14 +15,14 @@ public partial class Pass {
  void TrialMenu(){
   float x=(W-720)/2,y=(Ht-510)/2;
   Book(new Rect(x,y,720,510));
-  Text("挑战副本 · "+(CanEnterQuarry?"可进入":"结算冷却 "+Seconds(life.quarryReady)+" 秒"),x+24,y+40,24,cream);
+  Text("挑战副本 · "+(CanEnterQuarry?"可进入":"结算冷却 "+Seconds(life.quarryReady)+" 秒"),x+24,y+40,24,cream,false,594);
   if(Btn(x+630,y+14,60,48,"×")){page=5;return;}
   Emblem(Trim.Sword,x+72,y+143,70);
   Heading("旧采石场",x+130,y+137,34,cream);
   Text("入口矿区   /   地下栈桥   /   深井",x+131,y+183,22,mint);
   BookRule(x+42,y+228,636,.35f);
   Text("沿轨道下行，避开红色预警。引巨兽撞柱，趁它倒地反击。",x+44,y+278,22,cream,false,630);
-  Text("通关所得     8 矿石    12 金    1 至 2 枚琥珀",x+44,y+334,22,paperGold);
+  Text("通关所得     8 矿石    12 金    1 至 2 枚琥珀",x+44,y+334,22,paperGold,false,630);
   if(Btn(x+42,y+393,636,76,CanEnterQuarry?"进入旧采石场":"矿道冷却中",true)&&CanEnterQuarry){
    trial=0;RequestQuarryEntry();
   }
