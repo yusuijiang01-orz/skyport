@@ -203,7 +203,7 @@ s.onload=async()=>{window.townPatch=await patch;return createUnityInstance(canva
   if(ctx.state!=='running')ctx.resume().catch(()=>{})
  }
  function play(slot,level){
-  if(!folio||ctx.state!=='running'||slot<0||slot>=45||voices.size>=12)return
+  if(!folio||ctx.state!=='running'||slot<0||slot>=54||voices.size>=12)return
   const src=ctx.createBufferSource(),env=ctx.createGain(),t=ctx.currentTime
   src.buffer=folio
   const step=(slot>=3&&slot<=8)||(slot>=31&&slot<=40)

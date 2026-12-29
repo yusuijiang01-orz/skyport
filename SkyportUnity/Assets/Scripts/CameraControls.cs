@@ -15,7 +15,7 @@ public partial class Pass {
   if(q.x<W*.22f||q.x>W*.83f||q.y<Ht*.18f||q.y>Ht*.74f)return false;
   if(MineFocused)return !MineLayout.BlocksWorld(q.x,q.y,MineInteractVisible);
   if(HotbarRect.Contains(q)||TownGoalVisible&&townGoalRect.Contains(q)||ReliefNoticeVisible&&ReliefNoticeRect.Contains(q)||DockContext&&DockTalkRect.Contains(q))return false;
-  if(AtFishingSpot&&(FishButton.Contains(q)||FishExit.Contains(q)))return false;
+  if(AtFishingSpot&&FishTouch(q))return false;
   var d=new Vector2(W-q.x,Ht-q.y);
   if(Vector2.Distance(d,attackPos)<102||Vector2.Distance(d,rollPos)<82||Vector2.Distance(d,jumpPos)<82)return false;
   return true;

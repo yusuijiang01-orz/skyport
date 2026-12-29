@@ -12,6 +12,7 @@ Shader "Port/ClearTide" {
    #include "UnityCG.cginc"
    #include "Headland/Surface.cginc"
    float _Spray,_HarbourDusk;
+   float4 _Shoal,_FloatWake,_Creel;
    float4 _CapitalSkySun;
    struct v2f { float4 pos:SV_POSITION; float3 p:TEXCOORD0; half4 c:COLOR; float2 stream:TEXCOORD1; };
    v2f vert(appdata_full v){
@@ -35,7 +36,13 @@ Shader "Port/ClearTide" {
     float depth=saturate((st.x-13)*.066);
     half3 c=lerp(i.c.rgb,half3(.14,.66,.89),.15)+wave*.035+sparkle*.52;
     float alpha=lerp(.39,.94,depth)+sparkle*.29;
-    if(_Spray<.5 && st.x>12.6) {
+    if(_Creel.w>0.5 && i.p.y>_Creel.w-.12 && distance(st,_Creel.xy)<.72){
+     float d=length(st-_Creel.xy);
+     float ripple=sin(59*d-t*5+wave*.35);
+     c=lerp(half3(.05,.41,.37),half3(.63,.94,.88),.32+.16*ripple);
+     c+=.52*(1-smoothstep(.01,.035,abs(d-_Creel.z*.83)));
+     alpha=.35;
+    }else if(_Spray<.5 && st.x>12.6) {
      float2 swell=tex2D(_LichenRelief,st*.084+float2(.019,.044)*t).rg*2-1;
      float2 chop=tex2D(_LichenRelief,st.yx*float2(.22,.15)+float2(-.057,.019)*t+swell*.044).gr*2-1;
      float3 v=normalize(_WorldSpaceCameraPos-i.p);
@@ -53,6 +60,17 @@ Shader "Port/ClearTide" {
      c*=1-.47*saturate(1-max(0,pier)*1.48)*saturate(26-st.x);
      c+=half3(.07,.092,.08)*sin(st.x*2.+swell.y*10+st.y*1.4)*(1-depth);
      alpha=.86+.14*fresnel;
+     if(_Shoal.z>0 && i.p.y<3.25){
+      float d=distance(st,_Shoal.xy);
+      float pool=1-smoothstep(1.,4.4,d);
+      c=lerp(c,half3(.06,.48,.51)+.08*crest+.04*chop.x,pool*.68);
+      alpha=lerp(alpha,.42,pool);
+      float wavefront=abs(frac(d*2.35-_Time.y*1.24+.067*chop.y)-.5);
+      float rings=(1-smoothstep(.015,.06,wavefront))*(1-smoothstep(.1,1.2,d));
+      rings+=1-smoothstep(.01,.04,abs(d-_FloatWake.w*1.52));
+      c+=half3(.54,.83,.85)*rings*_FloatWake.z;
+      alpha=saturate(alpha+.36*rings);
+     }
     }
     if(_Spray>.5){
      float u=i.stream.x;

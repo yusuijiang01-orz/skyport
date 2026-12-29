@@ -29,7 +29,7 @@ public partial class Pass {
   lookLast=q;
  }
  void Look(){
-  if(page!=0||inspect||cameraPinchedThisFrame){lookFinger=-1;return;}
+  if(bucketMenu||FishingActive||page!=0||inspect||cameraPinchedThisFrame){lookFinger=-1;return;}
   // Unity can emulate a held right mouse button from the second finger.
   // Never treat that mouse event as a camera drag.
   int count=Input.touchCount;
@@ -42,7 +42,7 @@ public partial class Pass {
   bool present=false;
   for(int i=0;i<count;i++){
    var t=Input.GetTouch(i);
-   if(t.phase==TouchPhase.Began&&AtFishingSpot&&(FishButton.Contains(MapTouch(t.position))||FishExit.Contains(MapTouch(t.position))))continue;
+   if(t.phase==TouchPhase.Began&&AtFishingSpot&&FishTouch(MapTouch(t.position)))continue;
    if(t.fingerId==moveFinger||t.fingerId==attackFinger||t.fingerId==hotbarFinger)continue;
    Vector2 q=(t.position-new Vector2(padL,padB))/scale;
    if(t.phase==TouchPhase.Began)BeginLook(t.fingerId,q);

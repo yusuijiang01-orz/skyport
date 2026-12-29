@@ -28,6 +28,10 @@ mergeInto(LibraryManager.library,{
   var len=lengthBytesUTF8(s)+1,ptr=_malloc(len);stringToUTF8(s,ptr,len);return ptr;
  },
  PortSend:function(n,raw){if(n===10){window.port.commitRelief(UTF8ToString(raw));return;}if(n>=2){window.portPanel(n,UTF8ToString(raw));return;}var p=window.port;if(p&&p.online)(n?p.order:p.saveGame)(UTF8ToString(raw));},
+ PortRumble:function(pattern){
+  if(!navigator.vibrate)return;
+  try{navigator.vibrate([0,16,[44,48,75],[18,45,18],[30,34,46,45,95],110][pattern]||0);}catch(e){}
+ },
  PortSound:function(n){if(window.portCue)window.portCue(n);},
  HarbourPatch:function(){var s=window.townPatch?JSON.stringify(window.townPatch):"";var size=lengthBytesUTF8(s)+1;var ptr=_malloc(size);stringToUTF8(s,ptr,size);return ptr;},
  MioResolution:function(width){if(window.setMioWidth)window.setMioWidth(width);},

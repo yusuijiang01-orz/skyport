@@ -7,7 +7,7 @@ using static UnityEngine.Mathf;
 // 1xx selects environment / score, 20x is the current dialogue/menu mix.
 public partial class Pass {
  readonly System.Random soundDice=new System.Random(48157);
- readonly int[] previousTake=new int[46];
+ readonly int[] previousTake=new int[54];
  float dangerTo,listenAt;
  Vector3 lastFoot;
  int soundRoom=-1,mixState=-1,lastAudioPage;

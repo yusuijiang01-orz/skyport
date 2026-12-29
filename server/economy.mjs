@@ -247,7 +247,7 @@ function townChange(old,next,now){
  if(d('feed')>0)used[1]--
  if(dishes>0){
   requireOk(dishes<=2)
-  if(!a.fishing?.fish.some((n,i)=>n>b.fishing.fish[i]))used[2]--
+  if(!a.fishing?.fish.some((n,i)=>i<6&&n>b.fishing.fish[i]))used[2]--
  }
  requireOk(used.every(integer))
  wholesale=used[0]*3+used[1]*4+used[2]*3

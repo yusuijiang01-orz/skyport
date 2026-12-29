@@ -109,6 +109,10 @@ public partial class Pass{
  readonly Vector2 attackPos=new Vector2(114,132),jumpPos=new Vector2(111,315),rollPos=new Vector2(295,109);
  void Controls(){
   SafeControls();
+  if(FishingActive||bucketMenu){
+   if(Input.touchCount>0)touchUntil=Time.unscaledTime+.32f;
+   drag=touchHeld=false;stick=Vector2.zero;moveFinger=attackFinger=-1;ResetCameraPinch();return;
+  }
   if(CameraPinchInput()){touchUntil=Time.unscaledTime+.32f;drag=false;stick=Vector2.zero;touchHeld=false;return;}
   if(MineFocused)hotbarFinger=-1;else HotbarInput();
   if(page!=1)keypad=0;
@@ -156,7 +160,7 @@ public partial class Pass{
       else if(hit==MineHudLayout.Action.GaleSkill){ManualTrace("touch-gale");RequestGaleSkill();}
       else if(moveFinger<0&&layout.CanMove(q.x,q.y,MineInteractVisible)){moveFinger=t.fingerId;anchor=pos;}
      }else{
-     if(AtFishingSpot&&(FishButton.Contains(MapTouch(pos))||FishExit.Contains(MapTouch(pos))))continue;
+     if(AtFishingSpot&&FishTouch(MapTouch(pos)))continue;
      int slot=HotbarHit(pos);
      if(slot!=-1){if(slot==-2){life.items.hotbar.collapsed=!life.items.hotbar.collapsed;Persist();}continue;}
      var local=MapTouch(pos);
@@ -180,7 +184,7 @@ public partial class Pass{
   moveFinger=attackFinger=-1;if(hotbarFinger>=0)hotbarFinger=-1;
   if(Time.unscaledTime<touchUntil){drag=false;stick=Vector2.zero;return;}
   var mouseLocal=MapTouch(Input.mousePosition);
-  if(Input.GetMouseButtonDown(0)&&page==0&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!LocalChart.Contains(mouseLocal)&&HotbarHit(Input.mousePosition)==-1&&!HotbarRect.Contains(mouseLocal)&&(!TownGoalVisible||!townGoalRect.Contains(mouseLocal))&&(!ReliefNoticeVisible||!ReliefNoticeRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
+  if(Input.GetMouseButtonDown(0)&&page==0&&!(AtFishingSpot&&FishTouch(mouseLocal))&&(MineFocused?MineLayout.CanMove(mouseLocal.x,mouseLocal.y,MineInteractVisible):Input.mousePosition.x<Screen.width*.55f&&Input.mousePosition.y<Screen.height*.68f&&!LocalChart.Contains(mouseLocal)&&HotbarHit(Input.mousePosition)==-1&&!HotbarRect.Contains(mouseLocal)&&(!TownGoalVisible||!townGoalRect.Contains(mouseLocal))&&(!ReliefNoticeVisible||!ReliefNoticeRect.Contains(mouseLocal))&&(!DockContext||!DockTalkRect.Contains(mouseLocal)))){
    anchor=Input.mousePosition;drag=true;
   }
   if(!Input.GetMouseButton(0)||page!=0)drag=false;
@@ -230,6 +234,7 @@ public partial class Pass{
   if(quarryPassage){DrawQuarryPassage();return;}
   if(nativeTitle){DrawPortTitle();return;}
   if(PrologueActive){DrawPrologue();return;}if(hurt>0)Box(new Rect(0,0,W,Ht),new Color(1,.18f,.06f,hurt*.32f),0);
+  if(FishingActive||bucketMenu){FishingHUD();return;}
   PageTurn();
   if(page==0)OfflineBanner();
   if(fade>0&&(page==0||!checking)){
@@ -315,7 +320,6 @@ public partial class Pass{
   DrawHotbar();
  }
  void Panel(){
-  if(page==13){FishBasketPanel();return;}
   if(page==12){CapitalGuideMenu();return;}
   if(page==11){DockServices();return;}
   if(page==10){ReliefBoard();return;}

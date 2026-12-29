@@ -1,5 +1,5 @@
 Shader "Port/Valley" {
-Properties { _Flash("Impact",Float)=0  _MainTex("Albedo",2D)="white"{} _Mode("Style",Float)=0 _Pasture("Meadow",Float)=0 }
+Properties { _CloseProp("Keep close props",Float)=0 _Flash("Impact",Float)=0  _MainTex("Albedo",2D)="white"{} _Mode("Style",Float)=0 _Pasture("Meadow",Float)=0 }
 SubShader {
  Tags { "RenderType"="Opaque" "Queue"="Geometry" }
  Cull Off
@@ -20,7 +20,7 @@ SubShader {
   half4 heights=half4(tex2D(field,uv+d).r,tex2D(field,uv-d).r,tex2D(field,uv+float2(d.x,-d.y)).r,tex2D(field,uv+float2(-d.x,d.y)).r);
   return dot(saturate((heights-height)*90),half4(.25,.25,.25,.25));
  }
- float _Mode, _Flash, _HarbourDusk;
+ float _Mode, _Flash, _HarbourDusk, _CloseProp;
  struct Input {float2 uv_MainTex;float4 color:COLOR;float3 worldPos;float3 worldNormal;};
  void vert(inout appdata_full v){
   if(_Mode==1||_Mode==8){
@@ -73,7 +73,7 @@ SubShader {
     clip(dist-2.22-hash(floor(IN.worldPos.xz*91+IN.worldPos.y*87))*.83);
   }
   o.Albedo=IN.color.rgb*tex.rgb;
-  if(_Mode==3)RevealWalker(IN.worldPos);
+  if(_Mode==3&&_CloseProp<.5)RevealWalker(IN.worldPos);
   if(_Mode==3)o.Emission=o.Albedo*CapitalLocalFill(IN.worldPos,normalize(IN.worldNormal));
   float3 w=IN.worldPos;
   // Only hide the nearby tree parts directly between the chase camera and player.

@@ -1,100 +1,141 @@
 using System;
 using UnityEngine;
-using static Form;
+using static UnityEngine.Mathf;
 using V=UnityEngine.Vector3;
 
 public partial class Pass {
+ // Keep the bag compatible with the existing cooking, selling and server save rules.
  [Serializable] public class FishSave {
-  public int[] fish=new int[3];
+  public int[] fish=new int[CatchCount];
+  public int released,rodRank;
+  public void Upgrade(){
+   if(fish==null)fish=new int[CatchCount];
+   if(fish.Length<CatchCount)Array.Resize(ref fish,CatchCount);
+  }
   public long lastCatchMs;
-  public int rodRank; // 0=starter, 1 and 2 are purchased upgrades
  }
- static readonly int[] FishPrices={3,5,8};
  static readonly int[] RodPrices={12,30};
  static bool UpgradeRod(FishSave bag,ref float cash){
   int r=bag.rodRank;
   if(r<0||r>=RodPrices.Length||cash<RodPrices[r])return false;
   cash-=RodPrices[r];bag.rodRank++;return true;
  }
- static readonly string[] FishNames={"沙丁鱼","海鲈","金枪鱼"};
- enum CastPhase { Idle, Charge, Flight, Wait, Bite, Reel, Landed, Lost }
+ const int CatchCount=13,EdibleFish=6;
+ static readonly int[] FishPrices={3,5,8,4,7,10,6,0,12,48,0,0,24};
+ static readonly string[] FishNames={"沙丁鱼","海鲈","金枪鱼","小丑鱼","红鲷","蓝鲭","螃蟹","海龟","水史莱姆","金戒指","臭鞋子","破罐头","珍珠"};
+ static readonly int[,] Shoals={
+  {28,10,0,14,5,0,13,6,6,1,10,6,1},
+  {8,20,4,11,14,7,8,6,7,2,5,5,3},
+  {0,10,24,4,13,17,3,5,8,4,4,4,4}
+ };
+ static int PickCatch(float power,float roll){
+  int band=power<.38f?0:power<.76f?1:2;
+  int ticket=Clamp((int)(100*roll),0,99);
+  for(int i=0;i<CatchCount;i++){ticket-=Shoals[band,i];if(ticket<0)return i;}
+  return 0;
+ }
+ static readonly int[] Shortest={14,31,59,11,25,22,11,27,19,2,24,10,1};
+ static readonly int[] Longest={29,76,125,18,72,53,26,64,40,2,34,14,3};
+ static readonly float[] Resistance={.04f,.34f,.83f,.08f,.53f,.61f,.24f,.59f,.68f,.07f,.14f,.06f,.1f};
+ static int MealFish(FishSave bag)=>Array.FindIndex(bag.fish,0,Min(EdibleFish,bag.fish.Length),n=>n>0);
+ enum CastPhase { Idle, Charge, Flight, Wait, Bite, Reel, Lift, Drop, Landed, Lost }
  sealed class FishingCast {
   public CastPhase phase;
-  public int species,rodRank;
-  public int TargetSpecies=>power<.4f-.07f*rodRank?0:power<.78f-.10f*rodRank?1:2;
-  public float elapsed,power,tension,progress;
+  public int species,cm,rodRank;
+  public float Reach=>Clamp01(power+.10f*rodRank);
+  public int TargetSpecies=>Reach<.38f?0:Reach<.76f?1:2;
+  public float elapsed,power,tension,progress,kg,aim,run,stamina,wait,tempo,size;
   public string failure;
-  float delay;
-  public float Window=>1.55f-.22f*species;
-  public void Cancel(){phase=CastPhase.Idle;}
+  public bool winding;
+  public float Window=>1.68f-.63f*Resistance[species]-.14f*size;
+  public float FlightTime=>.76f+.24f*power;
+  public float Flight=>Clamp01((elapsed-.19f)/(FlightTime-.19f));
+  public float Nibble=>phase==CastPhase.Wait?Max(Peak(wait-elapsed-.82f,.17f),Peak(wait-elapsed-.41f,.13f)) : 0;
+  static float Peak(float x,float width)=>Max(0,1-Abs(x)/width);
+  public void Cancel(){phase=CastPhase.Idle;winding=false;}
   void Enter(CastPhase next){phase=next;elapsed=0;}
-  void Lose(string why){failure=why;Enter(CastPhase.Lost);}
-  public void Step(float dt,bool held,float waitSeconds){
+  void Lose(string why){failure=why;winding=false;Enter(CastPhase.Lost);}
+  public void Step(float dt,bool held,float waitSeconds,float roll=.5f,float length=.5f){
    elapsed+=dt;
    switch(phase){
     case CastPhase.Idle:
-     if(held){power=progress=tension=0;Enter(CastPhase.Charge);}
+     if(held){
+      collected=false;
+      power=progress=tension=run=aim=0;stamina=1;failure=null;winding=false;
+      Enter(CastPhase.Charge);
+     }
      break;
     case CastPhase.Charge:
-     power=Math.Min(1,elapsed/1.5f);
+     power=Min(1,elapsed/1.52f);
      if(!held){
-      species=TargetSpecies;
-      delay=waitSeconds;Enter(CastPhase.Flight);
+      // Longer casts reach deeper feeding lanes. Adjacent species occasionally cross over.
+      species=PickCatch(Reach,roll);
+      size=Clamp01(length);
+      float len=Lerp(Shortest[species],Longest[species],size);
+      cm=RoundToInt(len);
+      kg=len*len*len*(species==0?.000009f:species==2?.000019f:.000013f);
+      tempo=roll*6.28f;
+      wait=waitSeconds;Enter(CastPhase.Flight);
      }
      break;
     case CastPhase.Flight:
-     if(held)Lose("抛竿时收线了");
-     else if(elapsed>=.48f)Enter(CastPhase.Wait);
+     if(elapsed>=FlightTime)Enter(CastPhase.Wait);
      break;
     case CastPhase.Wait:
-     if(held)Lose("提竿太早了");
-     else if(elapsed>=delay)Enter(CastPhase.Bite);
+     if(held)Lose("提早了，鱼还在试饵");
+     else if(elapsed>=wait)Enter(CastPhase.Bite);
      break;
     case CastPhase.Bite:
-     if(elapsed>=Window)Lose("错过了咬钩时机");
-     else if(held){tension=.45f;Enter(CastPhase.Reel);}
+     if(elapsed>=Window)Lose("鱼吐出了饵");
+     else if(held){tension=.41f;Enter(CastPhase.Reel);}
      break;
     case CastPhase.Reel:
-     float ease=1-.13f*rodRank;float pull=(float)Math.Sin(elapsed*(3+species))*.11f*ease;
-     tension+=dt*((held?.42f+species*.13f:-.34f-species*.08f)*ease+pull);
-     if(tension>=1)Lose("张力过高，断线了");
-     else if(tension<=0)Lose("鱼线太松，鱼脱钩了");
-     else if(held){
-      progress+=dt*(1+.08f*rodRank)/(1.9f+species*.55f);
-      if(progress>=1)Enter(CastPhase.Landed);
-     }
+     // Every run takes line. Fish tire under steady load. Letting go bleeds
+     // tension, but the same burst that tightens the line can delay a slack loss.
+     float strength=Resistance[species]+.34f*size;
+     float wave=Sin(elapsed*(2.14f+1.1f*strength)+tempo)+.48f*Sin(elapsed*4.36f-tempo);
+     run=species>=9?0:SmoothStep(0,1,Clamp01((wave+.05f)*1.25f))*stamina*Min(1,elapsed*1.6f);
+     winding=held&&elapsed>.25f;
+     float load=run*(.32f+.42f*strength);
+     tension+=dt*(1-.13f*rodRank)*((held?.28f+.17f*strength:-.47f-.14f*strength)+load);
+     if(tension>=1){tension=1;Lose("拉力太大，鱼线断了");break;}
+     if(tension<=0){tension=0;Lose("鱼线松了，鱼已脱钩");break;}
+     float control=1-.58f*Clamp01(Abs(tension-.51f)/.43f);
+     stamina=Max(.12f,stamina-dt*(.042f+.09f*control+.085f*run)/(1+strength));
+     float gain=winding?(control*.61f+.39f)*(1-.65f*run):0;
+     progress=Clamp01(progress+dt*(gain*(1+.08f*rodRank)/(1.8f+2.65f*strength)-run*strength*.115f));
+     if(progress>=1){winding=false;Enter(CastPhase.Lift);}
+     break;
+    case CastPhase.Lift:
+     if(elapsed>=2.35f)Enter(CastPhase.Drop);
+     break;
+    case CastPhase.Drop:
+     if(elapsed>=1.10f)Enter(CastPhase.Landed);
      break;
    }
   }
   public bool Collect(FishSave bag,long now){
-   if(phase!=CastPhase.Landed)return false;
-   Cancel();
+   if(phase!=CastPhase.Landed||collected)return false;
+   collected=true;
    if(bag.fish[species]>=9999||now-bag.lastCatchMs<4000)return false;
-   bag.fish[species]++;bag.lastCatchMs=now;
-   return true;
+   bag.fish[species]++;bag.lastCatchMs=now;return true;
   }
+  bool collected;
  }
  static bool SellFish(FishSave bag,int index,ref float cash){
-  if(index<0||index>=3||bag.fish[index]<=0||cash>9999999-FishPrices[index])return false;
+  if(index<0||index>=bag.fish.Length||index>=CatchCount||FishPrices[index]==0||bag.fish[index]<=0||cash>9999999-FishPrices[index])return false;
   bag.fish[index]--;cash+=FishPrices[index];return true;
  }
-
  readonly FishingCast castLine=new FishingCast();
- Transform fishRod,fishFloat,fishCord;
- V fishOrigin,fishDirection,fishNear,fishFar;
- V fishAimNear,fishAimFar,fishAimRoot;
- int fishAimFrame=-1;
- bool fishAimValid;
- Texture2D fishGlyph;
  const int FishNone=-1,FishMouse=-2,FishKey=-3;
+ const float BayY=2.67f;
  int fishOwner=FishNone;
- const float FishCatchCooldown=.3f,FishCatchDisplay=2.4f;
- float fishCatchAt=-100f;
- int fishCatchSpecies=-1;
- readonly Texture2D[] fishCatchGlyphs=new Texture2D[3];
- static bool FishCatchLocked(float now,float caughtAt)=>now<caughtAt+FishCatchCooldown;
- bool FishCooling=>FishCatchLocked(Time.unscaledTime,fishCatchAt);
  bool FishingActive=>castLine.phase!=CastPhase.Idle;
+ V fishAimNear,fishAimFar,fishAimRoot,fishNear,fishFar,fishDirection;
+ int fishAimFrame=-1;
+ bool fishAimValid,openBay;
+ float fishCatchAt=-100;
+ static bool FishCatchLocked(float now,float caughtAt)=>now<caughtAt+.30f;
  // Use the authored bay/stream surface bounds and reject the physical
  // pier and causeway planks, not just the narrower player navigation lane.
  static bool FishingWater(float x,float z,out float y){
@@ -143,6 +184,7 @@ public partial class Pass {
     PrologueActive||InQuarry||CapitalExploring||Inside||!Ready||hp<=0)return false;
    if(!Safe&&ActiveEnemies!=null)foreach(var m in ActiveEnemies)
     if(m!=null&&m.obj&&m.obj.gameObject.activeInHierarchy&&m.hp>0&&m.down<=0&&(m.obj.position-hero.position).sqrMagnitude<25)return false;
+   if(FishingActive||bucketMenu)return true;
    if(fishAimFrame!=Time.frameCount||(hero.position-fishAimRoot).sqrMagnitude>.00001f){
     fishAimFrame=Time.frameCount;fishAimRoot=hero.position;
     fishAimValid=FindFishingAim(hero.position,hero.forward,out fishAimNear,out fishAimFar);
@@ -150,261 +192,155 @@ public partial class Pass {
    return fishAimValid;
   }
  }
- Rect FishButton=>Handheld?new Rect(W-attackPos.x-92,Ht-attackPos.y-92,184,184):new Rect(W-308,Ht-59,92,38);
- Rect FishExit=>Handheld?new Rect(W-203,Ht-434,178,48):new Rect(W-207,Ht-114,178,43);
+ Rect FishButton=>Handheld?new Rect(W-attackPos.x-89,Ht-attackPos.y-57,178,114):new Rect(W-238,Ht-154,204,86);
+ Rect FishExit=>new Rect(W-182,25,148,65);
+ Rect FishMarket=>new Rect(W-211,112,177,63);
+ bool bucketMenu;
+ bool FishTouch(Vector2 q)=>bucketMenu||FishButton.Contains(q)||(FishingActive?FishExit.Contains(q):FishMarket.Contains(q));
+ bool HasCatch=>Array.Exists(life.fishing.fish,n=>n>0);
+ V fishOrigin;
+ Quaternion startFacing;
+ float formerOrbit,formerFov,fishTouchX,fishClock,fishPulse,crank,clickClock,fishShake;
+ bool prize,record,tense,buttonReleased;
+ int bestCm;
+ readonly System.Random fishDice=new System.Random();
  void CancelFishing(){
-  fishOwner=FishNone;castLine.Cancel();
-  if(fishRod!=null){
-   fishRod.gameObject.SetActive(false);
-   fishFloat.gameObject.SetActive(false);
-   fishCord.gameObject.SetActive(false);
+  if(FishingActive||bucketMenu){
+   orbit=formerOrbit;cam.fieldOfView=formerFov;hero.rotation=startFacing;
+   if(tackle)tackle.gameObject.SetActive(false);
+   clearWater.SetVector("_FloatWake",Vector4.zero);
+   clearWater.SetVector("_Shoal",Vector4.zero);
+   clearWater.SetVector("_Creel",Vector4.zero);
+   FishBuzz(0);
   }
+  bucketMenu=false;fishOwner=FishNone;castLine.Cancel();
  }
 
- // Capture one press until release, even if the finger slides off the button.
+ // One finger controls casting and retrieval even if it slides off the button.
  bool FishInput(out bool held){
   held=false;
   if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.X))return false;
   bool seen=false;
+  float x=fishTouchX;
   for(int i=0;i<Input.touchCount;i++){
    Touch t=Input.GetTouch(i);
+   Vector2 pos=MapTouch(t.position);
    if(t.phase==TouchPhase.Began){
-    Vector2 pos=MapTouch(t.position);
     if(FishingActive&&FishExit.Contains(pos))return false;
-    if(fishOwner==FishNone&&FishButton.Contains(pos))fishOwner=t.fingerId;
+    if(fishOwner==FishNone&&FishButton.Contains(pos)){fishOwner=t.fingerId;fishTouchX=pos.x;}
    }
    if(fishOwner!=t.fingerId)continue;
    if(lookFinger==fishOwner)lookFinger=-1;
    if(t.phase==TouchPhase.Canceled)return false;
-   seen=true;held=t.phase!=TouchPhase.Ended;
+   x=pos.x;seen=true;held=t.phase!=TouchPhase.Ended;
   }
   if(fishOwner>=0&&!seen)return false;
   if(Input.touchCount==0&&Time.unscaledTime>=touchUntil&&Input.GetMouseButtonDown(0)){
    Vector2 pos=MapTouch(Input.mousePosition);
    if(FishingActive&&FishExit.Contains(pos))return false;
-   if(fishOwner==FishNone&&FishButton.Contains(pos))fishOwner=FishMouse;
+   if(fishOwner==FishNone&&FishButton.Contains(pos)){fishOwner=FishMouse;fishTouchX=pos.x;}
   }
   if(fishOwner==FishNone&&Input.GetKeyDown(KeyCode.F))fishOwner=FishKey;
-  if(fishOwner==FishMouse)held=Input.GetMouseButton(0);
+  if(fishOwner==FishMouse){held=Input.GetMouseButton(0);x=MapTouch(Input.mousePosition).x;}
   if(fishOwner==FishKey)held=Input.GetKey(KeyCode.F);
+  if(castLine.phase==CastPhase.Charge){
+   castLine.aim=Clamp(fishOwner==FishKey?castLine.aim+Input.GetAxisRaw("Horizontal")*Time.deltaTime*2:(x-fishTouchX)/148,-1,1);
+  }
   if(!held)fishOwner=FishNone;
   return true;
  }
- void FishingTick(float dt){
-  if(!AtFishingSpot||FishingActive&&((hero.position-fishOrigin).sqrMagnitude>.25f||blade.gameObject.activeSelf)){
-   if(FishingActive)CancelFishing();
-   return;
-  }
-  // Discard presses during the lock; a held finger cannot start the next cast.
-  if(FishCooling){
-   fishOwner=FishNone;
-#if SKYPORT_LOCAL_QA
-   bool pressed=Input.GetKeyDown(KeyCode.F)||Input.GetMouseButtonDown(0);
-   for(int t=0;t<Input.touchCount;t++)
-    if(Input.GetTouch(t).phase==TouchPhase.Began&&FishButton.Contains(MapTouch(Input.GetTouch(t).position)))pressed=true;
-   if(pressed)Debug.Log(System.FormattableString.Invariant($"FISH_CATCH cooldown-blocked age={Time.unscaledTime-fishCatchAt:F3}"));
+#if UNITY_WEBGL && !UNITY_EDITOR
+ [System.Runtime.InteropServices.DllImport("__Internal")] static extern void PortRumble(int pattern);
 #endif
+ void FishBuzz(int pattern){
+#if UNITY_WEBGL && !UNITY_EDITOR
+  PortRumble(pattern);
+#elif UNITY_ANDROID || UNITY_IOS
+  if(pattern==2||pattern==4)UnityEngine.Handheld.Vibrate();
+#endif
+ }
+ void BeginAnglingView(){
+  castLine.rodRank=Clamp(life.fishing.rodRank,0,2);
+  fishNear=fishAimNear;fishFar=fishAimFar;
+  V root=hero.position;
+  openBay=root.x>=14.65f&&root.x<PierEnd&&Abs(root.z+31)<1.89f;
+  if(openBay){
+   fishNear=new V(root.x,BayY,Min(-33.68f,root.z-2.53f));
+   fishFar=new V(root.x,BayY,-41.22f);
+  }else if(fishNear.y>2){fishNear.y=fishFar.y=BayY;}
+  fishDirection=Flat(fishFar-root).normalized;
+  formerOrbit=orbit;formerFov=cam.fieldOfView;startFacing=hero.rotation;fishOrigin=hero.position;
+  prize=record=false;velocity=V.zero;
+  moveFinger=attackFinger=lookFinger=-1;drag=false;stick=Vector2.zero;touchHeld=false;
+  lastRodEye=cam.transform.position;lastRodFocus=lastRodEye+cam.transform.forward*3;
+  PrepareFishingGear();
+ }
+ void FishingTick(float dt){
+  if(!AtFishingSpot){
+   if(FishingActive||bucketMenu)CancelFishing();
    return;
   }
+  if(bucketMenu){
+   if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.X)){CancelFishing();return;}
+   SwimInBucket();
+   return;
+  }
+  if(!FishingActive&&FishCatchLocked(Time.unscaledTime,fishCatchAt)){fishOwner=FishNone;return;}
   if(!FishInput(out bool held)){
    if(FishingActive){CancelFishing();Talk("已收起鱼竿");}
    return;
   }
+  var c=castLine;
   if(!FishingActive){
    if(!held)return;
    if(blade.gameObject.activeSelf){fishOwner=FishNone;Talk("请先收起武器");return;}
-   castLine.rodRank=Mathf.Clamp(life.fishing.rodRank,0,2);fishOrigin=hero.position;fishNear=fishAimNear;fishFar=fishAimFar;
-   fishDirection=Flat(fishNear-fishOrigin).normalized;
-   PrepareFishingGear();
+   BeginAnglingView();
+   fishClock=crank=clickClock=fishPulse=fishShake=0;
+   tense=buttonReleased=false;
   }
-  hero.rotation=Quaternion.LookRotation(fishDirection);
-  var previousPhase=castLine.phase;
-  castLine.Step(dt,held,castLine.phase==CastPhase.Charge&&!held?UnityEngine.Random.Range(1.6f,3.8f):0);
-  if(castLine.phase==CastPhase.Lost){
-   Talk(castLine.failure);CancelFishing();return;
+  if(c.phase==CastPhase.Landed&&c.species<9&&c.elapsed<.55f&&c.elapsed+dt>=.55f){SampleSound(53,1,33);if(prize)Cue(18);}
+  if(c.phase==CastPhase.Landed||c.phase==CastPhase.Lost){
+   if(!held)buttonReleased=true;
+   if(c.elapsed>.42f&&held&&buttonReleased){CancelFishing();return;}
   }
-  if(castLine.phase==CastPhase.Landed){
-   int i=castLine.species;
-   bool caught=castLine.Collect(life.fishing,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-   CancelFishing();
-   if(caught){
-    fishCatchSpecies=i;fishCatchAt=Time.unscaledTime;
-    CatchFishGlyph(i);Persist();
-#if SKYPORT_LOCAL_QA
-    Debug.Log(System.FormattableString.Invariant($"FISH_CATCH collected species={i} quantity=1 total={life.fishing.fish[i]} time={fishCatchAt:F3}"));
-#endif
+  fishClock+=dt;fishPulse=Max(0,fishPulse-dt);fishShake=Max(0,fishShake-dt);
+  var before=c.phase;
+  if(before==CastPhase.Charge&&!held)
+   c.Step(dt,false,2.1f+2.3f*(float)fishDice.NextDouble(),(float)fishDice.NextDouble(),(float)fishDice.NextDouble());
+  else c.Step(dt,held,0);
+  if(c.phase!=before)FishingEvent(c);
+  if(c.phase==CastPhase.Reel){
+   if(c.winding){
+    crank+=dt*(10-4*c.run);clickClock-=dt;
+    if(clickClock<=0){clickClock=.31f;SampleSound(48,2,22);}
    }
-   else Talk("鱼篓已满或时间异常，已放生");
-   return;
+   if((c.tension>.77f||c.tension<.21f)&&!tense){FishBuzz(3);tense=true;}
+   if(c.tension>.26f&&c.tension<.72f)tense=false;
   }
-  DrawFishingGear();
-#if SKYPORT_LOCAL_QA
-  if(previousPhase!=castLine.phase)
-   Debug.Log(System.FormattableString.Invariant($"FISHING_SYNC phase={castLine.phase} origin={fishOrigin.x:F2},{fishOrigin.z:F2} near={fishNear.x:F2},{fishNear.z:F2} far={fishFar.x:F2},{fishFar.z:F2} direction={fishDirection.x:F3},{fishDirection.z:F3} float={fishFloat.position.x:F2},{fishFloat.position.z:F2} water={FishingWater(fishFloat.position.x,fishFloat.position.z,out _)} power={castLine.power:F3} tension={castLine.tension:F3} progress={castLine.progress:F3}"));
-#endif
+  if(c.Nibble>.72f&&fishPulse<=0){fishPulse=.27f;SampleSound(47,1,26);FishBuzz(1);}
+  DrawFishingGear(dt);
  }
-
- void PrepareFishingGear(){
-  if(fishRod==null){
-   var rod=new Form();
-   rod.PropPipe(V.back*.28f,V.forward*.28f,.041f,.035f,Hex(0xa96737));
-   rod.PropPipe(V.forward*.28f,V.forward*2.3f,.034f,.011f,Hex(0x24435b));
-   for(int k=0;k<5;k++){
-    V p=V.forward*(.28f+.49f*k);
-    rod.PropPipe(p,p+V.forward*.055f,.039f-.005f*k,.039f-.005f*k,gold);
-   }
-   rod.RoundProp(new V(0,-.08f,.15f),new V(.055f,.09f,.09f),gold);
-   fishRod=rod.Finish("Pier rod",transform,toon);
-   var bob=new Form();
-   Fit(bob,"Bobber",V.zero);
-   fishFloat=bob.Finish("Bite float",transform,toon);
-   var cord=new Form();
-   cord.PropPipe(V.zero,V.forward,.008f,.008f,cream,5);
-   fishCord=cord.Finish("Fishing line",transform,toon);
-  }
-  fishRod.gameObject.SetActive(true);
- }
- void DrawFishingGear(){
-  var c=castLine;
-  float flight=c.phase==CastPhase.Flight?Mathf.Clamp01(c.elapsed/.48f):1;
-  bool outAtSea=c.phase!=CastPhase.Charge;
-  float pitch=outAtSea?Mathf.Lerp(105,18,flight)+c.tension*38:32+73*c.power;
-  fishRod.SetPositionAndRotation(blade.parent.position,Quaternion.LookRotation(fishDirection)*Quaternion.Euler(-pitch,0,0));
-  fishFloat.gameObject.SetActive(outAtSea);fishCord.gameObject.SetActive(outAtSea);
-  if(!outAtSea)return;
-  V tip=fishRod.position+fishRod.forward*2.3f;
-  float dip=c.phase==CastPhase.Bite?.31f:0;
-  V target=V.Lerp(V.Lerp(fishNear,fishFar,.35f+.65f*c.power),fishNear,c.progress);
-  V sway=V.Cross(V.up,fishDirection)*(.12f*Mathf.Sin(time*3));
-  if(FishingWater(target.x+sway.x,target.z+sway.z,out _))target+=sway;
-  target.y+=.043f*Mathf.Sin(time*5)-dip;
-  V end=V.Lerp(tip,target,flight)+V.up*(6*flight*(1-flight));
-  fishFloat.position=end;
-  V line=end-tip;
-  fishCord.SetPositionAndRotation(tip,line.sqrMagnitude>.00001f?Quaternion.LookRotation(line):Quaternion.identity);
-  fishCord.localScale=new V(1,1,line.magnitude);
- }
-
- // Original actions use a white silhouette on a translucent disc.
- // Build one reusable, antialiased rod/hook icon in the same visual language.
- Texture2D FishGlyph(){
-  if(fishGlyph)return fishGlyph;
-  const int n=96;
-  fishGlyph=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
-  var pixels=new Color32[n*n];
-  float Segment(Vector2 p,Vector2 a,Vector2 b){
-   var d=b-a;return Vector2.Distance(p,a+d*Mathf.Clamp01(Vector2.Dot(p-a,d)/d.sqrMagnitude));
-  }
-  for(int y=0;y<n;y++)for(int x=0;x<n;x++){
-   Vector2 q=new Vector2((x+.5f)/n,(y+.5f)/n);
-   float rod=Segment(q,new Vector2(.21f,.22f),new Vector2(.66f,.82f))-.034f;
-   float handle=Segment(q,new Vector2(.19f,.19f),new Vector2(.32f,.36f))-.059f;
-   float line=Segment(q,new Vector2(.66f,.82f),new Vector2(.76f,.68f))-.012f;
-   line=Mathf.Min(line,Segment(q,new Vector2(.76f,.68f),new Vector2(.76f,.36f))-.012f);
-   float hook=Mathf.Abs(Vector2.Distance(q,new Vector2(.69f,.36f))-.07f)-.021f;
-   if(q.y>.37f)hook=1;
-   float edge=Mathf.Min(Mathf.Min(rod,handle),Mathf.Min(line,hook));
-   byte alpha=(byte)Mathf.RoundToInt(255*Mathf.Clamp01(.5f-edge*n));
-   pixels[y*n+x]=new Color32(245,250,244,alpha);
-  }
-  fishGlyph.SetPixels32(pixels);fishGlyph.Apply(false,true);return fishGlyph;
- }
- // Species-specific native reward glyphs.
- Texture2D CatchFishGlyph(int i){
-  if(fishCatchGlyphs[i])return fishCatchGlyphs[i];
-  const int n=96;
-  var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
-  var pixels=new Color32[n*n];
-  Color back=i==0?Hex(0x7298ad):i==1?Hex(0x687d62):Hex(0x385d83);
-  Color belly=i==0?Hex(0xdce7e9):i==1?Hex(0xe2d8b1):Hex(0xa6c5d8);
-  float width=i==0?.13f:i==1?.19f:.16f;
-  for(int y=0;y<n;y++)for(int x=0;x<n;x++){
-   float u=(x+.5f)/n,v=(y+.5f)/n,dx=(u-.54f)/.34f,dy=(v-.5f)/width;
-   float body=(1-Mathf.Sqrt(dx*dx+dy*dy))*width;
-   float tail=Mathf.Min(Mathf.Min(u-.075f,.25f-u),(.055f+(.25f-u)*.88f)-Mathf.Abs(v-.5f));
-   tail=Mathf.Min(tail,Mathf.Abs(v-.5f)-Mathf.Max(0,.105f-(u-.075f)*.85f));
-   float dorsal=Mathf.Min(Mathf.Min(u-.39f,.64f-u),.5f+width+.095f-Mathf.Abs(u-.49f)*.78f-v);
-   dorsal=Mathf.Min(dorsal,v-.5f);
-   float fin=Mathf.Min(Mathf.Min(u-.42f,.61f-u),v-(.5f-width-.07f+Mathf.Abs(u-.48f)*.6f));
-   fin=Mathf.Min(fin,.5f-v);
-   float shape=Mathf.Max(body,Mathf.Max(tail,Mathf.Max(dorsal,fin)));
-   Color c=Color.Lerp(belly,back,Mathf.Clamp01((v-.5f)/width*.8f+.43f));
-   if(body<0)c=back;
-   if(i==1&&body>0&&Mathf.Abs(v-.5f)<.085f&&Mathf.Sin(u*52)>.66f)c=Color.Lerp(c,back,.5f);
-   if(i==2&&body>0&&Mathf.Abs(v-.5f)<.022f)c=Color.Lerp(c,Hex(0xe5c45d),.7f);
-   if(body>0&&new Vector2(u-.77f,v-.54f).sqrMagnitude<.00065f)c=Hex(0x1b2834);
-   if(body>0&&new Vector2(u-.773f,v-.547f).sqrMagnitude<.00010f)c=Color.white;
-   c.a=Mathf.Clamp01(.5f+shape*n);pixels[y*n+x]=c;
-  }
-  tex.SetPixels32(pixels);tex.Apply(false,true);fishCatchGlyphs[i]=tex;return tex;
- }
- void DrawFishCatch(Rect a){
-  float age=Time.unscaledTime-fishCatchAt;
-  if(fishCatchSpecies<0||age>=FishCatchDisplay)return;
-  float alpha=Mathf.Min(Mathf.Clamp01(age*15f),Mathf.Clamp01((FishCatchDisplay-age)*5f));
-  float x=Mathf.Max(12,a.x-247),y=a.y-14-7*Mathf.SmoothStep(0,1,Mathf.Clamp01(age*6f));
-  Rect card=new Rect(x,y,230,70);
-  Box(card,new Color(.025f,.065f,.075f,.91f*alpha),11);
-  Box(card,new Color(.75f,.65f,.46f,.78f*alpha),11,1);
-  var old=GUI.color;GUI.color=new Color(1,1,1,alpha);
-  GUI.DrawTexture(new Rect(x+8,y+5,60,60),CatchFishGlyph(fishCatchSpecies),ScaleMode.ScaleToFit);
-  GUI.color=old;
-  Text(FishNames[fishCatchSpecies]+" ×1",x+73,y+26,21,new Color(.98f,.91f,.73f,alpha),false,150);
-  Text("已放入鱼篓",x+73,y+50,14,new Color(.7f,.87f,.81f,alpha),false,150);
- }
- bool DrawFishingControl(){
-  if(!AtFishingSpot)return false;
-  var c=castLine;Rect a=FishButton,b=FishExit;
-  bool held=fishOwner!=FishNone;
-  string label="钓鱼",hint=Handheld?"长按选择鱼种 · 松手抛竿":"长按 F 选择鱼种";
-  float meter=0;
+ void FishingEvent(FishingCast c){
   switch(c.phase){
-   case CastPhase.Charge:meter=c.power;label="抛竿";hint=FishNames[c.TargetSpecies]+" · 蓄力 "+(int)(100*meter)+"%";break;
-   case CastPhase.Flight:case CastPhase.Wait:label="等鱼";hint="等待鱼咬钩";break;
-   case CastPhase.Bite:label="提竿";hint="咬钩了！";meter=1-c.elapsed/c.Window;break;
-   case CastPhase.Reel:label=held?"松手卸力":"按住收线";hint=FishNames[c.species]+"  收线 "+(int)(100*c.progress)+"%";meter=c.tension;break;
+   case CastPhase.Flight: SampleSound(45,1,57);break;
+   case CastPhase.Wait: Splash(1);SampleSound(46,1,66);break;
+   case CastPhase.Bite: Splash(.63f);SampleSound(47,1,68);FishBuzz(2);break;
+   case CastPhase.Reel: fishShake=.21f;SampleSound(45,1,40);FishBuzz(1);break;
+   case CastPhase.Lift: Splash(1.45f);SampleSound(50,1,72);FishBuzz(4);break;
+   case CastPhase.Lost: SampleSound(51,1,48);FishBuzz(5);break;
+   case CastPhase.Landed:
+    if(c.species<9){SampleSound(52,1,74);BucketSpray();}else SampleSound(c.species==9||c.species==12?19:0,1,55);
+    FishBuzz(1);
+    fishCatchAt=Time.unscaledTime;
+    prize=c.Collect(life.fishing,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+    if(prize){
+     string key="WhiteSail.best."+c.species;
+     int old=PlayerPrefs.GetInt(key,0);
+     record=c.species<EdibleFish&&c.cm>old;bestCm=Max(old,c.cm);
+     if(record){PlayerPrefs.SetInt(key,bestCm);PlayerPrefs.Save();}
+     RefreshCreel();Persist();
+    }
+    break;
   }
-  if(FishCooling){held=false;label="冷却";hint="收鱼成功";meter=0;}
-  if(Handheld){
-   float radius=92*.81f;var disc=new Rect(a.center.x-radius,a.center.y-radius,2*radius,2*radius);
-   Color baseColor=FishCooling?new Color(.10f,.13f,.15f,.39f):c.phase==CastPhase.Bite?new Color(.7f,.30f,.11f,.80f):held?new Color(.19f,.39f,.39f,.85f):new Color(.10f,.15f,.18f,.49f);
-   Box(disc,baseColor,radius);Box(disc,new Color(.9f,.92f,.88f,.45f),radius,1.4f);
-   GUI.DrawTexture(new Rect(disc.center.x-radius*.65f,disc.center.y-radius*.65f,radius*1.3f,radius*1.3f),FishGlyph());
-   Text(label,disc.x,disc.yMax-16,17,cream,true,disc.width);
-   Rect status=new Rect(a.x-25,a.y-64,a.width+50,35);
-   Box(status,new Color(.027f,.06f,.069f,.68f),12);Text(hint,status.x,status.center.y,16,cream,true,status.width);
-   if(FishingActive){Box(new Rect(status.x,status.yMax+3,status.width,6),night,3);Box(new Rect(status.x,status.yMax+3,status.width*Mathf.Clamp01(meter),6),c.phase==CastPhase.Reel&&(meter<.22f||meter>.78f)?hot:mint,3);}
-  }else{
-   Box(a,held?enamel:new Color(.027f,.06f,.069f,.62f),5);Text("F",a.x+6,a.center.y,15,cream,true,35);Text(label,a.x+39,a.center.y,16,cream,true,51);
-   Text(hint,a.x-100,a.y-39,16,cream,true,a.width+200);
-   if(FishingActive){Box(new Rect(a.x,a.y-16,a.width,6),night,3);Box(new Rect(a.x,a.y-16,a.width*Mathf.Clamp01(meter),6),c.phase==CastPhase.Reel&&(meter<.22f||meter>.78f)?hot:mint,3);}
-  }
-  DrawFishCatch(a);
-  if(FishingActive){TabSurface(b,"收竿",false,18);}
-  else if(Btn(b.x,b.y,b.width,b.height,"鱼篓",false)){page=13;}
-  return true;
- }
- void FishBasketPanel(){
-  float w=640,h=460,x=(W-w)/2,y=(Ht-h)/2;
-  Box(new Rect(0,0,W,Ht),new Color(.015f,.03f,.05f,.52f),0);
-  Book(new Rect(x,y,w,h));Text("鱼篓",x+32,y+40,32,cream,false,350);
-  if(Btn(x+w-81,y+14,60,54,"×")){page=0;return;}
-  for(int i=0;i<3;i++){
-   int n=life.fishing.fish[i];float row=y+90+i*76;
-   GUI.DrawTexture(new Rect(x+28,row+2,68,56),CatchFishGlyph(i),ScaleMode.ScaleToFit);
-   Text(FishNames[i]+"  ×"+n,x+104,row+30,23,cream,false,w-310);
-   if(Btn(x+w-232,row,194,58,"出售  "+FishPrices[i]+" 金币",n>0)){
-    if(SellFish(life.fishing,i,ref state.cash)){Talk("卖出 "+FishNames[i]+" +"+FishPrices[i]+" 金币");Persist();}
-    else Talk("鱼篓没有可出售的鱼");
-   }
-  }
-  int rank=Mathf.Clamp(life.fishing.rodRank,0,2);
-  Box(new Rect(x+20,y+326,w-40,2),new Color(.75f,.65f,.46f,.55f),0);
-  Text("鱼竿 "+(rank+1)+" 阶",x+32,y+351,21,cream,false,350);
-  Text(rank==2?"最高阶 · 收线更稳定":"升级降低高价值鱼蓄力门槛 · 收线更稳定",x+32,y+380,15,mint,false,350);
-  if(rank<2&&Btn(x+w-232,y+342,194,58,"升级 "+RodPrices[rank]+" 金币",state.cash>=RodPrices[rank])){
-   if(UpgradeRod(life.fishing,ref state.cash)){Talk("鱼竿已升级至 "+(rank+2)+" 阶");Persist();}
-   else Talk("金币不足");
-  }else if(rank==2)Text("已满级",x+w-232,y+368,20,mint,true,194);
  }
 }

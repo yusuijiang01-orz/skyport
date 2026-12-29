@@ -5,14 +5,14 @@ public partial class Pass {
  int recipe=-1,grade;
  float loaded;
  readonly string[] recipes={"小麦 → 面粉","面粉 → 面包","玉米 → 饲料","萝卜 → 炖菜","鲜鱼 → 烤鱼"};
- int Ingredient(int k)=>k==0?life.produce[0]:k==1?life.flour:k==2?life.produce[1]:k==3?life.produce[2]:System.Array.FindIndex(life.fishing.fish,x=>x>0)>=0?1:0;
+ int Ingredient(int k)=>k==0?life.produce[0]:k==1?life.flour:k==2?life.produce[1]:k==3?life.produce[2]:MealFish(life.fishing)>=0?1:0;
  void TakeProduct(){
   int k=recipe;if(k<0||grade==0||Ingredient(k)<1){Talk("原料不足");return;}
   if(k==0){life.produce[0]--;life.flour++;}
   if(k==1){life.flour--;life.bread+=grade;}
   if(k==2){life.produce[1]--;life.feed+=grade;}
   if(k==3){life.produce[2]--;life.dishes+=grade;}
-  if(k==4){life.fishing.fish[System.Array.FindIndex(life.fishing.fish,x=>x>0)]--;life.dishes+=grade;}
+  if(k==4){life.fishing.fish[MealFish(life.fishing)]--;life.dishes+=grade;}
   recipe=-1;grade=0;Persist();Talk("加工完成，成品已入库");
  }
  void Workshop(){

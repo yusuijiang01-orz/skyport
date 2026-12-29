@@ -9,7 +9,7 @@ using System.IO;
 public sealed class HarborPlayback:MonoBehaviour {
  static readonly string[] files={"folio","quay","market","moon","duel","surf","wood","cave","dusk","town"};
  readonly AudioSource[] layers=new AudioSource[10],voices=new AudioSource[12];
- readonly AudioClip[] takes=new AudioClip[45];
+ readonly AudioClip[] takes=new AudioClip[54];
  int music=1,room=1,mix,index;
  float side;
  AudioSource Voice(bool loop){

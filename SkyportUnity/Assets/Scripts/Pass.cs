@@ -59,7 +59,7 @@ public partial class Pass:MonoBehaviour{
   if(life.stock==null||life.stock.Length!=3)life.stock=new int[3];
   life.branches??=new[]{new Branch(),new Branch(),new Branch()};
   life.items??=new ItemState();
-  life.produce??=new int[3];life.pigs??=new PigSave();life.fishing??=new FishSave();
+  life.produce??=new int[3];life.pigs??=new PigSave();life.fishing??=new FishSave();life.fishing.Upgrade();
   if(life.items.Validate()!=ItemError.None)Debug.LogError("Item save validation failed: "+life.items.Validate());
   bool farmMigrated=life.farm==null;
   if(life.farm==null)life.farm=new FarmState();
@@ -171,6 +171,7 @@ public partial class Pass:MonoBehaviour{
     cam.transform.LookAt(cruiser.position+new V(4,1.41f,0));
    }
   }
+  if(FishingActive||bucketMenu)FishingCamera();
   GroundShadows();
   ship.gameObject.SetActive(state.boat);flag.gameObject.SetActive(state.manor);
   ship.position=new V(-1,6.4f+Sin(time)*.27f,55);
@@ -215,7 +216,7 @@ public partial class Pass:MonoBehaviour{
   time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();
   if(offlineFade>0f)offlineFade-=dt;
   if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15f;Persist();}
-  bool combatWasFrozen=freeze>0;Tick(dt,Axis(),page==0&&!AtFishingSpot&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);HousingTick(dt);
+  bool combatWasFrozen=freeze>0;Tick(dt,FishingActive||bucketMenu?Vector2.zero:Axis(),page==0&&!AtFishingSpot&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);HousingTick(dt);
  }
  IEnumerator Preview(){
   yield return new WaitForSecondsRealtime(3f);

@@ -222,7 +222,7 @@ public partial class Pass {
    float r=i==0?1.47f:1;
    Fit(town,"Lateen",V.zero,tint:i%2==0?0xb64132:0x49724c);
    sail=town.Finish("Lateen",transform,earth);town=new();
-   sail.position=new V(new float[]{21,17,26,40,48,32}[i],2.54f,new float[]{-43,-24,-18,-40,-52,-11}[i]);
+   sail.position=new V(new float[]{21,17,26,40,48,32}[i],2.54f,new float[]{-50,-24,-18,-40,-52,-11}[i]);
    sail.localScale=V.one*r;sail.Rotate(0,12+i*13,0);
   }
   Fit(town,"Beacon",new V(17,2.5f,-12));
