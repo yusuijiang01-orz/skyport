@@ -10,6 +10,7 @@
     <Compile Include="../../SkyportUnity/Assets/Scripts/CameraGestureRules.cs" Link="CameraGestureRules.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/MineHudLayout.cs" Link="MineHudLayout.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/QuarryDuelRules.cs" Link="QuarryDuelRules.cs" />
+    <Compile Include="../../SkyportUnity/Assets/Scripts/BeastChoreography.cs" Link="BeastChoreography.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/QuarryGuardian.cs" Link="QuarryGuardian.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/QuarryRouteRules.cs" Link="QuarryRouteRules.cs" />
     <Compile Include="../../SkyportUnity/Assets/Scripts/QuarryExpedition.cs" Link="QuarryExpedition.cs" />

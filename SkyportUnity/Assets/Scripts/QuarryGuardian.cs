@@ -160,7 +160,9 @@ public partial class Pass {
  void SetupQuarryDuel(){
   guardianMove=Rules.Move.Wait;guardianTimer=guardianDuration=.85f;guardianPattern=guardianCracks=0;
   guardianHit=guardianEnraged=false;guardianPillar=-1;guardianImpact=0;guardianCombo=guardianClaw=guardianLastClaw=0;guardianDirection=V.back;
-  guardianWarn=null;step=0;
+  guardianWarn=null;step=1;guardianStage=1;
+  rushCooldown=jumpCooldown=chainCooldown=waveCooldown=retreat=sideways=0;
+  previousPlayer=Flat(TrialPosition);waveRadius=0;guardianWalk=V.zero;
   quarryEnemies=new[]{BuildGuardian()};
   for(int i=0;i<2;i++){
    nodes[i]=LoadNaturalMineProp("support",quarryRoot);
@@ -175,16 +177,20 @@ public partial class Pass {
    nodes[i].localPosition=new V((i==0?-1:1)*(naturalMine?2.7f:3),0,-1.25f);if(naturalMine)nodes[i].position=NaturalEncounterPoint(nodes[i].position);
   }
   UpdateMineSupportLighting();
-  Talk("矿晶巨兽 · 引冲锋撞柱，击破晶甲");
+  Talk("矿晶巨兽 · 留意爪尖与伏身方向");
  }
  void GuardianPhase(Rules.Move move,float duration){guardianMove=move;guardianTimer=guardianDuration=duration;}
  partial void GuardianNativePose(Mob boss,Rules.Move before,float dt,ref bool posed);
  void GuardianPose(Mob boss,Rules.Move before,float dt){
   float u=1-Clamp01(guardianTimer/Max(.01f,guardianDuration));
-  V facing=guardianMove==Rules.Move.Wait||guardianMove==Rules.Move.Recovery?Flat(TrialPosition-(boss.center-QuarryCenter)):guardianDirection;
-  // Finish the contacting claw before turning toward the next locked lane.
-  if(guardianImpact<=0&&facing.sqrMagnitude>.01f)
-   boss.obj.rotation=Quaternion.RotateTowards(boss.obj.rotation,Quaternion.LookRotation(-facing),dt*(boss.bossRig!=null&&boss.bossRig.quartz?(guardianMove==Rules.Move.Wait?110f:guardianMove==Rules.Move.Recovery?180f:360f):580f));
+  if(guardianMove==Rules.Move.Wait){
+   V facing=Flat(TrialPosition-(boss.center-QuarryCenter));
+   if(facing.sqrMagnitude>.0001f)
+    boss.obj.rotation=Quaternion.RotateTowards(boss.obj.rotation,Quaternion.LookRotation(-facing),dt*(boss.bossRig!=null&&boss.bossRig.quartz?110f:580f));
+  }else if(before==Rules.Move.Wait){
+   // Complete the last few degrees once. IK, warning and travel share this yaw.
+   boss.obj.rotation=Quaternion.LookRotation(-guardianDirection);
+  }
   if(boss.bossRig!=null){bool posed=false;GuardianNativePose(boss,before,dt,ref posed);if(!posed)boss.bossRig.BeastPose(guardianMove,u,guardianImpact,guardianLastStrike,guardianClaw,guardianLastClaw,time,boss.exposed);return;}
   float bend=guardianMove==Rules.Move.ChargeWarning?Lerp(0,-58,u):guardianMove==Rules.Move.SlamWarning?Lerp(0,-125,u):guardianMove==Rules.Move.SweepWarning?Lerp(0,-78,u):guardianMove==Rules.Move.Charge?-65:guardianMove==Rules.Move.Recovery?20:0;
   guardianLeft.localRotation=Quaternion.Euler(bend,0,guardianMove==Rules.Move.SweepWarning?-45:10);
@@ -196,16 +202,16 @@ public partial class Pass {
    step=1;if(boss.bossRig!=null)boss.bossRig.CrackArmor();if(guardianPlateLeft!=null)guardianPlateLeft.gameObject.SetActive(false);if(guardianPlateRight!=null)guardianPlateRight.gameObject.SetActive(false);
    Talk(pillar?"支柱崩裂 · 晶核暴露，抓紧连击":"护甲碎裂 · 攻击晶核");
   }else Talk("失衡 · 晶核暴露");
-  boss.exposed=true;counterTarget=boss;counterTime=.8f;
+  ImpactSound(3);boss.exposed=true;counterTarget=boss;counterTime=.8f;
   GuardianPhase(Rules.Move.Recovery,Rules.ExposedTime(pillar));
  }
  // fallback: if a charge misses the supports, three deliberate combo
  // finishers against the stunned armor are an alternate route.
  bool GuardianArmoredHit(Mob boss,int impact,V? contact=null){
   if(step>0)return false;
-  boss.lastImpact=impact;EmitImpact(boss,impact,true,contact);
+  boss.lastDamage=0;boss.lastImpact=impact;EmitImpact(boss,impact,true,contact);
   if(guardianMove==Rules.Move.Recovery&&impact==3){
-   guardianCracks++;
+   guardianCracks++;boss.bossRig?.Fracture(.22f*guardianCracks);
    ImpactSound(3);
    boss.flash=.40f;boss.lastDamage=0;Tint(boss,.8f);kick=.04f;freeze=.04f;
    if(guardianCracks>=3)ExposeGuardian(boss,false);
@@ -214,106 +220,213 @@ public partial class Pass {
   return true;
  }
  void GuardianStrike(Mob boss,bool hit,int damage){
-  if(!hit||guardianHit)return;
+  if(guardianHit)return;
+  if(!hit){if(guardianMove!=Rules.Move.Charge&&guardianMove!=Rules.Move.Shock)BladeSound(0,false,false);return;}
   guardianHit=true;
   if(DodgeWindow){
    counterTarget=boss;counterTime=.8f;boss.exposed=step>0;
    Talk(step>0?"精准闪避 · 攻击追击":"精准闪避 · 等待重击护甲");
-  }else if(immune<=0&&!Flying){Injure(true,damage);}
+  }else if(immune<=0&&!Flying){ImpactSound(2);Injure(true,damage);}
+ }
+ partial void SampleGuardianContact(Mob b,Rules.Move move);
+ int guardianStage;
+ float rushCooldown,jumpCooldown,chainCooldown,waveCooldown,retreat,sideways,waveRadius;
+ V previousPlayer,impactSite;
+ void GuardianHealth(Mob b){
+  int stage=Rules.Stage(b.hp,b.maxHp);
+  if(stage==guardianStage||b.hp<=0)return;
+  guardianStage=stage;guardianEnraged=stage==3;
+  if(stage==2){
+   step=0;b.exposed=false;rushCooldown=0;
+   if(guardianMove==Rules.Move.Recovery)guardianTimer=Min(guardianTimer,1.4f);
+   b.bossRig?.Fracture(.22f*guardianCracks);
+   Talk("晶甲凝结 · 借矿柱撞碎，或在硬直时重击");
+  }else{
+   step=1;b.bossRig?.CrackArmor();ImpactSound(3);
+   Talk("晶甲崩裂 · 双拍后反击，避开晶浪");
+  }
+ }
+ float GuardianLane(Mob b,V origin,V direction,float limit,out int pillar){
+  pillar=-1;
+  float d=Rules.RayLimit(origin.x,origin.z,direction.x,direction.z,limit);
+  if(naturalMine){
+   float radius=b.bossRig!=null&&b.bossRig.quartz?b.bossRig.footprintRadius:.48f;
+   d=Rules.SafeTravel(d,t=>{
+    V p=QuarryCenter-MineOrigin+origin+direction*t;
+    return p.z>=MineThirdEntry+radius&&naturalNav.Surface(p.x,p.z,radius);
+   });
+  }
+  for(int i=0;i<2;i++){
+   if(nodes[i]==null||!nodes[i].gameObject.activeSelf)continue;
+   V p=Flat(nodes[i].localPosition);
+   if(V.Dot(p-origin,direction)<=0)continue;
+   float entry=Rules.CircleEntry(origin.x,origin.z,direction.x,direction.z,p.x,p.z,d,Rules.PillarRadius);
+   if(entry>=0){d=entry;pillar=i;}
+  }
+  return d;
+ }
+ void BeastPosition(Mob b,V local){
+  b.center=QuarryCenter+local;if(naturalMine)b.center.y=MineGroundWorld(b.center);
+  b.obj.position=b.center;
+ }
+ // ResolveQuartzContact pushes at the front of the torso. Anchor the
+ // swept disk there so a standing player cannot be pushed clear first.
+ V ChargeLead(Mob boss)=>boss.bossRig!=null&&boss.bossRig.quartz
+  ?guardianDirection*(Rules.QuartzBodyZ-Rules.ChargeRadius):V.zero;
+ void WarnClaw(){
+  guardianEnd=guardianFrom+guardianDirection*Rules.SweepLength;
+  QuarryLine(guardianFrom,guardianEnd,Rules.SweepRadius);
+  GuardianPhase(Rules.Move.SweepWarning,Rules.SweepWarning(guardianEnraged));
+  Talk(guardianClaw==0?"左爪横扫 · 侧闪":"右爪横扫 · 侧闪");
  }
  void GuardianBegin(Mob boss){
   guardianFrom=Flat(boss.center-QuarryCenter);
-  V v=Flat(TrialPosition-guardianFrom);
-  guardianDirection=v.sqrMagnitude>.01f?v.normalized:V.back;
-  guardianHit=false;guardianPillar=-1;guardianCombo=0;guardianClaw=0;boss.exposed=false;
-  bool charge=step==0||guardianPattern%3==2||v.magnitude>3.5f;
-  if(step>0)guardianPattern++;
-  if(charge){
-   float distance=Rules.RayLimit(guardianFrom.x,guardianFrom.z,guardianDirection.x,guardianDirection.z);
-   if(naturalMine){
-    float radius=boss.bossRig!=null&&boss.bossRig.quartz?boss.bossRig.footprintRadius:.48f;
-    distance=Rules.SafeTravel(distance,t=>{
-     V p=QuarryCenter-MineOrigin+guardianFrom+guardianDirection*t;
-     return p.z>=MineThirdEntry+radius&&naturalNav.Surface(p.x,p.z,radius);
-    });
-   }
-   for(int i=0;i<2;i++){
-    if(nodes[i]==null||!nodes[i].gameObject.activeSelf)continue;
-    V p=Flat(nodes[i].localPosition);
-    float entry=Rules.CircleEntry(guardianFrom.x,guardianFrom.z,guardianDirection.x,guardianDirection.z,p.x,p.z,distance,Rules.PillarRadius);
-    if(entry>=0){distance=entry;guardianPillar=i;}
-   }
-   guardianEnd=guardianFrom+guardianDirection*distance;
-   QuarryLine(guardianFrom,guardianEnd,Rules.ChargeRadius);
+  V v=Flat(TrialPosition-guardianFrom);float range=v.magnitude;
+  guardianDirection=range>.01f?v.normalized:-boss.obj.forward;
+  if(V.Dot(-boss.obj.forward,guardianDirection)<.985f)return;
+  guardianHit=false;guardianCombo=0;boss.exposed=false;
+  float lane=GuardianLane(boss,guardianFrom,guardianDirection,8,out guardianPillar);
+  bool lure=step==0&&guardianPillar>=0;
+  bool far=range>3.35f;
+  if(rushCooldown<=0&&(lure||lane>1.1f&&(range>4.6f||retreat>.65f||step==0&&range>2.2f))){
+   // Keep the physical stop even if the shell hardens during the tell.
+   guardianEnd=guardianFrom+guardianDirection*lane;
+   V lead=ChargeLead(boss);
+   QuarryLine(guardianFrom+lead,guardianEnd+lead,Rules.ChargeRadius);
    GuardianPhase(Rules.Move.ChargeWarning,Rules.ChargeWarning(guardianEnraged));
-   Talk(step==0?"冲锋锁定 · 诱导撞柱，侧向闪避":"冲锋锁定 · 离开矿轨红区");
-  }else if(guardianPattern%3==1){
-   guardianEnd=guardianFrom+guardianDirection*Rules.SweepLength;
-   QuarryLine(guardianFrom,guardianEnd,Rules.SweepRadius);
-   guardianCombo=1;GuardianPhase(Rules.Move.SweepWarning,Rules.SweepWarning(guardianEnraged));
-   Talk("左爪横扫 · 小心连招");
-  }else{
-   guardianWarn=QuarryDisk("震地判定",guardianFrom,Rules.SlamRadius,Hex(0xffbf65),Hex(0x944137));
-   GuardianNativeTelegraph(guardianWarn);
-   GuardianPhase(Rules.Move.SlamWarning,Rules.SlamWarning(guardianEnraged));
-   Talk("震地 · 远离红圈或精准闪避");
+   rushCooldown=5.6f;Talk("冲撞锁定 · 横向闪避");return;
   }
+  guardianPillar=-1;
+  V reach=guardianDirection*BeastLandingReach(boss);
+  if(guardianEnraged&&waveCooldown<=0&&range<4.3f&&(sideways>.5f||chainCooldown>0||far)&&OpenStrike(guardianFrom,guardianFrom+reach)){
+   impactSite=guardianFrom+reach;
+   guardianWarn=QuarryDisk("晶浪范围",impactSite,Rules.ShockRange,Hex(0xffbf65),Hex(0x944137));
+   GuardianNativeTelegraph(guardianWarn);GuardianPhase(Rules.Move.SlamWarning,1.12f);
+   waveCooldown=7;Talk("双爪震地 · 跳过晶浪");return;
+  }
+  if(range>2.55f&&jumpCooldown<=0&&lane>.68f){
+   guardianEnd=guardianFrom+guardianDirection*Min(lane,Min(2.7f,range-1.35f));
+   impactSite=guardianEnd+reach;
+   guardianWarn=QuarryDisk("扑击落点",impactSite,Rules.LandingRadius,Hex(0xffbf65),Hex(0x944137));
+   GuardianNativeTelegraph(guardianWarn);GuardianPhase(Rules.Move.Pounce,guardianEnraged?.90f:1.10f);
+   jumpCooldown=4.5f;Talk("扑击 · 离开落点");return;
+  }
+  if(range>2.85f||lane<.25f&&range>1.65f){
+   // Walk an open tangent when the direct corridor ends at a post.
+   V walk=guardianDirection;
+   if(lane<.45f){
+    float best=0;
+    for(int i=1;i<=4;i++)for(int sign=-1;sign<=1;sign+=2){
+     V dir=Quaternion.AngleAxis(35*i*sign,V.up)*guardianDirection;
+     float free=GuardianLane(boss,guardianFrom,dir,1.4f,out _);
+     float score=free*(1+.4f*V.Dot(dir,guardianDirection));
+     if(score>best){best=score;walk=dir;}
+    }
+    if(best<.18f)return;
+   }
+   guardianWalk=walk;guardianTimer=.24f;return;
+  }
+  guardianClaw=guardianPattern++%2;
+  if(guardianEnraged&&chainCooldown<=0){guardianCombo=1;chainCooldown=5.2f;}
+  WarnClaw();
+ }
+ V guardianWalk;
+ bool OpenStrike(V a,V p){
+  V d=p-a;float distance=d.magnitude;
+  if(distance<.01f)return true;
+  V dir=d.normalized;
+  for(int i=0;i<2;i++)if(nodes[i]!=null&&nodes[i].gameObject.activeSelf){
+   V q=nodes[i].localPosition;
+   if(Rules.CircleEntry(a.x,a.z,dir.x,dir.z,q.x,q.z,distance,.46f)>=0)return false;
+  }
+  if(!naturalMine)return true;
+  for(float t=.18f;t<distance;t+=.18f){
+   V q=QuarryCenter-MineOrigin+a+dir*t;if(!naturalNav.Surface(q.x,q.z,.08f))return false;
+  }
+  return true;
  }
  void GuardianTick(Mob boss,float dt){
   if(boss.hp<=0){ClearMarker(ref guardianWarn);finished=boss.death<=0;return;}
-  if(!guardianEnraged&&boss.hp*5<=boss.maxHp*2){guardianEnraged=true;Talk("晶核过载 · 攻击加速，留意预警");}
+  GuardianHealth(boss);
   var before=guardianMove;
   guardianTimer-=dt;guardianImpact=Max(0,guardianImpact-dt);
-  V p=Flat(TrialPosition);
+  rushCooldown-=dt;jumpCooldown-=dt;waveCooldown-=dt;chainCooldown-=dt;
+  V p=Flat(TrialPosition),origin=Flat(boss.center-QuarryCenter);
+  V last=previousPlayer,dir=(last-origin).normalized,delta=p-last;
+  float blend=Min(1,dt*2.4f);
+  retreat=Lerp(retreat,V.Dot(dir,delta)/Max(.001f,dt),blend);
+  sideways=Lerp(sideways,Abs(V.Cross(dir,delta).y)/Max(.001f,dt),blend);
+  previousPlayer=p;
   switch(guardianMove){
    case Rules.Move.Wait:
-    if(guardianTimer<=0)GuardianBegin(boss);
-    break;
-   case Rules.Move.ChargeWarning:
-    if(guardianTimer<=0){GuardianPhase(Rules.Move.Charge,1.1f);}
-    break;
-   case Rules.Move.Charge:
-    V from=Flat(boss.center-QuarryCenter);
-    V next=V.MoveTowards(from,guardianEnd,Rules.ChargeSpeed(guardianEnraged)*dt);
-    GuardianStrike(boss,Rules.Capsule(p.x,p.z,from.x,from.z,next.x,next.z,Rules.ChargeRadius),guardianEnraged?22:18);
-    boss.center=QuarryCenter+next;if(naturalMine)boss.center.y=MineGroundWorld(boss.center);boss.obj.position=boss.center;
-    if((next-guardianEnd).sqrMagnitude<.0001f){
-     ClearMarker(ref guardianWarn);
-     if(guardianPillar>=0&&nodes[guardianPillar].gameObject.activeSelf){
-      nodes[guardianPillar].gameObject.SetActive(false);UpdateMineSupportLighting();
-      kick=.115f;freeze=.06f;ExposeGuardian(boss,true);
-     }else{
-      boss.exposed=step>0&&boss.exposed;
-      if(boss.exposed)GuardianPhase(Rules.Move.Recovery,Rules.ExposedTime(false));
-      else {GuardianPhase(Rules.Move.Recovery,step==0?2.65f:Rules.RecoveryTime(guardianEnraged));if(step==0)Talk("冲锋落空 · 风刃或三段重击裂甲");}
-     }
+    if(guardianTimer<=0){guardianWalk=V.zero;GuardianBegin(boss);}
+    else if(guardianWalk.sqrMagnitude>.1f){
+     float stride=GuardianLane(boss,origin,guardianWalk,Min(.12f,dt*1.65f),out _);
+     BeastPosition(boss,origin+guardianWalk*stride);
     }
     break;
+   case Rules.Move.ChargeWarning:
+    if(guardianTimer<=0)GuardianPhase(Rules.Move.Charge,1.1f);
+    break;
+   case Rules.Move.Charge:
+    V next=V.MoveTowards(origin,guardianEnd,Rules.ChargeSpeed(guardianEnraged)*dt);
+    V lead=ChargeLead(boss);
+    V a=last-origin-lead,b=p-next-lead;
+    float t=Rules.SegmentFraction(0,0,a.x,a.z,b.x,b.z);
+    GuardianStrike(boss,V.Lerp(a,b,t).sqrMagnitude<=Rules.ChargeRadius*Rules.ChargeRadius&&
+     OpenStrike(V.Lerp(origin,next,t),V.Lerp(last,p,t)),guardianEnraged?22:18);
+    BeastPosition(boss,next);
+    if((next-guardianEnd).sqrMagnitude<.0001f){
+     ClearMarker(ref guardianWarn);
+     if(step==0&&guardianPillar>=0&&nodes[guardianPillar]!=null&&nodes[guardianPillar].gameObject.activeSelf&&
+        Flat(nodes[guardianPillar].localPosition-next).magnitude<=Rules.PillarRadius+.001f){
+      nodes[guardianPillar].gameObject.SetActive(false);UpdateMineSupportLighting();ExposeGuardian(boss,true);
+     }else GuardianPhase(Rules.Move.Recovery,step==0?2.35f:Rules.RecoveryTime(guardianEnraged));
+    }
+    break;
+   case Rules.Move.Pounce:
+    float jump=Clamp01(1-guardianTimer/.42f);
+    BeastPosition(boss,V.Lerp(guardianFrom,guardianEnd,jump));
+    goto case Rules.Move.SweepWarning;
    case Rules.Move.SweepWarning:
    case Rules.Move.SlamWarning:
     if(guardianTimer<=0){
-     bool slam=guardianMove==Rules.Move.SlamWarning;
-     GuardianStrike(boss,slam?Rules.Disk(p.x,p.z,guardianFrom.x,guardianFrom.z,Rules.SlamRadius):Rules.Capsule(p.x,p.z,guardianFrom.x,guardianFrom.z,guardianEnd.x,guardianEnd.z,Rules.SweepRadius),guardianEnraged?19:15);
-     ClearMarker(ref guardianWarn);kick=Max(kick,.05f);
-     guardianLastStrike=guardianMove;guardianImpact=.16f;guardianLastClaw=guardianClaw;
-     if(!boss.exposed&&guardianCombo>0&&guardianCombo<3){
-      guardianCombo++;guardianClaw=guardianCombo-1;guardianHit=false;
-      guardianFrom=Flat(boss.center-QuarryCenter);
-      V nextDir=Flat(TrialPosition-guardianFrom);if(nextDir.sqrMagnitude>.01f)guardianDirection=nextDir.normalized;
-      if(guardianCombo==2){
-       guardianEnd=guardianFrom+guardianDirection*Rules.SweepLength;
-       QuarryLine(guardianFrom,guardianEnd,Rules.SweepRadius);
-       GuardianPhase(Rules.Move.SweepWarning,guardianEnraged?.50f:.70f);Talk("右爪追击 · 再次闪避");
-      }else{
-       guardianWarn=QuarryDisk("连招终结 · 震地",guardianFrom,Rules.SlamRadius,Hex(0xffbf65),Hex(0x944137));
-       GuardianNativeTelegraph(guardianWarn);
-       GuardianPhase(Rules.Move.SlamWarning,guardianEnraged?.72f:1.02f);Talk("双爪震地 · 离开红圈");
-      }
-     }else {guardianCombo=0;GuardianPhase(Rules.Move.Recovery,boss.exposed?Rules.ExposedTime(false):Rules.RecoveryTime(guardianEnraged));}
+     guardianLastStrike=before;guardianImpact=.16f;guardianLastClaw=guardianClaw;
+     // Evaluate the same IK contact key even when a slow frame skips it.
+     SampleGuardianContact(boss,before);
+     bool sweep=before==Rules.Move.SweepWarning;
+     V tip=sweep?guardianEnd:impactSite;
+     if(boss.bossRig!=null){
+      V l=Flat(BeastTip(boss,"L")-QuarryCenter),r=Flat(BeastTip(boss,"R")-QuarryCenter);
+      tip=sweep?(guardianClaw==0?l:r):(l+r)*.5f;
+     }
+     ClearMarker(ref guardianWarn);
+     if(before==Rules.Move.SlamWarning){
+      impactSite=tip;waveRadius=0;ImpactSound(3);GuardianPhase(Rules.Move.Shock,Rules.ShockTime);
+     }else{
+      bool inside=sweep?Rules.Capsule(p.x,p.z,guardianFrom.x,guardianFrom.z,guardianEnd.x,guardianEnd.z,Rules.SweepRadius)
+       :Rules.Disk(p.x,p.z,impactSite.x,impactSite.z,Rules.LandingRadius);
+      GuardianStrike(boss,inside&&Flat(p-tip).magnitude<=(sweep?1.18f:Rules.LandingRadius)&&OpenStrike(Flat(boss.center-QuarryCenter),p),guardianEnraged?17:15);
+      if(guardianCombo==1&&!boss.exposed&&V.Dot((p-origin).normalized,guardianDirection)>.65f){
+       guardianCombo=2;guardianClaw=1-guardianClaw;guardianHit=false;WarnClaw();
+      }else{guardianCombo=0;GuardianPhase(Rules.Move.Recovery,step==0?1.95f:Rules.RecoveryTime(guardianEnraged));}
+     }
     }
     break;
+   case Rules.Move.Shock:
+    float radius=Rules.ShockRange*Clamp01(1-guardianTimer/Rules.ShockTime);
+    float entry=Rules.WaveEntry(last.x-impactSite.x,last.z-impactSite.z,p.x-impactSite.x,p.z-impactSite.z,waveRadius,radius);
+    GuardianStrike(boss,entry>=0&&OpenStrike(impactSite,V.Lerp(last,p,entry)),20);
+    waveRadius=radius;
+    if(guardianTimer<=0)GuardianPhase(Rules.Move.Recovery,1.55f);
+    break;
    case Rules.Move.Recovery:
-    if(guardianTimer<=0){boss.exposed=false;GuardianPhase(Rules.Move.Wait,guardianEnraged?.24f:.45f);}
+    if(guardianTimer<=0){
+     // Only entering phase two creates armor. The damage bonus expires
+     // independently, even if the player missed the whole stagger.
+     boss.exposed=false;
+     GuardianPhase(Rules.Move.Wait,guardianEnraged?.38f:.50f);
+    }
     break;
   }
   GuardianPose(boss,before,dt);

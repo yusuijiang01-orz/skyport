@@ -8,8 +8,8 @@ public partial class Pass {
  bool DepthBlocked(float x,float z)=>false;
  bool DepthAction=>false;string DepthButton=>"";
  void DepthUse(int side){} void DepthTick(float dt){} string DepthHint()=>"";
- float cameraPitch;
- int lookFinger=-1;bool cameraPinchedThisFrame;
+ float cameraPitch,orbit;
+ int lookFinger=-1;bool cameraPinchedThisFrame,lookActive;
  bool CapitalExploring,capitalFullActive;
  void SetCapitalSky(bool on){}
  bool TryBuildGrocer(string name,V center,float yaw)=>false;
@@ -42,7 +42,34 @@ public partial class Pass {
  void Destroy(Mesh m){}
  void Destroy(Material m){}
  void Tint(Mob m,float f){}
- void EmitImpact(Mob m,int stage,bool armor){}
+ void EmitImpact(Mob m,int stage,bool armor,V? point=null){}
+ void BladeSound(int cut,bool flying,bool contact){}
+ void ImpactSound(int stage){}
+ // Use the authored skeleton, poses, IK targets and tip offsets. Only rendering,
+ // audio and Unity's transform math are doubled here.
+ int deathFadeId=0;
+ void ResetBeastSteps(){}
+ readonly MaterialPropertyBlock tint=new();
+ void BeastSteps(Mob b,float dt){}
+ void PaintBeastEffects(Mob b,Rules.Move before,float dt,float u){}
+ void ResetBeastEffects(){}
+ bool MineContactPoint(V point,out float floor){
+  floor=0;
+  if(!naturalMine||!naturalNav.TryHeight(point.x-MineOrigin.x,point.z-MineOrigin.z,out floor))return false;
+  floor+=MineOrigin.y;return true;
+ }
+ // Match the two-link reach limit in SolveGaleLimb. The controller sets
+ // paw orientation independently of the knee's bend plane.
+ static void SolveGaleLimb(Transform upper,Transform lower,Transform paw,V target,V pole){
+  float a=V.Distance(upper.position,lower.position),b=V.Distance(lower.position,paw.position);
+  V v=target-upper.position,d=v.normalized;
+  float length=Math.Clamp(v.magnitude,Math.Abs(a-b)+.002f,a+b-.002f);
+  float along=(a*a-b*b+length*length)/(2*length);
+  V bend=(pole-d*V.Dot(pole,d)).normalized;
+  V knee=upper.position+d*along+bend*MathF.Sqrt(Math.Max(0,a*a-along*along));
+  upper.rotation=Quaternion.FromToRotation(lower.position-upper.position,knee-upper.position)*upper.rotation;
+  lower.rotation=Quaternion.FromToRotation(paw.position-lower.position,upper.position+d*length-lower.position)*lower.rotation;
+ }
  void Injure(bool knock,int amount){hp-=amount;immune=.85f;}
  void Text(string s,float x,float y,int size,Color c,bool center,float width){}
  void Box(Rect r,Color c,float round){}
@@ -197,13 +224,9 @@ public partial class Pass {
   Assert(boss.bossRig!=null&&boss.bossRig.beast&&boss.bossRig.quartz&&boss.bossRig.joints.Count==18&&boss.bossRig.footprintRadius>1.5f,"final fight binds Quartz skin and actual body clearance");
   Assert(n.Surface(boss.center.x-MineOrigin.x,boss.center.z-MineOrigin.z,.4f),"guardian spawn is on real floor");
   p.hero.position=MineOrigin+new V(0,p.MineFloor(0,18),18);
-  V blocking=V.back*2.4f;
-  float direct=p.MineBossCameraScore(V.back,blocking,0);
-  float flank=Math.Max(p.MineBossCameraScore(Quaternion.AngleAxis(48,V.up)*V.back,blocking,48),p.MineBossCameraScore(Quaternion.AngleAxis(-48,V.up)*V.back,blocking,-48));
-  Assert(flank>direct,"boss between camera and hero favors an unobstructed shoulder");
-  boss.center=p.hero.position+blocking;
-  Time.unscaledTime=10;p.MineCamera();Assert(Math.Abs(p.mineBossCameraGoal)>0,"obstructed nearby boss triggers camera assistance");
-  Input.rightMouse=true;p.MineCamera();Assert(p.mineBossCameraGoal==0,"manual orbit immediately suppresses assist");Input.rightMouse=false;
+  p.orbit=27;p.MineCamera();Assert(p.orbit==27,"player owns camera yaw");
+  Input.rightMouse=true;p.mineTurnLeft=.2f;p.MineCamera();Assert(p.mineTurnLeft==0,"manual orbit immediately suppresses scripted turn");Input.rightMouse=false;
+  boss.hp=15;
   boss.center=boss.obj.position;
   V d=Flat(p.nodes[0].position-boss.center).normalized;
   p.hero.position=p.nodes[0].position+d*.3f;
@@ -212,6 +235,53 @@ public partial class Pass {
   p.Place(V.right*2+V.back*2);p.AdvanceTo(boss,Rules.Move.Recovery);
   Assert(p.step==1&&boss.exposed,"natural guardian charge and armor break work");
   Assert(p.nodes[0].name=="Native mine support"&&!p.nodes[0].gameObject.activeSelf&&p.naturalMineMaterials[0].GetVector("_MineLampA").w==0&&p.naturalMineMaterials[0].GetVector("_MineLampB").w==1,"authored support lamp matches actual break state");
+  Resources.NaturalEnabled=false;
+ }
+ static void NativeBeastContacts(){
+  Resources.NaturalEnabled=true;
+  var follow=new Pass();var pose=beastNeutral;pose.chest.x=12;
+  var f=follow.BeastFollowThrough(pose,1f/60);
+  float neck=f.chest.x+f.neck.x,head=neck+f.head.x;
+  Assert(head>0&&head<neck&&neck<f.chest.x,"chest leads neck and head");
+  for(int i=0;i<30;i++)f=follow.BeastFollowThrough(pose,1f/60);
+  Assert(Math.Abs(f.neck.x)+Math.Abs(f.head.x)<.01f,"neck and head settle");
+  Assert(Math.Abs(BeastStride(beastFL,.60f,0,true).z-BeastStride(beastFL,.15f,0,true).z-.45f)<.001f,"stance cancels forward travel");
+  var p=new Pass();p.BuildMineRoute();p.naturalNav.LongRoute=true;
+  foreach(var move in new[]{Rules.Move.SweepWarning,Rules.Move.Pounce,Rules.Move.SlamWarning,Rules.Move.ChargeWarning}){
+   p.quarryRoot=new Transform{position=p.QuarryCenter};p.SetupQuarryDuel();
+   var b=p.quarryEnemies[0];var rig=b.bossRig;p.hp=100;p.immune=0;
+   Assert(rig!=null&&rig.quartz&&rig.surface.bones.Length==18,"real Quartz skeleton");
+   float range=move==Rules.Move.ChargeWarning?5:move==Rules.Move.Pounce?3.4f:1.85f;
+   if(move==Rules.Move.SlamWarning){b.hp=7;p.chainCooldown=10;}
+   V aim=Quaternion.Euler(0,8,0)*V.back;
+   p.Place(b.center-p.QuarryCenter+aim*range);p.previousPlayer=Flat(p.TrialPosition);
+   p.AdvanceTo(b,move);p.Frame(b,p.guardianDuration*.62f);
+   Assert(V.Dot(-b.obj.forward,p.guardianDirection)>.99999f&&p.hp==100,"pose and locked heading "+move);
+   V Paw(string side)=>rig.root.InverseTransformPoint(rig.joints["fore_"+side+"_paw"].position);
+   V l=Paw("L"),r=Paw("R");
+   V warning=p.impactSite,load=l;
+   if(move==Rules.Move.SweepWarning)Assert(l.y>.53f&&r.y<.43f,"left forepaw loads on three supports");
+   if(move==Rules.Move.SlamWarning)Assert(l.y>.74f&&r.y>.74f,"both paws raised");
+   if(move==Rules.Move.Pounce){
+    p.Frame(b,p.guardianTimer-.24f);
+    Assert(Paw("L").y>.65f&&Paw("R").y>.65f&&p.hp==100,"paired reach before pounce damage");
+   }
+   p.Frame(b,p.guardianTimer+.001f);
+   V tip=rig.root.InverseTransformPoint(BeastTip(b,"L"));
+   l=Paw("L");r=Paw("R");
+   if(move==Rules.Move.SweepWarning)
+    Assert(l.x<load.x-.35f&&l.z<load.z-.13f&&tip.z<l.z-.25f&&p.hp==85,"actual paw and claw cross at contact");
+   if(move==Rules.Move.Pounce||move==Rules.Move.SlamWarning){
+    Assert(l.y<.4f&&r.y<.4f&&Math.Abs(tip.y)<.1f,"paired landing at floor");
+    Assert(V.Distance(Flat((BeastTip(b,"L")+BeastTip(b,"R"))*.5f-p.QuarryCenter),warning)<.06f,"real claws match warning "+move);
+   }
+   if(move==Rules.Move.SlamWarning){
+    V center=Flat((BeastTip(b,"L")+BeastTip(b,"R"))*.5f-p.QuarryCenter);
+    Assert(p.hp==100&&p.guardianMove==Rules.Move.Shock&&V.Distance(center,p.impactSite)<.002f,"actual paired contact starts wave");
+   }
+   p.AdvanceTo(b,Rules.Move.Recovery);
+   Assert(p.hp==(move==Rules.Move.ChargeWarning?82:move==Rules.Move.SlamWarning?80:85),"native contact "+move+" hp="+p.hp);
+  }
   Resources.NaturalEnabled=false;
  }
  static void BeastCombo(){
@@ -225,13 +295,11 @@ public partial class Pass {
   }
   Assert(stoneDetail==5&&crystalOptics==5,"stone and crystal material modes are independently scoped");
 
-  p.step=1;p.guardianTimer=0;p.Place(m.center-p.QuarryCenter+V.back);
+  m.hp=7;p.guardianTimer=0;p.Place(m.center-p.QuarryCenter+V.back*1.75f);
   p.Frame(m);Assert(p.guardianMove==Rules.Move.SweepWarning&&p.guardianCombo==1&&p.hp==100,"first claw warns without damage");
-  p.Frame(m,.85f);Assert(p.guardianCombo==2&&p.guardianMove==Rules.Move.SweepWarning&&p.hp==85,"first claw strikes once and warns next");
+  p.Frame(m,.65f);Assert(p.guardianCombo==2&&p.guardianMove==Rules.Move.SweepWarning&&p.hp==83,"claw strikes once and warns next");
   p.immune=0;p.Place(m.center-p.QuarryCenter+V.right*4);
-  p.Frame(m,.75f);Assert(p.guardianCombo==3&&p.guardianMove==Rules.Move.SlamWarning&&p.hp==85,"second claw can miss its locked shape, final slam warns");
-  p.Place(m.center-p.QuarryCenter+V.back);p.Frame(m,1.05f);
-  Assert(p.guardianCombo==0&&p.guardianMove==Rules.Move.Recovery&&p.hp==70,"third strike ends the combo and opens recovery");
+  p.Frame(m,.75f);Assert(p.guardianCombo==0&&p.guardianMove==Rules.Move.Recovery&&p.hp==83,"second misses, bounded chain recovers");
   Resources.NaturalEnabled=false;
  }
  static void BossAssetsAndDwarf(){
@@ -361,11 +429,13 @@ public partial class Pass {
  }
  static void PillarRoute(){
   var p=new Pass();p.SetupQuarryDuel();var b=p.quarryEnemies[0];
-  Assert(p.step==0&&p.GuardianArmoredHit(b,1)&&b.hp==22,"starts armored");
+  Assert(p.step==1&&!p.GuardianArmoredHit(b,1)&&b.hp==22,"starts vulnerable");
+  b.hp=15;p.GuardianHealth(b);Assert(p.GuardianArmoredHit(b,1),"shell blocks light hits");
   V dir=(p.nodes[0].localPosition-(b.center-p.QuarryCenter)).normalized;
   p.Place(p.nodes[0].localPosition+dir*.35f);
   p.AdvanceTo(b,Rules.Move.ChargeWarning);
   Assert(p.guardianPillar==0&&p.guardianWarn!=null,"support within locked route");
+  Assert(Math.Abs(Flat(p.guardianEnd-p.nodes[0].localPosition).magnitude-Rules.PillarRadius)<.002f,"charge stops at first pillar surface");
   V start=b.center,end=p.guardianEnd;p.Place(new V(4,0,-4));p.Frame(b,.1f);
   Assert(V.Distance(start,b.center)==0&&V.Distance(end,p.guardianEnd)==0&&p.hp==100,"warning doesn't move or damage");
   p.AdvanceTo(b,Rules.Move.Charge);p.Frame(b);
@@ -373,21 +443,24 @@ public partial class Pass {
   p.AdvanceTo(b,Rules.Move.Recovery);
   Assert(p.step==1&&b.exposed&&!p.nodes[0].gameObject.activeSelf&&p.guardianWarn==null,"pillar opens core and removes warning");
   Assert(!p.GuardianArmoredHit(b,3)&&p.hp==100,"armor now permits damage, dodging outside is safe");
-  V close=b.center-p.QuarryCenter+V.back;
+  Assert(p.guardianDuration==4,"four-second stagger");
+  V close=b.center-p.QuarryCenter+V.back*1.72f;
   p.Place(close);p.AdvanceTo(b,Rules.Move.SweepWarning);
-  Assert(!b.exposed,"exposure closed before next tell");
+  Assert(!b.exposed&&p.step==1&&!p.GuardianArmoredHit(b,1),"stagger ends without regenerating phase-two armor");
+  Assert(p.guardianPillar<0,"no new pillar target after breaking armor");
   p.DodgeWindow=true;p.AdvanceTo(b,Rules.Move.Recovery);
   Assert(p.hp==100&&b.exposed&&p.counterTarget==b&&p.counterTime>0,"precise dodge opens counter");
   p.DodgeWindow=false;p.Place(b.center-p.QuarryCenter+V.back);
-  b.hp=8;p.AdvanceTo(b,Rules.Move.SlamWarning);
-  Assert(p.guardianEnraged&&p.guardianDuration==Rules.SlamWarning(true),"40-percent HP enrage uses different tell duration");
+  b.hp=7;p.chainCooldown=10;p.AdvanceTo(b,Rules.Move.SlamWarning);
+  Assert(p.guardianEnraged&&p.guardianDuration>=Rules.SlamWarning(true),"35-percent HP enrage uses different tell duration");
   p.AdvanceTo(b,Rules.Move.Recovery);
-  Assert(p.hp==81,"standing inside enrage slam takes expected damage");
+  Assert(p.hp==80,"standing inside enrage slam takes expected damage");
   b.hp=0;b.death=.3f;p.Frame(b);Assert(!p.finished,"no clear before death completes");
   b.death=0;p.Frame(b);Assert(p.finished,"death completes encounter");
  }
  static void MissedChargeAndFallback(){
   var p=new Pass();p.SetupQuarryDuel();var b=p.quarryEnemies[0];
+  b.hp=15;
   for(int i=0;i<3;i++){
    V pos=b.center-p.QuarryCenter; p.Place(new V(pos.x,0,-pos.z));
    p.AdvanceTo(b,Rules.Move.ChargeWarning);
@@ -398,10 +471,46 @@ public partial class Pass {
    p.GuardianArmoredHit(b,3);Assert(p.guardianCracks==i+1,"finisher chips armor only during recovery");
   }
   Assert(p.step==1&&b.exposed,"three missed-charge finishers are alternate break path");
+  p.AdvanceTo(b,Rules.Move.Wait);
+  Assert(!b.exposed&&p.step==1&&!p.GuardianArmoredHit(b,1),"finisher route permanently breaks shell");
+ }
+ static void MovingContacts(){
+  float cross=Rules.WaveEntry(2,0,-2,0,.7f,1.2f);
+  Assert(cross>0&&cross<.5f,"crossing the full ring uses the first contact");
+  Assert(Rules.WaveEntry(.1f,0,.2f,0,1,1.5f)<0,"behind the wave stays safe");
+  Assert(Rules.WaveEntry(.1f,0,2,0,1,1.5f)>0,"exiting through the back edge contacts");
+  Assert(Rules.WaveEntry(3.6f,0,3.5f,0,3,3.4f)<0,"wave stops at warning edge");
+  var p=new Pass();p.SetupQuarryDuel();var b=p.quarryEnemies[0];
+  b.hp=7;p.chainCooldown=10;p.Place(b.center-p.QuarryCenter+V.back*1.8f);
+  p.previousPlayer=p.TrialPosition;p.AdvanceTo(b,Rules.Move.SlamWarning);
+  p.Place(p.impactSite+V.back*2);p.AdvanceTo(b,Rules.Move.Shock);p.Frame(b,.18f);
+  Assert(p.hp==100,"wave has not arrived");
+  p.Place(p.impactSite+V.back*.6f);p.Frame(b,.08f);
+  Assert(p.hp==80,"moving inward through expanding front between frames hits");
+  p.immune=0;p.Place(p.impactSite+V.back*2);p.Frame(b,.05f);
+  Assert(p.hp==80,"one wave cannot hit twice even without immunity");
+  p=new Pass();p.SetupQuarryDuel();b=p.quarryEnemies[0];
+  p.Place(b.center-p.QuarryCenter+V.back*5);p.AdvanceTo(b,Rules.Move.ChargeWarning);
+  V start=b.center-p.QuarryCenter,locked=p.guardianDirection;
+  p.Place(start+V.left*1.6f+V.back*.4f);p.AdvanceTo(b,Rules.Move.Charge);
+  p.Place(start+V.right*1.6f+V.back*.4f);p.Frame(b,.10f);
+  Assert(p.hp==82&&V.Dot(locked,-b.obj.forward)>.9999f,"charge detects a lateral crossing without retargeting");
+  p.immune=0;p.Place(b.center-p.QuarryCenter);p.Frame(b);
+  Assert(p.hp==82,"one charge impact even without immunity");
+  foreach(bool harden in new[]{false,true}){
+   p=new Pass();p.SetupQuarryDuel();b=p.quarryEnemies[0];
+   V post=p.nodes[1].localPosition;
+   V axis=Flat(post-(b.center-p.QuarryCenter)).normalized;
+   p.Place(post+axis*.8f);p.AdvanceTo(b,Rules.Move.ChargeWarning);
+   if(harden){b.hp=15;p.GuardianHealth(b);}
+   p.AdvanceTo(b,Rules.Move.Recovery);
+   Assert(p.hp==100&&p.nodes[0].gameObject.activeSelf,"support blocks charge damage behind it");
+   Assert(p.nodes[1].gameObject.activeSelf!=harden&&b.exposed==harden,"shell state at physical contact governs pillar break");
+  }
  }
  static void HitOnce(){
   var p=new Pass();p.SetupQuarryDuel();var b=p.quarryEnemies[0];
-  p.Place(new V(0,0,-1));
+  p.Place(new V(0,0,-3.6f));
   p.AdvanceTo(b,Rules.Move.ChargeWarning);p.AdvanceTo(b,Rules.Move.Charge);
   p.AdvanceTo(b,Rules.Move.Recovery);
   Assert(p.hp==82,"charge can hit once across frames");
@@ -440,7 +549,37 @@ public partial class Pass {
    Assert(l.Status.x+l.Status.w<l.Heading.x&&l.Heading.x+l.Heading.w<l.Leave.x,"header, player HP and withdrawal do not overlap");
   }
  }
- public static void Main(){
+ static void BeastRates(){
+  Assert(Rules.Stage(71,100)==1&&Rules.Stage(70,100)==2&&Rules.Stage(35,100)==2&&Rules.Stage(34,100)==3,"exact phase boundaries");
+  Resources.NaturalEnabled=true;
+  var p=new Pass();p.BuildMineRoute();p.naturalNav.LongRoute=true;
+  foreach(int rate in new[]{15,30,60,120}){
+   float dt=1f/rate;
+   foreach(var move in new[]{Rules.Move.ChargeWarning,Rules.Move.SweepWarning,Rules.Move.Pounce,Rules.Move.SlamWarning}){
+    p.quarryRoot=new Transform{position=p.QuarryCenter};p.hp=100;p.immune=0;
+    p.SetupQuarryDuel();var m=p.quarryEnemies[0];m.maxHp=m.hp=54;
+    Assert(m.bossRig!=null&&m.bossRig.quartz,"rate test requires real Quartz");
+    float range=move==Rules.Move.ChargeWarning?5:move==Rules.Move.Pounce?3.4f:move==Rules.Move.SlamWarning?2.4f:1.85f;
+    p.Place(m.center-p.QuarryCenter+V.back*range);
+    p.previousPlayer=p.TrialPosition;
+    if(move==Rules.Move.SlamWarning){m.hp=7;p.chainCooldown=10;}
+    for(int i=0;i<rate*5&&p.guardianMove!=Rules.Move.Recovery;i++){
+     p.Frame(m,dt);p.ResolveQuartzContact(dt);
+     if(p.guardianMove==Rules.Move.Wait||p.guardianMove==move)Assert(p.hp==100,"no early damage "+move);
+    }
+    int expected=move==Rules.Move.ChargeWarning?82:move==Rules.Move.SlamWarning?80:85;
+    Assert(p.guardianMove==Rules.Move.Recovery&&p.hp==expected,"one hit "+move+" at "+rate+" actual "+p.hp);
+   }
+  }
+  Resources.NaturalEnabled=false;
+  Console.WriteLine("PASS 15/30/60/120 Hz Quartz warning, contact, recovery");
+ }
+ public static void Main(string[] args){
+  if(Array.IndexOf(args,"--beast")>=0){
+   MineHudTests();ExpeditionTests();NaturalTests();NativeBeastContacts();BeastCombo();BeastRates();
+   MovingContacts();PillarRoute();MissedChargeAndFallback();HitOnce();
+   Console.WriteLine("PASS beast "+assertions+" assertions");return;
+  }
   MineHudTests();Console.WriteLine("PASS mine touch geometry across five safe-area layouts");
   RouteTests();Console.WriteLine("PASS connected floor, gates, bend, optional cache, steam and walk-in stage progression");
   ExpeditionTests();Console.WriteLine("PASS crawler clock, amber impact, wedge trade, guardian armor and one-use kit");

@@ -80,6 +80,12 @@ Shader "Skyport/MineBossLit" {
     }
     c+=_EmissionTint.rgb*(1+_Broken*.65)+rim*half3(.065,.16,.22);c=lerp(c,half3(1,.93,.77),saturate(_Flash)*.72);
     }
+    if(_Broken>0 && _CrystalOptics>0){
+     float2 uv=i.uv*6;
+     float seam=abs(frac(uv.x+.24*abs(frac(uv.y*3)-.5)+uv.y*.35)-.5);
+     half fissure=(1-smoothstep(.008,.036,seam))*smoothstep(0,.18,_Broken-frac(uv.y*.35));
+     c=lerp(c,half3(1,.48,.16),fissure);
+    }
     // One short opaque screen-space dissolve, no blend sorting, texture,
     // extra pass or added particles. Living materials remain fully opaque.
     if(_DeathFade>0){float2 p=floor(i.pos.xy);float threshold=frac(dot(p,float2(.75487766,.56984029)));clip(threshold-_DeathFade);}

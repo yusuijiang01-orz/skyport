@@ -110,7 +110,7 @@ public partial class Pass {
    }
    m.lastImpact=3;EmitImpact(m,3,armor,hit);
    if(armor){if(!galeBlocked){galeBlocked=true;Cue(11);}m.lastDamage=0;Talk(undertow?"护甲挡住回旋":"护甲挡住风刃");return;}
-   int damage=undertow?UndertowRules.Damage(life.weaponRank,m.exposed,false):G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
+   int damage=undertow?UndertowRules.Damage(life.weaponRank,m.exposed,false):G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);if(QuarryGuardian(m))GuardianHealth(m);
    if(m.lastDamage>0){EmitSkillSpectacleHit(hit,direction,false);ManualTrace(undertow?"undertow-damage":"gale-damage",m.lastDamage);}
    bool liftShell=undertow&&m.crawlerRig!=null&&m.bossRig==null&&!m.spitter&&
     UndertowRules.CanLift(m.hp,m.maxHp,m.windup,m.crawlerLaunch||m.air>0);

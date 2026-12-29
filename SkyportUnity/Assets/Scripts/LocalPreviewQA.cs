@@ -225,6 +225,7 @@ public partial class Pass {
   PreviewAssert(naturalMine&&InQuarry,"wind-step original mine missing");
   if(armor){LoadQuarryRoom(3);if(firstGate!=null)firstGate.gameObject.SetActive(false);if(secondGate!=null)secondGate.gameObject.SetActive(false);}
   var target=quarryEnemies[0];
+  if(armor)PrepareBeastArmorQA(target);
   foreach(var m in quarryEnemies){m.cool=99;m.stun=4;}
   V victim=target.obj.position;bool placed=false;
   foreach(var axis in new[]{V.back,V.left,V.right,V.forward}){
@@ -484,7 +485,8 @@ public partial class Pass {
     life.quarryReady=0;trial=0;hp=100;EnterQuarry();LoadQuarryRoom(3);
     PreviewAssert(naturalMine&&nodes[0].name=="Native mine support","support break fixture failed to load");
     var boss=quarryEnemies[0];V d=Flat(nodes[0].position-boss.center).normalized;
-    hero.position=nodes[0].position+d*.25f;GuardianTick(boss,.9f);
+    PrepareBeastArmorQA(boss);hero.position=nodes[0].position+d*.70f;
+    for(int i=0;i<60&&guardianMove==QuarryDuelRules.Move.Wait;i++)GuardianTick(boss,.05f);
     PreviewAssert(guardianPillar==0&&guardianMove==QuarryDuelRules.Move.ChargeWarning,"actual pillar charge target");
     hero.position=QuarryCenter+V.right*4+V.back*4;GuardianTick(boss,1.2f);
     for(int tick=0;tick<45&&step==0;tick++)GuardianTick(boss,.05f);
@@ -1175,21 +1177,23 @@ public partial class Pass {
     var boss=quarryEnemies[stage==2?2:0];
     PreviewAssert(boss.bossRig!=null&&boss.bossRig.beast==(stage==3),"old Boss fallback detected");
     var skin=boss.bossRig.surface;
-    PreviewAssert(skin!=null&&skin.sharedMesh!=null&&skin.enabled&&skin.gameObject.activeInHierarchy&&skin.bones.Length==(stage==3?22:16),"Boss skin or bone bindings invalid");
+    PreviewAssert(skin!=null&&skin.sharedMesh!=null&&skin.enabled&&skin.gameObject.activeInHierarchy&&skin.bones.Length==(stage==3?18:16)&&(stage!=3||boss.bossRig.quartz),"Boss skin or bone bindings invalid");
     V target=NaturalEncounterPoint(boss.center+V.back*(stage==2?2.1f:2.8f));
     hero.SetPositionAndRotation(target,Quaternion.identity);
     Play(Act.Guard,0);Sample(0,1);
+    if(scenario=="beast-air-armor"||scenario=="beast-impact")PrepareBeastArmorQA(boss);
+    int armorHp=boss.hp;
     if(scenario=="beast-air-armor"){
      hero.SetPositionAndRotation(NaturalEncounterPoint(boss.center+V.back*1.35f),Quaternion.identity);autoFight=false;life.weaponRank=1;RefreshWeaponVisual();
      RequestJump(.23f);for(int i=0;i<10;i++)Tick(.025f,Vector2.zero,false,true);
      Strike();for(int i=0;i<8;i++)Tick(.025f,Vector2.zero,false,true);
-     PreviewAssert(airStrikeHit&&boss.last==swingId&&boss.hp==boss.maxHp&&step==0&&guardianCracks==0,"aerial strike bypassed armor or failed to contact");Follow();TickImpactVfx(.025f);
+     PreviewAssert(airStrikeHit&&boss.last==swingId&&boss.hp==armorHp&&step==0&&guardianCracks==0,"aerial strike bypassed armor or failed to contact");Follow();TickImpactVfx(.025f);
      Debug.Log("AIR_ARMOR_PASS");
     }else if(scenario=="beast-impact"){
      hero.SetPositionAndRotation(NaturalEncounterPoint(boss.center+V.back*1.10f),Quaternion.identity);
      Play(Act.Combo,0);current.t=7.5f/30f;Sample(0,1);
      impacts=1;swingId++;Sweep();
-     PreviewAssert(boss.hp==boss.maxHp,"armored contact should block HP damage");
+     PreviewAssert(boss.hp==armorHp&&boss.last==swingId&&boss.lastDamage==0,"armored contact should block HP damage");
      Follow();TickImpactVfx(.04f);
      PreviewAssert(impactRenderer!=null&&impactRenderer.enabled,"armored contact FX did not emit");
     }else{

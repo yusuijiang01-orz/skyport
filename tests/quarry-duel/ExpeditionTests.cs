@@ -41,7 +41,7 @@ public partial class Pass {
   p.UseExpeditionAction();Assert(!p.packedKit&&p.PreparedCracks==2,"packing is reversible");
 
   p.quarryStage=3;p.QuarryClear=false;p.SetupQuarryDuel();p.ApplyMinePreparation();
-  var boss=p.quarryEnemies[0];
+  var boss=p.quarryEnemies[0];boss.hp=15;p.GuardianHealth(boss);
   Assert(p.guardianCracks==2&&p.step==0&&!p.MineKitReady,"preparation alone cannot expose");
   p.GuardianArmoredHit(boss,3);Assert(p.step==0,"attacks outside recovery still blocked");
   p.guardianMove=QuarryDuelRules.Move.Recovery;p.GuardianArmoredHit(boss,3);
