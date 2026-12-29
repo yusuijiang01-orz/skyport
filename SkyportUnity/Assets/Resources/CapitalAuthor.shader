@@ -94,6 +94,7 @@ Shader "Port/CapitalAuthor" {
 
  v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.normal=UnityObjectToWorldNormal(v.normal); o.color=v.color; o.appearance=float4(v.material,v.detail); if(_Mode==0&&_AuthoredMerchant<.5&&_CarvedLamp<.5){o.appearance.z=_CivicPaving>.5?CivicPaver(v.color.rgb)*step(.90,normalize(o.normal).y):0;o.appearance.x=_MasonryFinish>.5?AuthoredLimestone(v.color.rgb):0;o.appearance.y=_MasonryFinish>.5?AuthoredGlazing(v.color.rgb):0;} o.baked=v.baked; UNITY_TRANSFER_FOG(o,o.pos); TRANSFER_SHADOW(o); return o; }
  fixed4 frag(v2f i):SV_Target {
+  ClearSight(i.world,0);
  // Static combined lightmap is already display-mapped and physically lit.
  // A uniform texture branch avoids running the expensive procedural fallback
  // on normally baked pixels, and prevents duplicate direct lighting.

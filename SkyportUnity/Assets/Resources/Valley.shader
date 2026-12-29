@@ -65,6 +65,7 @@ SubShader {
   return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);
  }
  void surf(Input IN,inout SurfaceOutput o){
+  if(_Pasture<.5&&(_Mode<2.5||_Mode==6||_Mode==7||_Mode==8))ClearSight(IN.worldPos,0);
   fixed4 tex=tex2D(_MainTex,IN.uv_MainTex);
   if(_Mode==2){
     // Cut close canopy cards out of the camera corridor, including backfaces.

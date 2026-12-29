@@ -82,6 +82,11 @@ public partial class Pass{
     for(int sub=0;sub<part.sharedMesh.subMeshCount;sub++)moving.DrawRenderer(part,stamp,sub,0);
    }
   }
+  if(prologueCreditorRoot){
+   foreach(var rig in dockActors)if(rig?.casters!=null)
+    foreach(var part in rig.casters)if(part&&part.enabled&&part.sharedMesh)
+     for(int sub=0;sub<part.sharedMesh.subMeshCount;sub++)moving.DrawRenderer(part,stamp,sub,0);
+  }
   foreach(var m in mobs)if(m.down<=0&&(m.obj.position-p).sqrMagnitude<size*size*.43f) moving.DrawRenderer(m.surface,stamp,0,0);
   moving.SetGlobalTexture("_Actors",movingField);
   moving.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);

@@ -310,7 +310,7 @@ public partial class Pass {
   fx.End();
  }
  static float EaseOut(float x)=>1-(1-x)*(1-x);
- void ResetSkillSpectacleHits(){spinJump=false;pursuitView=recoilLeft=0;System.Array.Clear(skillContacts,0,skillContacts.Length);skillImpactSpectacle?.Hide();}
+ void ResetSkillSpectacleHits(){spinJump=false;recoilLeft=0;System.Array.Clear(skillContacts,0,skillContacts.Length);skillImpactSpectacle?.Hide();}
  void ReleaseSkillSpectacleHits(){skillImpactSpectacle?.Dispose();skillImpactSpectacle=null;}
 
 }

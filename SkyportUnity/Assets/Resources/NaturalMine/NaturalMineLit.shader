@@ -40,6 +40,7 @@ Shader "Skyport/NaturalMineLit" {
     return lamp.w*fade*fade*diffuse*.85/(1+d2*.20);
    }
    fixed4 frag(v2f i):SV_Target{
+    if(_GroundMode<.5)ClearSight(i.world,0);
     clip(_PortalZ-i.world.z);
     half3 albedo=tex2D(_MainTex,i.uv).rgb*_Tint.rgb;
     half3 n=normalize(i.normal);

@@ -7,6 +7,7 @@ Shader "Port/HarborStreetPBR" {
  #pragma fragment frag
  #pragma multi_compile_fog
  #include "UnityCG.cginc"
+ #include "Headland/Surface.cginc"
  #include "Lighting.cginc"
  sampler2D _BaseMap,_BumpRaw,_MetalRough,_RoughMap,_Hills,_Actors;float4 _Tint,_HillsRect,_NearRect,_SunOffset;float _NormalScale,_HasNormal,_HasMask,_SeparateRough,_Metal,_Smooth,_HarbourDusk;
  struct a{float4 vertex:POSITION;float3 normal:NORMAL;float4 tangent:TANGENT;float2 uv:TEXCOORD0;};
@@ -14,6 +15,7 @@ Shader "Port/HarborStreetPBR" {
  v vert(a i){v o;o.pos=UnityObjectToClipPos(i.vertex);o.w=mul(unity_ObjectToWorld,i.vertex).xyz;o.n=UnityObjectToWorldNormal(i.normal);o.t=float4(UnityObjectToWorldDir(i.tangent.xyz),i.tangent.w*unity_WorldTransformParams.w);o.uv=i.uv;UNITY_TRANSFER_FOG(o,o.pos);return o;}
  half vis(sampler2D field,float2 uv,float2 texel,float h){half z=0;[unroll]for(int y=-1;y<=1;y++){[unroll]for(int x=-1;x<=1;x++){half wt=(x==0?2:1)*(y==0?2:1);z+=saturate((tex2D(field,uv+float2(x,y)*texel*1.05).r-h)*90)*wt;}}return z/16;}
  float4 frag(v i):SV_Target{
+  ClearSight(i.w,0);
  float3 base=tex2D(_BaseMap,i.uv).rgb*_Tint.rgb;float3 n=normalize(i.n);float3 t=normalize(i.t.xyz-n*dot(n,i.t.xyz)),b=cross(n,t)*i.t.w;
  if(_HasNormal>.5){float3 q=tex2D(_BumpRaw,i.uv).rgb*2-1;n=normalize(n*max(.1,q.z)+(t*q.x+b*q.y)*_NormalScale);}
  float smooth=_Smooth,metal=_Metal;if(_HasMask>.5){float4 m=tex2D(_MetalRough,i.uv);smooth=m.a;metal=m.r;}if(_SeparateRough>.5)smooth=1-tex2D(_RoughMap,i.uv).r;

@@ -157,6 +157,14 @@ public sealed class CapitalImportedActor : MonoBehaviour {
   }
  }
  #endif
+ public void DressForDock(bool lead){
+  // The actor owns these material instances. Skin and eyes keep the source maps.
+  foreach(var m in appearanceMaterials){
+   if(m.name=="Capital NPC Peasant")m.SetColor("_Tint",lead?new Color(.54f,.76f,.98f):new Color(.97f,.61f,.58f));
+   if(m.name.StartsWith("Capital NPC Hair",StringComparison.Ordinal))
+    m.SetColor("_Tint",lead?new Color(.27f,.22f,.21f):new Color(.65f,.34f,.22f));
+  }
+ }
  public void Speak(){speaking=2.8f;}
  public void Release(){if(graph.IsValid())graph.Destroy();foreach(var m in appearanceMaterials)if(m!=null)Destroy(m);appearanceMaterials.Clear();}
  void OnDestroy()=>Release();

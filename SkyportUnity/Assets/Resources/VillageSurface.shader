@@ -19,6 +19,7 @@ Shader "Port/VillageSurface" {
  half visibility(sampler2D field,float2 uv,float2 texel,float height){half value=0;[unroll]for(int y=-1;y<=1;y++){[unroll]for(int x=-1;x<=1;x++){float2 q=uv+float2(x,y)*texel*1.05;half weight=(x==0?2:1)*(y==0?2:1);value+=saturate((tex2D(field,q).r-height)*90)*weight;}}return value/16;}
  float2 atlasUV(float2 p,float k){float2 q=float2(fmod(k-1,2),floor((k-1)*.5));return q*.5+(frac(p)*1000+12)/2048;}
  float4 frag(v i):SV_Target {
+  ClearSight(i.w,0);
   float3 n=normalize(i.n),base=i.color.rgb;float k=floor(i.k+.5),rough=.88;
   float wet=0;
   if(k==1 && n.y>.72) {

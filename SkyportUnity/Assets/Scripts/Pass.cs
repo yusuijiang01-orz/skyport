@@ -170,7 +170,6 @@ public partial class Pass:MonoBehaviour{
   if(CapitalExploring){CapitalCamera(p);return;}
   if(RoomLabInside(p))RoomLabCamera(p);else HarbourCamera(p);
   RoomLabObserve();
-  if(!OnCauseway&&p.z>=-2&&!NearHarborMineCamera(p)&&orbit==0&&Abs(cameraPitch)<.001f){cam.transform.position=p+new V(.77f,2.05f+Max(0,Floor(p.x,p.z-4)-p.y)*.42f,-4.15f);cam.transform.rotation=Quaternion.Euler(10.5f,.4f,0);}
   if(inspect&&(!Inside||p.z> -55.1f)){
 
    cam.transform.position=p+new V(.035f,1.32f,-1.53f);
@@ -196,25 +195,12 @@ public partial class Pass:MonoBehaviour{
  }
  void CombatCameraFeedback(float strength){
   if(MineFocused){
-   // The mine camera reconstructs its collision-safe base every frame.
-   // Push in during loading; ease back on the cut. Only hits get recoil.
-   if(act==Act.TideSkill){
-    float t=current.t;
-    float load=SpinEase(t,0,.30f)-SpinEase(t,.32f,.54f);
-    cam.transform.position+=cam.transform.forward*(.27f*load)+cam.transform.right*(.075f*load);
-   }else if(act==Act.GaleSkill&&!undertow){
-    float dash=SpinEase(current.t,.14f,.29f)-SpinEase(current.t,.33f,.57f);
-    cam.transform.position-=cam.transform.forward*(.22f*dash);
-   }
+   // Keep feedback local to the impact, with no skill-driven dolly or orbit.
    if(recoilLeft>0){
     float u=1-recoilLeft/.16f;
-    cam.transform.position+=(cam.transform.up*.035f-recoilAxis)*(Cos(9*u)*(1-u)*(1-u));
+    cam.transform.position+=(cam.transform.up*.016f-recoilAxis*.24f)*(Cos(9*u)*(1-u)*(1-u));
    }
-  }
-  if(undertow&&act==Act.GaleSkill&&MineFocused){
-   float t=current.t;
-   float push=.17f*SpinEase(t,0,.16f)-.17f*SpinEase(t,.18f,.34f);
-   cam.transform.position+=cam.transform.forward*push;
+   strength*=.32f;
   }
   cam.transform.position+=strength*(cam.transform.right*(kick*Sin(kick*93))+V.up*(kick*.55f*Cos(kick*124)));
  }

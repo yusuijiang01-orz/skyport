@@ -432,17 +432,14 @@ public partial class Pass {
  void CapitalCamera(V p){
   CapitalUpdateNear();
   V focus=p+V.up*1.13f;
-  V localOffset=CameraOrbitOffset(new V(.66f,.94f,-4.22f));V offset=View*localOffset;float factor=1;
-  // Keep the lens out of the conservatively blocked ground envelopes.
-  // The player remains visible beside a building or on a narrow stair.
-  for(float f=.24f;f<=1;f+=.08f){
-   V q=focus+offset*f-CapitalOrigin;
-   if(p.z<SouthRoad+6&&q.z< -128.5f)continue;
-   if(p.z<SouthRoad+2&&Abs(p.x-TurnX)<2.2f)continue;
-   if(capitalGrid==null||!capitalGrid.TryHeight(q.x,q.z,out float y)||y>q.y-.3f){factor=Max(.24f,f-.10f);break;}
-  }
-  cam.transform.position=focus+offset*factor+V.up*(1-factor)*.8f;
-  cam.transform.rotation=View*Quaternion.Euler(Atan2(offset.y*factor+.8f*(1-factor),CameraBackDistance(localOffset)*factor)*Rad2Deg-1.4f,0,0);
+  V localOffset=CameraOrbitOffset(new V(.56f,.94f,-4.22f));
+  V eye=focus+View*localOffset,localEye=eye-CapitalOrigin;
+  // A missing walkable tile can be a railing or a facade. Cut those away
+  // in the shader instead of shortening the lens to the edge of the tile.
+  if(capitalGrid!=null&&capitalGrid.TryHeight(localEye.x,localEye.z,out float y))
+   eye.y=Max(eye.y,CapitalOrigin.y+Min(y,p.y-CapitalOrigin.y+1.25f)+.48f);
+  cam.transform.position=eye;
+  cam.transform.rotation=View*Quaternion.Euler(Atan2(eye.y-focus.y,CameraBackDistance(localOffset))*Rad2Deg-1.4f,0,0);
   if(shade!=null&&shade.Length>0){
    for(int i=1;i<shade.Length;i++)shade[i].gameObject.SetActive(false);
    for(int i=0;i<bands.Length;i++)if(bands[i]!=null)bands[i].enabled=false;

@@ -192,8 +192,13 @@ public partial class Pass{
    return;
   }
   if(WalkIntoCity(p,delta))return;
-  if(Free(p.x+delta.x,p.z))p.x+=delta.x;
-  if(Free(p.x,p.z+delta.z))p.z+=delta.z;
+  // Keep wall sliding, but don't skip a corner during rolls or a slow frame.
+  int steps=Max(1,CeilToInt(Flat(delta).magnitude/.14f));
+  delta/=steps;
+  for(int step=0;step<steps;step++){
+   if(Free(p.x+delta.x,p.z))p.x+=delta.x;
+   if(Free(p.x,p.z+delta.z))p.z+=delta.z;
+  }
   hero.position=At(p.x,p.z)+V.up*lift;
  }
  void Face(V direction,float dt){

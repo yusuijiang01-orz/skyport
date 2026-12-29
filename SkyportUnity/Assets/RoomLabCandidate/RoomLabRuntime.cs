@@ -102,7 +102,7 @@ public partial class Pass {
   limit=Mathf.Clamp(limit-.025f,.035f,1);V eye=focus+desired*limit;
   if(limit<.32f)eye.y=Mathf.Min(RoomOrigin.y+2.68f,eye.y+Mathf.Lerp(.85f,0,limit/.32f));
   cam.transform.position=eye;float distance=new Vector2(eye.x-focus.x,eye.z-focus.z).magnitude;cam.transform.rotation=View*Quaternion.Euler(Mathf.Atan2(eye.y-focus.y,Mathf.Max(.05f,distance))*Mathf.Rad2Deg,0,0);
-  lensDistance=limit;lensVelocity=0;
+  terrainLift=0;
  }
  void RoomLabObserve(){
   if(!roomLabObject)return;bool inside=RoomLabInside(hero.position);

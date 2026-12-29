@@ -7,6 +7,29 @@ float ScenicHash(float2 p) {
   h+=dot(h,h.yzx+33.33);
   return frac((h.x+h.y)*h.z);
 }
+// Open a feathered line of sight on the camera side only. Preserve the floor
+// under the actor and the entire far side (including attack telegraphs).
+float4 _SkyportSight;
+void ClearSight(float3 world,float actor) {
+  if(_SkyportSight.w<.5)return;
+  float3 q=world-_SkyportSight.xyz;
+  float3 eye=_WorldSpaceCameraPos.xyz-_SkyportSight.xyz;
+  float2 axis=eye.xz;
+  float inv=rsqrt(max(.001,dot(axis,axis)));
+  float d=dot(q.xz,axis)*inv;
+  float t=d*inv;
+  if(d<.12 || t>1.08 || q.y<.045)return;
+  float side=abs(dot(q.xz,float2(-axis.y,axis.x)))*inv;
+  float height=q.y-eye.y*t;
+  float width=lerp(1.28,.48,actor)+t*(1.05-actor);
+  float edge=1-smoothstep(width,width+.40,side);
+  float ground=smoothstep(-.18,.025,height)*smoothstep(.045,.20,q.y);
+  float fade=edge*ground*smoothstep(.12,.31,d)*(1-smoothstep(2.25,2.95,height));
+  if(fade>0){
+    float noise=ScenicHash(floor((world.xz+world.y*float2(.37,.91))*167));
+    clip(1.001-fade*lerp(1.02,.87,actor)-noise);
+  }
+}
 // Fade only foreground characters. Keep the player's footprint and all combat targets.
 float4 _HarborFocus;
 void RevealWalker(float3 world) {

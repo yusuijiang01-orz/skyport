@@ -18,7 +18,15 @@ public partial class Pass {
  Transform prologueCreditorRoot;
  readonly List<V> prologueTrail=new();
  readonly Transform[] prologuePursuers=new Transform[2];
- readonly Transform[,] prologueBoots=new Transform[2,2],prologueArms=new Transform[2,2];
+ sealed class DockActor {
+  public CapitalImportedActor model;
+  public Transform shoulder,elbow,hand,thigh,knee,foot,chest;
+  public Mesh collar;
+  public SkinnedMeshRenderer[] casters;
+  public Local fallback;
+  public bool spoke;
+ }
+ readonly DockActor[] dockActors=new DockActor[2];
  readonly V[] prologueThreatStarts=new V[2];
  V prologueBeatPosition;
  Transform prologueHead,prologueHandL;
@@ -92,70 +100,82 @@ public partial class Pass {
   V focus=V.Lerp(origin+new V(0,3.5f,0),CapitalOrigin+new V(0,24,-35),camera);
   cam.transform.LookAt(focus);cam.fieldOfView=Lerp(49,54,camera);
  }
+ // Soft folded collar with a brass clasp. Build in metres, then attach to the
+ // animated chest with world scale preserved (the FBX bones are in cm).
+ Mesh DockCollar(Transform root,Transform chest,Transform neck,bool lead){
+  var f=new Form();
+  Color cloth=Hex(lead?0x193d58:0x862f40),edge=Hex(lead?0x409c9e:0xcf6650);
+  Color trim=Hex(0xe4b364);
+  const int sides=28;
+  float size=lead?1:.88f;
+  void Fold(float x,float z,float h,float drop,Color color){
+   int start=f.pts.Count;
+   for(int k=0;k<sides;k++){
+    float a=2*PI*k/sides,c=Cos(a),s=Sin(a);
+    float dip=drop*Pow(Max(0,c),3);
+    float ripple=.004f*Sin(5*a)+.007f*Sin(2*a+.4f);
+    V v=new V(x*s*size,h-dip+ripple,z*c+.022f);
+    int j=f.Add(v,color*(.94f+.06f*Sin(7*a)));
+    if(start>0){int n=start+(k+1)%sides;f.Join(j-sides,n-sides,n,j);}
+   }
+  }
+  Fold(.096f,.091f,.046f,.015f,cloth);
+  Fold(.121f,.117f,.043f,.026f,edge);
+  Fold(.139f,.128f,.014f,.047f,cloth);
+  Fold(.158f,.143f,.002f,.048f,edge);
+  Fold(.242f,.172f,-.055f,.095f,cloth);
+  Fold(.259f,.182f,-.080f,.126f,cloth);
+  Fold(.260f,.183f,-.089f,.126f,trim);
+  Fold(.251f,.172f,-.102f,.126f,cloth);
+  V pin=new V(.078f*size,-.085f,.174f);
+  f.RoundProp(pin,new V(.042f,.046f,.016f),trim,12);
+  f.RoundProp(pin+V.forward*.013f,new V(.029f,.032f,.009f),Hex(lead?0x14687b:0x692d40),12);
+  f.Block(pin+V.forward*.022f,new V(.017f,.017f,.006f),trim,Quaternion.Euler(0,0,45));
+  var collar=f.Finish(lead?"Tidewatch mantle":"Garnet mantle",root,toon);
+  collar.position=neck.position;collar.SetParent(chest,true);
+  return collar.GetComponent<MeshFilter>().sharedMesh;
+ }
  void MakePrologueCreditor(int i,V p){
-  // Two original humanoid collectors in weathered heavy travelling coats:
-  // broad shoulders, long coat, boots and articulated arms. Their silhouette
-  // is deliberately distinct from the harbor's small friendly cat couriers.
-  var f=new Form();Color coat=i==0?Hex(0x34404d):Hex(0x4b3640),skin=i==0?Hex(0xd0a78c):Hex(0xb9917d),dark=Hex(0x252530),trim=Hex(0x9a7951);
-  f.Loft(coat,(.65f,.30f,.19f,0),(.79f,.245f,.18f,0),(.93f,.27f,.19f,0),(1.19f,.325f,.21f,.01f),(1.34f,.26f,.16f,0),(1.40f,.12f,.12f,0));
-  for(int s=-1;s<=1;s+=2){
-   // Split coat tails, raised shoulder stitching and turned lapels.
-   V a=new V(s*.16f,.70f,-.07f),b=new V(s*.26f,.42f,-.12f);
-   f.Beam(a,b,.25f,coat*.85f,.16f);
-   f.Ball(new V(s*.26f,1.25f,0),new V(.145f,.125f,.17f),coat,12);
-   f.Beam(new V(s*.11f,1.38f,.13f),new V(s*.18f,1.12f,.205f),.085f,dark,.06f);
-   f.Beam(new V(s*.17f,1.12f,.205f),new V(s*.06f,.97f,.20f),.055f,trim*.7f);
+  var root=Node(i==0?"Dock collector":"Dock lookout",prologueCreditorRoot,V.zero);
+  root.SetPositionAndRotation(p,Quaternion.Euler(0,-90,0));prologuePursuers[i]=root;
+  var rig=dockActors[i]=new DockActor();
+  if(!CapitalImportedActor.TryCreate(root,i,out var actor)){
+   // Keep an actor in the scene even if the optional FBX bundle failed to load.
+   rig.fallback=MakeHarborResident(i,root);return;
   }
-  f.PropPipe(V.up*.91f,V.up*.99f,.273f,.277f,dark,16);
-  f.Block(new V(0,.95f,.202f),new V(.15f,.09f,.055f),trim);
-  f.Block(new V(0,.95f,.234f),new V(.088f,.046f,.019f),dark);
-  for(int j=0;j<4;j++)f.RoundProp(new V(.039f,1.04f+j*.073f,.214f),V.one*.023f,trim,8);
-  f.PropPipe(V.up*1.34f,V.up*1.49f,.087f,.083f,skin,12);
-  f.Ball(new V(0,1.60f,.006f),new V(.132f,.188f,.128f),skin,16);
-  f.Ball(new V(0,1.54f,.043f),new V(.117f,.112f,.104f),skin*.95f,14);
-  for(int s=-1;s<=1;s+=2){
-   f.Ball(new V(s*.13f,1.60f,.01f),new V(.031f,.052f,.023f),skin,10);
-   f.Ball(new V(s*.047f,1.63f,.117f),new V(.023f,.015f,.013f),Hex(0xe5dad0),8);
-   f.Ball(new V(s*.045f,1.63f,.129f),V.one*.011f,dark,8);
-   f.Block(new V(s*.049f,1.65f,.119f),new V(.051f,.017f,.019f),dark,Quaternion.Euler(0,0,-s*15));
-  }
-  f.RoundProp(new V(0,1.605f,.126f),new V(.026f,.048f,.038f),skin,8);
-  f.Block(new V(0,1.543f,.132f),new V(.061f,.013f,.017f),Hex(0x805653));
-  // Dark close hat on one, raised enclosing hood on the other.
-  if(i==0){
-   f.Ball(new V(0,1.745f,-.01f),new V(.156f,.089f,.152f),dark,16);
-   f.PropPipe(V.up*1.722f,V.up*1.745f,.18f,.172f,coat,16);
-   f.RoundProp(new V(0,1.726f,.097f),new V(.174f,.026f,.095f),coat,12);
-  }else{
-   f.Ball(new V(0,1.66f,-.035f),new V(.159f,.207f,.145f),dark,16);
-   // The visible face is preserved in front of the hood rim.
-   f.Ball(new V(0,1.60f,.071f),new V(.114f,.158f,.101f),skin,16);
-   f.Beam(new V(-.117f,1.59f,.11f),new V(-.074f,1.40f,.10f),.043f,coat);
-   f.Beam(new V(.117f,1.59f,.11f),new V(.074f,1.40f,.10f),.043f,coat);
-   f.Block(new V(0,1.415f,.1f),new V(.23f,.09f,.12f),coat);
-  }
-  // A debt-collection badge, not a weapon.
-  f.Block(new V(.17f,1.20f,.18f),new V(.094f,.122f,.035f),trim,Quaternion.Euler(0,0,12));
-  f.Block(new V(.17f,1.20f,.203f),new V(.055f,.069f,.013f),Hex(0x9f473e));
-  var root=f.Finish("Creditor agent "+i,prologueCreditorRoot,prologueShipMaterial);root.position=p;root.localScale=V.one*1.06f;
-  prologuePursuers[i]=root;
-  for(int k=0;k<2;k++){
-   var leg=new Form();leg.Pipe(V.zero,V.down*.32f,.108f,.081f,dark,10);leg.Pipe(V.down*.30f,V.down*.60f,.076f,.07f,coat*.76f,10);
-   leg.Ball(new V(0,-.64f,.075f),new V(.097f,.079f,.169f),dark,12);
-   leg.Block(new V(0,-.705f,.07f),new V(.18f,.035f,.28f),dark);
-   leg.PropPipe(V.down*.42f,V.down*.46f,.087f,.087f,trim*.56f,10);
-   var b=leg.Finish("Coat boot",root,prologueShipMaterial);b.localPosition=new V((k==0?-1:1)*.125f,.73f,0);prologueBoots[i,k]=b;
-   var arm=new Form();arm.Pipe(V.zero,V.down*.25f,.105f,.077f,coat,10);
-   arm.Pipe(V.down*.23f,V.down*.51f,.077f,.053f,coat*.91f,10);
-   arm.Ball(new V(0,-.53f,.025f),new V(.066f,.079f,.059f),skin,10);
-   arm.PropPipe(V.down*.44f,V.down*.48f,.067f,.067f,trim*.62f,10);
-   var joint=arm.Finish("Creditor arm",root,prologueShipMaterial);joint.localPosition=new V((k==0?-1:1)*.30f,1.27f,0);prologueArms[i,k]=joint;
-  }
+  rig.model=actor;actor.UseHarborLighting(true);actor.DressForDock(i==0);
+  actor.SetMotion(false,0,0);HarborFootShade(actor.transform);
+  rig.casters=actor.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+  var bones=actor.GetComponentsInChildren<Transform>(true);
+  Transform Bone(string name)=>System.Array.Find(bones,b=>b.name==name);
+  rig.chest=Bone("spine_03");var neck=Bone("neck_01");
+  string side=i==0?"_r":"_l";
+  rig.shoulder=Bone("upperarm"+side);rig.elbow=Bone("lowerarm"+side);rig.hand=Bone("hand"+side);
+  rig.thigh=Bone("thigh"+side);rig.knee=Bone("calf"+side);rig.foot=Bone("foot"+side);
+  if(neck&&rig.chest)rig.collar=DockCollar(root,rig.chest,neck,i==0);
+ }
+ void DockStride(int i,float distance,float dt){
+  var actor=dockActors[i].model;
+  if(actor)actor.SetMotion(distance>.0001f,dt,distance);
+ }
+ void DockGesture(int i,float weight){
+  var rig=dockActors[i];var p=prologuePursuers[i];
+  if(weight<=0||!rig.hand||!rig.shoulder)return;
+  float side=i==0?1:-1;
+  V reach=p.TransformDirection(new V(-.06f*side,i==0?-.08f:-.22f,i==0?.56f:.31f));
+  V hand=V.Lerp(rig.hand.position,rig.shoulder.position+reach,weight);
+  SolveGaleLimb(rig.shoulder,rig.elbow,rig.hand,hand,p.right*(side*.56f)-V.up);
  }
  void ClearPrologueCreditor(){
   if(prologueCreditorRoot!=null){
    prologueCreditorRoot.gameObject.SetActive(false);
-   foreach(var f in prologueCreditorRoot.GetComponentsInChildren<MeshFilter>(true))if(f.sharedMesh!=null)Destroy(f.sharedMesh);
+   for(int i=0;i<dockActors.Length;i++){
+    var rig=dockActors[i];if(rig==null)continue;
+    if(rig.collar)Destroy(rig.collar);
+    if(rig.fallback!=null)foreach(var f in rig.fallback.body.GetComponentsInChildren<MeshFilter>(true))Destroy(f.sharedMesh);
+    if(rig.model)rig.model.Release();
+    dockActors[i]=null;
+   }
    Destroy(prologueCreditorRoot.gameObject);
   }
   prologueCreditorRoot=null;prologuePursuers[0]=prologuePursuers[1]=null;prologueTrail.Clear();
@@ -232,7 +252,8 @@ public partial class Pass {
   if(bread!=null)Navigate(bread);
  }
  bool StepPrologueCreditor(Transform p,V goal,float speed,float dt,int i){
-  V d=Flat(goal-p.position);if(d.sqrMagnitude<.0144f)return true;
+  V start=p.position;
+  V d=Flat(goal-start);if(d.sqrMagnitude<.0144f){DockStride(i,0,dt);return true;}
   V step=V.ClampMagnitude(d,speed*dt);
   V next=p.position+step;
   // Follow the same collision predicate as the player, including axis
@@ -248,9 +269,8 @@ public partial class Pass {
   }
   if(moved){
    p.rotation=Quaternion.RotateTowards(p.rotation,Quaternion.LookRotation(d),240*dt);
-   float swing=Sin(prologueElapsed*11+i)*36;
-   prologueBoots[i,0].localRotation=Quaternion.Euler(swing,0,0);prologueBoots[i,1].localRotation=Quaternion.Euler(-swing,0,0);
   }
+  DockStride(i,Flat(p.position-start).magnitude,dt);
   return moved;
  }
  void RetreatPrologueCreditors(float dt){
@@ -341,29 +361,40 @@ public partial class Pass {
   prologueHandL=System.Array.Find(bones,b=>b.name=="Hand.L");
  }
  void CameraConfrontation(float t){
-  V origin=prologueEscapeStart;
-  float u=SmoothStep(0,1,Clamp01((t-1.4f)/2.5f));
-  V eye=V.Lerp(new V(1.8f,2.05f,4.25f),new V(2.15f,1.65f,3.1f),u);
-  V target=V.Lerp(new V(2.0f,1.02f,0),new V(.38f,.57f,0),u);
-  cam.transform.position=origin+eye;cam.transform.LookAt(origin+target);cam.fieldOfView=Lerp(49,44,u);
+  // Stay on the same side of the dock throughout the exchange.
+  float approach=SmoothStep(0,1,(t-.42f)/1.82f);
+  float down=SmoothStep(0,1,(t-2.4f)/1.16f)*(1-SmoothStep(0,1,(t-6.8f)/1.45f));
+  V eye=V.Lerp(new V(-.38f,1.75f,4.85f),new V(-1.28f,1.49f,3.16f),approach);
+  V target=V.Lerp(new V(2.16f,1.02f,0),new V(.89f,1.02f,.06f),approach);
+  cam.transform.position=prologueEscapeStart+V.Lerp(eye,new V(-1.86f,2.06f,3.40f),down);
+  cam.transform.LookAt(prologueEscapeStart+V.Lerp(target,new V(.15f,.76f,0),down));
+  cam.fieldOfView=Lerp(49,43,approach)+down*4;
  }
- void KickPose(int i,float phase){
-  var p=prologuePursuers[i];float a=Sin(Clamp01(phase)*PI);
-  prologueBoots[i,0].localRotation=Quaternion.Euler(-85*a,0,7*a);
-  prologueBoots[i,1].localRotation=Quaternion.Euler(17*a,0,-4*a);
-  prologueArms[i,0].localRotation=Quaternion.Euler(-18*a,0,-12*a);
-  prologueArms[i,1].localRotation=Quaternion.Euler(21*a,0,15*a);
-  p.rotation=Quaternion.LookRotation(Flat(prologueBeatPosition-p.position).normalized)*Quaternion.Euler(9*a,0,0);
+ void KickPose(int i,float phase,float dt){
+  DockStride(i,0,dt);
+  var p=prologuePursuers[i];var rig=dockActors[i];
+  if(!rig.foot||!rig.thigh||phase>=1)return;
+  // Lift the knee, extend, then plant the same foot. The supporting foot stays put.
+  float liftKnee=SmoothStep(0,1,phase/.31f)*(1-SmoothStep(0,1,(phase-.60f)/.40f));
+  float reach=SmoothStep(0,1,(phase-.23f)/.30f)*(1-SmoothStep(0,1,(phase-.54f)/.32f));
+  V foot=rig.foot.position;
+  V target=foot+V.up*(.31f*liftKnee-.14f*reach)+p.forward*(.72f*reach-.095f*liftKnee);
+  Quaternion rest=rig.foot.rotation;
+  SolveGaleLimb(rig.thigh,rig.knee,rig.foot,target,p.forward);
+  rig.foot.rotation=Quaternion.AngleAxis(12*reach,p.right)*rest;
+  if(rig.chest)rig.chest.rotation=Quaternion.AngleAxis(-9*reach,p.right)*rig.chest.rotation;
+  DockGesture(i,.45f*liftKnee);
  }
- void ArrangeBeatActors(){
+ V DockMark(int i)=>i==0?new V(1.08f,0,-.29f):new V(1.93f,0,.43f);
+ void ApproachBeat(float u,float dt){
   for(int i=0;i<2;i++){
-   // Positions are on the walkable dock, on either side of the fallen
-   // merchant, so both legs and the curled pose are in the actual shot.
-   var q=prologueBeatPosition+(i==0?new V(1.0f,0,-.22f):new V(.17f,0,1.0f));
-   if(!Free(q.x,q.z)){q=prologueBeatPosition+(i==0?V.right:V.back)*.75f;}
-   if(Free(q.x,q.z))prologuePursuers[i].position=At(q.x,q.z);
-   var d=Flat(prologueBeatPosition-prologuePursuers[i].position);
-   if(d.sqrMagnitude>.01f)prologuePursuers[i].rotation=Quaternion.LookRotation(d.normalized);
+   var p=prologuePursuers[i];V start=p.position;
+   var dest=prologueBeatPosition+(i==0?new V(.94f,0,-.42f):new V(.81f,0,.63f));
+   V q=V.Lerp(prologueEscapeStart+DockMark(i),dest,u);
+   if(Free(q.x,q.z))p.position=At(q.x,q.z);
+   p.rotation=Quaternion.LookRotation(Flat(prologueBeatPosition-p.position));
+   DockStride(i,Flat(p.position-start).magnitude,dt);
+   if(i==0)DockGesture(i,1-SmoothStep(0,1,u*3));
   }
  }
  void CurlVictim(float tremble){
@@ -386,23 +417,22 @@ public partial class Pass {
   blade.gameObject.SetActive(false);
  }
  void BeatVictim(float t,float dt){
-  if(!prologueCurlReady){prologueCurlReady=true;Play(Act.Idle,0);ArrangeBeatActors();}
+  if(!prologueCurlReady){prologueCurlReady=true;Play(Act.Idle,0);}
   hero.position=prologueBeatPosition;hero.rotation=Quaternion.Euler(0,90,0);
   Sample(dt,1);
   // Alternating kicks, each with a distinct wind-up, contact and return.
   // This is non-graphic narrative animation, never live combat damage.
   float phase0=Repeat(t,.94f)/.42f,phase1=Repeat(t-.47f,.94f)/.42f;
   float a0=phase0<=1?Sin(phase0*PI):0,a1=t>.47f&&phase1<=1?Sin(phase1*PI):0;
-  KickPose(0,phase0<=1?phase0:1);KickPose(1,t>.47f&&phase1<=1?phase1:1);
+  KickPose(0,phase0<=1?phase0:1,dt);KickPose(1,t>.47f&&phase1<=1?phase1:1,dt);
   CurlVictim(Max(a0,a1));
   int kicks=FloorToInt((t+.22f)/.47f);
   if(kicks>prologueKicks){prologueKicks=kicks;Cue(5);}
   if(!prologueBeatLogged){prologueBeatLogged=true;Debug.Log("PROLOGUE_BEAT unarmed curled defense");}
-  cam.transform.position=prologueBeatPosition+new V(-2.35f,2.70f,-2.3f);
-  cam.transform.LookAt(prologueBeatPosition+new V(.30f,.48f,0));cam.fieldOfView=48;
+  CameraConfrontation(t+3.45f);
  }
  void StartEscape(){
-  ClearCapitalMotion();Halt();page=0;orbit=-90;hero.SetPositionAndRotation(prologueEscapeStart,Quaternion.Euler(0,-90,0));
+  RestorePrologueLens();ClearCapitalMotion();Halt();page=0;orbit=-90;hero.SetPositionAndRotation(prologueEscapeStart,Quaternion.Euler(0,-90,0));
   ResetProloguePursuit();prologueCaught=false;prologueCatchCount=0;prologueGrace=0;prologuePursuitReleased=false;prologueRetreatTime=0;prologueBlockedTime[0]=prologueBlockedTime[1]=0;
   prologueStage=PrologueStage.Chase;prologueElapsed=0;Debug.Log("PROLOGUE_STAGE chase");PrologueChaseFollow();
  }
@@ -411,27 +441,35 @@ public partial class Pass {
   if(t<2.4f){
    hero.SetPositionAndRotation(origin,Quaternion.Euler(0,90,0));Sample(dt,1);
    for(int i=0;i<2;i++){
-    var a=prologuePursuers[i];float u=SmoothStep(0,1,Clamp01((t-(i==0?.6f:1.0f))/(i==0?1.4f:1.55f)));
-    V end=origin+new V(i==0?1.05f:1.7f,0,i==0?-.12f:.36f);a.position=V.Lerp(prologueThreatStarts[i],end,u);
-    a.rotation=Quaternion.Euler(0,-90,0);
-    float swing=Sin(t*12+i)*35*(1-u);
-    prologueBoots[i,0].localRotation=Quaternion.Euler(swing,0,0);prologueBoots[i,1].localRotation=Quaternion.Euler(-swing,0,0);
+    var a=prologuePursuers[i];V start=a.position;
+    float u=SmoothStep(0,1,(t-(i==0?.40f:.63f))/(i==0?1.40f:1.62f));
+    a.position=V.Lerp(prologueThreatStarts[i],origin+DockMark(i),u);
+    a.rotation=Quaternion.LookRotation(Flat(origin-a.position));
+    var rig=dockActors[i];
+    if(u>=1&&!rig.spoke&&rig.model&&i==0){rig.model.Speak();rig.spoke=true;}
+    DockStride(i,Flat(a.position-start).magnitude,dt);
+    DockGesture(i,SmoothStep(0,1,(t-1.73f)/.53f)*(i==0?1:.55f));
    }
-   prologueArms[0,0].localRotation=Quaternion.Euler(-95*SmoothStep(0,1,(t-1.7f)/.5f),0,0);
    CameraConfrontation(t);return;
   }
   if(t<3.45f){
    if(!prologueInitialHit){prologueInitialHit=true;Play(Act.Fall,.055f);Cue(5);Debug.Log("PROLOGUE_HIT weapon_hidden");}
    float u=SmoothStep(0,1,(t-2.4f)/.8f);
    prologueBeatPosition=At(origin.x-.55f,origin.z);
+   ApproachBeat(SmoothStep(0,1,(t-2.4f)/1.03f),dt);
    hero.position=V.Lerp(origin,prologueBeatPosition,u);hero.rotation=Quaternion.Euler(0,90,0);
    Sample(dt,1);blade.gameObject.SetActive(false);CameraConfrontation(t);return;
   }
   if(t<6.9f){BeatVictim(t-3.45f,dt);return;}
   if(!prologueRising){
    prologueRising=true;Play(Act.Rise,.1f);
-   foreach(var p in prologuePursuers)p.rotation=Quaternion.Euler(0,-90,0);
-   for(int i=0;i<2;i++)for(int k=0;k<2;k++){prologueBoots[i,k].localRotation=Quaternion.identity;prologueArms[i,k].localRotation=Quaternion.identity;}
+  }
+  for(int i=0;i<2;i++){
+   var p=prologuePursuers[i];V start=p.position;
+   var q=V.Lerp(start,prologueEscapeStart+DockMark(i),1-Exp(-dt*3));
+   if(Free(q.x,q.z))p.position=At(q.x,q.z);
+   p.rotation=Quaternion.LookRotation(Flat(prologueBeatPosition-p.position));
+   DockStride(i,Flat(p.position-start).magnitude,dt);
   }
   Sample(dt,1);CameraConfrontation(t);
   if(t>=8.8f)StartEscape();

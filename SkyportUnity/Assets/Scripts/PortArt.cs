@@ -93,7 +93,7 @@ public partial class Pass {
    FenceBox(p.x,p.z,.49f,.49f);
   }
   Section("Old quarry",V.zero);
-  FenceBox(-7.4f,4,2.82f,1.43f,true); // match the solid quarry facade; keep players and lens outside
+  FenceBox(-7.4f,4,3.05f,1.63f,true); // leave shoulder clearance around the arch and its posts
   // Tapered hull, teak deck, wraparound glazing, sun deck and bow rail.
   for(int j=0;j<15;j++){
    float t=j/14f,r=1.36f*Sqrt(Max(.004f,1-Pow(t,3)));

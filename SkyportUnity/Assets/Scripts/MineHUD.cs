@@ -65,6 +65,16 @@ public partial class Pass {
     Text(progress,heading.x,heading.y+105,19,minePaper,true,heading.w);
    }else Text(progress,heading.x,heading.y+68,22,minePaper,true,heading.w);
   }
+  if(mineTurnLeft<=0&&!ForkPending&&!QuarryClear&&depthHall==0&&quarryStage>=2){
+   int index=quarryStage==3?0:2;
+   if(index<quarryEnemies.Length&&quarryEnemies[index] is Mob target&&target.hp>0&&target.obj&&target.obj.gameObject.activeInHierarchy){
+    V screen=cam.WorldToViewportPoint(target.center+V.up*.7f);
+    if(screen.z<=0||screen.x<.06f||screen.x>.94f||screen.y<.06f||screen.y>.94f){
+     var refocus=new MineHudLayout.Region(l.Leave.x,106,l.Leave.w,74);
+     if(MineGuiButton(refocus,"转向首领"))FrameMineEnemy(target);
+    }
+   }
+  }
   int sections=Below?7:3;
   int progressIndex=quarryStage==3?sections:quarryStage+depthHall;
   for(int i=1;i<=sections;i++)Box(new Rect(w/2-(sections*16-4)+(i-1)*32,heading.y+heading.h-7,24,3),i<=progressIndex?mineBronze:new Color(.67f,.66f,.64f,.26f),0);

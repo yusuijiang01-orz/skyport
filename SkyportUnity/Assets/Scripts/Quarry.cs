@@ -10,7 +10,7 @@ public partial class Pass {
  Transform quarryRoot;
  V quarryReturn;
  Quaternion quarryFacing;
- float quarryYaw;
+ float quarryYaw,quarryPitch,quarryFov;
  int quarryStage;
  bool InQuarry=>quarryStage!=0;
  Mob[] ActiveEnemies=>InQuarry?(ForkPending?System.Array.Empty<Mob>():quarryEnemies):CapitalExploring?capitalEnemies:mobs;
@@ -26,7 +26,7 @@ public partial class Pass {
  void EnterTrialRoom(){
   if(InQuarry||trial!=10&&!CanEnterQuarry||hp<=0)return;
   var entryTimer=System.Diagnostics.Stopwatch.StartNew();long routeMs=0,lowerMs=0;
-  mineLeaveUntil=0;quarryReturn=hero.position;quarryFacing=hero.rotation;quarryYaw=orbit;
+  mineLeaveUntil=0;quarryReturn=hero.position;quarryFacing=hero.rotation;quarryYaw=orbit;quarryPitch=cameraPitch;quarryFov=cam.fieldOfView;
   CancelGarden();CancelFishing();Halt();
   if(trial==0){ResetTideSkill(true);ResetGaleSkill(true);quarryManualSaved=true;quarryOldAuto=autoFight;autoFight=false;BuildMineRoute();routeMs=entryTimer.ElapsedMilliseconds;if(naturalMine)OpenLowerMine();lowerMs=entryTimer.ElapsedMilliseconds-routeMs;}
   LoadQuarryRoom(1);
@@ -71,7 +71,8 @@ public partial class Pass {
   if(trial==0&&stage==3){ApplyMinePreparation();if(Below)StartDeepBoss();}
   page=0;aboard=inspect=false;
   if(!walkIn){
-   velocity=V.zero;lift=0;if(!naturalMine||trial!=0)orbit=0;
+   velocity=V.zero;lift=0;orbit=cameraPitch=0;cam.fieldOfView=48;
+   ResetCameraPinch();lookFinger=-1;
    hero.SetPositionAndRotation(trial==0?MineOrigin+new V(0,MineFloor(0,MineEntryZ),MineEntryZ):QuarryCenter+V.back*4.15f,Quaternion.identity);
    Play(Act.Idle,.1f);
   }
@@ -178,13 +179,20 @@ public partial class Pass {
   ResetTideSkill(true);ResetGaleSkill(true);ResetSkillSpectacleHits();ResetNativeDwarfVisual();ResetBeastEffects();if(act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep)Play(Act.Idle,.10f);
   dockJourney=false;counterTarget=null;counterTime=0;
   if(quarryManualSaved){ClearQuarryMarkers();autoFight=quarryOldAuto;quarryManualSaved=false;}
-  bool keepMineView=trial==0&&naturalMine;
+  bool fromMine=trial==0;
   depthHall=0;trial=0;quarryStage=0;quarryEnemies=System.Array.Empty<Mob>();
   if(mineRouteRoot!=null){mineGateRises.Clear();DestroyMineObject(mineRouteRoot);mineRouteRoot=null;ReleaseNaturalMineMaterials();naturalMine=false;naturalNav=null;}
   else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}
   quarryRoot=null;
-  hero.SetPositionAndRotation(quarryReturn,quarryFacing);if(!keepMineView)orbit=quarryYaw;
-  velocity=V.zero;lift=0;page=0;SetMineBackdrop(false);CapitalMineVisibility(false);SetCapitalSky(CapitalExploring&&capitalFullActive);Talk(text);
+  ClearCapitalMotion();ResetCameraPinch();touchHeld=lookActive=false;mineTurnLeft=0;
+  orbit=quarryYaw;cameraPitch=quarryPitch;cam.fieldOfView=quarryFov;
+  if(fromMine&&!CapitalExploring){
+   // The saved pose can include a jump. Always return to the walking surface.
+   quarryReturn=Free(quarryReturn.x,quarryReturn.z)?At(quarryReturn.x,quarryReturn.z):At(-6,2.25f);
+  }
+  hero.SetPositionAndRotation(quarryReturn,quarryFacing);
+  page=0;SetMineBackdrop(false);CapitalMineVisibility(false);SetCapitalSky(CapitalExploring&&capitalFullActive);Talk(text);
+  Follow();
   MineTransitionEvidence("exit",0,0,0);
  }
  [System.Diagnostics.Conditional("SKYPORT_LOCAL_QA")]

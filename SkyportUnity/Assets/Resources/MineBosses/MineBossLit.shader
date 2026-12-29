@@ -21,6 +21,7 @@ Shader "Skyport/MineBossLit" {
    #pragma vertex vert
    #pragma fragment frag
    #include "UnityCG.cginc"
+ #include "../Headland/Surface.cginc"
    sampler2D _MainTex,_Stone,_RockRelief;
    float _MineDetail;
    float4 _MainTex_ST,_Tint,_EmissionTint;
@@ -29,6 +30,7 @@ Shader "Skyport/MineBossLit" {
    struct v {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;half3 n:TEXCOORD1;float3 view:TEXCOORD2;half4 tangent:TEXCOORD3;};
    v vert(a i){v o;o.pos=UnityObjectToClipPos(i.vertex);o.uv=TRANSFORM_TEX(i.uv,_MainTex);o.n=UnityObjectToWorldNormal(i.normal);o.tangent=half4(mul((float3x3)unity_ObjectToWorld,i.tangent.xyz),i.tangent.w*unity_WorldTransformParams.w);o.view=_WorldSpaceCameraPos.xyz-mul(unity_ObjectToWorld,i.vertex).xyz;return o;}
    fixed4 frag(v i):SV_Target{
+    ClearSight(_WorldSpaceCameraPos.xyz-i.view,1);
     half3 n=normalize(i.n),view=normalize(i.view);
     half3 rock=tex2D(_MainTex,i.uv).rgb;
     half rough=.78;

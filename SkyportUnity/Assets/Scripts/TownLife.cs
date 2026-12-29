@@ -4,7 +4,7 @@ using static UnityEngine.Mathf;
 using static Form;
 using V=UnityEngine.Vector3;
 public partial class Pass {
- float lensDistance=.71f,lensVelocity;
+ float workView,workVelocity,terrainLift;
  bool Inside=>roomLabObject?RoomLabInside(hero.position):hero.position.z< -49&&Abs(hero.position.x)<4;
  bool Safe=>OnCauseway||hero.position.z< -6;
  float orbit;
@@ -53,26 +53,25 @@ public partial class Pass {
   }
   if(!present)lookFinger=-1;
  }
- bool NearHarborMineCamera(V p)=>p.z> -3&&p.z<10&&Abs(p.x+7.4f)<6;
+ // Sample the full arm, including the near plane. Rise immediately to keep it
+ // above the hill, then ease out of the correction rather than bouncing downhill.
+ V ClearHarborSlope(V focus,V eye){
+  float needed=0;
+  for(int i=2;i<=16;i++){
+   float u=i/16f;V q=V.Lerp(focus,eye,u);
+   float floor=Floor(q.x,q.z);
+   needed=Max(needed,(floor+Lerp(.16f,.50f,u)-q.y)/u);
+  }
+  terrainLift=Max(needed,terrainLift*Exp(-8*Time.unscaledDeltaTime));
+  return eye+V.up*terrainLift;
+ }
  void HarbourCamera(V p){
   V focus=p+V.up*(page==15?.43f:1.13f);
-  if(WorkingHere){
-   float blend=GardenContext?1f:.68f;
-   V center=p+View*V.forward*.83f;
-   V eye=center+View*CameraOrbitOffset(new V(.36f,4.65f*blend+1,-4.1f));
-   // The eaves extend beyond the collision box at the south garden gate.
-   // Apply the same cutaway as in town, including on the first frame of arrival.
-   foreach(var entry in shopScreens){
-    var rect=screens[entry.Key];
-    bool behind=Abs(rect.x-eye.x)<rect.z+1.4f&&Abs(rect.y-eye.z)<rect.w+1.6f;
-    var mesh=entry.Value;mesh.house.enabled=mesh.windows.enabled=!behind;
-   }
-   cam.transform.position=eye;
-   cam.transform.LookAt(center+V.up*.54f);
-   return;
-  }
-  V localOffset=CameraOrbitOffset(new V(.71f,1.04f,-4.12f));V offset=View*localOffset;
-  float limit=Lerp(.71f,1,SmoothStep(0,1,(p.z+49.5f)/3));
+  float goal=WorkingHere?(GardenContext?1:.68f):0;
+  workView=SmoothDamp(workView,goal,ref workVelocity,.32f,2.4f,Time.unscaledDeltaTime);
+  float work=SmoothStep(0,1,workView);
+  V localOffset=CameraOrbitOffset(new V(Lerp(.57f,.36f,work),1.04f+4.07f*work,-4.12f));
+  V offset=View*localOffset;
   if(Inside){
    // Keep the camera inside the room, even when turning against the back wall.
    focus.y=quay+1.2f+lift*.17f;
@@ -87,37 +86,26 @@ public partial class Pass {
    V target=focus+View*new V(.263f,.09f,0)*(1-close)-V.up*(close*.28f);
    cam.transform.position=eye;
    cam.transform.rotation=View*Quaternion.Euler(Atan2(eye.y-target.y,Max(.05f,distance))*Rad2Deg,0,0);
-   lensDistance=.71f;lensVelocity=0;
+   terrainLift=0;
    return;
   }
-  for(int i=0;i<screens.Count;i++){
-   var r=screens[i];
-
-   float near=0,far=limit;
+  focus+=View*new V(0,-.59f,.83f)*work;
+  V lens=ClearHarborSlope(focus,focus+offset);
+  V arm=lens-focus;
+  foreach(var entry in shopScreens){
+   var r=screens[entry.Key];var pair=entry.Value;
+   float near=0,far=1;
    bool Slab(float delta,float axis,float extent){
     if(Abs(axis)<.0001f)return Abs(delta)<extent;
     float a=(delta-extent)/axis,b=(delta+extent)/axis;
     near=Max(near,Min(a,b));far=Min(far,Max(a,b));return near<=far;
    }
-   bool shop=shopScreens.TryGetValue(i,out var pair);
-   bool blocked=Slab(r.x-p.x,offset.x,r.z-.08f)&&Slab(r.y-p.z,offset.z,r.w+(shop?.14f:-.08f));
-   if(shop){
-    // Cut away only the shop between the lens and Mio. Keep its footprint and baked shadow.
-    bool hide=blocked&&near<(r.z<1?.87f:.61f);
-    pair.house.enabled=pair.windows.enabled=!hide;
-    if(hide)continue;
-   }
-   if(blocked)limit=Max(.21f,near-.04f);
+   // A cutaway never moves the camera, including when crossing a shop corner.
+   bool blocked=Slab(r.x-focus.x,arm.x,r.z+.14f)&&Slab(r.y-focus.z,arm.z,r.w+.24f);
+   pair.house.enabled=pair.windows.enabled=!blocked;
   }
-  // Keep the whole player in view even with the camera backed up against a shop.
-  if(checking)lensDistance=limit;
-  else lensDistance=SmoothDamp(lensDistance,limit,ref lensVelocity,.14f,6,Time.deltaTime);
-  limit=Min(lensDistance,limit+.065f);
-  // Against a wall, lift the lens progressively to avoid foliage at head height.
-  float squeeze=1-SmoothStep(0,1,(limit-.21f)/.39f);
-  focus.y-=.25f*squeeze;
-  cam.transform.position=focus+offset*limit+V.up*(2.22f*squeeze);
-  cam.transform.rotation=View*Quaternion.Euler(Atan2(offset.y*limit+2.22f*squeeze,CameraBackDistance(localOffset)*limit)*Rad2Deg-1.4f,0,0);
+  cam.transform.position=lens;
+  cam.transform.rotation=View*Quaternion.Euler(Atan2(arm.y,CameraBackDistance(localOffset))*Rad2Deg-1.4f*(1-work),0,0);
  }
  string District(){
   V p=hero.position;

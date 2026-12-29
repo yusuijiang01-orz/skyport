@@ -47,6 +47,7 @@ Shader "Skyport/GrottoLit" {
     return source.w*(1-smoothstep(.04,.9,l))*(1-.5*t)*saturate(1-abs(p.y-source.y));
    }
    fixed4 frag(v i):SV_Target{
+    if(_Mode>.5&&_Mode<4.5)ClearSight(i.p,0);
     float3 p=i.p-float3(220,0,0);
     float3 view=_WorldSpaceCameraPos.xyz-i.p;
     float dist=length(view);view/=max(.001,dist);

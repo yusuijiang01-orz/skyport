@@ -117,7 +117,7 @@ public partial class Pass {
  }
  void Halt(bool arrived=false){
   if(arrived&&walking!=null&&(walking.id=="bed"||walking.id=="pen"||walking.id=="line")){
-   orbit=walking.id=="line"?90:0;cameraPitch=0;hero.rotation=Quaternion.Euler(0,orbit,0);
+   hero.rotation=Quaternion.Euler(0,walking.id=="line"?90:0,0);
   }
   if(arrived&&walking!=null){Talk(capitalGuideRequested?"已到码头 · 沿桥向东走":"已到达 "+walking.name);ProgressionEvidence("arrive-"+walking.id);}
   capitalGuideRequested=false;walking=pin=null;velocity=V.zero;

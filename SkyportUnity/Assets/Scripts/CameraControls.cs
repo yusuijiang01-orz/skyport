@@ -7,13 +7,14 @@ public partial class Pass {
  float pinchSpan;
  bool cameraPinchedThisFrame;
  void ResetCameraPinch(){pinchFingerA=pinchFingerB=-1;pinchSpan=0;}
- bool CameraFreeTouch(Touch t,bool allowIdleMove=false){
-  if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled||(t.fingerId==moveFinger&&!allowIdleMove)||t.fingerId==attackFinger||t.fingerId==hotbarFinger)return false;
+ bool CameraFreeTouch(Touch t){
+  if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled||t.fingerId==moveFinger||t.fingerId==attackFinger||t.fingerId==hotbarFinger)return false;
   var q=MapTouch(t.position);
   // Allow the center of the image for a two-finger pinch, but never claim the
   // joystick, skill buttons, hotbar, map, or interaction prompts.
   if(q.x<W*.22f||q.x>W*.83f||q.y<Ht*.18f||q.y>Ht*.74f)return false;
-  if(MineFocused)return !MineLayout.BlocksWorld(q.x,q.y,MineInteractVisible);
+  if(MineFocused)return !MineLayout.CanMove(q.x,q.y,MineInteractVisible)&&!MineLayout.BlocksWorld(q.x,q.y,MineInteractVisible);
+  if(t.position.x<Screen.width*.46f&&t.position.y<Screen.height*.60f)return false;
   if(WorkHit(q)||LogHit(q)||HotbarRect.Contains(q)||TownGoalVisible&&townGoalRect.Contains(q)||ReliefNoticeVisible&&ReliefNoticeRect.Contains(q)||DockContext&&DockTalkRect.Contains(q))return false;
   if(AtFishingSpot&&FishTouch(q))return false;
   var d=new Vector2(W-q.x,Ht-q.y);
@@ -40,15 +41,10 @@ public partial class Pass {
   }
   if(count!=2||attackFinger>=0||hotbarFinger>=0)return false;
   var first=Input.GetTouch(0);var second=Input.GetTouch(1);
-    // Browsers often report the two touch-start events in adjacent frames.
-  // A stationary central-world first finger may have acquired the dynamic
-  // joystick on frame one; hand it off only before genuine locomotion.
-  bool idleA=moveFinger==first.fingerId&&Vector2.Distance(first.position,anchor)<scale*28&&stick.magnitude<.25f;
-  bool idleB=moveFinger==second.fingerId&&Vector2.Distance(second.position,anchor)<scale*28&&stick.magnitude<.25f;
-  if(moveFinger>=0&&!idleA&&!idleB)return false;
-  if(!CameraFreeTouch(first,idleA)||!CameraFreeTouch(second,idleB))return false;
+  // A joystick contact keeps ownership even while stationary.
+  if(moveFinger>=0||!CameraFreeTouch(first)||!CameraFreeTouch(second))return false;
   float initial=Vector2.Distance(first.position,second.position);if(initial<scale*18)return false;
-  if(idleA||idleB){moveFinger=-1;drag=false;stick=Vector2.zero;}pinchFingerA=first.fingerId;pinchFingerB=second.fingerId;pinchSpan=initial;lookFinger=-1;lookActive=false;cameraPinchedThisFrame=true;CameraGestureTrace("pinch-begin");return true;
+  pinchFingerA=first.fingerId;pinchFingerB=second.fingerId;pinchSpan=initial;lookFinger=-1;lookActive=false;cameraPinchedThisFrame=true;CameraGestureTrace("pinch-begin");return true;
  }
  V CameraOrbitOffset(V local,bool confined=false){float pitch=confined?CameraGestureRules.ConfinedPitch(cameraPitch):cameraPitch;return Quaternion.Euler(pitch,0,0)*local;}
  float CameraBackDistance(V local)=>Max(.15f,Abs(local.z));

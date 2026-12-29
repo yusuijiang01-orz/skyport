@@ -28,9 +28,13 @@ public partial class Pass {
         if(gardenDress) gardenDress.gameObject.SetActive(q>0);
     }
     static readonly int HarborFocus=Shader.PropertyToID("_HarborFocus");
+    static readonly int SightLine=Shader.PropertyToID("_SkyportSight");
     void LightScenery() {
         // A resident crossing the short line to the lens must not cover Mio.
         Vector3 p=hero.position;
+        bool follow=!nativeTitle&&!PrologueActive&&!inspect&&!aboard&&!FishingActive&&!bucketMenu
+            &&(InQuarry||CapitalExploring||!Inside);
+        Shader.SetGlobalVector(SightLine,new Vector4(p.x,p.y-lift,p.z,follow?1:0));
         Shader.SetGlobalVector(HarborFocus,new Vector4(p.x,p.y,p.z,
             !InQuarry&&!PrologueActive&&!inspect&&(CapitalExploring||p.z< -5)?1:0));
         if(film && film.enabled)
