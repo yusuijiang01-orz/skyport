@@ -41,9 +41,10 @@ public partial class Pass{
    bool tide=(Act)i==Act.TideSkill,gale=(Act)i==Act.GaleSkill,counter=(Act)i==Act.CounterStep,airStrike=(Act)i==Act.AirStrike;
    string path="Mio/"+(tide||gale?Act.Guard:counter?Act.Run:airStrike?Act.Air:(Act)i);
    var asset=Resources.Load<AnimationClip>(path);
-   var p=AnimationClipPlayable.Create(rig,asset);
+   bool groundCut=(Act)i==Act.Combo||(Act)i==Act.Recover1||(Act)i==Act.Recover2;
+   var p=AnimationClipPlayable.Create(rig,groundCut?Resources.Load<AnimationClip>("Mio/Guard"):asset);
    p.SetSpeed(0);
-   clips[i]=new TrackData{handle=p,length=tide?TideSkillRules.Duration:gale?GaleSkillRules.Duration:counter?CounterStepDuration:airStrike?AirStrikeDuration:asset.length,offset=tide||gale?.10f:counter?.12f:airStrike?.18f:0,travel=Resources.Load<Travel>(tide?"Mio/ComboTravel":path+"Travel").z,loop=!tide&&!gale&&!counter&&!airStrike&&asset.isLooping};
+   clips[i]=new TrackData{handle=p,length=tide?TideSkillRules.Duration:gale?GaleSkillRules.Duration:counter?CounterStepDuration:airStrike?.54f:asset.length,offset=tide||gale?.10f:counter?.12f:airStrike?.18f:0,travel=Resources.Load<Travel>(tide?"Mio/ComboTravel":path+"Travel").z,loop=!tide&&!gale&&!counter&&!airStrike&&asset.isLooping};
    rig.Connect(p,0,mixer,i);
   }
   clips[0].weight=1;
@@ -137,12 +138,15 @@ public partial class Pass{
  }
  void Play(Act next,float duration){
   ManualTrace("play-"+next);
-  if(next==Act.Jump)airReturn=false;
+  if(next==Act.Jump){airReturn=airFollow=false;impacts=0;}
   if(act==Act.GaleSkill&&next!=Act.GaleSkill)ResetGaleSkill(false);
   if(next==Act.Jump)Cue(4);
   if(next==Act.Land)BarefootContact(next);
   if(next==Act.Roll)Cue(6);
-  if(next==Act.Combo)Cue(3);
+  if(next==Act.Combo)StartCuts();
+  if(next==Act.Roll||next==Act.Hurt||next==Act.Fall||next==Act.Knock||next==Act.Idle){
+   points=0;if(glint)glint.enabled=false;
+  }
   float phase=Moving?current.t/current.length:0;
   foreach(var c in clips)c.from=c.weight;
   act=next;blend=0;fadeTime=duration;
@@ -159,11 +163,12 @@ public partial class Pass{
    c.weight=Lerp(c.from,active?1:0,k);
    mixer.SetInputWeight(i,c.weight);
    if(c.weight<=0&&!active)continue;
-   c.t+=dt*(active?rate:1);
+   if(active||i!=(int)Act.Combo)c.t+=dt*(active?rate:1);
    if(c.loop)c.t%=c.length;else c.t=Min(c.t,c.length);
-   c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
+   c.handle.SetTime(i>=(int)Act.Combo&&i<=(int)Act.Recover2?.10f:(i==(int)Act.TideSkill||i==(int)Act.GaleSkill)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
   }
-  rig.Evaluate(0);var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);FootstepAfterPose(dt,footBefore,footAdvance);FollowHair(dt);
+  rig.Evaluate(0);var combo=clips[(int)Act.Combo];PoseCuts(combo.t,combo.weight);
+  var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);FootstepAfterPose(dt,footBefore,footAdvance);FollowHair(dt);
   blade.gameObject.SetActive(BladeVisible);
  }
  Vector2 Axis(){
@@ -244,9 +249,6 @@ public partial class Pass{
    galeHand.rotation=Quaternion.Slerp(galeHand.rotation,orient,amount);
   }
  }
- // One manually triggered airborne slash per original jump. No added
- // gravity delay or attack hitstop, no auto-repeat, no new damage modifier.
- // Shared predicate for the optional launch follow-up cue; no aim teleport.
  Mob CrawlerPursuitTarget(){
   if(!MineFocused||page!=0||autoFight)return null;
   Mob best=null;float limit=1.95f;
@@ -268,26 +270,8 @@ public partial class Pass{
   float raise=spinJump&&Flying&&!airStrikeUsed?SpinEase(airTime,0,.13f):0;
   if(weight+raise<.001f||galeUpper==null||galeFore==null||galeHand==null||galeSpine==null)return;
   if(raise>0)t=0;
-  float end=airReturn?TideSkillRules.AirEnd:AirStrikeDuration;
-  float settle=airReturn?.11f:.075f;
-  float amount=Max(raise,weight*SmoothStep(0,1,Clamp01(t/.055f))*SmoothStep(1,0,Clamp01((t-end+settle)/settle)));
-  if(spinJump&&act==Act.AirStrike&&t<.055f)amount=1;
-  float slash=SmoothStep(0,1,Clamp01((t-.065f)/.115f));
-  // Carry the low left finish into a rising right sweep. The sword
-  // passes through forward exactly as the world-space crest detaches.
-  float reverse=airReturn?SmoothStep(0,1,Clamp01((t-TideSkillRules.AirRelease+.08f)/.16f)):0;
-  float downstroke=Sin(PI*slash);
-  V forward=hero.forward,right=hero.right,up=hero.up;
-  galeSpine.rotation=Quaternion.AngleAxis(17*downstroke*amount,right)*Quaternion.AngleAxis((Lerp(27,-24,slash)+46*reverse)*amount,up)*galeSpine.rotation;
-  V shoulder=galeUpper.position;float reach=V.Distance(shoulder,galeFore.position)+V.Distance(galeFore.position,galeHand.position);
-  V direction=Quaternion.AngleAxis(Lerp(100,-76,slash)+152*reverse,up)*forward;
-  float overhead=spinJump?.53f*(1-slash):0;
-  V want=shoulder+direction*reach*.67f+up*reach*(Lerp(.16f,-.36f,slash)+overhead-.55f*downstroke+.68f*reverse);
-  SolveGaleLimb(galeUpper,galeFore,galeHand,V.Lerp(galeHand.position,want,amount),right-up*.65f);
-  if(weaponGrip!=null){
-   V bladeDir=(direction+up*(Lerp(.22f,-.40f,slash)+overhead-1.12f*downstroke+.80f*reverse)).normalized;
-   galeHand.rotation=Quaternion.Slerp(galeHand.rotation,Quaternion.FromToRotation(weaponGrip.forward,bladeDir)*galeHand.rotation,amount);
-  }
+  if(raise>0){CutArms(new V(.69f,.12f,.2f),new V(-.51f,-.21f,.46f),new V(94,26,-16),raise);return;}
+  AirCuts(t,weight);
  }
  int hp=100,hits,chain,impacts;
  float rollRequest,jumpRequest,attackRequest,freeze,immune,stance,airTime;
@@ -309,10 +293,16 @@ public partial class Pass{
  }
  void Strike(){
   if(Flying&&MineFocused){
-   if(!airStrikeUsed&&airTime<=.59f)attackRequest=.23f;
+   if(act==Act.AirStrike&&!airReturn&&!airFollow&&current.t<=.26f&&airTime+ReverseAir-current.t<.79f)
+    attackRequest=.23f;
+   else if(!airStrikeUsed&&airTime<=.59f)attackRequest=.23f;
+   else if(airTime>.715f)attackRequest=.33f;
    return;
   }
-  if(act==Act.Combo)chain=Min(3,chain+1);
+  if(act==Act.Combo){
+   if(current.t>=2.09f)attackRequest=.29f;
+   else chain=Max(chain,current.t>=.44f?3:2);
+  }
   else if(act==Act.CounterStep)counterChain=Min(3,counterChain+1);
   else attackRequest=.23f;
  }
@@ -324,13 +314,24 @@ public partial class Pass{
   Play(hp==0?Act.Fall:knock?Act.Knock:Act.Hurt,.075f);
  }
  void Tick(float dt,Vector2 axis,bool attackHeld,bool simulate){
+  // Keep the same elapsed time on slow frames. A fast edge can change
+  // direction twice inside one WebGL frame, so sample the actual rig in steps.
+  bool armed=act==Act.Combo||act==Act.GaleSkill||act==Act.TideSkill||act==Act.AirStrike;
+  int n=armed?Clamp(CeilToInt(dt*55),1,5):1;
+  for(int j=0;j<n;j++)MotionStep(dt/n,axis,attackHeld,simulate);
+ }
+ void MotionStep(float dt,Vector2 axis,bool attackHeld,bool simulate){
   tideSkill.Cool(dt);galeSkill.Cool(dt);if(page!=0&&act==Act.TideSkill){ResetTideSkill(false);Play(Act.Idle,.08f);}
   if(page!=0&&(act==Act.GaleSkill||act==Act.CounterStep))Play(Act.Idle,.08f);
   if((page!=0||!MineFocused)&&act==Act.AirStrike)Play(Act.Air,.08f);
   rollRecovery=Max(0,rollRecovery-dt);cool-=dt;hurt-=dt;immune-=dt;stance-=dt;
   if(axis.magnitude>.1f||page!=0||rollRequest>0||jumpRequest>0||attackRequest>0||attackHeld||tideSkill.Requested||galeSkill.Requested)inspect=false;
   if(walking!=null&&(axis.magnitude>.1f||jumpRequest>0||attackRequest>0||attackHeld||rollRequest>0||tideSkill.Requested||galeSkill.Requested||Down))Halt();
-  if(freeze>0){freeze-=dt;return;}
+  if(freeze>0){
+   float paused=Min(dt,freeze);freeze-=paused;dt-=paused;
+   if(dt<.00001f)return;
+  }
+  edgeBefore=new SwordSample(blade);
   var target=simulate?Enemies(dt):null;
   if(rollRecovery>0||walking!=null)target=null;
   safeJump-=dt;
@@ -343,9 +344,9 @@ public partial class Pass{
   }
   if((act==Act.TideSkill||act==Act.GaleSkill)&&t>=current.length)Play(Act.Guard,.11f);
   if(act==Act.Combo){
-   if(pressing)chain=3;
-   if(chain==1&&t>=13f/30)Play(Act.Recover1,.09f);
-   else if(chain==2&&t>=29f/30)Play(Act.Recover2,.09f);
+   if(pressing)chain=Max(chain,t>=.57f?3:2);
+   if(chain==1&&t>=13f/30)Play(Act.Recover1,.235f);
+   else if(chain==2&&t>=29f/30)Play(Act.Recover2,.245f);
    else if(t>=2.33f||(t>=1.94f&&axis.magnitude>.1f))Play(Act.Guard,.16f);
   }
   if(Recovering&&(current.t>.68f||current.t>.19f&&axis.magnitude>.1f))Play(Act.Guard,.13f);
@@ -359,13 +360,13 @@ public partial class Pass{
    else{hero.position=At(0,-53);orbit=0;Talk("已回到公寓休整");}
    Play(Act.Rise,.2f);
   }
-  if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(airReturn?.18f:axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
+  if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(airStrikeUsed&&MineFocused?(attackRequest>0?.105f:.18f):axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
   if(attackRequest>0&&CounterReady(axis))BeginCounter(axis);
   if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land||act==Act.TideSkill&&tideSkill.Released||act==Act.GaleSkill&&t>=(undertow?UndertowRules.End:GaleSkillRules.End))){
    // Commit the movement at takeoff. A small joystick release must not reverse the roll.
    V requested=direction.magnitude>.32f?direction.normalized:velocity.sqrMagnitude>1?velocity.normalized:hero.forward;
    rollDir=requested.normalized;
-   rollRecovery=1.04f;
+   rollRecovery=1.04f;attackRequest=jumpRequest=0;
    Play(Act.Roll,.14f);cool=.85f;rollRequest=0;velocity=V.zero;
   }else if(jumpRequest>0&&(Ready||Recovering||act==Act.Combo||t>=UndertowRules.End&&SpinPursuit)){
    spinJump=SpinPursuit;
@@ -379,17 +380,22 @@ public partial class Pass{
    Play(Act.Combo,.083f);chain=autoFight&&target!=null?3:1;attackRequest=0;stance=4;impacts=0;velocity=V.zero;
   }
   if(Flying&&MineFocused&&page==0&&!airStrikeUsed&&attackRequest>0&&airTime>=.16f&&airTime<=.59f){
-   airStrikeUsed=true;airStrikeHit=false;attackRequest=0;stance=3;
-   Play(Act.AirStrike,.055f);Cue(3);
+   airStrikeUsed=true;airStrikeHit=false;impacts=0;attackRequest=0;stance=3;
+   Play(Act.AirStrike,.055f);
   }
-  if(act==Act.AirStrike&&current.t>=(airReturn?TideSkillRules.AirEnd:AirStrikeDuration))Play(Act.Air,.075f);
+  if(act==Act.AirStrike){
+   if(!airReturn&&!airFollow&&attackRequest>0&&current.t>=.105f&&current.t<=.26f&&airTime+ReverseAir-current.t<.79f){
+    airFollow=true;attackRequest=0;
+   }
+   if(current.t>=(airReturn?TideSkillRules.AirEnd:airFollow?.54f:AirStrikeDuration))Play(Act.Air,.085f);
+  }
   attackRequest-=dt;jumpRequest-=dt;rollRequest-=dt;tideSkill.AgeRequest(dt);galeSkill.Age(dt);
   if(Flying){
    airTime+=dt;
    if(airTime>.34f&&act==Act.Jump)Play(Act.Air,.12f);
    float u=Clamp01((airTime-.13f)/.73f);lift=4.6f*u*(1-u);
    if(u>=1){
-    if(airStrikeUsed){ManualTrace("air-land",RoundToInt(airTime*1000));attackRequest=0;}
+    if(airStrikeUsed){ManualTrace("air-land",RoundToInt(airTime*1000));}
     Play(Act.Land,.105f);lift=0;
    }
   }
@@ -418,16 +424,11 @@ public partial class Pass{
   else if(act==Act.GaleSkill){Face(galeDirection,dt);rate=1f;}
   else if(act==Act.CounterStep){Face(counterDirection,dt);rate=1f;}
   else if(act==Act.Combo){
-   float frame=30*current.t;
-   rate=Min(Abs(frame-7.5f),Min(Abs(frame-21.5f),Abs(frame-48)))<1.3f?.82f:1.14f;
-   // Shorten only the committed three-hit bridge, after impact two's active
-   // window and before the finisher's contact. Root curve and hit frames stay
-   // authored; easing protects the visible anticipation and heavy hit-stop.
-   if(chain==3&&frame>26&&frame<44){
-    float bridge=SmoothStep(0,1,Clamp01((frame-26)/3f))*SmoothStep(0,1,Clamp01((44-frame)/4f));
-    rate+=.94f*bridge;
+   // Commit the cut once the blade accelerates. Re-aim only in the next preparation.
+   if(current.t<.135f||current.t>.37f&&current.t<.56f||current.t>1&&current.t<1.35f){
+    if(direction.sqrMagnitude>.15f)Face(direction,dt);
+    else if(target!=null)Face(target.obj.position-hero.position,dt);
    }
-   if(target!=null&&current.t<1.64f)Face(target.obj.position-hero.position,dt);
   }else if(Ready||Flying)Face(direction,dt);
   V locomotionStart=hero.position;
   if(Ready||Flying||act==Act.Land){
@@ -446,6 +447,13 @@ public partial class Pass{
   float before=current.t;
   if(act==Act.TideSkill&&dt>0)rate=TideSkillRules.PoseStep(before,dt)/dt;
   if(act==Act.GaleSkill&&!undertow)rate=1.18f;
+  if(act==Act.Combo)AdvanceCut(before,before+dt*rate);
+  if(act==Act.TideSkill){
+   float next=before+rate*dt;
+   float stride=TideSkillRules.TravelAt(next)-TideSkillRules.TravelAt(before);
+   if(stride>0)StepIntoCut(stride);
+   if(TideSkillRules.CrossedContact(before,next))ManualTrace("tide-step-cm",RoundToInt(100*Flat(hero.position-tideStart).magnitude));
+  }
   Sample(dt,rate);
   if(act==Act.CounterStep){
    // Consume only this frame's travel. Blocked distance cannot accumulate and
@@ -453,26 +461,14 @@ public partial class Pass{
    float travel=counterLimit*(CounterProgress(current.t)-CounterProgress(before));
    if(travel>0)TravelBy(counterDirection*travel);
   }
-  if(act==Act.TideSkill){
-   float stride=TideSkillRules.TravelAt(current.t)-TideSkillRules.TravelAt(before);
-   if(stride>0)StepIntoCut(stride);
-   if(TideSkillRules.CrossedContact(before,current.t))ManualTrace("tide-step-cm",RoundToInt(100*Flat(hero.position-tideStart).magnitude));
-  }
-  if(act==Act.Roll||act==Act.Combo||act==Act.Knock||act==Act.Fall||Recovering){
+  if(act==Act.Roll||act==Act.Knock||act==Act.Fall){
    float from=current.offset+before,to=current.offset+current.t;
    float dz=current.travel.Evaluate(to)-current.travel.Evaluate(from);
-   if(act==Act.Combo&&target!=null&&dz>0)dz=Min(dz,Max(0,V.Distance(target.obj.position,hero.position)-1.05f));
    TravelBy(act==Act.Roll?rollDir*Max(0,dz):hero.forward*dz);
   }
-  UpdateGale(before,current.t,simulate);Wake(dt);UpdateTide(dt,before,simulate);
-  if(act==Act.AirStrike&&!airStrikeHit&&before<AirStrikeContact&&current.t>=AirStrikeContact){
-   airStrikeHit=true;impacts=1;swingId++;ManualTrace("air-contact");
-   if(simulate)Sweep(true);
-  }
-  if(act==Act.Combo){
-   if(impacts<3&&current.t>=(impacts==0?7:impacts==1?21:47)/30f){impacts++;swingId++;ManualTrace("contact",impacts);}
-   if(simulate&&impacts>0&&current.t<=(impacts==1?11:impacts==2?25:52)/30f)Sweep();
-  }
+  UpdateGale(before,current.t,simulate);
+  SampleEdge(before);
+  Wake(dt);UpdateTide(dt,before,simulate);
+  TickCuts(simulate,before);
  }
 }
-

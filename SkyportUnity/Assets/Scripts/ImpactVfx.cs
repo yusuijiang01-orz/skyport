@@ -28,7 +28,7 @@ public partial class Pass {
   impactRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;impactRenderer.receiveShadows=false;impactRenderer.enabled=false;
  }
  static float ImpactRandom(ref uint state){state=unchecked(state*1664525+1013904223);return (state>>8)*(1f/16777216f);}
- void EmitImpact(Mob m,int stage,bool armor,V? contactOverride=null){
+ void EmitImpact(Mob m,int stage,bool armor,V? contactOverride=null,bool tide=false){
   if(impactMesh==null||blade==null)return;
   // Closest point on the real sampled sword blade to the target's torso.
   V anchor=m.obj.position+V.up*(m.bossRig!=null?1.02f:m.kind==1?.32f:.70f);
@@ -37,16 +37,18 @@ public partial class Pass {
   V forward=Flat(m.obj.position-hero.position).normalized;if(forward.sqrMagnitude<.01f)forward=hero.forward;
   V right=V.Cross(V.up,forward);
   int amount=ImpactProfiles.Count(stage,armor);float lifetime=ImpactProfiles.Lifetime(stage,armor),spread=ImpactProfiles.Spread(stage,armor);
-  bool tide=contactOverride.HasValue&&!armor;
+  V sweep=tide?tideDirection:edgeNow.tip-edgeBefore.tip;
+  V tangent=sweep.sqrMagnitude>.0001f?sweep.normalized:forward;
   uint seed=unchecked((uint)(++impactSequence*747796405+swingId*2891336453L));
   for(int i=0;i<amount;i++){
    float u=ImpactRandom(ref seed),v=ImpactRandom(ref seed),w=ImpactRandom(ref seed);
-   V direction=(right*((u-.5f)*2)+V.up*(.2f+v*.85f)+forward*(.25f+w*.75f)).normalized;
+   V scatter=right*((u-.5f)*1.45f)+V.up*(.18f+v*.92f)+forward*(.15f+w*.45f);
+   V direction=(scatter+tangent*(i%4==0?-.63f:1.18f)).normalized;
    Color color=armor?(i%3==0?Hex(0xe9ffff):Hex(0x75dcec)):tide?(i%3==0?Hex(0xecffff):Hex(0x55e5fa)):stage==3?(i%3==0?Color.white:Hex(0xffc065)):(i%3==0?Color.white:Hex(0xffe5a5));
    impactSparks[impactCursor]=new ImpactSpark{point=contact,velocity=direction*(spread*(.7f+w*.7f)),age=0,life=lifetime*(.7f+v*.5f),size=stage==3?.018f:.012f,color=color};
    impactCursor=(impactCursor+1)%ImpactCapacity;
   }
-  kick=Max(kick,ImpactProfiles.CameraKick(stage,armor));
+  kick=Max(kick,ImpactProfiles.CameraKick(stage,armor)*.4f);
  }
  void TickImpactVfx(float dt){
   if(impactMesh==null||cam==null)return;

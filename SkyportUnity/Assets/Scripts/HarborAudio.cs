@@ -7,7 +7,7 @@ using static UnityEngine.Mathf;
 // 1xx selects environment / score, 20x is the current dialogue/menu mix.
 public partial class Pass {
  readonly System.Random soundDice=new System.Random(48157);
- readonly int[] previousTake=new int[54];
+ readonly int[] previousTake=new int[65];
  float dangerTo,listenAt;
  Vector3 lastFoot;
  int soundRoom=-1,mixState=-1,lastAudioPage;
@@ -43,6 +43,13 @@ public partial class Pass {
    case 18:SampleSound(44,1,20);break;
   }
   if(!PrologueActive&&(n==10||n==11||n==12||n==13||n==14))dangerTo=Time.unscaledTime+7;
+ }
+ // Five separate air passes and five material contacts, plus a shield clang.
+ void BladeSound(int cut,bool flying,bool contact){
+  if(checking||probe)return;
+  int slot=cut==0?64:(contact?59:54)+(flying?3:0)+cut-1;
+  SampleSound(slot,1,contact?(cut==3?77:61):(cut==3?51:39));
+  if(contact)dangerTo=Time.unscaledTime+7;
  }
  void ImpactSound(int stage)=>Cue(stage>=3?14:13);
  void AudioTick(){

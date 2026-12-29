@@ -177,7 +177,7 @@ public partial class Pass{
   }
   return best;
  }
- void Sweep(bool aerial=false){
+ void Sweep(bool aerial=false,bool traced=false){
   bool sounded=false;
   foreach(var m in ActiveEnemies){
    if(m.hp<=0||m.down>0||m.last==swingId)continue;
@@ -186,33 +186,39 @@ public partial class Pass{
    d.y=0;
    float range=(aerial?1.95f:impacts==3?2.34f:2.12f)+(m.bossRig!=null&&m.bossRig.beast?.32f:0);
    if(d.sqrMagnitude>range*range||d.sqrMagnitude>.01f&&V.Dot(hero.forward,d.normalized)<(impacts==3?.35f:.09f))continue;
-   if(aerial&&ContinuousMine&&d.magnitude>.20f&&TideWallLimit(hero.position,d.normalized,d.magnitude-.1f)<d.magnitude-.20f)continue;
+   V? contact=null;
+   if(traced){
+    float at=ContactTime(impacts,aerial);
+    if(!EdgeContact(m,at-.021f,at+.075f,out var hit))continue;
+    contact=hit;
+   }
+   if((traced||aerial)&&ContinuousMine&&d.magnitude>.20f&&TideWallLimit(hero.position,d.normalized,d.magnitude-.1f)<d.magnitude-.20f)continue;
    if(trial==4&&m.maxHp>5&&step==0&&crabMove==CrabMove.Stuck){
     m.last=swingId;
     if(++shellHits>=3)BreakShell(m);
     else Talk("钳甲裂纹 · "+shellHits+"/3");
     continue;
    }
-   if(QuarryGuardian(m)&&step==0){m.last=swingId;GuardianArmoredHit(m,impacts);continue;}
+   if(QuarryGuardian(m)&&step==0){m.last=swingId;GuardianArmoredHit(m,impacts,contact);continue;}
    if(m.maxHp>5&&TrialBoss&&step<(trial==7||trial==9?3:1)){
-    m.last=swingId;EmitImpact(m,impacts,true);Talk(trial==7||trial==9?"先解除场地装置":"引守卫撞柱破甲");
+    m.last=swingId;EmitImpact(m,impacts,true,contact);Talk(trial==7||trial==9?"先解除场地装置":"引守卫撞柱破甲");
     continue;
    }
    if(trial==7&&m.maxHp>5&&impacts==3&&m.windup>0){
     m.windup=0;m.recovery=1.6f;m.warning.gameObject.SetActive(false);Talk("已打断喷雾");
    }
    bool pursuit=aerial&&m.crawlerLaunch&&m.air>.10f;
-   m.last=swingId;m.lastImpact=impacts;EmitImpact(m,impacts,false);
-   if(!sounded){ImpactSound(m.hp==1?3:impacts);sounded=true;}
+   m.last=swingId;m.lastImpact=impacts;EmitImpact(m,impacts,false,contact);
+   if(!sounded&&!(pursuit&&m.spinLift)){BladeSound(impacts,aerial,true);sounded=true;}
    m.flash=.49f;if(m.kind==0)m.cool=1.05f;
    m.stun=impacts==1?.46f:.83f;
    m.shove=V.ClampMagnitude(m.shove+d.normalized*.22f,.44f);
-   m.vy=pursuit?-3.4f:impacts==1?1.75f:4.95f;
+   m.vy=pursuit?(impacts==1&&!m.spinLift?1.46f:-3.4f):aerial?1.75f:impacts==1?1.75f:4.95f;
    if(m.kind!=0&&(m.windup>0||m.maxHp>5)){
     m.stun=m.vy=0;m.shove=V.zero;
    }
    Tint(m,1);
-   kick=impacts==3?.067f:.036f;if(!aerial)freeze=impacts==3?.082f:.042f;
+   kick=impacts==3?.030f:.013f;if(!aerial)freeze=impacts==3?.065f:impacts==2?.038f:.029f;
    int baseDamage=QuarryGuardian(m)?QuarryDuelRules.Damage(m.exposed,impacts):m.exposed?2:1;
    int damage=WeaponProgression.Damage(life.weaponRank,impacts,baseDamage);
    m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);ManualTrace(aerial?"air-damage":"melee-damage",m.lastDamage);

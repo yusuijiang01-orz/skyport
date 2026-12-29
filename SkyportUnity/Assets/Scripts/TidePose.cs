@@ -20,8 +20,8 @@ public partial class Pass {
   new SkillPoseFrame(.16f,-9,24,.095f,-.06f,8,new V(.71f,.31f,-.16f),new V(-.30f,-.14f,.62f),new V(104,67,-17),new V(-.10f,.07f,.15f),new V(.08f,0,-.20f)),
   new SkillPoseFrame(.31f,-17,46,.19f,-.095f,12,new V(.70f,.43f,-.21f),new V(-.33f,-.10f,.69f),new V(132,54,-20),new V(-.14f,.15f,.34f),new V(.09f,0,-.36f)),
   new SkillPoseFrame(.39f,10,9,.12f,.075f,5,new V(.53f,.08f,.68f),new V(-.40f,-.20f,.42f),new V(34,18,10),new V(-.15f,.035f,.31f),new V(.08f,.12f,-.26f)),
-  new SkillPoseFrame(TideSkillRules.Contact,23,-34,.17f,.12f,-9,new V(-.36f,-.25f,.72f),new V(-.42f,-.26f,-.25f),new V(-70,-14,21),new V(-.14f,0,.20f),new V(.09f,.10f,-.10f)),
-  new SkillPoseFrame(.55f,27,-51,.13f,.12f,-9,new V(-.55f,-.40f,.47f),new V(-.40f,-.38f,-.30f),new V(-98,-27,24),new V(-.12f,0,.12f),new V(.07f,0,.04f)),
+  new SkillPoseFrame(TideSkillRules.Contact,23,-34,.17f,.12f,-9,new V(-.19f,-.31f,.90f),new V(-.42f,-.26f,-.25f),new V(-6,-12,21),new V(-.14f,0,.20f),new V(.09f,.10f,-.10f)),
+  new SkillPoseFrame(.503f,27,-51,.13f,.12f,-9,new V(-.55f,-.40f,.47f),new V(-.40f,-.38f,-.30f),new V(-98,-27,24),new V(-.12f,0,.12f),new V(.07f,0,.04f)),
   new SkillPoseFrame(.73f,9,-19,.075f,.025f,-3,new V(-.25f,-.57f,.54f),new V(-.38f,-.30f,.08f),new V(-52,-14,10),new V(-.07f,0,.03f),new V(.06f,0,.02f)),
   new SkillPoseFrame(.96f,0,0,0,0,0,new V(.30f,-.48f,.54f),new V(-.28f,-.27f,.51f),new V(26,26,0),V.zero,V.zero),
   new SkillPoseFrame(TideSkillRules.Duration,0,0,0,0,0,new V(.30f,-.48f,.54f),new V(-.28f,-.27f,.51f),new V(26,26,0),V.zero,V.zero)
@@ -40,10 +40,11 @@ public partial class Pass {
   V footL=galeFootL!=null?galeFootL.position:V.zero,footR=galeFootR!=null?galeFootR.position:V.zero;
   Quaternion rotL=galeFootL!=null?galeFootL.rotation:Quaternion.identity,rotR=galeFootR!=null?galeFootR.rotation:Quaternion.identity;
   galeHip.position+=amount*(-up*Lerp(a.hipDrop,b.hipDrop,s)+forward*Lerp(a.hipForward,b.hipForward,s));
-  Turn(galeHip,up,Lerp(a.torsoYaw,b.torsoYaw,s)*.25f);
+  float lead=undertow&&frames==undertowFrames?0:Clamp(b.torsoYaw-a.torsoYaw,-40,40)*.28f*Sin(PI*s);
+  Turn(galeHip,up,Lerp(a.torsoYaw,b.torsoYaw,s)*.29f+lead);
   Turn(galeSpine,right,Lerp(a.spinePitch,b.spinePitch,s));
   Turn(galeSpine,forward,Lerp(a.lean,b.lean,s));
-  Turn(galeChest,up,Lerp(a.torsoYaw,b.torsoYaw,s)*.75f);
+  Turn(galeChest,up,Lerp(a.torsoYaw,b.torsoYaw,s)*.71f-lead);
   if(galeFootL!=null&&galeFootR!=null){
    SolveGaleLimb(galeThighL,galeShinL,galeFootL,footL+Space(V.Lerp(a.footL,b.footL,s))*amount,forward);
    SolveGaleLimb(galeThighR,galeShinR,galeFootR,footR+Space(V.Lerp(a.footR,b.footR,s))*amount,forward);

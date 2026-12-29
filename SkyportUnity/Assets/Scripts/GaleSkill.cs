@@ -67,12 +67,11 @@ public partial class Pass {
  }
  void UpdateGale(float before,float after,bool simulate){
   if(act!=Act.GaleSkill||!MineFocused||page!=0||!galeSkill.Casting){HideGaleFx();return;}
-  if(undertow){UpdateUndertow(before,after,simulate);return;}
+  if(undertow){SampleEdge(before);UpdateUndertow(before,after,simulate);return;}
   if(galeSkill.Commit(before,after)){
    Cue(9);galeOrigin=hero.position;galeDistance=0;galeLimit=TideWallLimit(galeOrigin,galeDirection,G.MaxTravel);
   }
   if(!galeSkill.Committed){if(galeRenderer!=null)galeRenderer.enabled=false;PaintGaleSpectacleCharge(after);return;}
-  float start=galeDistance;
   float desired=Min(galeLimit,G.TravelAt(after));
   if(desired>galeDistance){
    // Recheck the live lane: a moving enemy may enter after takeoff.
@@ -87,30 +86,32 @@ public partial class Pass {
    galeDistance=Clamp(V.Dot(Flat(hero.position-galeOrigin),galeDirection),0,galeLimit);
   }
   if(before<G.End&&after>=G.End)ManualTrace("gale-step-cm",RoundToInt(galeDistance*100));
-  if(simulate&&G.ActiveWindow(before,after))GaleHit(start,galeDistance);
+  SampleEdge(before);
+  if(simulate&&G.ActiveWindow(before,after))GaleHit();
   if(after>=G.Start&&after<G.End+.19f){PaintGaleFx(after);if(galeDistance>.025f)PaintGaleSpectacleDash(after);}else HideGaleFx();
  }
- void GaleHit(float from,float to){
+ void GaleHit(){
   V right=V.Cross(V.up,galeDirection).normalized;
   foreach(var m in ActiveEnemies){
    if(m.hp<=0||m.down>0||m.lastGale==galeCast)continue;
    V d=m.obj.position-galeOrigin;
-   if(!G.ContactAt(V.Dot(d,galeDirection),V.Dot(d,right),d.y,from,to,m.bossRig!=null&&m.bossRig.beast?.18f:0,GaleStop(m)-.80f))continue;
+   float radius=m.bossRig!=null&&m.bossRig.beast?.91f:.54f;
+   if(V.Dot(d,galeDirection)<0||Abs(V.Dot(d,right))>G.HalfWidth+radius||!EdgeContact(m,G.Contact,G.End,out V hit))continue;
    // Direct target visibility prevents narrow side hits across closed gates.
    V line=Flat(m.obj.position-hero.position);float distance=line.magnitude;
    if(distance>.15f&&TideWallLimit(hero.position,line/distance,distance)<distance-.15f)continue;
-   ResolveSecondSkill(m,galeDirection);
+   ResolveSecondSkill(m,galeDirection,hit);
   }
  }
- void ResolveSecondSkill(Mob m,V direction){
+ void ResolveSecondSkill(Mob m,V direction,V hit){
    m.lastGale=galeCast;bool armor=QuarryGuardian(m)&&step==0;
    if(armor&&!undertow&&guardianMove==QuarryDuelRules.Move.Recovery){
-    GuardianArmoredHit(m,3);return;
+    GuardianArmoredHit(m,3,hit);return;
    }
-   m.lastImpact=3;EmitImpact(m,3,armor);
+   m.lastImpact=3;EmitImpact(m,3,armor,hit);
    if(armor){if(!galeBlocked){galeBlocked=true;Cue(11);}m.lastDamage=0;Talk(undertow?"护甲挡住回旋":"护甲挡住风刃");return;}
    int damage=undertow?UndertowRules.Damage(life.weaponRank,m.exposed,false):G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);
-   if(m.lastDamage>0){EmitSkillSpectacleHit(m.obj.position+V.up*(m.bossRig!=null?.95f:.52f),direction,false);ManualTrace(undertow?"undertow-damage":"gale-damage",m.lastDamage);}
+   if(m.lastDamage>0){EmitSkillSpectacleHit(hit,direction,false);ManualTrace(undertow?"undertow-damage":"gale-damage",m.lastDamage);}
    bool liftShell=undertow&&m.crawlerRig!=null&&m.bossRig==null&&!m.spitter&&
     UndertowRules.CanLift(m.hp,m.maxHp,m.windup,m.crawlerLaunch||m.air>0);
    if(liftShell){

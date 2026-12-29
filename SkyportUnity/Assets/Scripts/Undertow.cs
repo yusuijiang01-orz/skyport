@@ -64,12 +64,12 @@ public partial class Pass {
    foreach(var m in ActiveEnemies){
     if(m.hp<=0||m.down>0||m.lastGale==galeCast)continue;
     V delta=m.obj.position-hero.position,line=Flat(delta);
-    float distance=line.magnitude,bearing=V.SignedAngle(galeDirection,line,V.up);
-    if(!U.Swept(before,after,bearing,distance,delta.y,GaleStop(m)-.80f))continue;
+    float distance=line.magnitude;
+    if(distance>U.Radius+GaleStop(m)-.80f||Abs(delta.y)>1.05f||!EdgeContact(m,U.Start,U.End,out V hit))continue;
     if(distance>.15f&&TideWallLimit(hero.position,line/distance,distance)<distance-.15f)continue;
-    ResolveSecondSkill(m,distance>.01f?line/distance:galeDirection);
+    ResolveSecondSkill(m,distance>.01f?line/distance:galeDirection,hit);
     if(m.lastDamage>0&&spinContacts<spinBursts.Length)
-     spinBursts[spinContacts++]=new SpinBurst{p=m.obj.position+V.up*(m.bossRig!=null?.95f:.53f),t=after,n=line.normalized};
+     spinBursts[spinContacts++]=new SpinBurst{p=hit,t=after,n=line.normalized};
    }
   }
   if(after<U.Start){PaintSpinLoad(after);return;}

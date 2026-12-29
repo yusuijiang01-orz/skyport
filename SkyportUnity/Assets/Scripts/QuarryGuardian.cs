@@ -201,16 +201,16 @@ public partial class Pass {
  }
  // fallback: if a charge misses the supports, three deliberate combo
  // finishers against the stunned armor are an alternate route.
- bool GuardianArmoredHit(Mob boss,int impact){
+ bool GuardianArmoredHit(Mob boss,int impact,V? contact=null){
   if(step>0)return false;
-  boss.lastImpact=impact;EmitImpact(boss,impact,true);
+  boss.lastImpact=impact;EmitImpact(boss,impact,true,contact);
   if(guardianMove==Rules.Move.Recovery&&impact==3){
    guardianCracks++;
    ImpactSound(3);
    boss.flash=.40f;boss.lastDamage=0;Tint(boss,.8f);kick=.04f;freeze=.04f;
    if(guardianCracks>=3)ExposeGuardian(boss,false);
    else Talk("护甲裂纹 "+guardianCracks+"/3 · 用风刃或连击第三段");
-  }else Talk("护甲挡住攻击 · 引冲锋撞柱");
+  }else{BladeSound(0,false,true);Talk("护甲挡住攻击 · 引冲锋撞柱");}
   return true;
  }
  void GuardianStrike(Mob boss,bool hit,int damage){

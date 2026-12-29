@@ -83,6 +83,13 @@ public partial class Pass {
   // In a frame skipping the release instant, advance the wave only by the
   // remaining timeline slice, not by a full frame in addition to windup.
   float waveDt=releasedNow?current.t-contact:dt;
+  if(releasedNow){
+   // The crest starts on the blade. Sweep through the contact span once,
+   // retaining the original range and wall limit measured from the player.
+   V tip=V.Lerp(edgeBefore.tip,edgeNow.tip,InverseLerp(animationBefore,current.t,contact));
+   float reach=Clamp(V.Dot(tip-tideOrigin,tideDirection),0,tideSkill.Limit);
+   waveDt+=reach/Rule.WaveSpeed;
+  }
   if(tideSkill.Advance(waveDt,out float before,out float after)){
    if(simulated)TideHit(before,after);
    PaintTideWave(after);tideWakeLeft=.42f;PaintTideGroundWake(after,1);
@@ -116,7 +123,7 @@ public partial class Pass {
    m.lastSkill=tideCast;
    bool armor=QuarryGuardian(m)&&step==0;
    var contact=m.obj.position+V.up*(m.bossRig!=null?.95f:.52f);
-   m.lastImpact=3;EmitImpact(m,3,armor,contact);
+   m.lastImpact=3;EmitImpact(m,3,armor,contact,true);
    if(armor){
     // A ranged skill is NOT a qualifying third melee strike. Keep the
     // original break-by-pillar/three-finisher mechanic intact.
