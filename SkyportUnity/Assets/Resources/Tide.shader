@@ -1,5 +1,5 @@
 Shader "Port/ClearTide" {
- Properties { _Spray("Fountain", Float)=0 }
+ Properties { _Spray("Fountain", Float)=0 _Offshore("Deep water", Float)=0 }
  SubShader {
   Tags { "Queue"="Transparent" "RenderType"="Transparent" }
   Pass {
@@ -11,7 +11,7 @@ Shader "Port/ClearTide" {
    #pragma fragment frag
    #include "UnityCG.cginc"
    #include "Headland/Surface.cginc"
-   float _Spray,_HarbourDusk;
+   float _Spray,_HarbourDusk,_Offshore;
    float4 _Shoal,_FloatWake,_Creel;
    float4 _CapitalSkySun;
    struct v2f { float4 pos:SV_POSITION; float3 p:TEXCOORD0; half4 c:COLOR; float2 stream:TEXCOORD1; };
@@ -44,7 +44,8 @@ Shader "Port/ClearTide" {
      c+=half3(.56,.61,.55)*smoothstep(.43,.79,eddy.x+eddy.y);
      c+=.52*(1-smoothstep(.01,.035,abs(d-_Creel.z*.83)));
      alpha=.38+.10*eddy.y;
-    }else if(_Spray<.5 && st.x>12.6) {
+    }else if(_Spray<.5 && (st.x>12.6||_Offshore>.5)) {
+     depth=max(depth,smoothstep(63,103,-st.y));
      float2 swell=tex2D(_LichenRelief,st*.084+float2(.019,.044)*t).rg*2-1;
      float2 chop=tex2D(_LichenRelief,st.yx*float2(.22,.15)+float2(-.057,.019)*t+swell*.044).gr*2-1;
      float3 v=normalize(_WorldSpaceCameraPos-i.p);
@@ -56,11 +57,13 @@ Shader "Port/ClearTide" {
      float gloss=pow(saturate(dot(ray,_CapitalSkySun.xyz)),110);
      float crest=smoothstep(.39,.56,swell.y+chop.x*.58);
      float pier=abs(st.y+31)-2.14;
-     float coast=min(st.x-13,st.x<25?max(pier,0):20);
+     float coast=_Offshore>.5?20:min(st.x-13,st.x<25?max(pier,0):20);
      float foam=saturate(1-coast*2.4)*smoothstep(.25,.67,Patina(st*3.4+t*.48));
      c=lerp(water,sky,.09+fresnel*.77)+half3(1,.84,.69)*gloss*2.5+foam*.48+crest*.185;
      c*=1-.47*saturate(1-max(0,pier)*1.48)*saturate(26-st.x);
      c+=half3(.07,.092,.08)*sin(st.x*2.+swell.y*10+st.y*1.4)*(1-depth);
+     float horizon=smoothstep(54,180,length(_WorldSpaceCameraPos.xz-st));
+     c=lerp(c,unity_FogColor.rgb,horizon*.76);
      alpha=.86+.14*fresnel;
      if(_Shoal.z>0 && i.p.y<3.25){
       float d=distance(st,_Shoal.xy);

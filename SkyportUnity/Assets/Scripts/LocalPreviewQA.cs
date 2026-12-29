@@ -357,9 +357,67 @@ public partial class Pass {
   CameraAt(new V(1.45f,1.6f,-5.05f),new V(0,1.05f,0));
  }
 #endif
+ void PreviewTerraceWalk(){
+  if(InQuarry)ExitQuarry("");
+  if(CapitalExploring)LeaveCapital();
+  velocity=V.zero;lift=0;page=0;time=0;cameraPitch=0;cam.fieldOfView=48;
+  V start=At(12,TurnZ);
+  hero.SetPositionAndRotation(start,Quaternion.Euler(0,90,0));
+  // Use the same sub-stepped wall sliding, floor sampling and city trigger as normal movement.
+  void Walk(V step,int count){
+   for(int i=0;i<count;i++){
+    V before=hero.position;
+    TravelBy(step);V at=hero.position;
+    PreviewAssert(Free(at.x,at.z)&&Mathf.Abs(at.y-before.y)<.06f&&!CapitalExploring,"unsafe step at "+at);
+   }
+   UpdateCityView();
+  }
+  void Require(V p){
+   PreviewAssert(V.Distance(hero.position,p)<.025f,"terrace walk expected "+p+" actual "+hero.position);
+  }
+  Walk(V.right*.125f,272);Require(At(TurnX,TurnZ));
+  Walk(V.back*.125f,144);Require(At(TurnX,-49));
+  Walk(V.right*.125f,24);Require(At(TurnX+1.75f,-49));
+  Walk(V.left*.125f,28);Require(At(TurnX-1.75f,-49));
+  Walk(V.right*.125f,14);Walk(V.back*.125f,200);Require(At(TurnX,BalconyZ));
+  PreviewAssert(Mathf.Abs(hero.position.y-CapitalOrigin.y-Rise)<.002f&&Safe&&OnCauseway,"incorrect summit or safety state");
+  var previous=state.checkpoint;CaptureTravelCheckpoint();
+  PreviewAssert(state.checkpoint!=previous&&state.checkpoint.scene==TravelCheckpoint.Harbor,"missing terrace checkpoint");
+  Walk(V.back*.125f,80);Require(At(TurnX,BalconyZ-6.25f));
+  PreviewAssert(RestoreTravelCheckpoint(),"unrestorable terrace checkpoint");
+  Require(At(TurnX,BalconyZ));state.checkpoint=previous;
+  Walk(V.forward*.125f,344);Require(At(TurnX,TurnZ));
+  Walk(V.left*.125f,272);Require(start);
+  orbit=90;fade=0;TownTime();Follow();Debug.Log("WIND_TERRACE_WALK_PASS return="+hero.position+" rise="+Rise);
+ }
+ // Use the player's actual camera, walkable coordinates and bridge streaming path.
+ void PreviewArchipelago(string scenario){
+  if(InQuarry)ExitQuarry("");
+  if(CapitalExploring)LeaveCapital();
+  V point=At(0,-45);orbit=0;cameraPitch=0;
+  switch(scenario){
+   case "isles-walk":PreviewTerraceWalk();return;
+   case "isles-ramp":point=At(TurnX,-50);orbit=180;cameraPitch=-12;break;
+   case "isles-terrace":case "isles-terrace-night":point=At(TurnX,BalconyZ);orbit=180;break;
+   case "isles-return":point=At(TurnX,BalconyZ);orbit=0;break;
+   case "isles-street":case "isles-street-night":break;
+   case "isles-dock":case "isles-dock-night":point=At(12,-31);orbit=90;break;
+   case "isles-bridge":point=At(46,-26);break;
+   case "isles-east":point=At(46,-26);orbit=64;cameraPitch=-9;break;
+   case "isles-south":point=At(46,-31);orbit=180;break;
+   case "isles-plaza":point=At(2.7f,-34.8f);orbit=56;break;
+   case "isles-meadow":point=At(.35f,8);break;
+   default:throw new ArgumentException(scenario);
+  }
+  PreviewAssert(Free(point.x,point.z),"island view must be walkable");
+  time=scenario.EndsWith("-night",StringComparison.Ordinal)?data.daySeconds*.5f:0;
+  hero.SetPositionAndRotation(point,View);cam.fieldOfView=48;page=0;fade=0;terrainLift=0;
+  UpdateCityView();TownTime();Follow();
+ }
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
+   if(scenario.StartsWith("isles-",StringComparison.Ordinal)){PreviewArchipelago(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario.StartsWith("camera-gesture-",StringComparison.Ordinal)){PreviewCameraGesture(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario.StartsWith("prologue-flow-",StringComparison.Ordinal)){PreviewPrologueFlow(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario.StartsWith("prologue-",StringComparison.Ordinal)){PreviewPrologue(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}

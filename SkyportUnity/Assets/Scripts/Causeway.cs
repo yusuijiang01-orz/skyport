@@ -11,7 +11,7 @@ public partial class Pass {
  float nextCityLoad;
  static bool CausewayFloor(float x,float z)=>
   x>=PierEnd&&x<=TurnX+HalfLane&&Abs(z-TurnZ)<=HalfLane||
-  Abs(x-TurnX)<=HalfLane&&z>=TurnZ&&z<=SouthRoad;
+  Abs(x-TurnX)<=HalfLane&&z>=TurnZ&&z<=SouthRoad||SouthSpur(x,z);
  bool OnCauseway=>hero!=null&&!capitalActive&&!InQuarry&&CausewayFloor(hero.position.x,hero.position.z);
  void ShowBridgeRoute(){
   Halt();bridgeHint=true;
@@ -81,14 +81,19 @@ public partial class Pass {
   float remaining=returningOnFoot?Max(0,p.z-TurnZ)+Max(0,p.x-PierEnd):Max(0,TurnX-p.x)+SouthRoad-p.z;
   string direction=returningOnFoot?(northLeg?"向南走":"向西走"):(northLeg?"向北走":"向东走");
   Box(new Rect(W/2-210,70,420,53),night,22);
-  Text((returningOnFoot?"白帆码头":"王城南门")+"  ·  "+direction+"  "+CeilToInt(remaining)+" m",W/2-210,96,23,cream,true,420);
+  string sign=(returningOnFoot?"白帆码头":"王城南门")+"  ·  "+direction+"  "+CeilToInt(remaining)+" m";
+  if(OnBalcony(p.x,p.z))sign="听风台  ·  向北返回长桥";
+  else if(SouthSpur(p.x,p.z))sign=velocity.z>.05f?"白帆长桥  ·  向北走  "+CeilToInt(TurnZ-p.z)+" m":
+    "听风台  ·  向南走  "+CeilToInt(p.z-BalconyZ-LandingRadius)+" m";
+  else if(Abs(p.z-TurnZ)<2.2f&&p.x>TurnX-6)sign="北 · 王城     南 · 听风台     西 · 码头";
+  Text(sign,W/2-210,96,23,cream,true,420);
   Vector2 center=drag?new Vector2(Clamp((anchor.x-padL)/scale,70,W-70),Clamp(Ht-(anchor.y-padB)/scale,70,Ht-70)):new Vector2(128,Ht-117);
   DrawTouchJoystick(center,96,stick,drag);
   if(Circle(W-rollPos.x,Ht-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
   if(Circle(W-jumpPos.x,Ht-jumpPos.y,66,TouchJump))RequestJump(.28f);
   if(!DrawFishingControl()&&Circle(W-attackPos.x,Ht-attackPos.y,92,TouchAttack,touchHeld))Strike();
  }
- void BuildCauseway(){
+ void BuildCauseway(HarborVista vista){
   var deck=new Form();
   Color timber=Hex(0x986346),edge=Hex(0x513b36),brassTrim=Hex(0xe6b35c);
   V Point(float x,float y,float z)=>new V(x,CapitalOrigin.y+y,z);
@@ -101,8 +106,7 @@ public partial class Pass {
     deck.Block(pos-V.up*1.6f,new V(.25f,5.1f,.25f),edge);
     deck.Block(pos+V.up*.96f,new V(.31f,.1f,.31f),brassTrim);
     if(i%3!=0)continue;
-    deck.Block(pos+V.up*1.25f,new V(.23f,.47f,.23f),Hex(0xffdf8c));
-    deck.Block(pos+V.up*1.52f,new V(.38f,.1f,.38f),pine);
+    vista.QuayLamp(pos,b-a);
    }
   }
   const float start=24.94f,outer=TurnX+2.15f,inner=TurnX-2.15f;
@@ -115,10 +119,11 @@ public partial class Pass {
    }
   }
   Boards(false,start,outer);Boards(true,TurnZ+2.15f,50.02f); // Paving starts 1.5m before the first traversable grid row.
-  Rail(Point(start,0,TurnZ-2.15f),Point(outer,0,TurnZ-2.15f));
+  Rail(Point(start,0,TurnZ-2.15f),Point(inner,0,TurnZ-2.15f));
   Rail(Point(start,0,TurnZ+2.15f),Point(inner,0,TurnZ+2.15f));
   Rail(Point(inner,0,TurnZ+2.15f),Point(inner,0,SouthRoad));
   Rail(Point(outer,0,TurnZ-2.15f),Point(outer,0,SouthRoad));
+  vista.EndQuayBatch();
   // Overlap the first row of road tiles with a shallow stone abutment.
   deck.Block(Point(TurnX,-.29f,50.82f),new V(4.32f,.60f,1.66f),Hex(0xb6aca0));
   foreach(int side in new[]{-1,1}){

@@ -23,6 +23,7 @@ public partial class Pass {
  bool WorldSkyActive=>capitalSkyActive||harborSkyActive;
  void SetCapitalSky(bool active){
   bool outdoor=!InQuarry&&!mineBackdropActive;
+  if(vistaRoot!=null)vistaRoot.gameObject.SetActive(outdoor);
   if(!capitalSkyAttempted){capitalSkyAttempted=true;var sh=Resources.Load<Shader>("CapitalSky");if(sh!=null&&sh.isSupported)capitalSkyMaterial=new Material(sh);if(capitalSkyMaterial){var moonMap=Resources.Load<Texture2D>("Celestial/lunar-albedo");if(moonMap)capitalSkyMaterial.SetTexture("_LunarAlbedo",moonMap);}}
   if(capitalSkyMaterial==null){Debug.LogWarning("WORLD_SKY_FALLBACK");return;}
   if(!WorldSkyActive&&outdoor){capitalPreviousSkybox=RenderSettings.skybox;capitalPreviousClear=cam.clearFlags;}
@@ -56,6 +57,13 @@ public partial class Pass {
   Shader.SetGlobalFloat("_HarbourDusk",capitalNight);
   Color fog=Color.Lerp(Hex(0xb4c7d1),Hex(0x273953),capitalNight);
   RenderSettings.fogColor=Color.Lerp(fog,Hex(0xffbb89),capitalTwilight*.60f);
+  // Thin the local street haze over open water. Match the capital's visibility
+  // at the far abutment so its skyline is already visible during the crossing.
+  if(harborSkyActive&&hero!=null&&!CapitalExploring){
+   V p=hero.position;
+   float marine=SmoothStep(0,1,(p.x-5)/36);
+   RenderSettings.fogDensity=Lerp(.022f,Lerp(.0051f,.0019f,SmoothStep(0,1,(p.z+16)/67)),marine);
+  }
   V moonKey=capitalMoonDir.y>.04f?capitalMoonDir:-capitalSunDir;
   V luminary=capitalNight>.65f?moonKey:capitalSunDir;
   sun.transform.rotation=Quaternion.LookRotation(-luminary,V.up);

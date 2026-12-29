@@ -70,7 +70,10 @@ public partial class Pass {
   float goal=WorkingHere?(GardenContext?1:.68f):0;
   workView=SmoothDamp(workView,goal,ref workVelocity,.32f,2.4f,Time.unscaledDeltaTime);
   float work=SmoothStep(0,1,workView);
-  V localOffset=CameraOrbitOffset(new V(Lerp(.57f,.36f,work),1.04f+4.07f*work,-4.12f));
+  // Leave room above the rooftops for the floating districts at the neutral angle.
+  // Rejoin the original camera arc at either pitch limit and for close-up jobs.
+  float skyline=(1-work)*(1-SmoothStep(0,1,Abs(cameraPitch)/22f));
+  V localOffset=CameraOrbitOffset(new V(Lerp(.57f,.36f,work),1.04f+4.07f*work-.49f*skyline,-4.12f));
   V offset=View*localOffset;
   if(Inside){
    // Keep the camera inside the room, even when turning against the back wall.
@@ -111,6 +114,8 @@ public partial class Pass {
   V p=hero.position;
   if(InQuarry)return trial==10?"潮落礁滩":trials[trial];
   if(CapitalExploring)return CapitalDistrict();
+  if(OnBalcony(p.x,p.z))return "听风台";
+  if(SouthSpur(p.x,p.z))return "登云栈道";
   if(OnCauseway)return "白帆长桥";
   if(Inside)return "潮声公寓  ·  201";
   if(p.z< -48)return "海风住宅区";

@@ -170,7 +170,32 @@ public partial class Pass {
  }
 
  Transform sail,spout;
- void Coast(){
+ Transform vistaRoot;
+ void BuildVista(HarborVista vista){
+  vista.Districts();
+  BuildSpur(vista);
+  teaJunk=vista.Junk(false);windJunk=vista.Junk(true);
+  HarborTraffic();
+  vista.Complete();
+  // Continue the original bay out to the mountain foothills. Keep its mesh
+  // boundaries exactly aligned with the original water at x=109 and z=-112.
+  var horizon=new Form();
+  void Basin(float x,float z,float dx,float dz,int nx,int nz){
+   for(int i=0;i<=nx;i++)for(int j=0;j<=nz;j++){
+    int k=horizon.Add(new V(x+i*dx,2.67f,z+j*dz),Hex(0x176aa5));
+    if(i*j>0)horizon.Join(k-nz-2,k-nz-1,k,k-1);
+   }
+  }
+  Basin(109,-112,6,5,19,24);
+  Basin(109,8,6,69,19,1);
+  Basin(13,-211,4,9,24,11);
+  Basin(109,-211,6,9,19,11);
+  Basin(-107,-211,6,9,20,11);
+  Basin(-107,-112,6,5,20,10);
+  var openSea=new Material(clearWater);openSea.SetFloat("_Offshore",1);
+  horizon.Finish("Southern sound",vistaRoot,openSea);
+ }
+ void Coast(HarborVista vista){
   var sea=new Form();
   for(int i=0;i<=24;i++){
    float x=13+i*4;
@@ -217,12 +242,12 @@ public partial class Pass {
    town.PropPipe(q+V.up*.46f,q+V.up*.59f,.17f,.17f,limestone);
   }
   Section("Promenade",Pier(0,-31));
-  BuildCauseway();
+  BuildCauseway(vista);
   for(int i=0;i<6;i++){
    float r=i==0?1.47f:1;
    Fit(town,"Lateen",V.zero,tint:i%2==0?0xb64132:0x49724c);
    sail=town.Finish("Lateen",transform,earth);town=new();
-   sail.position=new V(new float[]{21,17,26,40,48,32}[i],2.54f,new float[]{-50,-24,-18,-40,-52,-11}[i]);
+   sail.position=new V(new float[]{21,17,26,38,54,32}[i],2.54f,new float[]{-50,-24,-18,-40,-52,-11}[i]);
    sail.localScale=V.one*r;sail.Rotate(0,12+i*13,0);
   }
   Fit(town,"Beacon",new V(17,2.5f,-12));
@@ -380,7 +405,9 @@ public partial class Pass {
   clearWater=new Material(Resources.Load<Shader>("Tide"));sprayWater=new Material(clearWater);sprayWater.SetFloat("_Spray",1);
   Shader.SetGlobalTexture("_QuayStone",Resources.Load<Texture2D>("stone_floor"));
   Shader.SetGlobalTexture("_QuayWood",Resources.Load<Texture2D>("wooden_planks"));
-  Coast();Home();Plaza();Acres();
+  vistaRoot=Node("Harbor skyline",transform,V.zero);
+  var vista=new HarborVista(vistaRoot,earth);
+  Coast(vista);Home();Plaza();Acres();
   Cottage(-8,-42,-90,0);Cottage(8,-42,90,1,false);
   Cottage(-10,-31,-90,3);Cottage(-8,-21,-90,4,false);Cottage(8,-21,90,5);
   Cottage(-10,-53,-90,2);Cottage(9.6f,-53,90,6);
@@ -390,7 +417,7 @@ public partial class Pass {
 
   glow.Finish("Lanterns",transform,lamps);
   flag.position=Pier(9.6f,-53)+V.up*7.6f;
-  StreetDetails();BuildHarborStreetArt();Residents();
+  StreetDetails();BuildHarborStreetArt();Residents();BuildVista(vista);
  }
  class Local {public int place;public string line;public V home;public Transform body,left,right;public Renderer skin; public V from,to;public float phase;
   public CapitalImportedActor imported;
@@ -467,6 +494,7 @@ public partial class Pass {
   }
  }
  void TownTime(){
+  HarborTraffic();
   TickHarborResidents(Min(Time.deltaTime,.08f));
   CapitalLifeTick();
   ApplyWorldDayTint(CapitalExploring&&capitalFullActive);
