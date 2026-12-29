@@ -130,10 +130,31 @@ public partial class Pass {
    int at=first+z*(nx+1)+x;f.Join(at,at+nx+1,at+nx+2,at+1);
   }
  }
+ // Tank overflow and worn earth under the two feeding lanes.
+ void PaddockFloor(Material material){
+  var ground=new Form();var straw=new Form();const int n=42;
+  for(int z=0;z<=n;z++)for(int x=0;x<=n;x++){
+   float u=(float)x/n,v=(float)z/n,a=6.08f*(u-.5f),b=6.08f*(v-.5f);
+   float noise=PerlinNoise(u*9+3,v*6+8);
+   float track=Abs(Abs(a)-1.35f);
+   float wear=1-SmoothStep(0,1,track*.8f+noise*.46f+Max(0,b-1.2f));
+   Color dirt=Color.Lerp(Hex(0x978958),Hex(0xbe9263),Clamp01(wear*1.4f+noise*.3f));
+   if(b< -1.75f)dirt=Color.Lerp(dirt,Hex(0x795638),noise*.82f);
+   ground.Add(new V(8+a,quay+.107f+.017f*noise,-12+b),dirt*(.81f+noise*.4f),u*3.4f,v*3.4f);
+   if(z<n&&x<n){
+    int t=z*(n+1)+x;ground.Join(t,t+n+1,t+n+2,t+1);
+   }
+   if(x>0&&x<n&&z>0&&z<n&&((x*83+z*23)%13==0||b>1.6f&&noise>.46f)){
+    float theta=Sin(x*2.11f+z*4.6f)*176;
+    straw.Block(new V(8+a,quay+.128f,-12+b),new V(.08f+noise*.18f,.012f,.019f),Hex(noise>.55f?0xe5bf73:0xb29358),Quaternion.Euler(0,theta,0));
+   }
+  }
+  ground.Finish("Worn earth",transform,material);straw.Finish("Loose straw",transform,toon);
+ }
  void BuildFarmArt(){
   var timber=new Form();var compact=new Form();
   var woodMaterial=GardenSurface("wooden_planks");var soilMaterial=GardenSurface("NaturalMine/earth-detail-base");
-  FarmGroundAndFence(soilMaterial,woodMaterial);
+  FarmGroundAndFence(soilMaterial,woodMaterial);PaddockFloor(soilMaterial);
   for(int i=0;i<FarmState.PlotCount;i++){
    V pos=FarmWorldPosition(i);SoilSurface(compact,pos,i,0);
    Color wood=Hex(0xc2a288);

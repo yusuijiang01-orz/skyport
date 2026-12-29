@@ -77,7 +77,7 @@ public partial class Pass {
    label=CareLabel(pig);
    for(int i=0;i<2;i++){
     var a=save.slots[i].At(FarmNow());
-    if(Btn(r.x+6+i*145,r.y+6,140,72,(i+1)+" 栏  "+(a.id==0?"空":a.kg+" kg"),i==pigSelection)){
+    if(Btn(r.x+6+i*145,r.y+6,140,72,(i+1)+" 栏  "+(a.id==0?"空":a.kg+" 公斤"),i==pigSelection)){
      pigSelection=i;buySlot=-1;
     }
    }

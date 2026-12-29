@@ -55,11 +55,19 @@ public partial class Pass {
  }
  bool NearHarborMineCamera(V p)=>p.z> -3&&p.z<10&&Abs(p.x+7.4f)<6;
  void HarbourCamera(V p){
-  V focus=p+V.up*1.13f;
+  V focus=p+V.up*(page==15?.43f:1.13f);
   if(WorkingHere){
    float blend=GardenContext?1f:.68f;
    V center=p+View*V.forward*.83f;
-   cam.transform.position=center+View*CameraOrbitOffset(new V(.36f,4.65f*blend+1,-4.1f));
+   V eye=center+View*CameraOrbitOffset(new V(.36f,4.65f*blend+1,-4.1f));
+   // The eaves extend beyond the collision box at the south garden gate.
+   // Apply the same cutaway as in town, including on the first frame of arrival.
+   foreach(var entry in shopScreens){
+    var rect=screens[entry.Key];
+    bool behind=Abs(rect.x-eye.x)<rect.z+1.4f&&Abs(rect.y-eye.z)<rect.w+1.6f;
+    var mesh=entry.Value;mesh.house.enabled=mesh.windows.enabled=!behind;
+   }
+   cam.transform.position=eye;
    cam.transform.LookAt(center+V.up*.54f);
    return;
   }

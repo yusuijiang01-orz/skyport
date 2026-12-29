@@ -23,6 +23,7 @@ public partial class Pass {
   "他把原账锁在深井。等巨兽冲过来，闪身引它撞上石柱。",
   "我会把账送到商会。先前来讨债的人，这回得去找矿主了。"};
  static readonly string[] AskLines={"这袋面粉有什么古怪？","你怎么知道有信？","你怎么认出假货单的？","原账还在吗？","那我的欠款呢？"};
+ Local storyteller;
  int logView,conversation;
  bool asked;
  bool Done(int mask)=>(state.errands&mask)!=0;
@@ -144,8 +145,12 @@ public partial class Pass {
   if(state.chapter>=5||state.chapter==3||!DockEntranceNear(Place(StoryTarget)))return;
   conversation=state.chapter==0?(state.parcel?1:0):state.chapter==1?2:state.chapter==2?3:4;
   asked=false;page=15;
-  var npc=people.Find(a=>a.imported!=null&&a.place>=0&&a.place<data.venues.Length&&data.venues[a.place].id==StoryTarget);
-  if(npc!=null)npc.imported.Speak();
+  storyteller=StoryTarget=="dock"&&people.Count>9?people[9]:people.Find(a=>a.place>=0&&a.place<data.venues.Length&&data.venues[a.place].id==StoryTarget);
+  if(storyteller!=null&&storyteller.body.gameObject.activeSelf){
+   if(storyteller.imported!=null)storyteller.imported.Speak();
+   var facing=Flat(storyteller.body.position-hero.position);
+   if(facing.sqrMagnitude>.02f)hero.rotation=Quaternion.LookRotation(facing);
+  }
  }
  void DrawStoryTalk(){
   int i=conversation;

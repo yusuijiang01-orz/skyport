@@ -350,7 +350,7 @@ public partial class Pass {
  void Acres(){
   for(int k=0;k<2;k++){
    float x=k==0?-8:8;
-   B(x,.04f,-11.95f,7.52f,.12f,6.86f,Hex(k==0?0xb49a73:0x86a83a));
+   B(x,.04f,-11.95f,7.52f,.12f,6.86f,Hex(k==0?0xb49a73:0x81724b));
    if(k==1)for(int s=-1;s<=1;s+=2)for(int j=-3;j<=3;j++){
     if(!(k==0&&s<0&&Abs(j)<=1))B(x+j,.47f,-12+s*3,.105f,.94f,.105f,limestone);
     if(Abs(j)<3)B(x+3*s,.47f,-12+j,.105f,.94f,.105f,limestone);
@@ -498,6 +498,8 @@ public partial class Pass {
     if(p.positioned&&p.imported!=null)p.imported.RestHarborPose();
     p.positioned=false;continue;
    }
+   bool inTalk=page==15&&p==storyteller;
+   if(inTalk)d=Flat(hero.position-pos);
    if(p.imported!=null){
     pos.y=Floor(pos.x,pos.z);
     // Keep the original interaction anchor and delivery clock. The visible
@@ -511,7 +513,7 @@ public partial class Pass {
     V delta=Flat(visual-(index<10?p.imported.transform.position:p.body.position));
     bool continuous=p.positioned&&delta.sqrMagnitude<.25f;
     if(continuous&&delta.sqrMagnitude>.000001f&&(homeward>0||walking)){d=delta;walking=true;}
-    if(speaking&&index<10&&homeward==0)d=Flat(hero.position-pos);
+    if(inTalk||speaking&&index<10&&homeward==0)d=Flat(hero.position-pos);
     if(d.sqrMagnitude<.0001f)d=V.left;
     var target=Quaternion.LookRotation(d);
     p.body.SetPositionAndRotation(pos,continuous?Quaternion.RotateTowards(p.body.rotation,target,dt*550):target);
