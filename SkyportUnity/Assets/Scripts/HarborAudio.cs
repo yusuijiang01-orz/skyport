@@ -28,7 +28,6 @@ public partial class Pass {
   if(checking||probe)return;
   switch(n){
    case 1:SampleSound(0,3,26);break;
-   case 2:SampleSound(3,6,36);break;
    case 3:SampleSound(9,3,47);break;
    case 4:SampleSound(12,2,32);break;
    case 5:SampleSound(14,3,65);break;
@@ -40,8 +39,6 @@ public partial class Pass {
    case 12:SampleSound(29,2,85);break;
    case 13:SampleSound(25,4,67);break;
    case 14:SampleSound(29,2,82);break;
-   case 15:SampleSound(31,5,33);break;
-   case 16:SampleSound(36,5,32);break;
    case 17:SampleSound(41,3,32);break;
    case 18:SampleSound(44,1,20);break;
   }
@@ -83,6 +80,19 @@ public partial class Pass {
    if(soundRoom!=scene){soundRoom=scene;SoundMessage(scene);}
   }
  }
+ // Bare soles use the same surface on landing as on the next stride.
+ // Cue 5 remains a body impact for the prologue.
+ void BarefootContact(Act gait){
+  if(checking||probe||!hero)return;
+  var p=hero.position;
+  bool deck=OnCauseway||(!CapitalExploring&&!InQuarry&&p.x>12&&Abs(p.z+31)<2.2f);
+  bool wood=deck||Inside||(PrologueActive&&prologueStage==PrologueStage.Shop);
+  bool grass=!CapitalExploring&&!InQuarry&&!wood&&p.z>-6;
+  int level=gait switch {Act.Walk=>28,Act.Sprint=>41,Act.Land=>58,_=>36};
+  if(wood)SampleSound(31,5,RoundToInt(level*.92f));
+  else if(grass)SampleSound(36,5,RoundToInt(level*.89f));
+  else SampleSound(3,6,level);
+ }
  // Locomotion clips share the authored left/right stance windows used by
  // MineFootPlant. Trigger at the midpoint of their heel-contact ramp, not
  // a wall-clock metronome. The animation's actual sampled phase is the clock.
@@ -106,14 +116,11 @@ public partial class Pass {
   bool l=FootContactCrossed(phaseBefore,phaseAdvance,left),
        r=FootContactCrossed(phaseBefore,phaseAdvance,left+.5f);
   if(!l&&!r)return;
-  bool deck=OnCauseway||(!CapitalExploring&&!InQuarry&&p.x>12&&Abs(p.z+31)<2.2f);
-  bool grove=!CapitalExploring&&!InQuarry&&!deck&&p.z>-6;
-  bool wood=deck||Inside||(PrologueActive&&prologueStage==PrologueStage.Shop);
   // A delayed frame can cross two contacts. Play at most one sound instead
   // of bunching delayed steps; the most recent actual contact takes priority.
-  bool right=r&&(!l||Repeat(left+.5f-phaseBefore,1)>Repeat(left-phaseBefore,1));
-  Cue(wood?15:grove?16:2);
+  BarefootContact(act);
 #if UNITY_EDITOR || SKYPORT_LOCAL_QA
+  bool right=r&&(!l||Repeat(left+.5f-phaseBefore,1)>Repeat(left-phaseBefore,1));
   Debug.Log(System.FormattableString.Invariant($"FOOTSTEP_SYNC {act} {(right?"R":"L")} phase={current.t/current.length:F4} from={phaseBefore:F4} advance={phaseAdvance:F4} contact={(left+(right?.5f:0)):F4} move={Sqrt(move):F4} weight={current.weight:F3} time={Time.realtimeSinceStartup:F4}"));
 #endif
  }
