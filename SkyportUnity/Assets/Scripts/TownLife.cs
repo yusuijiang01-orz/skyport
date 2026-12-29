@@ -181,7 +181,7 @@ public partial class Pass {
   if(bridgeHint){if(Action("取消指引"))bridgeHint=false;return;}
   if(walking!=null){if(Action("停止导航"))Halt();return;}
   if(Inside){if(Action("休息 · 恢复体力")){hp=100;Persist();if(roomLabObject)Debug.Log("MERCHANT_ROOM_REST hp="+hp);Talk("休息好了，出门沿街走到喷泉右转");}return;}
-  if(GardenHUD()||FishingHUD())return;
+  if(GardenHUD()||FishingActive)return;
   Venue nearest=null;float best=2.72f*2.72f;
   foreach(var shop in data.venues){
    if(shop.id=="home"||shop.id=="gate")continue;

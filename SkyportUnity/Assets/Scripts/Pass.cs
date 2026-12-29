@@ -214,7 +214,7 @@ public partial class Pass:MonoBehaviour{
   time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();
   if(offlineFade>0f)offlineFade-=dt;
   if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15f;Persist();}
-  bool combatWasFrozen=freeze>0;Tick(dt,Axis(),page==0&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);HousingTick(dt);
+  bool combatWasFrozen=freeze>0;Tick(dt,Axis(),page==0&&!AtFishingSpot&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);HousingTick(dt);
  }
  IEnumerator Preview(){
   yield return new WaitForSecondsRealtime(3f);

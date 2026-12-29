@@ -86,7 +86,7 @@ public partial class Pass {
   DrawTouchJoystick(center,96,stick,drag);
   if(Circle(W-rollPos.x,Ht-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
   if(Circle(W-jumpPos.x,Ht-jumpPos.y,66,TouchJump))RequestJump(.28f);
-  if(Circle(W-attackPos.x,Ht-attackPos.y,92,TouchAttack,touchHeld))Strike();
+  if(!DrawFishingControl()&&Circle(W-attackPos.x,Ht-attackPos.y,92,TouchAttack,touchHeld))Strike();
  }
  void BuildCauseway(){
   var deck=new Form();

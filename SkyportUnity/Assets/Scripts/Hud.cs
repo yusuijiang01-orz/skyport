@@ -125,7 +125,7 @@ public partial class Pass{
   if(page==0){
    if(Input.GetKeyDown(KeyCode.Space))RequestJump(.16f);
    if(Input.GetKeyDown(KeyCode.LeftShift)||Input.GetKeyDown(KeyCode.K))RequestRoll(.18f);
-   if(Input.GetKeyDown(KeyCode.J)){FlashTouch(TouchAttack);Strike();}
+   if(Input.GetKeyDown(KeyCode.J)&&!AtFishingSpot){FlashTouch(TouchAttack);Strike();}
    if(Input.GetKeyDown(KeyCode.L)&&MineFocused)RequestTideSkill();
    if(Input.GetKeyDown(KeyCode.I)&&MineFocused)RequestGaleSkill();
    if(!CapitalExploring&&Input.GetKeyDown(KeyCode.F6))Injure(false);
@@ -295,7 +295,7 @@ public partial class Pass{
   DrawTouchJoystick(center,96,stick,drag);
   if(Circle(w-rollPos.x,h-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
   if(Circle(w-jumpPos.x,h-jumpPos.y,66,TouchJump))RequestJump(.28f);
-  if(Circle(w-attackPos.x,h-attackPos.y,92,TouchAttack,touchHeld))Strike();
+  if(!DrawFishingControl()&&Circle(w-attackPos.x,h-attackPos.y,92,TouchAttack,touchHeld))Strike();
 
   if((!Safe||InQuarry)&&Btn(autoRect.x,autoRect.y,autoRect.width,autoRect.height,autoFight?"自动攻击":"手动攻击",!autoFight)&&Time.unscaledTime>=touchUntil)autoFight=!autoFight;
 
@@ -314,6 +314,7 @@ public partial class Pass{
   DrawHotbar();
  }
  void Panel(){
+  if(page==13){FishBasketPanel();return;}
   if(page==12){CapitalGuideMenu();return;}
   if(page==11){DockServices();return;}
   if(page==10){ReliefBoard();return;}
