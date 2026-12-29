@@ -47,6 +47,10 @@ public partial class Pass {
    }
   }
   Check(cash==16,"prices");
+  Check(UpgradeRod(bag,ref cash)&&cash==4&&bag.rodRank==1&&!UpgradeRod(bag,ref cash),"rod purchase");
+  cash=30;Check(UpgradeRod(bag,ref cash)&&cash==0&&bag.rodRank==2&&!UpgradeRod(bag,ref cash),"rod cap");
+  var target=new FishingCast{rodRank=2,power=.6f};Check(target.TargetSpecies==2,"upgraded target fish");
+  Check(FishCatchLocked(10f,10f)&&FishCatchLocked(10.299f,10f)&&!FishCatchLocked(10.3f,10f),"0.3 second catch lock");
   var early=Start(0);early.Step(.1f,true,0);
   Check(early.phase==CastPhase.Lost,"early hook");
   var late=Start(2);late.Step(2,false,0);late.Step(late.Window,true,0);

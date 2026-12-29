@@ -7,13 +7,21 @@ public partial class Pass {
  [Serializable] public class FishSave {
   public int[] fish=new int[3];
   public long lastCatchMs;
+  public int rodRank; // 0=starter, 1 and 2 are purchased upgrades
  }
  static readonly int[] FishPrices={3,5,8};
+ static readonly int[] RodPrices={12,30};
+ static bool UpgradeRod(FishSave bag,ref float cash){
+  int r=bag.rodRank;
+  if(r<0||r>=RodPrices.Length||cash<RodPrices[r])return false;
+  cash-=RodPrices[r];bag.rodRank++;return true;
+ }
  static readonly string[] FishNames={"沙丁鱼","海鲈","金枪鱼"};
  enum CastPhase { Idle, Charge, Flight, Wait, Bite, Reel, Landed, Lost }
  sealed class FishingCast {
   public CastPhase phase;
-  public int species;
+  public int species,rodRank;
+  public int TargetSpecies=>power<.4f-.07f*rodRank?0:power<.78f-.10f*rodRank?1:2;
   public float elapsed,power,tension,progress;
   public string failure;
   float delay;
@@ -30,7 +38,7 @@ public partial class Pass {
     case CastPhase.Charge:
      power=Math.Min(1,elapsed/1.5f);
      if(!held){
-      species=power<.4f?0:power<.78f?1:2;
+      species=TargetSpecies;
       delay=waitSeconds;Enter(CastPhase.Flight);
      }
      break;
@@ -47,12 +55,12 @@ public partial class Pass {
      else if(held){tension=.45f;Enter(CastPhase.Reel);}
      break;
     case CastPhase.Reel:
-     float pull=(float)Math.Sin(elapsed*(3+species))*.11f;
-     tension+=dt*((held?.42f+species*.13f:-.34f-species*.08f)+pull);
+     float ease=1-.13f*rodRank;float pull=(float)Math.Sin(elapsed*(3+species))*.11f*ease;
+     tension+=dt*((held?.42f+species*.13f:-.34f-species*.08f)*ease+pull);
      if(tension>=1)Lose("张力过高，断线了");
      else if(tension<=0)Lose("鱼线太松，鱼脱钩了");
      else if(held){
-      progress+=dt/(1.9f+species*.55f);
+      progress+=dt*(1+.08f*rodRank)/(1.9f+species*.55f);
       if(progress>=1)Enter(CastPhase.Landed);
      }
      break;
@@ -80,6 +88,12 @@ public partial class Pass {
  Texture2D fishGlyph;
  const int FishNone=-1,FishMouse=-2,FishKey=-3;
  int fishOwner=FishNone;
+ const float FishCatchCooldown=.3f,FishCatchDisplay=2.4f;
+ float fishCatchAt=-100f;
+ int fishCatchSpecies=-1;
+ readonly Texture2D[] fishCatchGlyphs=new Texture2D[3];
+ static bool FishCatchLocked(float now,float caughtAt)=>now<caughtAt+FishCatchCooldown;
+ bool FishCooling=>FishCatchLocked(Time.unscaledTime,fishCatchAt);
  bool FishingActive=>castLine.phase!=CastPhase.Idle;
  // Use the authored bay/stream surface bounds and reject the physical
  // pier and causeway planks, not just the narrower player navigation lane.
@@ -181,6 +195,17 @@ public partial class Pass {
    if(FishingActive)CancelFishing();
    return;
   }
+  // Discard presses during the lock; a held finger cannot start the next cast.
+  if(FishCooling){
+   fishOwner=FishNone;
+#if SKYPORT_LOCAL_QA
+   bool pressed=Input.GetKeyDown(KeyCode.F)||Input.GetMouseButtonDown(0);
+   for(int t=0;t<Input.touchCount;t++)
+    if(Input.GetTouch(t).phase==TouchPhase.Began&&FishButton.Contains(MapTouch(Input.GetTouch(t).position)))pressed=true;
+   if(pressed)Debug.Log(System.FormattableString.Invariant($"FISH_CATCH cooldown-blocked age={Time.unscaledTime-fishCatchAt:F3}"));
+#endif
+   return;
+  }
   if(!FishInput(out bool held)){
    if(FishingActive){CancelFishing();Talk("已收起鱼竿");}
    return;
@@ -188,7 +213,7 @@ public partial class Pass {
   if(!FishingActive){
    if(!held)return;
    if(blade.gameObject.activeSelf){fishOwner=FishNone;Talk("请先收起武器");return;}
-   fishOrigin=hero.position;fishNear=fishAimNear;fishFar=fishAimFar;
+   castLine.rodRank=Mathf.Clamp(life.fishing.rodRank,0,2);fishOrigin=hero.position;fishNear=fishAimNear;fishFar=fishAimFar;
    fishDirection=Flat(fishNear-fishOrigin).normalized;
    PrepareFishingGear();
   }
@@ -202,7 +227,13 @@ public partial class Pass {
    int i=castLine.species;
    bool caught=castLine.Collect(life.fishing,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
    CancelFishing();
-   if(caught){Talk(FishNames[i]+" +1 · 已放入鱼篓");Persist();}
+   if(caught){
+    fishCatchSpecies=i;fishCatchAt=Time.unscaledTime;
+    CatchFishGlyph(i);Persist();
+#if SKYPORT_LOCAL_QA
+    Debug.Log(System.FormattableString.Invariant($"FISH_CATCH collected species={i} quantity=1 total={life.fishing.fish[i]} time={fishCatchAt:F3}"));
+#endif
+   }
    else Talk("鱼篓已满或时间异常，已放生");
    return;
   }
@@ -278,21 +309,65 @@ public partial class Pass {
   }
   fishGlyph.SetPixels32(pixels);fishGlyph.Apply(false,true);return fishGlyph;
  }
+ // Species-specific native reward glyphs.
+ Texture2D CatchFishGlyph(int i){
+  if(fishCatchGlyphs[i])return fishCatchGlyphs[i];
+  const int n=96;
+  var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+  var pixels=new Color32[n*n];
+  Color back=i==0?Hex(0x7298ad):i==1?Hex(0x687d62):Hex(0x385d83);
+  Color belly=i==0?Hex(0xdce7e9):i==1?Hex(0xe2d8b1):Hex(0xa6c5d8);
+  float width=i==0?.13f:i==1?.19f:.16f;
+  for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+   float u=(x+.5f)/n,v=(y+.5f)/n,dx=(u-.54f)/.34f,dy=(v-.5f)/width;
+   float body=(1-Mathf.Sqrt(dx*dx+dy*dy))*width;
+   float tail=Mathf.Min(Mathf.Min(u-.075f,.25f-u),(.055f+(.25f-u)*.88f)-Mathf.Abs(v-.5f));
+   tail=Mathf.Min(tail,Mathf.Abs(v-.5f)-Mathf.Max(0,.105f-(u-.075f)*.85f));
+   float dorsal=Mathf.Min(Mathf.Min(u-.39f,.64f-u),.5f+width+.095f-Mathf.Abs(u-.49f)*.78f-v);
+   dorsal=Mathf.Min(dorsal,v-.5f);
+   float fin=Mathf.Min(Mathf.Min(u-.42f,.61f-u),v-(.5f-width-.07f+Mathf.Abs(u-.48f)*.6f));
+   fin=Mathf.Min(fin,.5f-v);
+   float shape=Mathf.Max(body,Mathf.Max(tail,Mathf.Max(dorsal,fin)));
+   Color c=Color.Lerp(belly,back,Mathf.Clamp01((v-.5f)/width*.8f+.43f));
+   if(body<0)c=back;
+   if(i==1&&body>0&&Mathf.Abs(v-.5f)<.085f&&Mathf.Sin(u*52)>.66f)c=Color.Lerp(c,back,.5f);
+   if(i==2&&body>0&&Mathf.Abs(v-.5f)<.022f)c=Color.Lerp(c,Hex(0xe5c45d),.7f);
+   if(body>0&&new Vector2(u-.77f,v-.54f).sqrMagnitude<.00065f)c=Hex(0x1b2834);
+   if(body>0&&new Vector2(u-.773f,v-.547f).sqrMagnitude<.00010f)c=Color.white;
+   c.a=Mathf.Clamp01(.5f+shape*n);pixels[y*n+x]=c;
+  }
+  tex.SetPixels32(pixels);tex.Apply(false,true);fishCatchGlyphs[i]=tex;return tex;
+ }
+ void DrawFishCatch(Rect a){
+  float age=Time.unscaledTime-fishCatchAt;
+  if(fishCatchSpecies<0||age>=FishCatchDisplay)return;
+  float alpha=Mathf.Min(Mathf.Clamp01(age*15f),Mathf.Clamp01((FishCatchDisplay-age)*5f));
+  float x=Mathf.Max(12,a.x-247),y=a.y-14-7*Mathf.SmoothStep(0,1,Mathf.Clamp01(age*6f));
+  Rect card=new Rect(x,y,230,70);
+  Box(card,new Color(.025f,.065f,.075f,.91f*alpha),11);
+  Box(card,new Color(.75f,.65f,.46f,.78f*alpha),11,1);
+  var old=GUI.color;GUI.color=new Color(1,1,1,alpha);
+  GUI.DrawTexture(new Rect(x+8,y+5,60,60),CatchFishGlyph(fishCatchSpecies),ScaleMode.ScaleToFit);
+  GUI.color=old;
+  Text(FishNames[fishCatchSpecies]+" ×1",x+73,y+26,21,new Color(.98f,.91f,.73f,alpha),false,150);
+  Text("已放入鱼篓",x+73,y+50,14,new Color(.7f,.87f,.81f,alpha),false,150);
+ }
  bool DrawFishingControl(){
   if(!AtFishingSpot)return false;
   var c=castLine;Rect a=FishButton,b=FishExit;
   bool held=fishOwner!=FishNone;
-  string label="钓鱼",hint=Handheld?"按住蓄力 · 松手抛竿":"按住 F · 松手抛竿";
+  string label="钓鱼",hint=Handheld?"长按选择鱼种 · 松手抛竿":"长按 F 选择鱼种";
   float meter=0;
   switch(c.phase){
-   case CastPhase.Charge:meter=c.power;label="抛竿";hint="蓄力 "+(int)(100*meter)+"%";break;
+   case CastPhase.Charge:meter=c.power;label="抛竿";hint=FishNames[c.TargetSpecies]+" · 蓄力 "+(int)(100*meter)+"%";break;
    case CastPhase.Flight:case CastPhase.Wait:label="等鱼";hint="等待鱼咬钩";break;
    case CastPhase.Bite:label="提竿";hint="咬钩了！";meter=1-c.elapsed/c.Window;break;
    case CastPhase.Reel:label=held?"松手卸力":"按住收线";hint=FishNames[c.species]+"  收线 "+(int)(100*c.progress)+"%";meter=c.tension;break;
   }
+  if(FishCooling){held=false;label="冷却";hint="收鱼成功";meter=0;}
   if(Handheld){
    float radius=92*.81f;var disc=new Rect(a.center.x-radius,a.center.y-radius,2*radius,2*radius);
-   Color baseColor=c.phase==CastPhase.Bite?new Color(.7f,.30f,.11f,.80f):held?new Color(.19f,.39f,.39f,.85f):new Color(.10f,.15f,.18f,.49f);
+   Color baseColor=FishCooling?new Color(.10f,.13f,.15f,.39f):c.phase==CastPhase.Bite?new Color(.7f,.30f,.11f,.80f):held?new Color(.19f,.39f,.39f,.85f):new Color(.10f,.15f,.18f,.49f);
    Box(disc,baseColor,radius);Box(disc,new Color(.9f,.92f,.88f,.45f),radius,1.4f);
    GUI.DrawTexture(new Rect(disc.center.x-radius*.65f,disc.center.y-radius*.65f,radius*1.3f,radius*1.3f),FishGlyph());
    Text(label,disc.x,disc.yMax-16,17,cream,true,disc.width);
@@ -304,22 +379,32 @@ public partial class Pass {
    Text(hint,a.x-100,a.y-39,16,cream,true,a.width+200);
    if(FishingActive){Box(new Rect(a.x,a.y-16,a.width,6),night,3);Box(new Rect(a.x,a.y-16,a.width*Mathf.Clamp01(meter),6),c.phase==CastPhase.Reel&&(meter<.22f||meter>.78f)?hot:mint,3);}
   }
+  DrawFishCatch(a);
   if(FishingActive){TabSurface(b,"收竿",false,18);}
   else if(Btn(b.x,b.y,b.width,b.height,"鱼篓",false)){page=13;}
   return true;
  }
  void FishBasketPanel(){
-  float w=640,h=385,x=(W-w)/2,y=(Ht-h)/2;
+  float w=640,h=460,x=(W-w)/2,y=(Ht-h)/2;
   Box(new Rect(0,0,W,Ht),new Color(.015f,.03f,.05f,.52f),0);
   Book(new Rect(x,y,w,h));Text("鱼篓",x+32,y+40,32,cream,false,350);
   if(Btn(x+w-81,y+14,60,54,"×")){page=0;return;}
   for(int i=0;i<3;i++){
-   int n=life.fishing.fish[i];float row=y+98+i*83;
-   Text(FishNames[i]+"  ×"+n,x+38,row+30,23,cream,false,w-230);
+   int n=life.fishing.fish[i];float row=y+90+i*76;
+   GUI.DrawTexture(new Rect(x+28,row+2,68,56),CatchFishGlyph(i),ScaleMode.ScaleToFit);
+   Text(FishNames[i]+"  ×"+n,x+104,row+30,23,cream,false,w-310);
    if(Btn(x+w-232,row,194,58,"出售  "+FishPrices[i]+" 金币",n>0)){
     if(SellFish(life.fishing,i,ref state.cash)){Talk("卖出 "+FishNames[i]+" +"+FishPrices[i]+" 金币");Persist();}
     else Talk("鱼篓没有可出售的鱼");
    }
   }
+  int rank=Mathf.Clamp(life.fishing.rodRank,0,2);
+  Box(new Rect(x+20,y+326,w-40,2),new Color(.75f,.65f,.46f,.55f),0);
+  Text("鱼竿 "+(rank+1)+" 阶",x+32,y+351,21,cream,false,350);
+  Text(rank==2?"最高阶 · 收线更稳定":"升级降低高价值鱼蓄力门槛 · 收线更稳定",x+32,y+380,15,mint,false,350);
+  if(rank<2&&Btn(x+w-232,y+342,194,58,"升级 "+RodPrices[rank]+" 金币",state.cash>=RodPrices[rank])){
+   if(UpgradeRod(life.fishing,ref state.cash)){Talk("鱼竿已升级至 "+(rank+2)+" 阶");Persist();}
+   else Talk("金币不足");
+  }else if(rank==2)Text("已满级",x+w-232,y+368,20,mint,true,194);
  }
 }

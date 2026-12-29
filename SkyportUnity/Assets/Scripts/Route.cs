@@ -56,6 +56,7 @@ public partial class Pass {
   if(v.id=="bed")return (Flat(p)-Flat(v.point)).sqrMagnitude<.14f;
   if(v.id=="home")return p.z< -50&&Abs(p.x)<1.25f;
   if(v.id=="gate")return p.z<=-6&&Abs(p.x)<1.3f;
+  if(v.id=="mine"&&p.z>2.48f)return false; // approach the actual entrance from its open front
   if(p.z< -49&&Abs(p.x)<4)return false;
   V q=At(p.x,p.z);
   float r=(v.point-q).sqrMagnitude;

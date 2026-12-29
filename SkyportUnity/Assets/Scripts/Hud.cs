@@ -227,6 +227,7 @@ public partial class Pass{
   if(hidden||cam==null||portrait==null||walletOpen)return;
   GUI.matrix=Matrix4x4.TRS(Origin,Quaternion.identity,new V(scale,scale,1));
   letters??=new GUIStyle(GUI.skin.label){font=font,padding=new RectOffset(0,0,0,0),wordWrap=false};
+  if(quarryPassage){DrawQuarryPassage();return;}
   if(nativeTitle){DrawPortTitle();return;}
   if(PrologueActive){DrawPrologue();return;}if(hurt>0)Box(new Rect(0,0,W,Ht),new Color(1,.18f,.06f,hurt*.32f),0);
   PageTurn();

@@ -20,6 +20,7 @@ public partial class Pass {
   if(!entrance)return false;
   var mine=Place("mine");return mine!=null&&(new V(x,0,z)-Flat(mine.point)).sqrMagnitude<=4.0f*4.0f;
  }
+ static bool AbsOldMineCheckpoint(float x,float z)=>TravelCheckpoint.Finite(x)&&TravelCheckpoint.Finite(z)&&Math.Abs(x+6)<3.0f&&Math.Abs(z-4)<2.7f;
  static float CheckpointAngle(float a)=>TravelCheckpoint.Finite(a)?Mathf.Repeat(a,360):0;
  // An active dungeon/visitor/boat is never serialized as a resumable instance.
  // Only the entrance/return point is allowed, and actual walkability is rechecked.
@@ -47,7 +48,10 @@ public partial class Pass {
  bool RestoreTravelCheckpoint(){
   var c=state.checkpoint;if(c==null||!c.Valid)return false;
   if(c.scene==TravelCheckpoint.Harbor){
-   if(!SafeHarborCheckpoint(c.x,c.z,c.mineEntrance))return false;
+   if(!SafeHarborCheckpoint(c.x,c.z,c.mineEntrance)){
+    if(!c.mineEntrance||AbsOldMineCheckpoint(c.x,c.z)==false||!SafeHarborCheckpoint(-6,2.3f,true))return false;
+    SetCheckpointPose(At(-6,2.3f),c.facing,c.view);CheckpointEvidence("harbor-mine-apron",-6,2.3f);return true;
+   }
    SetCheckpointPose(At(c.x,c.z),c.facing,c.view);
    CheckpointEvidence("harbor",c.x,c.z);return true;
   }

@@ -18,6 +18,50 @@ public partial class Pass {
   int n=r.ReadUInt16();if(n>512)throw new InvalidDataException("mesh string");
   return Encoding.UTF8.GetString(r.ReadBytes(n));
  }
+ // Submit the exact mine shader pass to a private target, without depending
+ // on scene-camera culling. This is only a GPU warmup, not a gameplay load.
+ readonly List<Material> mineWarmPasses=new();
+ void WarmMineDrawPasses(){
+#if UNITY_WEBGL && !UNITY_EDITOR
+  if(cam==null||InQuarry||mineWarmPasses.Count!=0)return;
+  var timer=System.Diagnostics.Stopwatch.StartNew();
+  RenderTexture target=null;Mesh sample=null;UnityEngine.Rendering.CommandBuffer commands=null;
+  var previous=RenderTexture.active;
+  try{
+   target=new RenderTexture(96,96,24,RenderTextureFormat.ARGB32){name="Mine shader pass warmup"};
+   if(!target.Create())throw new InvalidOperationException("mine warmup target");
+   sample=new Mesh{name="Mine shader warmup mesh"};
+   sample.vertices=new[]{new V(-.8f,-.8f,0),new V(-.8f,.8f,0),new V(.8f,.8f,0),new V(.8f,-.8f,0)};
+   sample.normals=new[]{V.back,V.back,V.back,V.back};
+   sample.tangents=new[]{new V4(1,0,0,1),new V4(1,0,0,1),new V4(1,0,0,1),new V4(1,0,0,1)};
+   sample.uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right};
+   sample.colors=new[]{Color.white,Color.white,Color.white,Color.white};
+   sample.triangles=new[]{0,1,2,0,2,3,2,1,0,3,2,0};sample.RecalculateBounds();
+   commands=new UnityEngine.Rendering.CommandBuffer{name="Mine shader pass warmup"};
+   commands.SetRenderTarget(target);
+   commands.ClearRenderTarget(true,true,Color.black);
+   var view=Matrix4x4.Translate(new V(0,0,-2));
+   var projection=GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-1,1,-1,1,.1f,8),true);
+   commands.SetViewProjectionMatrices(view,projection);
+   foreach(string name in new[]{"NaturalMine/NaturalMineLit","MineBosses/MineBossLit","NaturalMine/GrottoLit","NaturalMine/GrottoAir"}){
+    var shader=Resources.Load<Shader>(name);
+    if(shader==null||!shader.isSupported)throw new InvalidOperationException(name);
+    var mat=new Material(shader);mineWarmPasses.Add(mat);
+    commands.DrawMesh(sample,Matrix4x4.identity,mat,0,0);
+   }
+   Graphics.ExecuteCommandBuffer(commands);
+   Debug.Log("MINE_DRAW_WARM_SUBMITTED count="+mineWarmPasses.Count+" ms="+timer.ElapsedMilliseconds);
+  }catch(Exception e){
+   Debug.LogWarning("MINE_DRAW_WARM_FALLBACK "+e.GetType().Name+" "+e.Message);
+   foreach(var mat in mineWarmPasses)if(mat!=null)Destroy(mat);mineWarmPasses.Clear();
+  }finally{
+   if(commands!=null)commands.Release();
+   RenderTexture.active=previous;
+   if(target!=null){target.Release();Destroy(target);}
+   if(sample!=null)Destroy(sample);
+  }
+#endif
+ }
  bool TryBuildNaturalMine(){
   var raw=Resources.Load<TextAsset>("NaturalMine/mine-mesh");
   var nav=Resources.Load<TextAsset>("NaturalMine/mine-nav");

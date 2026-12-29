@@ -4,12 +4,12 @@ function check(ok) {
 }
 function read(value) {
   check(value && typeof value === 'object' && !Array.isArray(value))
-  check(Object.keys(value).every(k => k === 'fish' || k === 'lastCatchMs'))
-  const {fish, lastCatchMs = 0} = value
+  check(Object.keys(value).every(k => k === 'fish' || k === 'lastCatchMs' || k === 'rodRank'))
+  const {fish, lastCatchMs = 0, rodRank = 0} = value
   check(Array.isArray(fish) && fish.length === 3)
   for (const n of fish) check(Number.isInteger(n) && n >= 0 && n <= 9999)
   check(Number.isSafeInteger(lastCatchMs) && lastCatchMs >= 0)
-  return {fish, lastCatchMs}
+  check(Number.isInteger(rodRank) && rodRank >= 0 && rodRank <= 2); return {fish, lastCatchMs, rodRank}
 }
 
 // Each Persist is one catch, one NPC sale, one recipe or an unrelated save.
@@ -20,9 +20,17 @@ export function validate(oldLife, newLife, nowMs) {
     check(oldLife?.fishing == null)
     return 0
   }
+  // Preserve upgrades if an older client omits the new optional field.
+  if (!Object.hasOwn(newLife.fishing, 'rodRank') && before.rodRank > 0)
+    newLife.fishing.rodRank = before.rodRank
   const after = read(newLife.fishing)
   const changes = after.fish.map((n,i) => n - before.fish[i])
   check(changes.reduce((sum,n) => sum + Math.abs(n), 0) <= 1)
+  if (after.rodRank !== before.rodRank) {
+    check(after.rodRank === before.rodRank + 1 && changes.every(n => n === 0))
+    check(after.lastCatchMs === before.lastCatchMs)
+    return -[12,30][before.rodRank]
+  }
   if (changes.includes(1)) {
     check(Number.isSafeInteger(nowMs) && nowMs >= 0)
     check(after.lastCatchMs - before.lastCatchMs >= 4000)

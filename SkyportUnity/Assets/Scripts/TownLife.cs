@@ -53,6 +53,7 @@ public partial class Pass {
   }
   if(!present)lookFinger=-1;
  }
+ bool NearHarborMineCamera(V p)=>p.z> -3&&p.z<10&&Abs(p.x+7.4f)<6;
  void HarbourCamera(V p){
   V focus=p+V.up*1.13f;
   V localOffset=CameraOrbitOffset(new V(.71f,1.04f,-4.12f));V offset=View*localOffset;

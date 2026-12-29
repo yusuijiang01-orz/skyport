@@ -75,11 +75,11 @@ public partial class Pass:MonoBehaviour{
 #if !UNITY_WEBGL || UNITY_EDITOR
   if(!checking)playerAudio=gameObject.AddComponent<HarborPlayback>();
 #endif
-  if(!checking)RoomLabPrepare();InitLight();MarketStart();
+  if(!checking){RoomLabPrepare();PrepareQuarryCover();}InitLight();MarketStart();
   // Harbor footprints are static after World; bake the exact same navigation grid before accepting input.
   if(!checking)BakeWalk();
   if(!checking&&LoadCapital())StartCapitalLife();
-  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();if(!checking)WarmCapitalRenderAtBoot();
+  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();if(!checking){WarmCapitalRenderAtBoot();WarmMineDrawPasses();}
 #if UNITY_STANDALONE && !UNITY_EDITOR
   if(!checking&&!Array.Exists(Environment.GetCommandLineArgs(),arg=>arg=="-panel"||arg=="-preview")){
    nativeTitle=true;PortPanorama();return;
@@ -157,7 +157,7 @@ public partial class Pass:MonoBehaviour{
   if(CapitalExploring){CapitalCamera(p);return;}
   if(RoomLabInside(p))RoomLabCamera(p);else HarbourCamera(p);
   RoomLabObserve();
-  if(!OnCauseway&&p.z>=-2&&orbit==0&&Abs(cameraPitch)<.001f){cam.transform.position=p+new V(.77f,2.05f+Max(0,Floor(p.x,p.z-4)-p.y)*.42f,-4.15f);cam.transform.rotation=Quaternion.Euler(10.5f,.4f,0);}
+  if(!OnCauseway&&p.z>=-2&&!NearHarborMineCamera(p)&&orbit==0&&Abs(cameraPitch)<.001f){cam.transform.position=p+new V(.77f,2.05f+Max(0,Floor(p.x,p.z-4)-p.y)*.42f,-4.15f);cam.transform.rotation=Quaternion.Euler(10.5f,.4f,0);}
   if(inspect&&(!Inside||p.z> -55.1f)){
 
    cam.transform.position=p+new V(.035f,1.32f,-1.53f);
@@ -206,6 +206,7 @@ public partial class Pass:MonoBehaviour{
  }
  void Update(){
   AudioTick();
+  if(quarryPassage)return;
   if(nativeTitle){TitleInput();return;}
   if(reliefPending){ReceiveRelief();return;}
   if(checking||probe||walletOpen)return;

@@ -293,7 +293,12 @@ public partial class Pass {
    V p=MinePosition+back*t;
    if(Below&&p.z>=144&&p.z<230&&Abs(p.x)<15)continue;
    if(naturalMine&&Below&&quarryStage==3&&!QuarryClear&&p.z<MineThirdEntry+.32f)return Max(.18f,t-.22f);
-   if(naturalMine?!OnMineSpan(p.x,p.z)&&!naturalNav.Surface(p.x,p.z,.05f):!RouteRules.FloorAt(p.x,p.z))return Max(1.45f,t-.2f);
+   // The walkable floor alone is wider than the authored rock at eye height.
+   // In the upper mine keep an inward camera margin and never force a minimum
+   // lens distance through a nearby wall; the view/control yaw is unchanged.
+   bool upper=naturalMine&&p.z<DeepCourse.Start;
+   if(naturalMine?!OnMineSpan(p.x,p.z)&&!naturalNav.Surface(p.x,p.z,upper?.80f:.05f):!RouteRules.FloorAt(p.x,p.z))
+    return upper?Max(.35f,t-.35f):Max(1.45f,t-.2f);
   }
   return limit;
  }
@@ -346,6 +351,7 @@ public partial class Pass {
   focus-=V.up*(jumpLift*.62f);
   float h=naturalMine?(distance<2.6f?1.85f:boss!=null&&(!Below||assist)?1.75f:1.45f):(distance<2.6f?2.65f:2.5f);float pitch=CameraGestureRules.ConfinedPitch(cameraPitch);
   h=Clamp(h+Tan(pitch*Deg2Rad)*distance,.42f,naturalMine?1.85f:3.3f);
+  if(naturalMine&&MinePosition.z<DeepCourse.Start&&distance<2.75f)h=Min(h,1.12f);
   V eye=eyeFocus+back*distance;
   if(Below&&MinePosition.z>DeepCourse.Start){
    float z=eye.z-MineOrigin.z;

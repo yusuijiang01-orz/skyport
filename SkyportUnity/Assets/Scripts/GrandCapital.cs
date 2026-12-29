@@ -472,7 +472,7 @@ public partial class Pass {
    Text("向南过桥 · 返回白帆码头",w/2-194,178,21,cream,true,388);
    CapitalNearbyInteraction();
   }else if(CapitalNear(CapitalMineDoor,5.5f)){
-   if(Btn(w/2-145,h-208,290,56,CanEnterQuarry?"进入矿洞":"下一轮 "+Seconds(life.quarryReady)+" 秒",true)&&CanEnterQuarry)CapitalEnterMine();
+   if(Btn(w/2-145,h-208,290,56,CanEnterQuarry?"进入矿洞":"下一轮 "+Seconds(life.quarryReady)+" 秒",true)&&CanEnterQuarry){trial=0;RequestQuarryEntry();}
   }else CapitalNearbyInteraction();
  }
 }

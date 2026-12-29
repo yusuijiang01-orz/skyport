@@ -19,7 +19,7 @@ public partial class Pass {
   if(Btn(x+630,y+14,60,48,"×")){page=5;return;}
   for(int i=0;i<10;i++){
    if(Btn(x+20+i%2*345,y+80+i/2*82,336,66,(i+1)+" · "+trials[i],i==0)&&CanEnterQuarry){
-    trial=i;EnterQuarry();return;
+    trial=i;if(i==0)RequestQuarryEntry();else EnterQuarry();return;
    }
   }
  }
