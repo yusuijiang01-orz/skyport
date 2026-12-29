@@ -20,8 +20,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download skyport-webgl-local-1aea76c --repo "$GITHUB_REPOSITORY" --pattern candidate.zip --dir payload
-          echo '385ac9cb25f8ea0f8bd73003eef0d37540123cd0329ce1c876aa9618dd338d80  payload/candidate.zip' | sha256sum -c -
+          gh release download skyport-webgl-local-70c8c55 --repo "$GITHUB_REPOSITORY" --pattern candidate.zip --dir payload
+          echo '15434a4999440314cbe3b162eaf26d1953ef6ff7693d5b33ba85dbadd811ffa9  payload/candidate.zip' | sha256sum -c -
           unzip -q payload/candidate.zip -d candidate
       - name: Verify and reconstruct guest site
         run: python3 tools/cloud-patch/guest_pages.py candidate server site
