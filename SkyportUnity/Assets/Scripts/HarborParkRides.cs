@@ -68,7 +68,8 @@ public partial class Pass {
  }
  void PositionCarousel(float t){
   float a=t*360;carouselDeck.localRotation=Quaternion.Euler(0,a,0);
-  for(int i=0;i<carouselSeats.Length;i++){Quaternion rot=Quaternion.Euler(0,a+45*i,0);carouselSeats[i].localPosition=rot*V.forward*CarouselRadius+V.up*(.52f+.27f*Sin(t*4*PI+i*.84f));carouselSeats[i].localRotation=rot;}
+  for(int i=0;i<carouselSeats.Length;i++){Quaternion rot=Quaternion.Euler(0,a+45*i,0);carouselSeats[i].localPosition=rot*V.forward*CarouselRadius+V.up*(.52f+.27f*Sin(t*4*PI+i*.84f));// Positive angular motion is tangential (+90 degrees), not radial. The seat, face and passenger share this heading.
+   carouselSeats[i].localRotation=rot*Quaternion.Euler(0,90,0);}
  }
  void CreateDropTower(){
   var root=Node("Thirty metre drop tower",parkRoot,dropCenter+V.up*CapitalOrigin.y);Color frame=Hex(0x3d5861),g=Hex(0xddae62),red=Hex(0xad3b3c),stone=Hex(0xc7b9a8);

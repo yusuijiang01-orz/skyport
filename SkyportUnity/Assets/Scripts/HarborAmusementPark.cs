@@ -228,7 +228,7 @@ public partial class Pass {
   V tremor=car.up*j*Sin(travel*2*PI/.90f)+car.right*j*.38f*Sin(travel*4.3f);
   var eye=Seat(new V(0,1.34f,.02f));
   if(coasterFirst){cam.transform.SetPositionAndRotation(eye+tremor,look);}
-  else{V pos=otherRide==ParkRide.Carousel?eye+look*new V(1.9f,.72f,2.8f):eye-look*V.forward*3.4f+car.up*1.10f;cam.transform.SetPositionAndRotation(pos+tremor,look);cam.transform.LookAt(eye+car.forward*.18f);}
+  else{V pos=otherRide==ParkRide.Carousel?eye+look*new V(-1.9f,.72f,2.8f):eye-look*V.forward*3.4f+car.up*1.10f;cam.transform.SetPositionAndRotation(pos+tremor,look);cam.transform.LookAt(eye+car.forward*.18f);}
  }
  void CoasterInput(){
   if(Input.GetKeyDown(KeyCode.V))ToggleCoasterView();
@@ -344,6 +344,15 @@ public partial class Pass {
    if(Quaternion.Angle(before,cam.transform.rotation)<50)throw new System.Exception("Look");
    ToggleCoasterView();if(coasterFirst)throw new System.Exception("View toggle");
    LeaveCoaster();if(CoasterRiding||V.Distance(hero.position,At(coasterBoard.x,coasterBoard.z))>.08f)throw new System.Exception("Exit");
+   int tangentChecks=0;float tangentMin=1;
+   foreach(float phase in new[]{0f,.031f,.125f,.37f,.72f,.999f,1f,2.84f,3f}){
+    PositionCarousel(phase);V[] start=new V[8],forward=new V[8];
+    for(int i=0;i<8;i++){start[i]=carouselSeats[i].position;forward[i]=Flat(carouselSeats[i].forward).normalized;}
+    PositionCarousel(phase+.0005f);
+    for(int i=0;i<8;i++){V direction=Flat(carouselSeats[i].position-start[i]).normalized;float dot=V.Dot(direction,forward[i]);
+     tangentMin=Min(tangentMin,dot);if(dot<.999f)throw new System.Exception("Seat direction is not the forward tangent");tangentChecks++;}
+   }
+   PositionCarousel(0);Debug.Log("PARK_CAROUSEL_TANGENT_PASS checks="+tangentChecks+" minimumDot="+tangentMin);
    foreach(var id in new[]{ParkRide.Carousel,ParkRide.Drop,ParkRide.Wheel}){
     V p=OtherBoard(id);hero.position=At(p.x,p.z);
     if(!Free(p.x,p.z)||OtherNear!=id)throw new System.Exception("ride station "+id);
@@ -351,7 +360,10 @@ public partial class Pass {
     otherAge=id==ParkRide.Drop?14:otherDuration*.5f;OtherPose(0);
     if(id==ParkRide.Drop&&Abs(dropHeight-30)>.001f)throw new System.Exception("drop height");
     if(id==ParkRide.Wheel&&(Abs(wheelCabins[0].up.y-1)>.01f||wheelCabins[0].position.y<CapitalOrigin.y+50))throw new System.Exception("wheel upright top");
-    if(id==ParkRide.Carousel&&carouselSeats.Length!=8)throw new System.Exception("eight seats");
+    if(id==ParkRide.Carousel){
+     if(carouselSeats.Length!=8||V.Dot(hero.forward,carouselSeats[carouselChoice].forward)<.9999f)throw new System.Exception("mounted passenger tangent");
+     Debug.Log("PARK_CAROUSEL_RIDER_TANGENT_PASS");
+    }
     ParkEvidence("03-"+id);
     LeaveOtherRide();if(ParkRiding||V.Distance(hero.position,At(p.x,p.z))>.08f)throw new System.Exception("dismount "+id);
     Debug.Log("PARK_RIDE_PASS "+id);
