@@ -3,66 +3,195 @@ using static UnityEngine.Mathf;
 using static Form;
 using V=UnityEngine.Vector3;
 public partial class Pass {
- void SeatShell(Form f,Color body,Color cushion){
-  int n=32,start=f.pts.Count;float[] radii={.42f,.65f,.76f,.76f,.64f},heights={.15f,.24f,.49f,.79f,.79f};
-  for(int ring=0;ring<5;ring++)for(int i=0;i<n;i++){
-   float a=2*PI*i/n,rr=radii[ring],y=heights[ring]-Max(0,Cos(a))*.25f*(ring>=3?1:0);
-   f.Add(new V(Sin(a)*rr,y,Cos(a)*rr),ring==4?cushion:body);
+ // Carousel craftsmanship: continuous indexed forms, distinct enamel, timber and brass finishes.
+ static V CarouselPolar(float a,float radius,float y)=>new V(Sin(a)*radius,y,Cos(a)*radius);
+ static void CarProfile(Form f,int sides,System.Func<int,float,V> position,int rings,System.Func<int,float,Color> color){
+  int start=f.pts.Count;
+  for(int j=0;j<rings;j++)for(int i=0;i<sides;i++){
+   float a=2*PI*i/sides;f.Add(position(j,a),color(j,a),i/(float)sides,j/(float)(rings-1));
+   if(j>0){int u=start+j*sides+i,v=start+j*sides+(i+1)%sides;f.Join(u-sides,v-sides,v,u);}
   }
-  for(int ring=1;ring<5;ring++)for(int i=0;i<n;i++){
-   int j=start+ring*n+i,k=start+ring*n+(i+1)%n;f.Join(j-n,k-n,k,j);
+ }
+ static void CarLathe(Form f,Color c,int sides,params (float y,float r)[] profile){
+  CarProfile(f,sides,(j,a)=>CarouselPolar(a,profile[j].r,profile[j].y),profile.Length,(j,a)=>c);
+ }
+ static void CarEll(Form f,V center,V size,Color c,int n=24,Quaternion q=default){
+  if(q==default)q=Quaternion.identity;
+  float extent=Max(size.x,Max(size.y,size.z));n=Min(n,extent>.5f?28:extent>.24f?24:extent>.12f?18:12);int rings=n/2+1;
+  CarProfile(f,n,(j,a)=>{
+   float v=Lerp(-PI*.5f+.008f,PI*.5f-.008f,j/(float)(rings-1));
+   return center+q*new V(size.x*Cos(v)*Sin(a),size.y*Sin(v),size.z*Cos(v)*Cos(a));
+  },rings,(j,a)=>c);
+ }
+ static void CarTube(Form f,System.Func<float,V> curve,float radius,Color color,int segments=20,int sides=8,float endRadius=-1){
+  int first=f.pts.Count;V oldU=V.zero;
+  for(int j=0;j<=segments;j++){
+   float t=j/(float)segments;V p=curve(t),dir=(curve(Min(1,t+.001f))-curve(Max(0,t-.001f))).normalized;
+   V u=j==0?V.Cross(dir,Abs(dir.y)>.92f?V.forward:V.up).normalized:(oldU-dir*V.Dot(oldU,dir)).normalized;
+   if(u.sqrMagnitude<.01f)u=V.Cross(dir,V.right).normalized;oldU=u;V v=V.Cross(dir,u);
+   float r=endRadius<0?radius:Lerp(radius,endRadius,t);
+   for(int i=0;i<sides;i++){float a=i*2*PI/sides;f.Add(p+r*(u*Cos(a)+v*Sin(a)),color,t,i/(float)sides);}
+   if(j>0)for(int i=0;i<sides;i++){int k=first+j*sides+i,l=first+j*sides+(i+1)%sides;f.Join(k-sides,l-sides,l,k);}
   }
-  f.RoundProp(new V(0,.49f,-.03f),new V(.59f,.14f,.48f),cushion,24);
-  f.RoundProp(new V(0,.79f,-.41f),new V(.57f,.34f,.16f),cushion,24);
-  f.PropPipe(new V(-.49f,.93f,.30f),new V(.49f,.93f,.30f),.035f,.035f,Hex(0xdbac66),12);
+ }
+ static V CarBezier(V a,V b,V c,V d,float t){float u=1-t;return a*u*u*u+b*3*u*u*t+c*3*u*t*t+d*t*t*t;}
+ void SeatShell(Form f,Form trim,Color body,Color cushion,Color gold){
+  // A deep, double-walled cast-enamel chariot with an open foot well, not a solid ball.
+  float[] rs={.01f,.40f,.57f,.72f,.76f,.75f,.69f,.59f,.48f,.01f};
+  float[] ys={.20f,.20f,.27f,.43f,.70f,.78f,.76f,.57f,.38f,.38f};
+  CarProfile(f,40,(j,a)=>{
+   float rear=Max(0,-Cos(a)),front=Max(0,Cos(a));float lip=(j>=3&&j<=7)?(.13f*rear-.16f*front):0;
+   return new V(Sin(a)*rs[j],ys[j]+lip,Cos(a)*rs[j]*1.06f);
+  },rs.Length,(j,a)=>j>=7?Hex(0x63343b):body);
+  CarEll(f,new V(0,.48f,-.12f),new V(.52f,.105f,.42f),cushion,28);
+  CarEll(f,new V(0,.80f,-.48f),new V(.53f,.36f,.13f),cushion,28);
+  // Upholstery welting and curved safety bar use actual contact geometry.
+  CarTube(trim,t=>{float a=t*2*PI;return new V(Sin(a)*.755f,.78f+.13f*Max(0,-Cos(a))-.16f*Max(0,Cos(a)),Cos(a)*.797f);},.032f,gold,48,8);
+  foreach(float side in new[]{-1f,1f}){
+   CarTube(trim,t=>CarBezier(new V(side*.48f,.75f,-.30f),new V(side*.55f,1.0f,-.05f),new V(side*.47f,1.02f,.43f),new V(side*.31f,1.03f,.43f),t),.034f,gold,14,10);
+   CarEll(trim,new V(side*.55f,.49f,0),new V(.065f,.12f,.12f),gold,16);
+   CarTube(trim,t=>{float a=t*PI*2;return new V(side*.543f,.49f+Sin(a)*.105f,Cos(a)*.11f);},.014f,gold,18,6);
+  }
+  CarTube(trim,t=>new V(Lerp(-.31f,.31f,t),1.03f,.43f),.035f,gold,4,12);
  }
  void CreateCarousel(){
-  float h=CapitalOrigin.y;var root=Node("Emoji carousel",parkRoot,carouselCenter+V.up*h);
-  Color red=Hex(0xa7343b),g=Hex(0xdeaf65),creamStone=Hex(0xffe5ba),teal=Hex(0x347b81),dark=Hex(0x303a4b);
-  var baseArt=new Form();baseArt.PropPipe(V.zero,V.up*.17f,4.9f,4.9f,Hex(0xc8b594),64);
-  baseArt.PropPipe(V.up*.17f,V.up*.27f,4.78f,4.78f,g,64);baseArt.PropPipe(V.zero,V.up*4.87f,.36f,.24f,teal,32);
-  for(int k=0;k<8;k++)baseArt.PropPipe(V.up*(.5f+k*.51f),V.up*(.58f+k*.51f),.52f,.52f,g,32);
-  baseArt.Finish("Carousel carved base",root,parkPaint);
-  var plat=new Form();plat.PropPipe(V.up*.27f,V.up*.45f,4.64f,4.64f,red,64);plat.PropPipe(V.up*.45f,V.up*.48f,4.44f,4.44f,creamStone,64);
-  for(int i=0;i<64;i++){float a=2*PI*i/64;V r=new(Sin(a),0,Cos(a));plat.Block(r*4.57f+V.up*.39f,new V(.23f,.16f,.075f),i%2==0?g:teal,Quaternion.Euler(0,a*Rad2Deg,0));}
-  carouselDeck=plat.Finish("Rotating platform",root,parkPaint);
-  var roof=new Form();var bulbs=new Form();
-  for(int i=0;i<48;i++){
-   float a=i*2*PI/48,b=(i+1)*2*PI/48;V P(float t,float r,float y)=>new(Sin(t)*r,y,Cos(t)*r);Color c=(i/3)%2==0?red:creamStone;
-   roof.Quad(P(a,.6f,5.7f),P(b,.6f,5.7f),P(b,3.5f,4.92f),P(a,3.5f,4.92f),c);
-   roof.Quad(P(a,3.5f,4.92f),P(b,3.5f,4.92f),P(b,4.82f,4.48f),P(a,4.82f,4.48f),c);
-   roof.PropPipe(P(a,4.82f,4.46f),P(b,4.82f,4.46f),.115f,.115f,g,8,false);bulbs.RoundProp(P(a,4.82f,4.35f),V.one*.095f,Hex(0xffdc83),10);
+  const int bays=16;
+  float h=CapitalOrigin.y;var root=Node("Gilded storybook carousel",parkRoot,carouselCenter+V.up*h);
+  Color red=Hex(0x832439),gold=Hex(0xba813c),paleGold=Hex(0xe4b768),ivory=Hex(0xe9d6b2),blue=Hex(0x205275),deepBlue=Hex(0x163a59),wood=Hex(0x805034),dark=Hex(0x4f2930);
+  var enamelFinish=ParkFinish(.08f,.48f,.018f,.19f);var brassFinish=ParkFinish(.48f,.56f,.016f,.20f);var timberFinish=ParkFinish(.012f,.25f,.032f,.14f);
+  var baseArt=new Form();var baseGold=new Form();
+  CarLathe(baseArt,ivory,96,(0,4.79f),(.04f,4.9f),(.14f,4.90f),(.18f,4.83f),(.21f,4.78f),(.22f,.01f));
+  CarLathe(baseGold,gold,96,(.045f,4.905f),(.075f,4.92f),(.105f,4.905f));
+  CarLathe(baseGold,gold,96,(.173f,4.835f),(.195f,4.85f),(.212f,4.79f));
+  baseArt.Finish("Ivory plinth",root,enamelFinish);baseGold.Finish("Bronze foundation mouldings",root,brassFinish);
+  var plat=new Form();var edge=new Form();var floor=new Form();
+  CarLathe(plat,red,96,(.22f,4.76f),(.26f,4.79f),(.41f,4.79f),(.46f,4.70f),(.47f,4.49f));
+  CarLathe(edge,gold,96,(.245f,4.80f),(.272f,4.82f),(.30f,4.80f));
+  CarLathe(edge,paleGold,96,(.414f,4.80f),(.443f,4.80f),(.466f,4.72f));
+  // Radial parquet with a narrow dark seam and alternating grain-toned boards.
+  CarLathe(floor,Hex(0x563621),96,(.479f,4.69f),(.479f,.001f));
+  for(int i=0;i<96;i++){float a=i*2*PI/96,b=(i+1)*2*PI/96;float rr=4.69f;
+   Color c=Color.Lerp(wood,Hex(0xb98150),.19f+.16f*Sin(i*2.41f)+.09f*Cos(i*.81f));
+   floor.Quad(CarouselPolar(a+.002f,.02f,.48f),CarouselPolar(a+.002f,rr,.48f),CarouselPolar(b-.002f,rr,.48f),CarouselPolar(b-.002f,.02f,.48f),c);
   }
-  roof.RoundProp(V.up*5.78f,new V(.62f,.35f,.62f),g,24);roof.PropPipe(V.up*5.9f,V.up*6.63f,.16f,.04f,g,14);roof.Finish("Scalloped canopy",root,parkPaint);bulbs.Finish("Carousel rim bulbs",root,lamps);
-  carouselSeats=new Transform[8];Color[] color={Hex(0xffbe29),Hex(0xf5f0fa),Hex(0xffb629),Hex(0xffc93d),Hex(0xef914f),Hex(0x78b759),Hex(0xf3eada),Hex(0xe34848)};
-  Color ink=Hex(0x3a2639),pink=Hex(0xe96889),blue=Hex(0x51b8fa);
+  for(int k=0;k<32;k++){float a=(k+.5f)*2*PI/32;Quaternion q=Quaternion.Euler(0,a*Rad2Deg,0);
+   V P(float x,float y,float z)=>q*new V(x,y,z);
+   CarTube(edge,t=>P(Lerp(-.33f,.33f,t),.355f+.047f*Sin(t*2*PI),4.797f),.015f,paleGold,10,6);
+   CarEll(edge,P(0,.355f,4.81f),new V(.034f,.046f,.025f),gold,12,q);
+  }
+  carouselDeck=plat.Finish("Rotating lacquer platform",root,enamelFinish);edge.Finish("Gilded rim inlays",carouselDeck,brassFinish);floor.Finish("Radial walnut parquet",carouselDeck,timberFinish);
+  // Central drum, richly framed blue panels and molded pilasters.
+  var drum=new Form();var drumGold=new Form();var pole=new Form();var lampsArt=new Form();
+  CarLathe(drum,ivory,72,(.48f,.91f),(.56f,1.00f),(.64f,1.00f),(.73f,.84f),(.86f,.78f),(3.86f,.78f),(4.01f,.91f),(4.16f,1.04f),(4.33f,1.23f),(4.61f,1.23f));
+  foreach(float y in new[]{.58f,.79f,3.84f,4.08f,4.33f})CarLathe(drumGold,gold,64,(y-.04f,y<1?.94f:1.02f),(y,y<1?.99f:1.08f),(y+.035f,y<1?.94f:1.02f));
+  for(int k=0;k<8;k++){float a=k*PI/4;Quaternion q=Quaternion.Euler(0,a*Rad2Deg,0);V P(float x,float y,float z)=>q*new V(x,y,z);
+   CarEll(drum,P(0,2.28f,.77f),new V(.26f,1.18f,.085f),deepBlue,24,q);
+   CarTube(drumGold,t=>{float th=t*PI*2;return P(.29f*Sin(th),2.28f+1.20f*Cos(th),.855f);},.04f,gold,32,8);
+   CarTube(drumGold,t=>P(.32f,.86f+2.96f*t,.65f),.052f,paleGold,8,10);
+   CarTube(drumGold,t=>P(-.32f,.86f+2.96f*t,.65f),.052f,paleGold,8,10);
+  }
+  drum.Finish("Cream and sapphire center drum",carouselDeck,enamelFinish);drumGold.Finish("Carved center frames",carouselDeck,brassFinish);
+  // Fixed-length brass drive poles on the rotating deck: seats slide independently.
   for(int i=0;i<8;i++){
-   var f=new Form();SeatShell(f,color[i],i==1?pink:teal);
-   if(i==0){
-    f.RoundProp(new V(0,.48f,.55f),new V(.62f,.42f,.30f),color[i],32);
-    f.RoundProp(new V(0,.44f,.825f),new V(.37f,.20f,.10f),ink,20);f.RoundProp(new V(0,.50f,.903f),new V(.30f,.055f,.025f),Color.white,20);
-    foreach(float s in new[]{-1f,1f}){
-     f.Beam(new V(s*.09f,.67f,.805f),new V(s*.24f,.74f,.785f),.041f,ink);f.Beam(new V(s*.24f,.74f,.785f),new V(s*.39f,.67f,.745f),.041f,ink);
-     f.RoundProp(new V(s*.49f,.48f,.76f),new V(.10f,.19f,.08f),blue,18,0,Quaternion.Euler(0,0,s*25));
-    }
-   }else if(i==1){
-    f.RoundProp(new V(0,.8f,.64f),new V(.42f,.47f,.33f),Color.white,24);f.RoundProp(new V(0,.59f,.88f),new V(.29f,.19f,.16f),Hex(0xf5a6bf),20);
-    f.PropPipe(new V(0,1.13f,.71f),new V(0,1.63f,.78f),.13f,.012f,g,20);
-    for(int j=0;j<6;j++)f.RoundProp(new V(-.29f-j*.025f,.98f-j*.09f,.60f-j*.05f),new V(.15f,.23f,.14f),j%2==0?pink:blue,16);
-    foreach(float s in new[]{-1f,1f}){f.PropPipe(new V(s*.24f,1.07f,.62f),new V(s*.34f,1.39f,.58f),.115f,.012f,Color.white,14);f.RoundProp(new V(s*.29f,.87f,.86f),V.one*.06f,ink,14);}
-   }else{
-    foreach(float s in new[]{-1f,1f}){
-     if(i==2){f.RoundProp(new V(s*.22f,.76f,.68f),new V(.13f,.14f,.06f),pink,18);f.RoundProp(new V(s*.35f,.76f,.63f),new V(.13f,.14f,.06f),pink,18);f.Block(new V(s*.285f,.68f,.69f),new V(.18f,.18f,.07f),pink,Quaternion.Euler(0,0,45));}
-     else if(i==3){f.RoundProp(new V(s*.25f,.73f,.70f),new V(.22f,.14f,.07f),ink,20);f.Beam(new V(s*.16f,.77f,.766f),new V(s*.32f,.82f,.74f),.026f,steelRide);}
-     else if(i==4){f.PropPipe(new V(s*.48f,.80f,.24f),new V(s*.53f,1.22f,.28f),.19f,.01f,color[i],14);f.RoundProp(new V(s*.24f,.72f,.70f),new V(.07f,.095f,.045f),ink,18);}
-     else if(i==5){f.RoundProp(new V(s*.49f,.93f,.37f),new V(.24f,.24f,.21f),color[i],24);f.RoundProp(new V(s*.49f,1,.53f),new V(.13f,.14f,.08f),Color.white,20);f.RoundProp(new V(s*.49f,1.02f,.60f),V.one*.055f,ink,14);}
-     else if(i==6){f.RoundProp(new V(s*.53f,.96f,.20f),new V(.24f,.23f,.18f),ink,24);f.RoundProp(new V(s*.25f,.71f,.70f),new V(.17f,.15f,.055f),ink,18);f.RoundProp(new V(s*.25f,.73f,.75f),V.one*.036f,Color.white,12);}
-     else {f.PropPipe(new V(s*.63f,.15f,0),new V(s*.63f,.8f,.12f),.13f,.07f,steelRide,16);f.RoundProp(new V(s*.26f,.62f,.69f),new V(.15f,.14f,.055f),blue,20);}
-    }
-    f.RoundProp(new V(0,.48f,.72f),new V(i==5?.35f:.24f,.065f,.04f),ink,18);
+   Quaternion q=Quaternion.Euler(0,i*45f,0);V center=q*V.forward*CarouselRadius+q*V.right*(-.64f);
+   pole.PropPipe(center+V.up*.51f,center+V.up*4.48f,.066f,.066f,gold,18);
+   for(int j=0;j<2;j++){float y=j==0?.58f:4.38f;CarEll(pole,center+V.up*y,new V(.13f,.125f,.13f),paleGold,16);}
+   // Continuous helix, real brass fluting without disconnected rings.
+   CarTube(pole,t=>center+new V(.07f*Sin(t*PI*42),.70f+t*3.52f,.07f*Cos(t*PI*42)),.011f,paleGold,168,6);
+  }
+  // Tie the posts into the overhead mechanism with solid structural connections.
+  var beam=new Form();CarLathe(beam,dark,72,(4.435f,3.91f),(4.50f,3.91f),(4.50f,3.72f),(4.435f,3.72f),(4.435f,3.91f));
+  for(int i=0;i<8;i++){Quaternion q=Quaternion.Euler(0,i*45f,0);V end=q*V.forward*CarouselRadius+q*V.right*(-.64f);beam.Beam(q*V.forward*.9f+V.up*4.47f,end+V.up*4.47f,.12f,dark,.18f);}
+  beam.Finish("Canopy drive frame",carouselDeck,enamelFinish);
+  pole.Finish("Spiral travelling brass poles",carouselDeck,brassFinish);
+  // Curved sixteen-gore canopy: cream and burgundy enamel with shaped lower valance.
+  var roof=new Form();var fascia=new Form();var roofGold=new Form();
+  for(int k=0;k<bays;k++){
+   float mid=(k+.5f)*2*PI/bays,half=PI/bays;
+   V P(float u,float r,float y)=>CarouselPolar(mid+u*half,r,y);
+   int st=roof.pts.Count;const int rows=13,cols=11;
+   for(int r=0;r<rows;r++)for(int c=0;c<cols;c++){
+    float t=r/(rows-1f),u=Lerp(-1,1,c/(cols-1f));
+    float rad=Lerp(.285f,4.79f,t),y=4.86f+1.34f*Pow(1-t,.78f)-.115f*Sin(PI*t);
+    y+=.11f*Cos(u*PI*.5f)*Sin(t*PI);
+    roof.Add(P(u,rad,y),k%2==0?red:ivory);
+    if(r>0&&c>0){int i=st+r*cols+c;roof.Join(i-cols-1,i-1,i,i-cols);}
    }
-   f.PropPipe(new V(0,.48f,-.58f),new V(0,4.0f,-.58f),.043f,.043f,g,12);
-   carouselSeats[i]=f.Finish("Sculpted emoji "+carouselNames[i],root,parkPaint);
+   CarTube(roofGold,t=>P(-1,Lerp(.285f,4.79f,t),4.875f+1.34f*Pow(1-t,.78f)-.115f*Sin(PI*t)),.031f,gold,22,8);
+   int f0=fascia.pts.Count;
+   for(int j=0;j<=16;j++){float u=Lerp(-1,1,j/16f),scallop=Cos(u*PI*.5f);
+    Color c=ivory;fascia.Add(P(u,4.79f,4.87f),c);fascia.Add(P(u,4.83f,4.45f-.23f*scallop),c);
+    if(j>0){int i=f0+j*2;fascia.Join(i-2,i-1,i+1,i);}
+   }
+   CarTube(roofGold,t=>{float u=Lerp(-1,1,t);return P(u,4.865f,4.45f-.23f*Cos(u*PI*.5f));},.045f,gold,20,9);
+   CarTube(roofGold,t=>P(Lerp(-1,1,t),4.84f,4.85f),.037f,paleGold,12,8);
+   Quaternion q=Quaternion.Euler(0,mid*Rad2Deg,0);V F(float x,float y,float z)=>q*new V(x,y,z);
+   // Deep raised cartouche, polished blue/red enamel jewel and scrolling crest.
+   Color enamel=k%2==0?blue:red;
+   CarEll(fascia,F(0,4.83f,4.92f),new V(.49f,.41f,.078f),enamel,28,q);
+   CarTube(roofGold,t=>{float a=t*2*PI;return F(.53f*Sin(a),4.83f+.45f*Cos(a),4.985f);},.052f,gold,36,8);
+   CarTube(roofGold,t=>{float a=t*2*PI;return F(.43f*Sin(a),4.83f+.35f*Cos(a),5.024f);},.019f,paleGold,32,6);
+   foreach(float s in new[]{-1f,1f}){
+    CarTube(roofGold,t=>{float a=t*PI*1.85f;float r=Lerp(.17f,.025f,t);return F(s*(.55f+r*Cos(a)),5.03f+r*Sin(a),4.86f);},.024f,gold,20,7,.010f);
+    CarTube(roofGold,t=>CarBezier(F(s*.30f,5.12f,4.91f),F(s*.31f,5.37f,4.90f),F(s*.19f,5.31f,4.84f),F(0,5.42f,4.83f),t),.034f,paleGold,18,8,.016f);
+    CarEll(roofGold,F(s*.39f,4.55f,4.96f),new V(.055f,.105f,.035f),gold,16,q*Quaternion.Euler(0,0,s*35));
+   }
+   CarEll(roofGold,F(0,5.40f,4.83f),new V(.095f,.17f,.065f),gold,18,q);
+   foreach(float side in new[]{-1f,1f}){
+    CarTube(roofGold,t=>CarBezier(F(side*.53f,4.80f,4.803f),F(side*.63f,4.59f,4.81f),F(side*.83f,4.68f,4.79f),F(side*.80f,4.81f,4.79f),t),.020f,gold,14,6,.011f);
+    CarEll(roofGold,F(side*.77f,4.78f,4.80f),new V(.052f,.078f,.024f),paleGold,12,q*Quaternion.Euler(0,0,side*42));
+   }
+   // Raised five-point heraldic stars, offset from the enamel rather than flat decals.
+   int p0=roofGold.Add(F(0,4.83f,5.037f),paleGold);
+   for(int i=0;i<10;i++){float a=i*PI/5;float r=i%2==0?.235f:.105f;roofGold.Add(F(r*Sin(a),4.83f+r*Cos(a),5.004f),paleGold);}
+   for(int i=0;i<10;i++)roofGold.Tri(p0,p0+1+(i+1)%10,p0+1+i);
+   for(int j=0;j<4;j++){float u=Lerp(-.79f,.79f,j/3f);CarEll(lampsArt,P(u,4.76f,4.37f-.16f*Cos(u*PI*.5f)),V.one*.043f,Hex(0xffcf80),12);}
+  }
+  CarLathe(roof,red,48,(6.17f,.31f),(6.24f,.24f),(6.35f,.20f));
+  CarLathe(roofGold,gold,48,(6.28f,.23f),(6.35f,.28f),(6.42f,.29f),(6.50f,.23f),(6.57f,.20f),(6.65f,.28f),(6.76f,.32f),(6.91f,.24f),(7.06f,.04f),(7.35f,.006f));
+  roof.Finish("Sculpted striped canopy",root,enamelFinish);fascia.Finish("Porcelain scallops and enamel medallions",root,enamelFinish);
+  roofGold.Finish("Gilded baroque scrollwork",root,brassFinish);lampsArt.Finish("Warm marquee bulbs",root,lamps);
+  carouselSeats=new Transform[8];
+  Color[] color={Hex(0xfab535),Hex(0xf6e8e4),Hex(0xf6bd47),Hex(0xf7c454),Hex(0xe69a56),Hex(0x7bad62),Hex(0xf4ead8),Hex(0xb84946)};
+  Color ink=Hex(0x38283a),pink=Hex(0xf1869c),sky=Hex(0x68b9d9),leather=Hex(0x7d3041);
+  for(int i=0;i<8;i++){
+   var f=new Form();var trim=new Form();SeatShell(f,trim,color[i],i==1?Hex(0x9d6487):leather,gold);
+   if(i==1){
+    // Unicorn has a continuous head/neck silhouette, sculpted mane and horn.
+    CarEll(f,new V(0,.68f,.60f),new V(.32f,.45f,.29f),color[i],28,Quaternion.Euler(-19,0,0));
+    CarEll(f,new V(0,.85f,.79f),new V(.32f,.30f,.40f),color[i],28,Quaternion.Euler(15,0,0));
+    CarEll(f,new V(0,.72f,1.00f),new V(.27f,.15f,.20f),Hex(0xf1a7b8),24);
+    f.PropPipe(new V(0,1.09f,.91f),new V(0,1.49f,1.03f),.094f,.012f,gold,24);
+    CarTube(trim,t=>new V(.09f*(1-t)*Sin(8*PI*t),1.10f+.38f*t,.91f+.12f*t+.09f*(1-t)*Cos(8*PI*t)),.014f,paleGold,36,7,.007f);
+    foreach(float side in new[]{-1f,1f}){
+     CarEll(f,new V(side*.22f,1.11f,.62f),new V(.105f,.22f,.09f),color[i],22,Quaternion.Euler(0,0,-side*23));
+     CarEll(f,new V(side*.26f,1.14f,.65f),new V(.064f,.14f,.045f),pink,18);
+     CarEll(f,new V(side*.26f,.94f,.89f),new V(.062f,.082f,.061f),ink,20);
+     CarEll(f,new V(side*.28f,.96f,.935f),V.one*.021f,Color.white,12);
+    }
+    for(int j=0;j<8;j++){float t=j/7f;CarEll(f,new V(-.24f-.07f*Sin(t*PI),1.12f-.61f*t,.54f-.04f*t),new V(.14f,.17f,.17f),Color.Lerp(pink,sky,t),20,Quaternion.Euler(0,0,-25));}
+   }else{
+    // A sculpted emoji medallion, with 3-D relief features on a smooth glazed front.
+    CarEll(f,new V(0,.59f,.60f),new V(.59f,.50f,.28f),color[i],36);
+    if(i==4||i==6)foreach(float side in new[]{-1f,1f}){
+     if(i==4){CarEll(f,new V(side*.43f,.98f,.62f),new V(.15f,.22f,.13f),color[i],24,Quaternion.Euler(0,0,-side*25));CarEll(f,new V(side*.44f,1.01f,.69f),new V(.085f,.13f,.055f),pink,18);}
+     else CarEll(f,new V(side*.44f,.98f,.56f),new V(.18f,.18f,.14f),ink,24);
+    }
+    foreach(float side in new[]{-1f,1f}){
+     if(i==0){CarTube(f,t=>new V(side*(.13f+.28f*t),.77f+.10f*Sin(PI*t),.84f-.045f*t),.035f,ink,16,8,.032f);
+      CarEll(f,new V(side*.51f,.56f,.75f),new V(.095f,.19f,.065f),sky,24,Quaternion.Euler(0,0,-side*28));}
+     else if(i==2){CarEll(f,new V(side*.23f,.80f,.85f),new V(.12f,.10f,.048f),pink,20);CarEll(f,new V(side*.36f,.80f,.81f),new V(.12f,.10f,.048f),pink,20);CarEll(f,new V(side*.295f,.72f,.841f),new V(.096f,.15f,.047f),pink,20,Quaternion.Euler(0,0,45));}
+     else if(i==3){CarEll(f,new V(side*.265f,.79f,.84f),new V(.205f,.125f,.065f),ink,24);CarTube(f,t=>new V(side*(.16f+.14f*t),.83f+.04f*t,.901f-.02f*t),.016f,sky,10,8);}
+     else if(i==5){CarEll(f,new V(side*.39f,.94f,.65f),new V(.22f,.22f,.18f),color[i],24);CarEll(f,new V(side*.39f,.97f,.77f),new V(.14f,.145f,.08f),ivory,24);CarEll(f,new V(side*.39f,.98f,.844f),new V(.055f,.077f,.027f),ink,18);}
+     else if(i==6){CarEll(f,new V(side*.245f,.78f,.84f),new V(.15f,.15f,.07f),ink,24);CarEll(f,new V(side*.26f,.81f,.905f),.032f*V.one,ivory,14);}
+     else {CarEll(f,new V(side*.247f,.79f,.845f),new V(.064f,.087f,.037f),ink,22);CarEll(f,new V(side*.23f,.82f,.88f),V.one*.024f,ivory,14);}
+    }
+    if(i==0){CarEll(f,new V(0,.48f,.866f),new V(.32f,.20f,.046f),ink,32);CarEll(f,new V(0,.54f,.907f),new V(.249f,.047f,.017f),ivory,24);CarEll(f,new V(0,.40f,.901f),new V(.128f,.047f,.015f),pink,20);}
+    else if(i==7){CarEll(f,new V(0,.61f,.91f),new V(.22f,.22f,.055f),deepBlue,24);CarTube(trim,t=>{float a=t*2*PI;return new V(.235f*Sin(a),.61f+.235f*Cos(a),.956f);},.032f,gold,28,8);
+     foreach(float side in new[]{-1f,1f})CarEll(f,new V(side*.67f,.39f,.22f),new V(.14f,.31f,.22f),red,22,Quaternion.Euler(0,0,side*12));}
+    else CarTube(f,t=>new V(Lerp(-.235f,.235f,t),.52f-.09f*Sin(PI*t),.888f-.036f*Abs(2*t-1)),.027f,ink,20,8);
+   }
+   carouselSeats[i]=f.Finish("Glazed chariot "+carouselNames[i],root,enamelFinish);trim.Finish("Chariot brass restraints and piping",carouselSeats[i],brassFinish);
   }
   PositionCarousel(0);
  }

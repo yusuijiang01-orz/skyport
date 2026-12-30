@@ -353,6 +353,10 @@ public partial class Pass {
      tangentMin=Min(tangentMin,dot);if(dot<.999f)throw new System.Exception("Seat direction is not the forward tangent");tangentChecks++;}
    }
    PositionCarousel(0);Debug.Log("PARK_CAROUSEL_TANGENT_PASS checks="+tangentChecks+" minimumDot="+tangentMin);
+   // Actual exterior and face-level evidence; the ride test below still checks mounted POV.
+   cam.fieldOfView=46;cam.transform.position=new V(58.2f,CapitalOrigin.y+3.7f,12.4f);cam.transform.LookAt(carouselCenter+V.up*(CapitalOrigin.y+3.0f));ParkEvidence("05-carousel-exterior");
+   cam.fieldOfView=43;cam.transform.position=new V(71.0f,CapitalOrigin.y+2.07f,27.5f);cam.transform.LookAt(carouselSeats[0].position+V.up*.66f);ParkEvidence("06-carousel-chariot-detail");
+   cam.fieldOfView=48;
    foreach(var id in new[]{ParkRide.Carousel,ParkRide.Drop,ParkRide.Wheel}){
     V p=OtherBoard(id);hero.position=At(p.x,p.z);
     if(!Free(p.x,p.z)||OtherNear!=id)throw new System.Exception("ride station "+id);
