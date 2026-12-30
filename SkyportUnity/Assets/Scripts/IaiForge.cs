@@ -14,6 +14,8 @@ public partial class Pass {
   public void Restore(){
    if(version==0)version=1;
    if(version!=1)return;
+   // Test inventory for both fresh profiles and existing saves. Keep the selected weapon.
+   hammerOwned=wheelOwned=true;
    blueprint|=owned;hammerBlueprint|=hammerOwned;wheelBlueprint|=wheelOwned;
    if(!(owned&&equipped==IaiId||hammerOwned&&equipped==HammerId||wheelOwned&&equipped==WheelId))equipped="";
    intent=owned?Clamp(intent,0,IntentMax):0;
@@ -77,7 +79,7 @@ public partial class Pass {
   if(!wheel&&!smithHammer&&!iaiIcon)iaiIcon=Resources.Load<Texture2D>(IaiId);
   GUI.DrawTexture(new Rect(x+29,y+99,112,112),wheel?wheelIcon:smithHammer?hammerIcon:iaiIcon,ScaleMode.ScaleToFit);
   Text(name+"  ·  "+plan.id,x+166,y+117,21,gold,false,406);
-  Text(made?"已打造  ·  当前装备 "+EquippedName:known?"已持有蓝图":
+  Text(made?"已拥有  ·  当前装备 "+EquippedName:known?"已持有蓝图":
    $"旧采石场通关 {life.quarryClears}/{plan.clears} 次  ·  免费领取蓝图",x+166,y+155,19,cream,false,418);
   Text(made?(wheel?"投掷  ·  回收  ·  弦月回旋":smithHammer?"重砸  ·  震荡击退  ·  雷霆判决":"剑意 "+Katana.intent+" / 15  ·  换装保留剑意"):
    $"矿石 {life.ore}/{plan.ore}  ·  琥珀 {life.amber}/{plan.amber}  ·  {plan.gold} 金",x+166,y+190,19,mint,false,415);

@@ -198,8 +198,16 @@ public partial class Pass {
   Heading("随身物品",a+62,y+134,27,paperGold);
   LedgerText(Coins(state.cash)+" 金",a+202,y+134,23,paperGold,230);
   if(CanSwitchWeapon){
-   Text(EquippedName,a,y+201,20,cream,false,160);
-   if(IaiOption(a+166,y+173,267,55,SwitchLabel))EquipWeapon(NextWeapon);
+   float slot=439f/(1+(HasIai?1:0)+(HasHammer?1:0)+(HasWheel?1:0));
+   float left=a;
+   void WeaponButton(string id,string label){
+    if(IaiOption(left,y+173,slot-6,55,label,Katana.equipped==id))EquipWeapon(id);
+    left+=slot;
+   }
+   WeaponButton("","原剑");
+   if(HasIai)WeaponButton(IaiId,IaiLabel);
+   if(HasHammer)WeaponButton(HammerId,HammerLabel);
+   if(HasWheel)WeaponButton(WheelId,WheelLabel);
   }else Pair(a,y+201,"武器",EquippedName);
   Pair(a,y+253,"矿石",life.ore.ToString());
   Pair(a,y+305,"琥珀",life.amber.ToString());
