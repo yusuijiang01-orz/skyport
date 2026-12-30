@@ -1,4 +1,13 @@
 mergeInto(LibraryManager.library,{
+ HarborThunderWeather:function(){
+  try{
+   var bridge=window.F26A18WeatherCombatBridge;
+   if(!bridge||!bridge.getSnapshot)return -1;
+   var s=bridge.getSnapshot(),mode=s&&(s.effective||s.weather);
+   if(!mode)return -1;
+   return mode==="rain"||mode==="storm"?1:0;
+  }catch(e){return -1;}
+ },
  HarborLowMemory:function(){var ua=navigator.userAgent||'';return (window.skyportLowMemory||/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?1:0;},
  HarborTouchDevice:function(){return (navigator.maxTouchPoints>0 && (!window.matchMedia || window.matchMedia("(pointer: coarse)").matches))?1:0;},
  HarborInset:function(i){if(!window.portFirstFrame){window.portFirstFrame=true; window.dispatchEvent(new Event('port-first-frame'));}return window.skyInsets?window.skyInsets[i]:0;},

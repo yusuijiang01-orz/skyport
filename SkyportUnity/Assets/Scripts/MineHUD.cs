@@ -42,12 +42,12 @@ public partial class Pass {
   Text("生命",status.x+12,status.y+18,22,minePaper);
   Text(Clamp(hp,0,100)+" / 100",status.x+105,status.y+18,22,minePaper,true,114);
   MineGauge(status.x+12,status.y+36,status.w-24,hp/100f,hp<=25?hot:mineHealth,11);
-  Text(UsingIai?IaiLabel:"武器 "+life.weaponRank+" 阶",status.x+12,status.y+59,20,minePaper);
-  if(HasIai){
+  Text(UsingIai||UsingHammer?EquippedName:"武器 "+life.weaponRank+" 阶",status.x+12,status.y+59,20,minePaper);
+  if(HasIai||HasHammer){
    var swap=new Rect(l.Auto.x+l.Auto.w+7,l.Auto.y,153,l.Auto.h);
    Box(new Rect(swap.x,swap.center.y-27,swap.width,54),mineInk,3);
-   Text(UsingIai?"换回原剑":"换居合太刀",swap.x,swap.center.y,19,mineBronze,true,swap.width);
-   if(GUI.Button(swap,"",GUIStyle.none))SwitchIai();
+   Text(SwitchLabel,swap.x,swap.center.y,19,mineBronze,true,swap.width);
+   if(GUI.Button(swap,"",GUIStyle.none))EquipWeapon(NextWeapon);
   }
   if(MineGuiButton(l.Auto,autoFight?"自动攻击":"手动攻击",!autoFight)&&Time.unscaledTime>=touchUntil)autoFight=!autoFight;
   bool leaveArmed=mineLeaveUntil>Time.unscaledTime;
@@ -107,13 +107,13 @@ public partial class Pass {
     Text(jump?"击飞 · 跳跃":"追击 · 攻击",a.x-76,a.y-r-15,17,mint,true,152);
    Box(new Rect(a.x-r,a.y-r,r*2,r*2),new Color(.36f,.90f,1f,.96f),r,4);
   }
-  if(MineControl(l.TideSkill,TouchTideSkill,false,tideCooldown))RequestTideSkill();
-  int tideRank=TideSkillRules.Rank(life.tideRank);
+  if(!UsingHammer&&MineControl(l.TideSkill,TouchTideSkill,false,tideCooldown))RequestTideSkill();
+  int tideRank=UsingHammer?0:TideSkillRules.Rank(life.tideRank);
   for(int i=0;i<tideRank;i++){
    float px=l.TideSkill.x+(i-(tideRank-1)*.5f)*12;
    Box(new Rect(px-4,l.TideSkill.y+l.TideSkill.r*.70f-4,8,8),mineHealth,4);
   }
-  if(l.galeUnlocked&&MineControl(l.GaleSkill,TouchGaleSkill,false,galeCooldown))RequestGaleSkill();
+  if(!UsingHammer&&l.galeUnlocked&&MineControl(l.GaleSkill,TouchGaleSkill,false,galeCooldown))RequestGaleSkill();
 
   DamageLabels();
   V p=hero.position;

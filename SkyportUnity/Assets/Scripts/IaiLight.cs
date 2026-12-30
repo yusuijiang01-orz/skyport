@@ -29,7 +29,8 @@ public partial class Pass {
  bool iaiLightActive;
  float iaiDelta;
  void BuildIaiLight(){
-  var n=Form.Node("WPN017 · light",transform,V.zero);
+  if(iaiLightRenderer)return;
+  var n=Form.Node("Weapon light",transform,V.zero);
   n.SetPositionAndRotation(V.zero,Quaternion.identity);
   iaiLightMesh=new Mesh{name="WPN017 · strokes and moon"};iaiLightMesh.MarkDynamic();
   n.gameObject.AddComponent<MeshFilter>().sharedMesh=iaiLightMesh;
@@ -81,7 +82,7 @@ public partial class Pass {
   if(width.sqrMagnitude<.01f)width=cam.transform.right;
   int id=iaiVertices.Count;
   void Pair(V p,float radius,float alpha){
-   var c=tint;c.a=Clamp01(alpha*(QuietIai?.43f:1));
+   var c=tint;c.a=Clamp01(alpha*(ReducedWeaponFx?.43f:1));
    iaiVertices.Add(p-width*radius);iaiVertices.Add(p+width*radius);
    iaiColours.Add(c);iaiColours.Add(c);
    iaiUV.Add(new Vector2(-1,core));iaiUV.Add(new Vector2(1,core));
@@ -161,6 +162,7 @@ public partial class Pass {
  void PaintIaiLight(){
   if(!iaiLightRenderer||!cam)return;
   iaiVertices.Clear();iaiColours.Clear();iaiIndices.Clear();iaiUV.Clear();
+  if(UsingHammer)PaintHammerLight();
   foreach(var s in iaiLines)if(s.life>0)PaintIaiStroke(s);
   if(iaiMoonLive||moonFade>0)PaintIaiMoon();
   if(IaiCharge>0)PaintIaiCharge(IaiCharge);

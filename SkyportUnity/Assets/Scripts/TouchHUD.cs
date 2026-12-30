@@ -11,9 +11,15 @@ public partial class Pass {
  void RequestRoll(float buffer){rollRequest=buffer;FlashTouch(TouchRoll);}
  bool TouchFlashing(int symbol)=>Time.unscaledTime<(symbol==TouchAttack?touchAttackFlash:symbol==TouchJump?touchJumpFlash:symbol==TouchRoll?touchRollFlash:symbol==TouchTideSkill?touchSkillFlash:touchGaleFlash);
  void DrawTouchAction(float x,float y,float radius,int symbol,bool held=false,float remaining=0){
+  bool club=symbol==TouchAttack&&UsingHammer;
+  if(club)remaining=hammerCooldown;
   bool pressed=held||TouchFlashing(symbol);bool cooling=remaining>0;
   if(!MineFocused)radius*=.81f;
-  if(symbol==TouchGaleSkill)GaleTile(pressed?1:cooling?2:0,x,y,radius*2);
+  if(club&&hammerIcon){
+   Box(new Rect(x-radius,y-radius,radius*2,radius*2),night,radius);
+   Box(new Rect(x-radius,y-radius,radius*2,radius*2),pressed?mint:brass,radius,3);
+   GUI.DrawTexture(new Rect(x-radius*.7f,y-radius*.7f,radius*1.4f,radius*1.4f),hammerIcon,ScaleMode.ScaleToFit);
+  }else if(symbol==TouchGaleSkill)GaleTile(pressed?1:cooling?2:0,x,y,radius*2);
   else TouchTile(symbol==TouchTideSkill?(pressed?13:cooling?14:12):(pressed?4:cooling?8:0)+symbol,x,y,radius*2);
   // Cooldown duration is real gameplay state, not a fake skill timer. The
   // original pictogram remains faintly visible, even while unavailable.

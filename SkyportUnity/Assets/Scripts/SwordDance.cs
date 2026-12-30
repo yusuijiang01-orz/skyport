@@ -20,7 +20,7 @@ public partial class Pass {
   galeHand.rotation=Quaternion.FromToRotation(weaponGrip.forward,direction)*galeHand.rotation;
  }
  void CarryBladeInRoll(){
-  if(UsingIai||act!=Act.Roll||!BladeVisible||!galeHand)return;
+  if(UsingIai||UsingHammer||act!=Act.Roll||!BladeVisible||!galeHand)return;
   // The unarmed roll clip turns the palm under the body. Carry steel
   // outside the rolling shoulder until the hand is clear on the way up.
   float t=current.t,carry=SpinEase(t,.185f,.38f)*(1-SpinEase(t,.665f,.865f));

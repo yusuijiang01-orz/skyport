@@ -16,7 +16,7 @@ public partial class Pass {
  int tideCast;float tideWakeLeft,tideCrestLeft;
  float tideCooldown=>tideSkill.CooldownLeft;
  void RequestTideSkill(){
-  if(!MineFocused||page!=0)return;
+  if(UsingHammer||!MineFocused||page!=0)return;
   FlashTouch(TouchTideSkill);
   tideSkill.Request();
  }
@@ -133,7 +133,7 @@ public partial class Pass {
    }
    int damage=Rule.Damage(life.weaponRank,m.exposed,false);
    m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);if(QuarryGuardian(m))GuardianHealth(m);
-   if(m.lastDamage>0){EmitSkillSpectacleHit(contact,tideDirection,true);ManualTrace("tide-damage",m.lastDamage);}
+   if(m.lastDamage>0){m.wetUntil=time+6f;EmitSkillSpectacleHit(contact,tideDirection,true);ManualTrace("tide-damage",m.lastDamage);}
    if(!tideStruck&&m.lastDamage>0){
     tideStruck=true;
     // A distant wave can land during a dodge or another action. Never

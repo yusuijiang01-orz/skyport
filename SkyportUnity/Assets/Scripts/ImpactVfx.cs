@@ -37,7 +37,7 @@ public partial class Pass {
   V forward=Flat(m.obj.position-hero.position).normalized;if(forward.sqrMagnitude<.01f)forward=hero.forward;
   V right=V.Cross(V.up,forward);
   int amount=ImpactProfiles.Count(stage,armor);float lifetime=ImpactProfiles.Lifetime(stage,armor),spread=ImpactProfiles.Spread(stage,armor);
-  if(QuietIai)amount=Max(2,amount/4);
+  if(ReducedWeaponFx)amount=Max(2,amount/4);
   V sweep=tide?tideDirection:edgeNow.tip-edgeBefore.tip;
   V tangent=sweep.sqrMagnitude>.0001f?sweep.normalized:forward;
   uint seed=unchecked((uint)(++impactSequence*747796405+swingId*2891336453L));

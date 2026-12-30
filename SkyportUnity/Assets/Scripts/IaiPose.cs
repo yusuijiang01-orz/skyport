@@ -15,13 +15,13 @@ public partial class Pass {
   iaiMetal=new Material(Resources.Load<Shader>("IaiMetal"));
   iaiLacquer=new Material(iaiMetal);
   using(var r=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("WPN017Mesh").bytes))){
-   iaiSteel=IaiPart(r,"WPN017 · Katana",iaiMetal);
-   iaiSaya=IaiPart(r,"WPN017 · Saya",iaiLacquer);
+   iaiSteel=WeaponPart(r,"WPN017 · Katana",iaiMetal);
+   iaiSaya=WeaponPart(r,"WPN017 · Saya",iaiLacquer);
   }
   iaiSayaRenderer=iaiSaya.GetComponent<MeshRenderer>();
   BuildIaiLight();
  }
- Transform IaiPart(BinaryReader r,string label,Material surface){
+ Transform WeaponPart(BinaryReader r,string label,Material surface){
   var part=Form.Node(label,hero,V.zero);
   int count=r.ReadInt32(),size=r.ReadInt32();
   V[] p=new V[count],n=new V[count];

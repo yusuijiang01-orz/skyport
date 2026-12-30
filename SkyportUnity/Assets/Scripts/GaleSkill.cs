@@ -53,7 +53,7 @@ public partial class Pass {
  }
  float GaleStop(Mob m)=>m.bossRig!=null?(m.bossRig.beast?1.88f:1.12f):.80f;
  void RequestGaleSkill(){
-  if(!MineFocused||page!=0||!GaleUnlocked)return;
+  if(UsingHammer||!MineFocused||page!=0||!GaleUnlocked)return;
   FlashTouch(TouchGaleSkill);galeSkill.Request(true);
  }
  bool BeginGale(V direction){

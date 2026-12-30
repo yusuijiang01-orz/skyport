@@ -72,7 +72,7 @@ public partial class Pass{
   if(fpsTime>=.7f){fps=RoundToInt(frameCount/fpsTime);fpsTime=0;frameCount=0;AdjustPixels();}
  }
  void Tint(Mob m,float amount){
-  if(QuietIai)amount*=.22f;
+  if(ReducedWeaponFx)amount*=.22f;
   tint.SetFloat(flashId,m.crawlerRig!=null?amount*.60f:amount);tint.SetFloat(deathFadeId,0);m.surface.SetPropertyBlock(tint);
  }
  Mob Enemies(float dt){
@@ -85,7 +85,7 @@ public partial class Pass{
    if(m.down>0){
     m.down-=dt;
     if(m.down<=0){
-     m.hp=3;m.cool=1;m.shove=m.skillLag=V.zero;m.air=m.vy=m.stun=m.flash=0;m.crawlerLaunch=false;
+     m.hp=3;m.cool=1;m.hammerStun=m.wetUntil=0;m.shove=m.skillLag=V.zero;m.air=m.vy=m.stun=m.flash=0;m.crawlerLaunch=false;
      m.obj.localScale=V.one;Tint(m,0);m.obj.gameObject.SetActive(true);
     }else continue;
    }
@@ -115,7 +115,7 @@ public partial class Pass{
    }
    V prior=m.obj.position;
    m.crawlerStrike=Max(0,m.crawlerStrike-dt);
-   m.stun=Max(0,m.stun-dt);
+   m.stun=Max(0,m.stun-dt);m.hammerStun=Max(0,m.hammerStun-dt);
    if(m.spinLift){
     if(UndertowRules.StepAir(ref m.air,ref m.vy,dt)){
      m.spinLift=false;
@@ -174,7 +174,9 @@ public partial class Pass{
    float facing=V.Dot(hero.forward,d.normalized);
    float rank=dist-.48f*facing-(m.stun>0?.45f:0);
    if(dist<(act==Act.Combo?2.65f:1.95f)&&rank<score){score=rank;best=m;}
-   if(m.kind!=0&&!(trial==4&&InQuarry&&m.maxHp>5)&&!QuarryGuardian(m))Threat(m,dt);
+   if(m.kind!=0&&!(trial==4&&InQuarry&&m.maxHp>5)&&!QuarryGuardian(m)){
+    if(m.hammerStun<=0||m.spitFlying)Threat(m,dt);
+   }
    else if(m.kind==0&&dist<1.13f&&m.stun<=0&&!Down&&!Flying&&act!=Act.Roll&&immune<=0&&(m.cool-=dt)<0){
     m.cool=1.48f;Injure(++hits%3==0);
    }
@@ -265,7 +267,7 @@ public partial class Pass{
    float x=MapTouch(a).x,y=MapTouch(a).y;
    Color c=killed?cream:m.lastDamage==0?Form.Hex(0x96efff):m.lastImpact==3?gold:mint;c.a=1-t*t;
    Text(killed?"击破":m.lastDamage==0?"裂甲":"-"+m.lastDamage,x-65,y-94-t*76,killed?34:m.lastImpact==3?35:29,c,true,130);
-   if(QuietIai)continue;
+   if(ReducedWeaponFx)continue;
    for(int i=0;i<(killed?16:9);i++){
     float theta=i*2.4f,r=(27+118*t)*(1+.22f*Sin(i*5)),s=(killed?14:9)*(1-t);
     Box(new Rect(x+r*Cos(theta),y+r*Sin(theta)+46*t*t,s,s),i%2==0?c:new Color(1,1,.82f,c.a),s*.5f);
