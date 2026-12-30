@@ -40,7 +40,7 @@ public partial class Pass{
   for(int i=0;i<clips.Length;i++){
    bool tide=(Act)i==Act.TideSkill,gale=(Act)i==Act.GaleSkill,counter=(Act)i==Act.CounterStep,airStrike=(Act)i==Act.AirStrike;
    bool iai=(Act)i==Act.Iai,smash=(Act)i==Act.Hammer,wheel=(Act)i==Act.Wheel;
-   string path="Mio/"+(tide||gale||iai||smash||wheel?Act.Guard:counter?Act.Run:airStrike?Act.Air:(Act)i);
+   string path="Mio/"+(iai?Act.Idle:tide||gale||smash||wheel?Act.Guard:counter?Act.Run:airStrike?Act.Air:(Act)i);
    var asset=Resources.Load<AnimationClip>(path);
    var p=AnimationClipPlayable.Create(rig,asset);
    p.SetSpeed(0);
@@ -193,11 +193,12 @@ public partial class Pass{
    if(c.weight<=0&&!active)continue;
    c.t+=dt*(active?rate:1);
    if(c.loop)c.t%=c.length;else c.t=Min(c.t,c.length);
-   c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill||i==(int)Act.Iai||i==(int)Act.Hammer||i==(int)Act.Wheel)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
+   c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill||i==(int)Act.Hammer||i==(int)Act.Wheel)?c.offset:i==(int)Act.Iai?c.offset+c.t*.78f:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
   }
   rig.Evaluate(0);
-  var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);CarryBladeInRoll();FootstepAfterPose(dt,footBefore,footAdvance);FollowHair(dt);
+  var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);CarryBladeInRoll();FootstepAfterPose(dt,footBefore,footAdvance);
   if(UsingIai)PoseIai();
+  FollowHair(dt);
   if(UsingHammer&&blade==hammer)PoseHammer();
   if(UsingWheel&&blade==wheelBody)PoseWheel();
   blade.gameObject.SetActive(BladeVisible);
@@ -328,7 +329,9 @@ public partial class Pass{
   if(UsingHammer){if(!Flying&&act!=Act.Hammer)attackRequest=.24f;return;}
   if(UsingIai&&!Flying){
    iaiQueuedHold=true;
-   if(act!=Act.Iai||current.t>IaiEnd-.15f)attackRequest=.21f;
+   if(act!=Act.Iai)attackRequest=.21f;
+   else if(current.t>IaiEnd-.27f||iaiMove==IaiMove.Draw&&current.t>=iaiContact-.028f)
+    attackRequest=IaiEnd-current.t+.13f;
    return;
   }
   if(Flying&&MineFocused){
@@ -362,6 +365,12 @@ public partial class Pass{
   int n=armed?Clamp(CeilToInt(dt*55),1,5):1;
   for(int j=0;j<n;j++){
    float slice=dt/n;
+   if(act==Act.Iai&&freeze<=0){
+    float until=NextIaiContact-current.t;
+    if(until>.00001f&&until<slice){
+     MotionStep(until,axis,attackHeld,simulate);slice-=until;
+    }
+   }
    if(act==Act.Wheel&&!wheelHeld&&current.t<wheelRelease&&freeze<=0&&current.t+slice>wheelRelease){
     float first=wheelRelease-current.t;
     MotionStep(first,axis,attackHeld,simulate);slice-=first;

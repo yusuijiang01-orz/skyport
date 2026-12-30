@@ -4,64 +4,109 @@ using static UnityEngine.Mathf;
 using V=UnityEngine.Vector3;
 
 public partial class Pass {
- const int MoonSteps=24,MoonMiddle=MoonSteps/2;
- const float MoonRange=10.8f,MoonSpeed=13.5f;
- readonly HashSet<Mob> iaiMoonHits=new HashSet<Mob>();
- readonly V[] moonFront=new V[MoonSteps+1],moonBefore=new V[MoonSteps+1];
- V moonOrigin,moonForward,moonRight;
- float moonDistance,moonFade;
- bool iaiMoonLive;
- int moonLeft,moonRightEnd;
- void LaunchMoon(){
-  Cue(9);moonOrigin=hero.position;moonForward=iaiFacing;moonRight=V.Cross(V.up,moonForward);
-  iaiMoonHits.Clear();iaiMoonLive=true;moonFade=moonDistance=0;
-  moonLeft=0;moonRightEnd=MoonSteps;
-  for(int i=0;i<=MoonSteps;i++)moonFront[i]=MoonPoint(i,0);
+ const int MoonSteps=20,MoonMiddle=MoonSteps/2,MoonRibs=MoonSteps+1,MoonRows=10;
+ // The end of a charged crescent can coexist with the next quick draw.
+ // Each owns a contact ledger shared by its steel edge and travelling wave.
+ sealed class IaiWave {
+  public readonly bool full;
+  public readonly V[] front=new V[MoonRibs],prior=new V[MoonRibs],wake=new V[MoonRibs*MoonRows];
+  public readonly HashSet<Mob> victims=new HashSet<Mob>();
+  public V origin,forward,right;
+  public float travel,fade,age,lastRow;
+  public int first,last,row,rows;
+  public bool live,hit;
+  public float Range=>full?10.8f:3.35f;
+  public float FadeTime=>full?.19f:.143f;
+  public IaiWave(bool charged){full=charged;}
+  public void Clear(){
+   live=hit=false;victims.Clear();fade=age=travel=lastRow=0;
+   first=0;last=MoonSteps;row=rows=0;
+  }
+  public void Record(){
+   if(rows>0&&travel-lastRow<(full?.101f:.065f))return;
+   row=(row+1)%MoonRows;rows=Min(MoonRows,rows+1);lastRow=travel;
+   System.Array.Copy(front,0,wake,row*MoonRibs,MoonRibs);
+  }
+  public V Trail(int i,int back){
+   if(back==0||rows==0)return front[i];
+   int k=(row+MoonRows-Min(back,rows-1))%MoonRows;
+   return wake[k*MoonRibs+i];
+  }
  }
- V MoonPoint(int i,float travel){
+ readonly IaiWave iaiDrawWave=new IaiWave(false),iaiFullWave=new IaiWave(true);
+ bool iaiMoonLive=>iaiDrawWave.live||iaiFullWave.live;
+ void LaunchMoon(IaiWave w){
+  w.Clear();w.origin=hero.position;w.forward=iaiFacing;w.right=V.Cross(V.up,w.forward);w.live=true;
+  if(w.full)Cue(9);
+  for(int i=0;i<MoonRibs;i++)w.front[i]=w.origin+V.up*.74f;
+  w.Record();
+  // A narrow seam appears at the instant the tip passes forward. Its
+  // luminous width blooms into the moving crest; only the crest deals ranged damage.
+  float reach=IaiLimit(w.origin,w.forward,w.full?3.5f:w.Range);
+  V a=w.origin+V.up*.73f;
+  if(reach>.08f)IaiLine(a,a+w.forward*reach+V.up*.14f,w.full,0);
+ }
+ V MoonPoint(IaiWave w,int i){
   float u=(i-MoonMiddle)/(float)MoonMiddle;
-  float width=IaiEase(0,1.28f,travel);
-  float along=travel-.81f*u*u*width;
-  V p=moonOrigin+moonForward*along+moonRight*(1.22f*width*u);
+  float width=IaiEase(0,w.full?1.46f:1.15f,w.travel);
+  float along=w.travel-(w.full?.87f:.42f)*u*u*width;
+  V p=w.origin+w.forward*along+w.right*((w.full?1.51f:.855f)*width*u);
   if(ContinuousMine)p.y=MineGroundWorld(p);
   else if(!InQuarry&&!CapitalExploring)p.y=At(p.x,p.z).y;
-  p.y+=.66f+.16f*Sin(PI*travel/MoonRange)+.39f*width*u;
+  p.y+=.74f+(w.full?.118f:.041f)*Sin(PI*w.travel/w.Range)+(w.full?.391f:.196f)*width*u;
   return p;
  }
- // The simulation and renderer share these exact samples. Stop each wing at
- // its first obstruction, and retire the entire cutting edge on a central hit.
- void AdvanceMoon(float dt){
-  float delta=Min(MoonRange-moonDistance,dt*MoonSpeed);
-  float limit=IaiLimit(moonFront[MoonMiddle],moonForward,delta);
-  moonDistance+=limit;
-  for(int i=moonLeft;i<=moonRightEnd;i++){
-   moonBefore[i]=moonFront[i];moonFront[i]=MoonPoint(i,moonDistance);
+ void MoonContact(IaiWave w,Mob m,V at){
+  if(!w.victims.Add(m))return;
+  if(!IaiHit(m,at,w.forward,w.full?IaiMove.Moon:IaiMove.Draw,false))return;
+  if(!w.hit){
+   w.hit=true;
+   if(!w.full)Katana.intent=Min(IntentMax,Katana.intent+1);
+   IaiImpact(w.full?3:2,w.full?.069f:.056f);
   }
-  for(int j=1;j<=MoonMiddle;j++){
-   int l=MoonMiddle-j,r=MoonMiddle+j;
-   if(l>=moonLeft&&(!IaiClear(moonBefore[l],moonFront[l])||!IaiClear(moonFront[l+1],moonFront[l])))moonLeft=l+1;
-   if(r<=moonRightEnd&&(!IaiClear(moonBefore[r],moonFront[r])||!IaiClear(moonFront[r-1],moonFront[r])))moonRightEnd=r-1;
-  }
-  bool impact=false;
+  if(m.hp==0)FinishSwordKill(m,w.forward);
+ }
+ void CutWithSteel(IaiWave w){
+  if(act!=Act.Iai||iaiMove!=(w.full?IaiMove.Moon:IaiMove.Draw)||current.t>iaiContact+.068f)return;
   foreach(var m in ActiveEnemies){
-   if(!IaiTarget(m)||iaiMoonHits.Contains(m))continue;
-   V d=m.obj.position-moonOrigin;
-   float along=V.Dot(d,moonForward);
-   if(along<0||along>moonDistance+1||along<moonDistance-2.4f||Abs(V.Dot(d,moonRight))>2.3f)continue;
-   if(!IaiClear(moonOrigin,m.obj.position))continue;
-   for(int i=moonLeft;i<=moonRightEnd;i++){
-    // Sweep the moving ribs as well as the live crest to cover slow frames.
-    if(!IaiContact(m,moonBefore[i],moonFront[i],.073f,out var at)&&
-       (i==moonLeft||!IaiContact(m,moonFront[i-1],moonFront[i],.073f,out at)))continue;
-    iaiMoonHits.Add(m);
-    impact|=IaiHit(m,at,moonForward,IaiMove.Moon,false);
-    if(m.hp==0)FinishSwordKill(m,moonForward);
-    break;
-   }
+   if(!IaiTarget(m)||w.victims.Contains(m)||V.Dot(m.obj.position-w.origin,w.forward)<0)continue;
+   if(!EdgeContact(m,iaiContact-.021f,iaiContact+.057f,out var point))continue;
+   if(IaiClear(w.origin,point)&&IaiClear(w.origin,m.obj.position))MoonContact(w,m,point);
   }
-  if(impact)IaiImpact(3,.041f);
-  if(limit<delta-.0001f||moonDistance>=MoonRange-.0001f){
-   iaiMoonLive=false;moonFade=.115f;iaiMoonHits.Clear();
+ }
+ void AdvanceMoon(IaiWave w,float dt){
+  CutWithSteel(w);
+  // Sweep the initial hand-to-tip reach on the contact frame itself.
+  float step=Min(w.Range-w.travel,(w.travel==0?.99f:0)+dt*(w.full?13.5f:15.2f));
+  w.age+=dt;
+  while(step>.00001f&&w.live){
+   float span=Min(.13f,step);step-=span;
+   float limit=IaiLimit(w.front[MoonMiddle],w.forward,span);
+   w.travel+=limit;
+   for(int i=w.first;i<=w.last;i++){
+    w.prior[i]=w.front[i];w.front[i]=MoonPoint(w,i);
+   }
+   // Clip from the centre out. Never bridge a gap across rock or a mine gate.
+   for(int j=1;j<=MoonMiddle;j++){
+    int l=MoonMiddle-j,r=MoonMiddle+j;
+    if(l>=w.first&&(!IaiClear(w.prior[l],w.front[l])||!IaiClear(w.front[l+1],w.front[l])))w.first=l+1;
+    if(r<=w.last&&(!IaiClear(w.prior[r],w.front[r])||!IaiClear(w.front[r-1],w.front[r])))w.last=r-1;
+   }
+   w.Record();
+   foreach(var m in ActiveEnemies){
+    if(!IaiTarget(m)||w.victims.Contains(m))continue;
+    V d=m.obj.position-w.origin;float along=V.Dot(d,w.forward);
+    if(along<0||along>w.travel+1||along<w.travel-2||Abs(V.Dot(d,w.right))>2.52f)continue;
+    for(int i=w.first;i<=w.last;i++){
+     if(!IaiContact(m,w.prior[i],w.front[i],.07f,out var at)&&
+        (i==w.first||!IaiContact(m,w.front[i-1],w.front[i],.07f,out at)))continue;
+     if(IaiClear(w.origin,m.obj.position)&&IaiClear(at,m.obj.position))MoonContact(w,m,at);
+     break;
+    }
+   }
+   if(limit<span-.0001f||w.travel>=w.Range-.0001f){
+    w.live=false;w.fade=w.FadeTime;
+   }
   }
  }
 }
