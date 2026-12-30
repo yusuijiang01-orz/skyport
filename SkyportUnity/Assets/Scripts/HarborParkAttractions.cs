@@ -12,8 +12,8 @@ public partial class Pass {
  Transform[] carouselSeats,wheelCabins;
  readonly string[] carouselNames={"大笑","独角兽","爱心","墨镜","小猫","青蛙","熊猫","火箭"};
  static readonly V carouselCenter=new(64.5f,0,23.5f),dropCenter=new(72.8f,0,15.5f),wheelCenter=new(38,0,21);
- static readonly V carouselBoard=new(64.5f,0,17.9f),dropBoard=new(72.8f,0,19.2f),wheelBoard=wheelCenter+V.right*2.55f,houseCenter=new(79,0,-1);
- const float WheelRadius=24.5f,WheelAxle=27.1f,CarouselRadius=3.85f,HousePlateau=1.65f;
+ static readonly V carouselBoard=new(64.5f,0,17.9f),dropBoard=new(72.8f,0,19.2f),wheelBoard=wheelCenter+V.right*3.86f,houseCenter=new(79,0,-1);
+ const float WheelRadius=81,WheelAxle=85.5f,CarouselRadius=3.85f,HousePlateau=1.65f;
  static readonly Color steelRide=Hex(0xa5c5cc);
  Transform christmasTrain,christmasTreeGlow,parkInterior;
  bool christmasLit=true,trainPlaying;
@@ -25,7 +25,9 @@ public partial class Pass {
   V p=new(x,0,z);
   bool Circle(V center,float r)=>(p-center).sqrMagnitude<r*r;
   if(Circle(carouselCenter,4.85f)||Circle(dropCenter,2.75f))return true;
-  foreach(float dx in new[]{-1.65f,1.65f})foreach(float dz in new[]{-3.05f,3.05f})if(Circle(wheelCenter+new V(dx,0,dz),.68f))return true;
+  V pier=p-wheelCenter;
+  if(Abs(pier.x)<2.12f&&Abs(pier.z)<2.08f||Abs(pier.x-2.6f)<.8f&&Abs(pier.z)<1.75f)return true;
+  if(Abs(Abs(pier.x)-3.67f)<1.1f&&Abs(Abs(pier.z)-4.48f)<1.14f)return true;
   V v=p-houseCenter;
   if(Abs(v.z)<2.86f&&Abs(v.x-3.14f)<.25f)return true;
   if(Abs(v.z)<2.86f&&Abs(v.x+3.14f)<.25f&&Abs(v.z)>.82f)return true;
@@ -50,12 +52,13 @@ public partial class Pass {
  }
  void BoardOther(ParkRide id){
   if(id!=OtherNear)return;
-  otherAge=rideSpeedNow=0;otherDuration=id==ParkRide.Carousel?34:id==ParkRide.Drop?TowerDuration:100;var p=OtherBoard(id);
+  otherAge=rideSpeedNow=0;otherDuration=id==ParkRide.Carousel?34:id==ParkRide.Drop?TowerDuration:WheelDuration;var p=OtherBoard(id);
   Halt();lift=0;drag=touchHeld=false;stick=Vector2.zero;moveFinger=attackFinger=lookFinger=hotbarFinger=-1;
   jumpRequest=rollRequest=attackRequest=0;ResetCameraPinch();Play(Act.Idle,0);
   coasterSavedYaw=orbit;coasterSavedPitch=cameraPitch;coasterSavedFov=cam.fieldOfView;coasterSavedRotation=hero.rotation;
   hero.position=At(p.x,p.z);Persist();
   if(id==ParkRide.Drop){towerBelow=false;towerGaze=0;savedTowerFar=cam.farClipPlane;cam.farClipPlane=Max(850,savedTowerFar);}
+  wheelPaused=wheelZoom=false;
   otherRide=id;coasterFirst=id!=ParkRide.Carousel;coasterYaw=coasterPitch=0;coasterFinger=-1;
   coasterHideRenderers=hero.GetComponentsInChildren<Renderer>(true);coasterHideStates=new bool[coasterHideRenderers.Length];
   for(int i=0;i<coasterHideRenderers.Length;i++)coasterHideStates[i]=coasterHideRenderers[i].enabled;
@@ -142,13 +145,13 @@ public partial class Pass {
    float turns=3*(t-Sin(2*PI*t)/(2*PI));PositionCarousel(turns);
    rideSpeedNow=CarouselRadius*(6*PI/otherDuration)*(1-Cos(2*PI*t));
    ParkSeat(carouselSeats[carouselChoice],0,rideSpeedNow,turns*2*PI*CarouselRadius);
-  }else if(otherRide==ParkRide.Wheel){
-   PositionWheel(ease);rideSpeedNow=WheelRadius*2*PI*6*t*(1-t)/otherDuration;
-   ParkSeat(wheelCabins[0],-1.67f,rideSpeedNow,ease*2*PI*WheelRadius);
-  }else TowerPose(dt);
+  }else if(otherRide==ParkRide.Wheel)WheelPose();
+  else TowerPose(dt);
  }
  void OtherRideTick(float dt){
-  CoasterInput();if(otherRide==ParkRide.None)return;otherAge=Min(otherDuration,otherAge+dt);OtherPose(dt);
+  CoasterInput();if(otherRide==ParkRide.None)return;
+  if(!wheelPaused)otherAge=Min(otherDuration,otherAge+dt);
+  OtherPose(dt);
   coasterWind.volume=coasterReduced?.02f:Clamp01(rideSpeedNow/25)*.14f;coasterWind.pitch=.75f+Min(20,rideSpeedNow)*.03f;
   if(otherRide==ParkRide.Drop){
    coasterWind.volume=(coasterReduced?.035f:.19f)*Clamp01(.34f*dropHeight/TowerHeight+rideSpeedNow/82);
@@ -162,12 +165,14 @@ public partial class Pass {
   ParkRide former=otherRide;if(former==ParkRide.None)return;otherRide=ParkRide.None;
   rideMechanism.Stop();coasterWind.Stop();coasterClick.Stop();coasterFirst=false;CoasterVisibility();coasterHideRenderers=null;coasterHideStates=null;
   if(former==ParkRide.Drop){cam.farClipPlane=savedTowerFar;LockTowerBars(0);}
+  wheelPaused=wheelZoom=false;SetWheelDoors(1);
   PositionCarousel(0);PositionWheel(0);dropCab.localPosition=V.up*.2f;dropHeight=0;
   V p=OtherBoard(former);hero.SetPositionAndRotation(At(p.x,p.z),coasterSavedRotation);
   orbit=coasterSavedYaw;cameraPitch=coasterSavedPitch;cam.fieldOfView=coasterSavedFov;
   coasterFinger=-1;lift=0;velocity=V.zero;Play(Act.Idle,0);Sample(0,1);ResetCameraPinch();Follow();Persist();
  }
  void OtherRideHud(){
+  if(otherRide==ParkRide.Wheel){WheelHud();return;}
   Box(new Rect(W/2-208,22,416,60),night,8);
   string phase=otherRide==ParkRide.Drop?DropStage+"  "+RoundToInt(dropHeight)+" m":RoundToInt(otherAge)+" / "+RoundToInt(otherDuration)+" s";
   Text(otherRide==ParkRide.Drop?phase+"    "+RoundToInt(rideSpeedNow*3.6f)+" km/h":OtherName(otherRide)+" · "+phase,W/2-208,51,22,cream,true,416);
@@ -195,6 +200,7 @@ public partial class Pass {
   if(ChristmasNear)CottageHud();
  }
  void ParkDecorTick(float dt){
+  if(wheelRotor&&parkRoot.gameObject.activeSelf)WheelLights();
   if(towerBeacon&&parkNear)towerBeacon.localScale=V.one*(1+.31f*Sin(time*5));
   if(!parkInterior)return;
   parkHouseLight.enabled=InParkHouse;

@@ -577,29 +577,149 @@ public partial class Pass {
   dropSeat=Node("Front seat",dropCab,V.forward*1.42f);
   LockTowerBars(0);
  }
+ // Two trusses flank the suspended cabins. All dimensions are in metres.
+ const int SkyCabins=24;
+ const float WheelDuration=150,WheelDwell=2,WheelRamp=9;
+ readonly Material[] wheelStrips=new Material[6];
+ bool wheelPaused;
+ bool wheelZoom;
  void CreateWheel(){
-  var root=Node("Giant observation wheel",parkRoot,wheelCenter+V.up*CapitalOrigin.y);Color steel=Hex(0x547987),g=Hex(0xdaa85c),white=Hex(0xdde5e0),dark=Hex(0x294552);
-  var f=new Form();foreach(float x in new[]{-1.65f,1.65f})foreach(float z in new[]{-3.05f,3.05f}){V p=new(x,0,z);f.Block(p+V.up*.18f,new V(1.10f,.36f,1.1f),Hex(0xb5aea0));f.PropPipe(p+V.up*.35f,new V(x*.31f,WheelAxle,0),.31f,.18f,steel,18);}
-  f.PropPipe(new V(-2.25f,WheelAxle,0),new V(2.25f,WheelAxle,0),.55f,.55f,dark,32);f.Block(new V(0,.23f,0),new V(3.9f,.46f,5.4f),dark);f.Finish("Wheel foundations",root,parkMetal);
-  var rim=new Form();var lights=new Form();
-  for(int j=0;j<144;j++){float a=j*2*PI/144,b=(j+1)*2*PI/144;V P(float t,float x,float r)=>new(x,Cos(t)*r,Sin(t)*r);
-   foreach(float x in new[]{-.62f,.62f})rim.PropPipe(P(a,x,WheelRadius),P(b,x,WheelRadius),.104f,.104f,white,8,false);
-   if(j%3==0){rim.Beam(P(a,-.62f,WheelRadius),P(a,.62f,WheelRadius),.08f,steel);lights.RoundProp(P(a,.76f,WheelRadius),V.one*.12f,j%6==0?g:Hex(0xa2e0e8),10);}
-   if(j%9==0){foreach(float x in new[]{-.62f,.62f})rim.PropPipe(new V(x,0,0),P(a,x,WheelRadius),.066f,.066f,steel,10,false);rim.Beam(P(a,-.62f,WheelRadius),P(a,.62f,WheelRadius),.12f,g);}}
-  rim.PropPipe(new V(-.9f,0,0),new V(.9f,0,0),.74f,.74f,g,32);wheelRotor=rim.Finish("Spoked steel wheel",root,parkMetal);wheelRotor.localPosition=V.up*WheelAxle;lights.Finish("Wheel lights",wheelRotor,lamps);
-  wheelCabins=new Transform[16];
-  for(int i=0;i<16;i++){var cab=new Form();Color paint=i%4==0?Hex(0xb5474c):i%4==1?Hex(0x317e90):i%4==2?Hex(0xc58c50):Hex(0x418c78);
-   cab.RoundProp(new V(0,-1.58f,0),new V(.97f,.30f,.92f),paint,24);cab.RoundProp(new V(0,-.02f,0),new V(1.06f,.20f,1.02f),paint,24);
-   cab.PropPipe(new V(-.88f,.11f,0),new V(.88f,.11f,0),.12f,.12f,g,14);
-   foreach(float x in new[]{-.73f,.73f})foreach(float z in new[]{-.66f,.66f})cab.PropPipe(new V(x,-1.47f,z),new V(x,-.14f,z),.045f,.045f,white,12);
-   foreach(float x in new[]{-.73f,.73f}){cab.Beam(new V(x,-.58f,-.66f),new V(x,-.58f,.66f),.04f,g);cab.Block(new V(x,-1.28f,0),new V(.055f,.55f,1.33f),paint);}
-   foreach(float z in new[]{-.66f,.66f}){cab.Beam(new V(-.73f,-.58f,z),new V(.73f,-.58f,z),.045f,g);cab.Block(new V(0,-1.28f,z),new V(1.45f,.55f,.055f),paint);}
-   cab.Block(new V(0,-1.14f,-.30f),new V(1.4f,.15f,.48f),Hex(0x335e72));cab.Block(new V(0,-.84f,-.55f),new V(1.4f,.70f,.12f),Hex(0x335e72));cab.PropPipe(new V(-.6f,-.67f,.43f),new V(.6f,-.67f,.43f),.035f,.035f,g,12);
-   wheelCabins[i]=cab.Finish("Sea-view cabin "+(i+1),root,parkPaint);}
-  PositionWheel(0);
+  var root=Node("Harbor Star",parkRoot,wheelCenter+V.up*CapitalOrigin.y);
+  Color pearl=Hex(0xf0dfbd),navy=Hex(0x163953),jade=Hex(0x247584),gold=Hex(0xeeb158);
+  var baseArt=new Form();var rim=new Form();var lampsByPhase=new Form[6];
+  for(int i=0;i<6;i++)lampsByPhase[i]=new Form();
+  V Hub(float x)=>new V(x,WheelAxle,0);
+  V Ring(float x,float r,float a)=>new V(x,-Cos(a)*r,-Sin(a)*r);
+  foreach(int side in new[]{-1,1}){
+   float x=side*2.15f;
+   foreach(int leg in new[]{-1,1}){
+    V foot=new(side*3.67f,0,leg*4.48f),head=Hub(side*3.47f);
+    baseArt.Block(foot+V.up*.42f,new V(1.95f,.84f,2.08f),Hex(0x9da7af));
+    baseArt.PropPipe(foot+V.up*.84f,head,.78f,.39f,pearl,12);
+    for(int k=0;k<16;k++){
+     V p=V.Lerp(foot,head,k/16f),q=V.Lerp(foot,head,(k+1)/16f);
+     baseArt.PropPipe(p,p+V.up*.37f,.86f-k*.025f,.86f-k*.025f,k%4==0?gold:jade,12);
+     if(k<14)baseArt.Beam(p,new V(q.x,q.y,-q.z),.19f,navy);
+    }
+   }
+   baseArt.PropPipe(Hub(2.74f*side),Hub(4.55f*side),1.94f,1.69f,navy,36);
+   baseArt.PropPipe(Hub(4.55f*side),Hub(4.76f*side),1.57f,1.47f,gold,36);
+   baseArt.PropPipe(Hub(4.76f*side),Hub(4.84f*side),1.29f,1.29f,jade,36);
+   CarStar(baseArt,Hub(4.88f*side),V.back*side,V.up,1.06f,pearl);
+   for(int i=0;i<192;i++){
+    float a=i*PI/96,b=(i+1)*PI/96;
+    V p=Ring(x,WheelRadius,a),q=Ring(x,WheelRadius,b);
+    V inner=Ring(x,WheelRadius-2.66f,a),next=Ring(x,WheelRadius-2.66f,b);
+    rim.PropPipe(p,q,.181f,.181f,pearl,8,false);
+    rim.PropPipe(inner,next,.144f,.144f,jade,8,false);
+    rim.Beam(i%2==0?p:inner,i%2==0?next:q,.118f,pearl);
+    V outboard=V.right*(side*.185f);
+    var lights=lampsByPhase[(i/2)%6];
+    lights.Beam(p+outboard,q+outboard,.147f,Color.white);
+    lights.Beam(inner+outboard,next+outboard,.089f,gold);
+    if(i%4!=0)continue;
+    rim.Beam(inner,p,.16f,gold);
+    foreach(int sign in new[]{-1,1}){
+     V axle=Ring(x,3.5f,a+sign*.34f);
+     rim.PropPipe(axle,inner,.063f,.042f,steelRide,6,false);
+     rim.PropPipe(inner,V.Lerp(inner,axle,.034f),.116f,.078f,gold,8);
+    }
+    rim.Beam(Ring(x,3.5f,a),Ring(x,3.5f,a+PI/24),.23f,pearl);
+    rim.Beam(Ring(x,.85f,a),Ring(x,3.5f,a),.16f,jade);
+    if(i%8==0){
+     rim.PropPipe(p,p+V.right*(side*.35f),.48f,.38f,navy,14);
+     lights.RoundProp(p+V.right*(side*.38f),V.one*.243f,Color.white,10);
+     if(side==1)rim.PropPipe(p,Ring(-x,WheelRadius,a),.164f,.164f,gold,12);
+    }
+   }
+  }
+  rim.PropPipe(V.left*2.82f,V.right*2.82f,1.07f,1.07f,navy,32);
+  // East boarding stair and illuminated gate, clear of the moving gondola.
+  for(int i=0;i<4;i++){
+   float h=.16f*(4-i);
+   baseArt.Block(new V(2.15f+i*.35f,h*.5f,0),new V(.35f,h,2.54f),jade);
+   baseArt.Block(new V(2.3f+i*.35f,h,0),new V(.05f,.025f,2.54f),gold);
+  }
+  foreach(int s in new[]{-1,1}){
+   V post=new(2.82f,0,1.48f*s);
+   baseArt.PropPipe(post,post+V.up*3.28f,.14f,.092f,navy,12);
+   baseArt.PropPipe(post+V.up*2.72f,post+V.up*3.03f,.18f,.18f,gold,12);
+   for(int j=0;j<4;j++){
+    V p=new(2.15f+j*.35f,.63f-j*.16f,s*1.24f);
+    baseArt.PropPipe(p,p+V.up,.04f,.04f,navy,8);
+    if(j<3)baseArt.Beam(p+V.up,p+new V(.35f,.84f,0),.075f,gold);
+   }
+  }
+  for(int j=0;j<24;j++){
+   V Arch(int k)=>new(2.82f,3.2f+.61f*Sin(k*PI/24),1.48f*Cos(k*PI/24));
+   baseArt.Beam(Arch(j),Arch(j+1),.175f,jade);
+   baseArt.RoundProp(Arch(j)+V.right*.102f,V.one*.059f,gold,8);
+  }
+  baseArt.Finish("Pearl pylons and boarding arch",root,parkMetal);
+  wheelRotor=rim.Finish("Tensioned twin rims",root,parkMetal);
+  wheelRotor.localPosition=V.up*WheelAxle;
+  for(int i=0;i<6;i++){
+   wheelStrips[i]=ParkFinish(.12f,.47f,0,1);
+   lampsByPhase[i].Finish("Edge lighting",wheelRotor,wheelStrips[i]);
+  }
+  BuildWheelCabins(root,SkyCabins);
+  PositionWheel(0);SetWheelDoors(1);WheelLights();
+ }
+ void WheelLights(){
+  for(int i=0;i<wheelStrips.Length;i++){
+   float wave=.5f+.5f*Cos(time*1.51f-i*PI/3);
+   wheelStrips[i].SetFloat("_Fill",Lerp(.08f,1.12f+wave*2.1f,capitalNight));
+   wheelStrips[i].SetColor("_Ribbon",Color.Lerp(Hex(0x43cee8),Hex(0xffb560),wave*wave));
+  }
  }
  void PositionWheel(float t){
   wheelRotor.localRotation=Quaternion.Euler(t*360,0,0);
-  for(int i=0;i<wheelCabins.Length;i++){float a=(t+i/16f)*2*PI;wheelCabins[i].localPosition=new V(0,WheelAxle-WheelRadius*Cos(a),-WheelRadius*Sin(a));wheelCabins[i].localRotation=Quaternion.Euler(0,24,0);}
+  for(int i=0;i<wheelCabins.Length;i++){
+   float a=(t+i/(float)wheelCabins.Length)*2*PI;
+   wheelCabins[i].localPosition=new V(0,WheelAxle-WheelRadius*Cos(a),-WheelRadius*Sin(a));
+  }
+ }
+
+ void WheelPose(){
+  const float run=WheelDuration-2*WheelDwell;
+  float t=Clamp(otherAge-WheelDwell,0,run),tail=run-t;
+  float u=Min(t,tail);
+  float d=u<WheelRamp?u*u/(2*WheelRamp):u-WheelRamp*.5f;
+  float phase=d/(run-WheelRamp);
+  if(t>tail)phase=1-phase;
+  PositionWheel(phase);
+  rideSpeedNow=wheelPaused?0:WheelRadius*2*PI*Clamp01(u/WheelRamp)/(run-WheelRamp);
+  SetWheelDoors(1-SmoothStep(0,1,(Min(otherAge,WheelDuration-otherAge)-.25f)/1.4f));
+  ParkSeat(wheelPassengerSeat,0,rideSpeedNow,0);
+ }
+ void WheelCamera(V eye){
+  float altitude=wheelCabins[0].localPosition.y-4.5f;
+  float high=SmoothStep(0,1,altitude/44);
+  float fov=wheelZoom?34:coasterFirst?72:49;
+  cam.fieldOfView=Lerp(cam.fieldOfView,fov,1-Exp(-Time.unscaledDeltaTime*7));
+  if(coasterFirst){
+   var aim=wheelPassengerSeat.rotation*Quaternion.Euler(Clamp(coasterPitch+high*19,-78,82),coasterYaw,0);
+   cam.transform.SetPositionAndRotation(eye+wheelPassengerSeat.forward*.17f,aim);
+  }else{
+   V focus=wheelCabins[0].position-V.up*2.48f;
+   float yaw=coasterYaw-90+23*Sin(otherAge*.092f);
+   V pos=focus+Quaternion.Euler(Clamp(-12-high*12+coasterPitch,-67,62),yaw,0)*V.forward*(9+high*6);
+   pos.y=Max(CapitalOrigin.y+1.2f,pos.y);
+   cam.transform.position=pos;cam.transform.LookAt(focus);
+  }
+ }
+ void PauseWheel(){
+  if(otherAge>=WheelDwell&&otherAge<=WheelDuration-WheelDwell)wheelPaused=!wheelPaused;
+ }
+ void WheelHud(){
+  int height=RoundToInt(wheelCabins[0].localPosition.y-3.85f);
+  string label=wheelPaused?"暂停观景":height>=160?"云端观景":otherAge<WheelDuration/2?"上升":"下降";
+  Box(new Rect(W/2-184,20,368,57),night,12);
+  Text(label+"    "+height+" m",W/2-184,49,22,cream,true,368);
+  if(otherAge>=WheelDwell&&otherAge<=WheelDuration-WheelDwell&&
+     PortAction(new Rect(W/2-113,Ht-86,226,65),(Handheld?"":"空格  ")+(wheelPaused?"继续转动":"暂停观景")))PauseWheel();
+  if(PortAction(new Rect(W-208,14,194,64),wheelZoom?"恢复视野":"望远镜"))wheelZoom=!wheelZoom;
+  if(PortAction(new Rect(W-208,Ht-86,194,65),coasterFirst?"舱外全景":"舱内观景"))ToggleCoasterView();
+  if(PortAction(new Rect(16,Ht-86,178,65),"返回站台"))LeaveOtherRide();
  }
 }

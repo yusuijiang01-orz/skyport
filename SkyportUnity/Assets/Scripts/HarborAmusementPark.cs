@@ -516,6 +516,7 @@ public partial class Pass {
    else if(coasterTrack.Chain(s))tremor+=car.forward*.014f*Sin(s*2*PI/.62f);
    else tremor+=car.right*.016f*Sin(s*3.8f)*Abs(coasterTrack.Bank(s))/52;
   }
+  if(otherRide==ParkRide.Wheel){WheelCamera(eye);return;}
   if(CoasterRiding){RideCamera(car,eye,tremor,dt);return;}
   if(otherRide==ParkRide.Drop){TowerCamera(car,eye,tremor);return;}
   if(coasterFirst){cam.transform.SetPositionAndRotation(eye+tremor,look);}
@@ -526,11 +527,13 @@ public partial class Pass {
    cam.transform.LookAt(focus);
   }else{V pos=eye-look*V.forward*3.4f+car.up*1.10f;cam.transform.SetPositionAndRotation(pos+tremor,look);cam.transform.LookAt(eye+car.forward*.18f);}
  }
+ float RideYaw(float angle)=>otherRide==ParkRide.Wheel?Repeat(angle+180,360)-180:Clamp(angle,-160,160);
  void CoasterInput(){
   if(Input.GetKeyDown(KeyCode.V))CycleRideView();
   if(Input.GetKeyDown(KeyCode.Space)){
    if(CoasterRiding)PumpBridge();
    else if(otherRide==ParkRide.Drop)ToggleTowerGaze();
+   else if(otherRide==ParkRide.Wheel)PauseWheel();
   }
   if(Input.GetKeyDown(KeyCode.Escape)){LeaveParkRide();return;}
   bool swing=CoasterRiding&&coasterMotion.Rocking;
@@ -538,7 +541,7 @@ public partial class Pass {
    Vector2 pointer=MapTouch(Input.mousePosition);
    if(swing&&Input.GetMouseButtonDown(0)&&PumpButton.Contains(pointer))PumpBridge();
    if(Input.GetMouseButton(1)||Input.GetMouseButton(0)&&pointer.y>105&&pointer.y<Ht-110){
-    coasterYaw=Clamp(coasterYaw+Input.GetAxis("Mouse X")*4,-160,160);
+    coasterYaw=RideYaw(coasterYaw+Input.GetAxis("Mouse X")*4);
     coasterPitch=Clamp(coasterPitch-Input.GetAxis("Mouse Y")*4,-65,65);
    }
    coasterFinger=-1;
@@ -551,7 +554,7 @@ public partial class Pass {
     if(t.fingerId!=coasterFinger)continue;
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){coasterFinger=-1;continue;}
     active=true;
-    if(t.phase==TouchPhase.Moved){coasterYaw=Clamp(coasterYaw+t.deltaPosition.x/scale*.23f,-160,160);coasterPitch=Clamp(coasterPitch-t.deltaPosition.y/scale*.20f,-65,65);}
+    if(t.phase==TouchPhase.Moved){coasterYaw=RideYaw(coasterYaw+t.deltaPosition.x/scale*.23f);coasterPitch=Clamp(coasterPitch-t.deltaPosition.y/scale*.20f,-65,65);}
    }
    if(!active)coasterFinger=-1;
   }
@@ -701,7 +704,7 @@ public partial class Pass {
    float wheelGap=float.PositiveInfinity;
    for(float d=0;d<coasterTrack.Length;d+=.25f){
     V p=coasterTrack.Point(d)-wheelCenter-V.up*(CapitalOrigin.y+WheelAxle);
-    float lateral=Max(0,Abs(p.x)-2.25f);
+    float lateral=Max(0,Abs(p.x)-4.9f);
     float radial=Max(0,new Vector2(p.y,p.z).magnitude-WheelRadius-2.2f);
     wheelGap=Min(wheelGap,Sqrt(lateral*lateral+radial*radial)-2.6f);
    }
