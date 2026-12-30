@@ -3,7 +3,7 @@ from pathlib import Path
 
 patch,source,out=map(Path,sys.argv[1:4])
 manifest=json.loads((patch/'manifest.json').read_text())
-expected='730ecf2e3b1beed4236e92f015ed3060651a87fc'
+expected='845bb32521768c0a40ff931908e60ddc81b2ed62'
 assert manifest['schema']==1 and manifest['version']==expected
 files=manifest['files']
 assert set(files)=={'MioWeb.loader.js','MioWeb.framework.js','MioWeb.data','MioWeb.wasm'}
@@ -34,7 +34,7 @@ shutil.copy2(Path(__file__).with_name('patch-sw.js'),out/'patch-sw.js')
 for name in ['harbor.png','title-backdrop.jpg','Noto-LICENSE.txt','listings.js','town.json']:
  shutil.copy2(source/name,out/name)
 audio_dir=source/'audio'
-tracks={'folio','quay','market','moon','duel','surf','wood','cave','dusk','town'}
+tracks={'folio','quay','market','moon','duel','surf','wood','cave','dusk','town','snowlight'}
 (out/'audio').mkdir(exist_ok=True)
 for track in sorted(tracks):
  name=track+'.mp3'
