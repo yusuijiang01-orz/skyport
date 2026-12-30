@@ -57,7 +57,7 @@ async function fileResponse(version,name,finish){
  // Bounded prefetch retains file order with no more than six blocks in memory.
  const queue=new Map();let next=0,emit=0,cancelled=false;
  const prefetch=()=>{
-  while(!cancelled&&next<f.chunks.length&&queue.size<6){
+  while(!cancelled&&next<f.chunks.length&&queue.size<(/iPhone|iPad|iPod/.test(self.navigator.userAgent||'')?2:6)){
    const index=next++;
    const promise=getChunk(cache,version,f.chunks[index]);
    // A following pull will handle the failure, without an unhandled rejection.

@@ -3,7 +3,7 @@ from pathlib import Path
 
 patch,source,out=map(Path,sys.argv[1:4])
 manifest=json.loads((patch/'manifest.json').read_text())
-expected='845bb32521768c0a40ff931908e60ddc81b2ed62'
+expected='23d0f762db41d9331c74f62c1c6631c502158b51'
 assert manifest['schema']==1 and manifest['version']==expected
 files=manifest['files']
 assert set(files)=={'MioWeb.loader.js','MioWeb.framework.js','MioWeb.data','MioWeb.wasm'}
@@ -50,7 +50,7 @@ replace('__REV__',expected[:12])
 replace('const asset=ext=>\'/Build/MioWeb.\'+ext+\'?h=\'+assetHashes[ext]', f"let patchMode=new URLSearchParams(location.search).get('patch')!=='0'&&!!(navigator.serviceWorker&&window.isSecureContext&&window.DecompressionStream&&window.crypto?.subtle&&window.caches);\nconst asset=ext=>new URL(patchMode?'./patch/{expected}/file/MioWeb.'+ext:'./Build/'+assetHashes[ext]+'/MioWeb.'+ext,location.href).href")
 start=html.index('const assetCache=url=>')
 end=html.index('\n',start)
-html=html[:start]+"let fastDiskCache=false;const assetCache=url=>(!patchMode||fastDiskCache)&&Object.keys(assetHashes).some(ext=>new URL(url,location.href).href===asset(ext))?'immutable':'no-store'"+html[end:]
+html=html[:start]+"let fastDiskCache=false;const assetCache=url=>(!window.skyportLowMemory&&(!patchMode||fastDiskCache))&&Object.keys(assetHashes).some(ext=>new URL(url,location.href).href===asset(ext))?'immutable':'no-store'"+html[end:]
 replace("fetch('/town.json'","fetch('./town.json'")
 replace('url(/','url(./')
 replace('href="/','href="./')
@@ -74,16 +74,16 @@ replace(' document.head.append(s)', ''' if(patchMode){
  }
  // Keep the verified compressed chunks for incremental updates. Reuse the
  // assembled Unity data too when there is enough origin storage headroom.
- if(patchMode&&new URLSearchParams(location.search).get('fastcache')!=='0'&&navigator.storage?.estimate){
+ if(patchMode&&!window.skyportLowMemory&&new URLSearchParams(location.search).get('fastcache')!=='0'&&navigator.storage?.estimate){
   try{const q=await navigator.storage.estimate();fastDiskCache=Number.isFinite(q.quota)&&Number.isFinite(q.usage)&&q.quota-q.usage>=512*1024*1024;}catch(_){}
  }
  window.skyportFastCache=fastDiskCache;
  window.skyportPatchMode=patchMode;
  document.head.append(s)''')
 # A genuine fetch/decode failure uses the existing full-build URL on a fresh navigation.
-replace("const fail=e=>{","const fail=e=>{if(patchMode){const u=new URL(location.href);u.searchParams.set('patch','0');try{sessionStorage.setItem('skyportGuestFallback','1')}catch(_){}location.replace(u.href);return;}")
+replace("const fail=e=>{","const fail=e=>{if(patchMode){const u=new URL(location.href);u.searchParams.set('patch','0');try{if(!window.skyportLowMemory)sessionStorage.setItem('skyportGuestFallback','1');else sessionStorage.removeItem('skyportGuestFallback')}catch(_){}location.replace(u.href);return;}")
 
-replace("\nshow('welcome')\n", "\nshow('welcome')\ntry{if(new URLSearchParams(location.search).get('patch')==='0'&&sessionStorage.getItem('skyportGuestFallback')==='1'){sessionStorage.removeItem('skyportGuestFallback');setTimeout(startGuest,0)}}catch(_){}\n")
+replace("\nshow('welcome')\n", "\nshow('welcome')\ntry{if(!window.skyportLowMemory&&new URLSearchParams(location.search).get('patch')==='0'&&sessionStorage.getItem('skyportGuestFallback')==='1'){sessionStorage.removeItem('skyportGuestFallback');setTimeout(startGuest,0)}}catch(_){}\n")
 replace("productVersion:'0.6'","productVersion:'0.6-'+assetHashes.data.slice(0,12)")
 (out/'index.html').write_text(html,encoding='utf8')
 (out/'.nojekyll').write_text('')
