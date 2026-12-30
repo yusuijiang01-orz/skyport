@@ -205,6 +205,13 @@ public partial class Pass:MonoBehaviour{
  }
  void CombatCameraFeedback(float strength){
   if(ReducedWeaponFx)return;
+  if(UsingIai&&iaiPunch>0){
+   // A single short impulse across the cut, with a damped return.
+   float t=1-iaiPunch/.138f;
+   float scale=iaiPunchSize*(1-t)*(1-t);
+   cam.transform.position+=scale*(cam.transform.right*(.033f*Cos(8*t))+
+    cam.transform.up*(.016f*Sin(7*t))-cam.transform.forward*(.048f*Cos(5*t)));
+  }
   if(MineFocused){
    // Keep feedback local to the impact, with no skill-driven dolly or orbit.
    if(recoilLeft>0){

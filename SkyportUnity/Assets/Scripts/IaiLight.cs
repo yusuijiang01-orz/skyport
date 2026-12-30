@@ -44,7 +44,9 @@ public partial class Pass {
   if(iaiLightRenderer)iaiLightRenderer.enabled=false;
   foreach(var e in iaiEchoes)if(e!=null){e.skin.enabled=false;e.remaining=0;}
   System.Array.Clear(iaiLines,0,iaiLines.Length);
-  iaiLightActive=false;moonFade=0;
+  iaiLightActive=false;
+  if(iaiCrestRenderer)iaiCrestRenderer.enabled=false;
+  System.Array.Clear(iaiSparks,0,iaiSparks.Length);
  }
  void ReleaseIaiLight(){
   if(iaiLightMesh)Destroy(iaiLightMesh);
@@ -71,7 +73,7 @@ public partial class Pass {
  }
  void IaiLine(V a,V b,bool heavy,float age){
   iaiLines[iaiLineIndex++%iaiLines.Length]=new IaiStroke{
-   a=a,b=b,age=age,final=heavy,life=heavy?.294f:.178f
+   a=a,b=b,age=age,final=heavy,life=heavy?.31f:.206f
   };
  }
  // A screen-facing strip with independent endpoint radii and energy.
@@ -104,8 +106,8 @@ public partial class Pass {
    float power=fade*Min(1,Sin(u*PI)*3);
    float open=IaiEase(0,.41f,age);
    V b=V.Lerp(s.a,s.b,u);
-   IaiBeam(a,b,width*(.020f+.072f*old),width*(.020f+.072f*open),iaiSilver,prev*1.26f,power*1.26f,1);
-   IaiBeam(a,b,width*(.055f+.23f*old),width*(.055f+.23f*open),iaiBlue,prev*.38f,power*.38f,0);
+   IaiBeam(a,b,width*(.052f+.052f*old),width*(.052f+.052f*open),iaiSilver,prev*1.26f,power*1.26f,1);
+   IaiBeam(a,b,width*(.089f+.18f*old),width*(.089f+.18f*open),iaiBlue,prev*.54f,power*.54f,0);
    if(!QuietIai&&open>.01f){
     V offset=perp*(.067f*width);
     IaiBeam(a+offset*old,b+offset*open,.009f,.009f,iaiSilver,prev*.47f,power*.47f,.15f);
@@ -113,22 +115,21 @@ public partial class Pass {
    prev=power;old=open;a=b;
   }
  }
- void PaintIaiMoon(){
-  float power=iaiMoonLive?1:Clamp01(moonFade/.115f);
-  for(int i=moonLeft;i<moonRightEnd;i++){
-   float start=Sin(PI*i/MoonSteps),end=Sin(PI*(i+1)/MoonSteps);
-   V a=moonFront[i],b=moonFront[i+1];
-   float left=power*Sqrt(Max(0,start)),right=power*Sqrt(Max(0,end));
-   IaiBeam(a,b,.047f*start,.047f*end,iaiSilver,left,right,1);
-   IaiBeam(a,b,.18f*start,.18f*end,iaiBlue,left*.55f,right*.55f,0);
-   // Tail recedes along flight, with the narrow tips leading the fade.
-   float back=Min(.32f,moonDistance*.21f);
-   for(int j=1;j<4;j++){
-    V offset=-moonForward*(back*j/3);
-    float k=.51f-j*.115f;
-    IaiBeam(a+offset*start,b+offset*end,.083f*start,.083f*end,iaiBlue,left*k,right*k,.12f);
-   }
+ void PaintIaiEdge(){
+  if(act!=Act.Iai)return;
+  float stroke=current.t-iaiContact;
+  if(iaiMove==IaiMove.Flash){
+   int i=Clamp(iaiBeat-1,0,iaiBeats.Length-1);
+   if(i+1<iaiBeats.Length&&Abs(current.t-iaiBeats[i+1])<Abs(current.t-iaiBeats[i]))i++;
+   stroke=current.t-iaiBeats[i];
   }
+  float energy=IaiEase(-.065f,-.015f,stroke)*(1-IaiEase(.023f,.128f,stroke));
+  if(energy<=0)return;
+  V a=edgeNow.Guard,b=edgeNow.tip;
+  IaiBeam(a,b,.029f,.059f,iaiSilver,energy*.36f,energy,.82f);
+  IaiBeam(a,b,.055f,.139f,iaiBlue,energy*.16f,energy*.54f,0);
+  if(!QuietIai&&stroke>-.04f&&stroke<.087f)
+   IaiBeam(edgeBefore.tip,b,.013f,.039f,iaiSilver,.28f*energy,.94f*energy,.61f);
  }
  void PaintIaiCharge(float q){
   V hilt=iaiSteel.TransformPoint(V.forward*IaiGuard);
@@ -147,7 +148,12 @@ public partial class Pass {
   IaiBeam(hilt-hero.right*.081f,hilt+hero.right*.081f,.072f,.072f,iaiBlue,.17f+.55f*q,.17f+.55f*q,0);
  }
  void AdvanceIaiLight(float dt){
-  iaiDelta+=dt;moonFade=Max(0,moonFade-dt);
+  iaiDelta+=dt;
+  iaiDrawWave.fade=Max(0,iaiDrawWave.fade-dt);iaiFullWave.fade=Max(0,iaiFullWave.fade-dt);
+  for(int i=0;i<iaiSparks.Length;i++){
+   ref var spark=ref iaiSparks[i];
+   if(spark.age<spark.life)spark.age+=dt;
+  }
   for(int i=0;i<iaiLines.Length;i++){
    ref var s=ref iaiLines[i];
    if(s.life>0){s.age+=dt;if(s.age>s.life+.028f)s.life=0;}
@@ -165,7 +171,7 @@ public partial class Pass {
   if(UsingHammer)PaintHammerLight();
   if(UsingWheel)PaintWheelLight();
   foreach(var s in iaiLines)if(s.life>0)PaintIaiStroke(s);
-  if(iaiMoonLive||moonFade>0)PaintIaiMoon();
+  if(UsingIai){PaintIaiCrests();PaintIaiEdge();PaintIaiSparks();}
   if(IaiCharge>0)PaintIaiCharge(IaiCharge);
   iaiLightActive=iaiVertices.Count>0;
   iaiLightRenderer.enabled=iaiLightActive;

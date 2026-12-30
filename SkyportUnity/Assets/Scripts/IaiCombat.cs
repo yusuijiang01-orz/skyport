@@ -4,15 +4,17 @@ using V=UnityEngine.Vector3;
 
 public partial class Pass {
  enum IaiMove { Draw, Moon, Flash }
- const float IaiFull=3f,IaiFinal=1.30f;
+ const float IaiFull=3f,IaiFinal=1.30f,IaiTap=.202f,IaiSeat=.41f,IaiRecover=.515f;
  static readonly float[] iaiBeats={.214f,.298f,.382f,.466f,.55f,.634f,.718f,.802f,.886f,.97f,1.054f,1.138f,IaiFinal};
  static readonly float[] iaiAngles={24,-49,74,-9,42,-65,7,-32,60,-17,35,-77,-38};
  IaiMove iaiMove;
- float iaiContact,iaiFlashRequest,iaiDash;
+ float iaiContact,iaiFlashRequest,iaiDash,iaiGripStart;
  int iaiBeat;
  bool iaiDashStopped,iaiMouse,iaiQueuedHold;
  V iaiFacing;
- float IaiEnd=>(iaiMove==IaiMove.Flash?IaiFinal:iaiContact)+.57f;
+ Quaternion iaiTurnStart;
+ float IaiEnd=>(iaiMove==IaiMove.Flash?IaiFinal:iaiContact)+IaiRecover;
+ float NextIaiContact=>iaiMove==IaiMove.Flash&&iaiBeat<iaiBeats.Length?iaiBeats[iaiBeat]:iaiContact;
  bool IaiBusy=>act==Act.Iai||iaiMoonLive||iaiFlashRequest>0||iaiMouse||attackRequest>0||iaiLightActive;
  float IaiCharge=>act==Act.Iai&&iaiMove==IaiMove.Moon&&current.t<IaiFull?Clamp01((current.t-.14f)/(IaiFull-.14f)):0;
  bool IaiWakeActive=>!QuietIai&&(iaiMove!=IaiMove.Flash?Abs(current.t-iaiContact)<.075f:
@@ -22,8 +24,8 @@ public partial class Pass {
   if(iaiSteel&&UsingIai){
    attackRequest=0;attackFinger=-1;touchHeld=false;points=0;if(glint)glint.enabled=false;
   }
-  iaiMoonLive=iaiMouse=iaiQueuedHold=false;iaiFlashRequest=0;
-  iaiMoonHits.Clear();ClearIaiLight();
+  iaiMouse=iaiQueuedHold=false;iaiFlashRequest=iaiPunch=iaiGripStart=0;
+  iaiDrawWave.Clear();iaiFullWave.Clear();ClearIaiLight();
  }
  void RequestFlash(){
   if(!UsingIai||page!=0||inspect||Katana.intent!=IntentMax)return;
@@ -33,18 +35,25 @@ public partial class Pass {
  void PrepareIai(float dt,bool held,V direction){
   if(!held||Down||act==Act.Hurt)iaiQueuedHold=false;
   iaiFlashRequest=Max(0,iaiFlashRequest-dt);
-  if(act!=Act.Iai)return;
+  if(act!=Act.Iai){iaiGripStart=0;return;}
   float t=current.t;
-  if(t>=IaiEnd){Play(Act.Idle,.085f);return;}
+  bool link=attackRequest>0||iaiFlashRequest>0;
+  if(t>=IaiEnd||t>=IaiEnd-.045f&&(jumpRequest>0||rollRequest>0||direction.sqrMagnitude>.04f||link)){
+   // Preserve the current grip when the next press is already queued.
+   // Do not drop the elbow to the idle pose for one frame between cuts.
+   iaiGripStart=link?1-IaiEase(IaiEnd-.10f,IaiEnd,t):0;
+   Play(Act.Idle,.085f);return;
+  }
   if(iaiMove!=IaiMove.Moon||t>=IaiFull)return;
   if(rollRequest>0&&cool<=0||jumpRequest>0){
    Play(Act.Idle,.06f);attackRequest=0;iaiQueuedHold=false;return;
   }
   if(direction.sqrMagnitude>.04f){
-   Face(direction,dt);iaiFacing=Flat(hero.forward).normalized;
+   if(t<.086f)iaiFacing=Flat(direction).normalized;
+   else{Face(direction,dt);iaiFacing=Flat(hero.forward).normalized;}
   }
   // A release before the three-second contact is always a plain draw.
-  if(!held){iaiMove=IaiMove.Draw;iaiContact=Clamp(t+.155f,.245f,IaiFull);}
+  if(!held){iaiMove=IaiMove.Draw;iaiContact=Clamp(t+.142f,IaiTap,IaiFull);}
  }
  void BeginIai(Vector2 axis,V direction,Mob target,bool held){
   if(page!=0||inspect||FishingActive||bucketMenu||WorkingHere||!Ready&&!SkillFollowReady())return;
@@ -56,14 +65,29 @@ public partial class Pass {
   bool counter=!flash&&manual&&CounterReady(axis);
   V aim=Flat(direction);
   if(counter){aim=Flat(counterTarget.obj.position-hero.position);counterTime=0;}
-  else if((aim.sqrMagnitude<.04f||!manual&&!flash)&&target!=null)aim=Flat(target.obj.position-hero.position);
+  else if((aim.sqrMagnitude<.04f||!manual&&!flash)&&target!=null&&
+          (!manual||V.Dot(target.obj.position-hero.position,hero.forward)>0)&&IaiClear(hero.position,target.obj.position))
+   aim=Flat(target.obj.position-hero.position);
+  else if(manual&&aim.sqrMagnitude<.04f){
+   // Help neutral taps find a visible target in front at the new reach.
+   // Any deliberate stick input always wins.
+   float best=3.54f;
+   foreach(var m in ActiveEnemies){
+    if(!IaiTarget(m))continue;
+    V d=m.obj.position-hero.position;
+    if(Abs(d.y)>1.4f)continue;
+    d.y=0;float length=d.magnitude;
+    if(length>=best||V.Dot(d,hero.forward)<.862f*length||!IaiClear(hero.position,m.obj.position))continue;
+    best=length;aim=d;
+   }
+  }
   iaiFacing=aim.sqrMagnitude>.001f?aim.normalized:Flat(hero.forward).normalized;
   if(iaiFacing.sqrMagnitude<.01f)iaiFacing=V.forward;
-  hero.rotation=Quaternion.LookRotation(iaiFacing);
+  iaiTurnStart=hero.rotation;
   velocity=V.zero;chain=impacts=0;stance=0;attackRequest=iaiFlashRequest=0;
   iaiBeat=0;iaiDash=0;iaiDashStopped=false;
   iaiMove=flash?IaiMove.Flash:held&&manual&&!counter?IaiMove.Moon:IaiMove.Draw;
-  iaiContact=flash?iaiBeats[0]:iaiMove==IaiMove.Moon?IaiFull:.245f;
+  iaiContact=flash?iaiBeats[0]:iaiMove==IaiMove.Moon?IaiFull:IaiTap;
   if(flash){
    Katana.intent=0;immune=Max(immune,.32f);Persist();
   }
@@ -100,8 +124,13 @@ public partial class Pass {
   return distance<.01f||IaiLimit(from,d/distance,distance)>=distance-.005f;
  }
  void StepIaiDash(float before,float after){
-  if(iaiMove!=IaiMove.Flash||iaiDashStopped)return;
-  float delta=2.35f*(IaiEase(.056f,.245f,after)-IaiEase(.056f,.245f,before));
+  bool flash=iaiMove==IaiMove.Flash;
+  float turnTime=flash?.056f:.086f;
+  if(before<turnTime)hero.rotation=Quaternion.Slerp(iaiTurnStart,Quaternion.LookRotation(iaiFacing),IaiEase(0,turnTime,after));
+  if(iaiDashStopped)return;
+  float stride=flash?2.35f:iaiMove==IaiMove.Moon?.43f:.32f;
+  float launch=flash?.056f:iaiContact-.115f,plant=flash?.245f:iaiContact+.03f;
+  float delta=stride*(IaiEase(launch,plant,after)-IaiEase(launch,plant,before));
   if(delta<=0)return;
   V start=hero.position;
   float allowed=IaiLimit(start,iaiFacing,delta);
@@ -140,10 +169,11 @@ public partial class Pass {
   float r=IaiBody(m)+thickness;
   return (point-center).sqrMagnitude<=r*r;
  }
+ float iaiPunch,iaiPunchSize;
  void TickIai(float dt,float before,bool simulate){
   if(page!=0||inspect||!simulate||FishingActive||bucketMenu)return;
   AdvanceIaiLight(dt);
-  float moonStep=dt;
+  float shortStep=dt,longStep=dt;
   if(act==Act.Iai){
    float t=current.t;
    bool flash=iaiMove==IaiMove.Flash;
@@ -152,37 +182,30 @@ public partial class Pass {
     if(before<.184f&&t>=.184f)IaiGhost(1);
    }
    if(iaiMove==IaiMove.Moon&&before<.31f&&t>=.31f)Cue(18);
-   if(before<iaiContact-.106f&&t>=iaiContact-.106f)BladeSound(1,false,false);
+   if(before<iaiContact-.126f&&t>=iaiContact-.126f&&!checking&&!probe)
+    SampleSound(64,1,QuietIai?11:22);
+   if(before<iaiContact-.059f&&t>=iaiContact-.059f){
+    BladeSound(iaiMove==IaiMove.Moon?3:2,false,false);
+    IaiGlint(iaiSaya.position,false);
+   }
    if(flash){
     while(iaiBeat<iaiBeats.Length&&t>=iaiBeats[iaiBeat]){
      IaiCross(iaiBeat,t-iaiBeats[iaiBeat]);iaiBeat++;
     }
    }else if(before<iaiContact&&t>=iaiContact){
-    if(iaiMove==IaiMove.Moon){
-     LaunchMoon();moonStep=t-iaiContact;
-    }else IaiDraw(t-iaiContact);
+    bool full=iaiMove==IaiMove.Moon;
+    if(full){LaunchMoon(iaiFullWave);longStep=t-iaiContact;}
+    else{LaunchMoon(iaiDrawWave);shortStep=t-iaiContact;}
+    if(InParkHouse)CottageCut();
    }
-   float seat=(flash?IaiFinal:iaiContact)+.444f;
-   if(before<seat&&t>=seat&&!checking&&!probe)SampleSound(64,1,QuietIai?12:21);
-  }
-  if(iaiMoonLive)AdvanceMoon(moonStep);
- }
- void IaiDraw(float age){
-  V p=hero.position;
-  float reach=IaiLimit(p,iaiFacing,2.68f);
-  V a=p+V.up*.59f,b=p+iaiFacing*reach+V.up*.79f;
-  IaiLine(a,b,false,age);
-  if(InParkHouse)CottageCut();
-  bool hit=false;
-  foreach(var m in ActiveEnemies){
-   if(!IaiTarget(m)||V.Dot(m.obj.position-p,iaiFacing)<0||!IaiContact(m,a,b,.052f,out var at)||!IaiClear(p,m.obj.position))continue;
-   if(IaiHit(m,at,iaiFacing,IaiMove.Draw,false)){
-    if(!hit)Katana.intent=Min(IntentMax,Katana.intent+1);
-    hit=true;
-    if(m.hp==0)FinishSwordKill(m,iaiFacing);
+   float seat=(flash?IaiFinal:iaiContact)+IaiSeat;
+   if(before<seat&&t>=seat){
+    IaiGlint(iaiSaya.position,true);
+    if(!checking&&!probe)SampleSound(64,1,QuietIai?15:31);
    }
   }
-  if(hit)IaiImpact(1,.036f);
+  if(iaiDrawWave.live)AdvanceMoon(iaiDrawWave,shortStep);
+  if(iaiFullWave.live)AdvanceMoon(iaiFullWave,longStep);
  }
  void IaiCross(int index,float age){
   bool heavy=index==12;
@@ -213,11 +236,14 @@ public partial class Pass {
    hit|=IaiHit(m,contact,iaiFacing,IaiMove.Flash,heavy);
    if(m.hp==0)FinishSwordKill(m,iaiFacing);
   }
-  if(hit&&(heavy||index==0||index==6))IaiImpact(heavy?3:1,heavy?.071f:.012f);
+  if(hit&&(heavy||index==0||index==6))IaiImpact(heavy?3:1,heavy?.082f:.012f);
  }
  void IaiImpact(int stage,float hold){
   BladeSound(stage,false,true);
-  if(!QuietIai)kick=Max(kick,stage==3?.064f:.024f);
+  if(hold>=.04f&&!checking&&!probe)SampleSound(25,4,stage==3?51:38);
+  if(!QuietIai&&hold>=.04f){
+   iaiPunch=.138f;iaiPunchSize=stage==3?1:.72f;
+  }
   freeze=Max(freeze,hold);
  }
  bool IaiHit(Mob m,V point,V direction,IaiMove move,bool heavy){
@@ -238,12 +264,16 @@ public partial class Pass {
   bool accent=move!=IaiMove.Flash||heavy||iaiBeat%3==0;
   if(accent){
    EmitImpact(m,stage,false,point);
+   IaiBurstAt(point,direction,stage==3);
    m.flash=.49f;Tint(m,1);
   }
   if(m.kind==0)m.cool=1.05f;
   if(m.windup<=0&&m.maxHp<=5&&m.bossRig==null){
    m.stun=Max(m.stun,move==IaiMove.Flash?.22f:.39f);
-   if(move!=IaiMove.Flash||heavy)SkillPush(m,direction,stage==3?.35f:.13f);
+   if(move!=IaiMove.Flash||heavy){
+    V push=(direction+V.Cross(V.up,direction)*(move==IaiMove.Draw?.41f:0)).normalized;
+    SkillPush(m,push,IaiLimit(m.obj.position,push,stage==3?.36f:.235f));
+   }
   }
   return m.lastDamage>0;
  }
