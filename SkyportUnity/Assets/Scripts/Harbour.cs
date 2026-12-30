@@ -260,7 +260,7 @@ public partial class Pass {
   }
   Fit(town,"Beacon",new V(17,2.5f,-12));
   for(int i=0;i<16;i++){
-   float z=F(-86,1),x=F(54,74),r=F(3,8);
+   float z=F(-86,1),x=F(54,74),r=F(3,8);if(z+r>ParkSouth-1&&x+r>ParkWest&&x-r<ParkEast)z-=84;
    town.RoundProp(new V(x,1,z),new V(r,r*.59f,r),Hex(0x637e8a),10,.37f);
    for(int j=-2;j<=2;j++){
     float top=1+r*(.49f-.072f*Abs(j));

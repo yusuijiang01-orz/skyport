@@ -6,7 +6,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  float workView,workVelocity,terrainLift;
  bool Inside=>roomLabObject?RoomLabInside(hero.position):hero.position.z< -49&&Abs(hero.position.x)<4;
- bool Safe=>OnCauseway||hero.position.z< -6||CurrentIsle>=0||FerryAloft;
+ bool Safe=>InPark||OnCauseway||hero.position.z< -6||CurrentIsle>=0||FerryAloft;
  float orbit;
  int lookFinger=-1;
  Quaternion View=>Quaternion.Euler(0,orbit,0);

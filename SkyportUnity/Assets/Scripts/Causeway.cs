@@ -125,7 +125,7 @@ public partial class Pass {
   Rail(Point(start,0,TurnZ-2.15f),Point(inner,0,TurnZ-2.15f));
   Rail(Point(start,0,TurnZ+2.15f),Point(inner,0,TurnZ+2.15f));
   Rail(Point(inner,0,TurnZ+2.15f),Point(inner,0,SouthRoad));
-  Rail(Point(outer,0,TurnZ-2.15f),Point(outer,0,SouthRoad));
+  Rail(Point(outer,0,TurnZ-2.15f),Point(outer,0,ParkGateZ-2.6f));Rail(Point(outer,0,ParkGateZ+2.6f),Point(outer,0,SouthRoad));
   vista.EndQuayBatch();
   // Overlap the first row of road tiles with a shallow stone abutment.
   deck.Block(Point(TurnX,-.29f,50.82f),new V(4.32f,.60f,1.66f),Hex(0xb6aca0));

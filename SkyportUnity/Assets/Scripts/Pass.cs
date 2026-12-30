@@ -44,7 +44,7 @@ public partial class Pass:MonoBehaviour{
   checking|=tour;
 #if UNITY_STANDALONE && DEVELOPMENT_BUILD && !UNITY_EDITOR
   bool voyageTest=Array.IndexOf(Environment.GetCommandLineArgs(),"-islandWorldQA")>=0;
-  checking|=voyageTest;
+  bool parkTest=Array.IndexOf(Environment.GetCommandLineArgs(),"-parkQA")>=0;checking|=voyageTest||parkTest;
 #endif
 #if UNITY_STANDALONE
   bool celestialQA=Array.IndexOf(Environment.GetCommandLineArgs(),"-celestialQA")>=0;checking|=celestialQA;
@@ -89,7 +89,7 @@ public partial class Pass:MonoBehaviour{
   if(life.produce[0]+life.produce[1]+life.produce[2]+life.stock[0]>0)state.errands|=FirstCrop;
   time=state.days;signal=state.news;
   if(farmMigrated||starterGranted||state.prologuePending)Persist();
-  World();Hero();SetupUI();Swarm();
+  World();Hero();SetupUI();Swarm();ParkProximity();
 #if !UNITY_WEBGL || UNITY_EDITOR
   if(!checking)playerAudio=gameObject.AddComponent<HarborPlayback>();
 #endif
@@ -105,7 +105,7 @@ public partial class Pass:MonoBehaviour{
 #endif
   if(!checking&&state.prologuePending)BeginPrologue();
 #if UNITY_STANDALONE && DEVELOPMENT_BUILD && !UNITY_EDITOR
-  if(voyageTest){StartCoroutine(IslandNativeQA());return;}
+  if(voyageTest){StartCoroutine(IslandNativeQA());return;}if(parkTest){StartCoroutine(ParkNativeQA());return;}
 #endif
 #if UNITY_STANDALONE || UNITY_EDITOR
   if(fullCapitalQA){StartCoroutine(CapitalFullDesktopQA());return;}
@@ -132,8 +132,8 @@ public partial class Pass:MonoBehaviour{
   PlayerPrefs.SetString("valley1",JsonUtility.ToJson(state));PlayerPrefs.Save();
  }
  void OnApplicationQuit()=>Persist();
- void OnApplicationPause(bool paused){if(paused){CancelGarden();CancelFishing();Persist();}else CatchUp(true);}
- void OnApplicationFocus(bool focus){if(focus)CatchUp(true);else {CancelGarden();CancelFishing();}}
+ void OnApplicationPause(bool paused){if(paused){if(CoasterRiding)LeaveCoaster();CancelGarden();CancelFishing();Persist();}else CatchUp(true);}
+ void OnApplicationFocus(bool focus){if(focus)CatchUp(true);else {if(CoasterRiding)LeaveCoaster();CancelGarden();CancelFishing();}}
  void Swarm(){
   for(int i=0;i<mobs.Length;i++){
    V p=At(new float[]{.63f,-1.82f,1.8f,-.8f,1.4f,-1.8f,1,0}[i],new float[]{4.8f,7.56f,9.1f,19.3f,22.6f,27,32,38}[i]);
@@ -219,6 +219,8 @@ public partial class Pass:MonoBehaviour{
   if(reliefPending){ReceiveRelief();return;}
   if(checking||probe||walletOpen)return;
   float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}
+  if(CoasterRiding){SafeControls();time+=dt;CoasterTick(dt);TownTime();Meter(dt);if(shared)ReadMarket();else MarketUpdate();return;}
+  ParkProximity();if(ParkCanBoard&&Input.GetKeyDown(KeyCode.F)){BoardCoaster();return;}
   if(FerryAloft){
    float sailing=Min(Time.deltaTime,.08f);time+=sailing;fade-=sailing;
    SafeControls();FerryStep(sailing);TownTime();Meter(sailing);
