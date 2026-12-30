@@ -404,6 +404,66 @@ public partial class Pass {
   for(int i=0;i<carouselSeats.Length;i++){Quaternion rot=Quaternion.Euler(0,a+45*i,0);carouselSeats[i].localPosition=rot*V.forward*CarouselRadius+V.up*(.52f+.27f*Sin(t*4*PI+i*.84f));// Positive angular motion is tangential (+90 degrees), not radial. The seat, face and passenger share this heading.
    carouselSeats[i].localRotation=rot*Quaternion.Euler(0,90,0);}
  }
+ static void AddSkyfallConsole(Form metal,Form light,Color frame,Color brass,Color red,Color ink){
+  // Outer sill, angled towards the approach. Positive x reads right from the front.
+  V origin=Quaternion.Euler(0,-54,0)*V.forward*2.36f;
+  Quaternion face=Quaternion.Euler(0,-33,0);
+  V P(float x,float y,float z)=>origin+face*new V(-x,y,z);
+  void Plate(float y,float z,float w,float h,float d,Color c)=>
+   metal.Block(P(0,y,z),new V(w,h,d),c,face);
+  metal.PropPipe(P(0,.23f,0),P(0,1.38f,0),.061f,.049f,frame,12);
+  foreach(float y in new[]{.4f,.665f,1.225f})
+   metal.PropPipe(P(0,y,0),P(0,y+.041f,0),.078f,.078f,brass,12);
+
+  // Enamel marquee with raised brass channels and warm seven-segment lenses.
+  Plate(1.56f,0,.98f,.57f,.078f,frame);
+  Plate(1.56f,.041f,.954f,.544f,.016f,brass);
+  Plate(1.56f,.05f,.92f,.51f,.014f,ink);
+  V normal=face*V.forward;
+  foreach(int s in new[]{-1,1})foreach(int t in new[]{-1,1}){
+   V bolt=P(.43f*s,1.56f+.222f*t,.057f);
+   metal.PropPipe(bolt,bolt+normal*.012f,.015f,.015f,brass,6);
+  }
+  void Segment(float x,float y,bool vertical){
+   V size=vertical?new V(.049f,.147f,.022f):new V(.163f,.049f,.022f);
+   metal.Block(P(x,1.56f+y,.068f),size,brass,face);
+   light.Block(P(x,1.56f+y,.086f),size-new V(.011f,.011f,.006f),Hex(0xffe5a2),face);
+  }
+  for(int i=-1;i<=1;i++){
+   float x=i*.284f;
+   Segment(x,0,false);
+   Segment(x-.096f,.093f,true);
+   Segment(x+.096f,.093f,true);
+   Segment(x+.096f,-.093f,true);
+   if(i==0){
+    Segment(x,.186f,false);
+    Segment(x,-.186f,false);
+    Segment(x-.096f,-.093f,true);
+   }
+  }
+
+  // Flanged instrument case, pressure dial and paired pilot lamps.
+  Plate(.95f,0,.53f,.462f,.178f,red);
+  Plate(.95f,.089f,.498f,.426f,.02f,brass);
+  Plate(.95f,.1f,.472f,.4f,.016f,frame);
+  V dial=P(-.08f,.993f,.108f);
+  metal.PropPipe(dial,dial+normal*.027f,.137f,.129f,brass,24);
+  light.PropPipe(dial+normal*.027f,dial+normal*.03f,.112f,.112f,Hex(0xffda92),24);
+  V Hand(float a)=>face*new V(-Sin(a),Cos(a),0);
+  for(int i=-6;i<=6;i++){
+   V dir=Hand(i*20*Deg2Rad),at=dial+normal*.035f;
+   metal.Beam(at+dir*(i%3==0?.073f:.086f),at+dir*.102f,.009f,i>3?red:ink);
+  }
+  V pivot=dial+normal*.043f;
+  metal.Beam(pivot-Hand(.72f)*.024f,pivot+Hand(.72f)*.088f,.013f,red);
+  metal.PropPipe(pivot-normal*.013f,pivot+normal*.012f,.017f,.017f,ink,10);
+  foreach(int s in new[]{-1,1}){
+   V lamp=P(.144f,.993f+s*.064f,.108f);
+   metal.PropPipe(lamp,lamp+normal*.026f,.048f,.042f,brass,12);
+   light.RoundProp(lamp+normal*.026f,new V(.032f,.032f,.019f),s>0?Hex(0x68f6ce):red,8,0,face);
+  }
+  for(int i=0;i<3;i++)Plate(.786f+i*.024f,.112f,.374f,.012f,.012f,ink);
+ }
  void CreateDropTower(){
   var root=Node("Skyfall 484",parkRoot,dropCenter+V.up*CapitalOrigin.y);
   Color frame=Hex(0x264355),g=Hex(0xf3ac42),red=Hex(0xd63732),stone=Hex(0xc7b9a8),black=Hex(0x192231);
@@ -411,12 +471,34 @@ public partial class Pass {
   f.PropPipe(V.zero,V.up*.23f,2.65f,2.65f,stone,48);
   f.PropPipe(V.up*.23f,V.up*.38f,2.32f,2.32f,frame,48);
   f.PropPipe(V.up*.27f,V.up*.33f,2.34f,2.34f,g,48);
+  // Inset brass direction marks on the boarding ring and a bolted steel sill.
+  for(int i=0;i<48;i++){
+   var q=Quaternion.Euler(0,i*7.5f,0);
+   V rim=q*V.forward*2.48f;
+   if(i%6==0){
+    foreach(int s in new[]{-1,1})
+     f.Beam(rim+V.up*.237f+q*new V(.116f*s,0,.071f),rim+V.up*.237f-q*V.forward*.074f,.04f,g,.015f);
+   }else{
+    f.PropPipe(rim+V.up*.23f,rim+V.up*.248f,.039f,.039f,frame,6);
+    if(i%2==0)bulbs.RoundProp(rim+V.up*.25f,new V(.024f,.019f,.024f),g,6);
+   }
+  }
   for(int i=0;i<4;i++){
    float a=(45+i*90)*Deg2Rad;
    V p=new(Sin(a)*.72f,0,Cos(a)*.72f),q=Quaternion.Euler(0,90,0)*p;
    f.PropPipe(p,p+V.up*TowerHeight,.11f,.10f,frame,12);
    V guide=(p+q).normalized;
    f.Beam(guide*.69f,guide*.69f+V.up*TowerHeight,.115f,steelRide);
+   // Flush altitude bands pass the rider on the way down.
+   for(int mark=20;mark<484;mark+=20){
+    V bandAt=guide*.59f+V.up*mark;
+    bool major=mark%100==0;
+    f.Block(bandAt,new V(1.02f,major?1.14f:.4f,.071f),major?red:g,Quaternion.LookRotation(guide));
+    if(major)for(int d=0;d<mark/100;d++){
+     V a0=bandAt+guide*.052f+V.up*(.21f*(d+.5f-mark/200f));
+     bulbs.Beam(a0-p*.39f+q*.39f,a0+p*.39f-q*.39f,.056f,Hex(0xffe8ad));
+    }
+   }
    for(int j=0;j<121;j++){
     V h=V.up*(4*j),d=V.up*4;
     Color band=j%10==0?red:steelRide;
@@ -436,6 +518,13 @@ public partial class Pass {
    V p=top+Quaternion.Euler(0,i*90,0)*V.forward*.39f;
    f.PropPipe(p-V.right*.081f,p+V.right*.081f,.23f,.23f,g,16);
   }
+  // Crown machinery stays inside the moving ring. Braided return cables
+  // run past the winding drums, with a separate illuminated cap at the summit.
+  foreach(int side in new[]{-1,1}){
+   f.PropPipe(new V(.35f*side,0,0),top+V.right*(.35f*side),.026f,.026f,g,8);
+   f.PropPipe(top+new V(.31f*side,-.44f,-.26f),top+new V(.31f*side,-.44f,.26f),.202f,.202f,frame,14);
+  }
+  AddSkyfallConsole(f,bulbs,frame,g,red,black);
   f.Finish("Truss, guide rails and magnetic brake fins",root,parkMetal);
   bulbs.Finish("Tower markers",root,parkEmissive);
   var beacon=new Form();CarEll(beacon,V.zero,new V(.24f,.18f,.24f),Hex(0xff3216),16);
@@ -446,11 +535,27 @@ public partial class Pass {
    float radius=y>1?1.05f:1.99f;
    CarTube(cab,t=>new V(radius*Sin(t*2*PI),y,radius*Cos(t*2*PI)),.098f,y>.2f?red:frame,64,8);
   }
+  var rimLight=new Form();
   for(int i=0;i<8;i++){
    Quaternion q=Quaternion.Euler(0,i*45,0);
    V p=q*V.forward*1.42f;
    V P(float x,float y,float z)=>p+q*new V(x,y,z);
    cab.Block(P(0,.21f,0),new V(1.08f,.235f,1.08f),frame,q);
+   cab.Block(P(0,.215f,.544f),new V(.91f,.168f,.061f),black,q);
+   for(int k=-2;k<=2;k++)rimLight.Block(P(k*.151f,.217f,.579f),new V(.115f,.052f,.022f),Hex(0xffb446),q);
+   foreach(int s in new[]{-1,1}){
+    cab.PropPipe(P(.424f*s,.218f,.561f),P(.424f*s,.218f,.599f),.029f,.029f,steelRide,8);
+    cab.Beam(P(.308f*s,.36f,-.26f),P(.298f*s,1.415f,-.43f),.081f,steelRide);
+    cab.PropPipe(P(.384f*s,.48f,-.23f),P(.384f*s,.78f,.03f),.049f,.049f,black,10);
+    cab.PropPipe(P(.384f*s,.78f,.03f),P(.384f*s,.83f,.26f),.042f,.042f,g,10);
+    cab.PropPipe(P(.286f*s,.347f,.334f),P(.286f*s,.347f,.579f),.026f,.026f,steelRide,8);
+    cab.Block(P(.215f*s,.369f,.491f),new V(.191f,.034f,.224f),black,q);
+    for(int groove=-2;groove<=2;groove++)
+     cab.Block(P(.215f*s,.39f,.492f+.04f*groove),new V(.169f,.011f,.015f),steelRide,q);
+    CarEll(cab,P(.297f*s,.94f,-.221f),new V(.074f,.342f,.122f),Hex(0x364456),14,q);
+   }
+   for(int seam=0;seam<3;seam++)
+    cab.Beam(P(-.217f,.98f+seam*.112f,-.179f),P(.217f,.98f+seam*.112f,-.179f),.015f,Hex(0x475768));
    cab.Block(P(0,.4f,0),new V(.81f,.18f,.81f),red,q);
    cab.Block(P(0,.96f,-.405f),new V(.69f,1.26f,.18f),red,q);
    CarEll(cab,P(0,.57f,-.025f),new V(.405f,.137f,.38f),black,18,q);
@@ -468,6 +573,7 @@ public partial class Pass {
    towerBars[i]=restraint.Finish("Shoulder harness",pivot,parkPaint);
   }
   cab.Finish("Skyfall eight bucket seats",dropCab,parkPaint);
+  rimLight.Finish("Gondola running lights",dropCab,parkEmissive);
   dropSeat=Node("Front seat",dropCab,V.forward*1.42f);
   LockTowerBars(0);
  }

@@ -55,7 +55,7 @@ public partial class Pass {
   jumpRequest=rollRequest=attackRequest=0;ResetCameraPinch();Play(Act.Idle,0);
   coasterSavedYaw=orbit;coasterSavedPitch=cameraPitch;coasterSavedFov=cam.fieldOfView;coasterSavedRotation=hero.rotation;
   hero.position=At(p.x,p.z);Persist();
-  if(id==ParkRide.Drop){savedTowerFar=cam.farClipPlane;cam.farClipPlane=Max(850,savedTowerFar);}
+  if(id==ParkRide.Drop){towerBelow=false;towerGaze=0;savedTowerFar=cam.farClipPlane;cam.farClipPlane=Max(850,savedTowerFar);}
   otherRide=id;coasterFirst=id!=ParkRide.Carousel;coasterYaw=coasterPitch=0;coasterFinger=-1;
   coasterHideRenderers=hero.GetComponentsInChildren<Renderer>(true);coasterHideStates=new bool[coasterHideRenderers.Length];
   for(int i=0;i<coasterHideRenderers.Length;i++)coasterHideStates[i]=coasterHideRenderers[i].enabled;
@@ -68,7 +68,13 @@ public partial class Pass {
  const float TowerStop=TowerEntry+TowerBrakeTime,TowerDuration=TowerStop+2.5f;
  Transform[] towerBars;
  Transform towerBeacon;
- float savedTowerFar;
+ float savedTowerFar,towerGaze;
+ bool towerBelow;
+ void ToggleTowerGaze(){
+  if(otherRide!=ParkRide.Drop)return;
+  towerBelow=!towerBelow;
+  coasterPitch=0;
+ }
  string DropStage=>otherAge<1.35f?"压杆锁定":otherAge<TowerClimb?"上升":otherAge<TowerRelease?"悬停":otherAge<TowerEntry?"自由落体":otherAge<TowerStop?"磁力制动":"缓冲";
  static float TowerLevel(float t){
   // A two-second ease at each end of the constant-speed lift.
@@ -98,12 +104,12 @@ public partial class Pass {
   V buffeting=seat.right*(wind*Sin(11*otherAge))+seat.up*(wind*Sin(16*otherAge));
   cam.fieldOfView=65+(coasterReduced?0:fall*15);
   if(coasterFirst){
-   float pitch=Clamp(coasterPitch+height*32+fall*16,-65,83);
-   cam.transform.SetPositionAndRotation(eye+seat.forward*.19f+tremor+buffeting,
+   float pitch=Clamp(coasterPitch+Lerp(height*51+fall*17,82,towerGaze),-65,85);
+   cam.transform.SetPositionAndRotation(eye+seat.forward*(.19f+.41f*towerGaze)+tremor+buffeting,
     seat.rotation*Quaternion.Euler(pitch,coasterYaw,0));
   }else{
    float yaw=coasterYaw+29+67*Sin(otherAge*.21f);
-   float elevation=Clamp(14+height*22+fall*15-coasterPitch,-24,72);
+   float elevation=Clamp(Lerp(14+height*29+fall*12,71,towerGaze)-coasterPitch,-24,74);
    V focus=dropCab.position+V.up*.83f;
    V lens=focus+Quaternion.Euler(-elevation,yaw,0)*V.forward*(6.5f+height*4+3*fall);
    lens.y=Max(lens.y,CapitalOrigin.y+1.4f);
@@ -111,6 +117,7 @@ public partial class Pass {
   }
  }
  void TowerPose(float dt){
+  towerGaze=Lerp(towerGaze,towerBelow?1:0,1-Exp(-dt*5.5f));
   float y=TowerLevel(otherAge);
   rideSpeedNow=dt>0?Abs(y-dropHeight)/dt:0;
   dropHeight=y;dropCab.localPosition=V.up*(.2f+y);
@@ -119,9 +126,11 @@ public partial class Pass {
    bool lockBar=otherAge>=1.15f&&otherAge-dt<1.15f;
    bool launch=otherAge>=TowerRelease&&otherAge-dt<TowerRelease;
    bool brake=otherAge>=TowerEntry&&otherAge-dt<TowerEntry;
+   if(otherAge>=TowerClimb&&otherAge<TowerRelease&&CeilToInt(TowerRelease-otherAge)!=CeilToInt(TowerRelease-otherAge+dt)){
+    coasterClick.pitch=1.2f;coasterClick.PlayOneShot(coasterClackClip,.48f);
+   }
    if(lockBar||launch||brake){
-    coasterClick.pitch=launch?1.4f:brake?.54f:.84f;
-    coasterClick.PlayOneShot(coasterClackClip,.58f);
+    rideMechanism.PlayOneShot(brake?airBrakeClip:latchClip,brake?.88f:.65f);
     if(!coasterReduced)FishBuzz(launch?2:1);
    }
   }
@@ -151,7 +160,7 @@ public partial class Pass {
  void LeaveParkRide(){if(CoasterRiding)LeaveCoaster();else if(otherRide!=ParkRide.None)LeaveOtherRide();}
  void LeaveOtherRide(){
   ParkRide former=otherRide;if(former==ParkRide.None)return;otherRide=ParkRide.None;
-  coasterWind.Stop();coasterClick.Stop();coasterFirst=false;CoasterVisibility();coasterHideRenderers=null;coasterHideStates=null;
+  rideMechanism.Stop();coasterWind.Stop();coasterClick.Stop();coasterFirst=false;CoasterVisibility();coasterHideRenderers=null;coasterHideStates=null;
   if(former==ParkRide.Drop){cam.farClipPlane=savedTowerFar;LockTowerBars(0);}
   PositionCarousel(0);PositionWheel(0);dropCab.localPosition=V.up*.2f;dropHeight=0;
   V p=OtherBoard(former);hero.SetPositionAndRotation(At(p.x,p.z),coasterSavedRotation);
@@ -163,6 +172,14 @@ public partial class Pass {
   string phase=otherRide==ParkRide.Drop?DropStage+"  "+RoundToInt(dropHeight)+" m":RoundToInt(otherAge)+" / "+RoundToInt(otherDuration)+" s";
   Text(otherRide==ParkRide.Drop?phase+"    "+RoundToInt(rideSpeedNow*3.6f)+" km/h":OtherName(otherRide)+" · "+phase,W/2-208,51,22,cream,true,416);
   Box(new Rect(W/2-180,73,360,3),enamel,1);Box(new Rect(W/2-180,73,360*Clamp01(otherAge/otherDuration),3),brass,1);
+  if(otherRide==ParkRide.Drop){
+   if(PortAction(new Rect(W/2-121,Ht-86,242,65),(Handheld?"":"空格  ")+(towerBelow?"恢复视角":"向下俯瞰")))ToggleTowerGaze();
+   if(otherAge>=TowerClimb&&otherAge<TowerRelease){
+    int count=CeilToInt(TowerRelease-otherAge);
+    Box(new Rect(W/2-49,96,98,73),night,18);
+    Text(count.ToString(),W/2-49,131,42,brass,true,98);
+   }
+  }
   if(PortAction(new Rect(W-208,Ht-86,194,65),coasterFirst?"第三人称":"第一人称"))ToggleCoasterView();
   if(PortAction(new Rect(16,Ht-86,178,65),"返回站台"))LeaveOtherRide();
   if(ParkRiding&&PortAction(new Rect(W-208,14,194,64),coasterReduced?"轻震动":"减少震动"))coasterReduced=!coasterReduced;
@@ -174,7 +191,7 @@ public partial class Pass {
   if(DoorInReach){if(PortAction(ParkBoardButton,(Handheld?"":"F  ")+"拧门把手"))TurnLatch();return;}
   var id=OtherNear;
   if(id==ParkRide.Carousel&&PortAction(OtherSeatButton,"座椅 · "+carouselNames[carouselChoice]+"  →"))carouselChoice=(carouselChoice+1)%carouselSeats.Length;
-  if(id!=ParkRide.None&&PortAction(ParkBoardButton,"乘坐"+OtherName(id)))BoardOther(id);
+  if(id!=ParkRide.None&&PortAction(ParkBoardButton,(Handheld?"":"F  ")+"乘坐"+OtherName(id)))BoardOther(id);
   if(ChristmasNear)CottageHud();
  }
  void ParkDecorTick(float dt){
@@ -193,7 +210,9 @@ public partial class Pass {
  bool RoomLensNeeded(){
   if(!InPark||ParkRiding||!parkInterior)return false;
   V p=hero.position-houseCenter;
-  return InParkHouse||doorOpen==1&&p.x>=-4.85f&&p.x<=-2.95f&&Abs(p.z)<1.04f;
+  // Start tracking before the handle is touched, so finishing the animation
+  // never switches cameras. Keep the same lens until clear of the stairs.
+  return InParkHouse||p.x>=-8.3f&&p.x<=-2.95f&&Abs(p.z)<3.15f;
  }
  void ParkHouseCamera(V p){
   V origin=parkInterior.position,local=p-origin;
@@ -210,22 +229,34 @@ public partial class Pass {
   float shortArm=1-Ease(.37f,1.91f,V.Dot(local-eye,View*V.forward));
   eye.y=Clamp(eye.y+.32f*shortArm,.57f,2.48f);
   Quaternion look=View*Quaternion.Euler(Atan2(offset.y,Max(.35f,Flat(offset).magnitude))*Rad2Deg,0,0);
-  // Guide the lens through the opening on the same continuous path in both directions.
-  if(doorOpen==1&&local.x< -1.83f){
-   float porch=Ease(.74f,.33f,Abs(local.z));
-   if(local.x< -2.94f)porch=1;
-   V portal=new(-3.12f,1.86f,Clamp(local.z*.35f+.12f,-.26f,.35f));
-   float enter=Ease(-3.23f,-1.83f,local.x);
-   V through=V.Lerp(portal,eye,enter);
-   if(local.x< -3.23f){
+  // Use the same doorway waypoint from either side. The blend is a function
+  // of position, not a proximity switch, so reversing on the sill is continuous.
+  if(local.x< -1.91f){
+   float pass=Ease(-3.46f,-2.91f,local.x);
+   float corridor=Ease(1.39f,.78f,Abs(local.z));
+   V portal=new(-3.12f,1.91f,Clamp(local.z*.34f+.09f,-.25f,.31f));
+   if(!InParkHouse){
     HarbourCamera(p);
-    float t=Ease(-4.85f,-3.23f,local.x);
-    through=V.Lerp(cam.transform.position-origin,portal,t);
-    look=Quaternion.Slerp(cam.transform.rotation,look,t);
+    V outside=cam.transform.position-origin;
+    float wall=Ease(-8.3f,-5.1f,local.x)*Ease(3.15f,2.38f,Abs(local.z));
+    outside.x=Lerp(outside.x,Min(outside.x,-3.57f),wall);
+    // Show the player's hand against the lever from over the right shoulder.
+    float detail=turningLatch?SmoothStep(0,1,latchTime/.38f):0;
+    float facing=Ease(.1f,.82f,(View*V.forward).x);
+    float approach=Max(detail,doorOpen*facing*Ease(-4.52f,-3.64f,local.x))*corridor;
+    V shoulder=local+View*new V(.72f,1.61f,-1.67f);
+    shoulder.x=Min(shoulder.x,-3.57f);
+    outside=V.Lerp(outside,shoulder,approach);
+    float through=pass*doorOpen*corridor;
+    eye=V.Lerp(outside,portal,through);
+    Quaternion handleAim=Quaternion.LookRotation(new V(-3.06f,1.13f,.49f)-shoulder,V.up);
+    look=Quaternion.Slerp(Quaternion.Slerp(cam.transform.rotation,handleAim,approach),look,through);
+   }else{
+    float inside=Ease(-2.94f,-1.91f,local.x);
+    eye=V.Lerp(eye,portal,(1-inside)*doorOpen*corridor);
    }
-   eye=V.Lerp(eye,through,porch);
   }
-  if(!roomLensActive){roomEye=eye;roomLook=look;}
+  if(!roomLensActive||(roomEye-eye).sqrMagnitude>121){roomEye=eye;roomLook=look;}
   roomLensActive=true;
   roomEye=V.Lerp(roomEye,eye,1-Exp(-16*dt));
   roomLook=Quaternion.Slerp(roomLook,look,1-Exp(-19*dt));

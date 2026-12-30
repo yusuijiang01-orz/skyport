@@ -207,7 +207,8 @@ public partial class Pass {
  }
  Transform cottageHandle;
  bool turningLatch,openingFromInside;
- float latchTime,doorAway,latchView;
+ float latchTime,doorAway,latchView,approachTime;
+ V DoorStand(float side)=>parkInterior.position+new V(-3.08f+.55f*side,0,.49f-.17f*side);
  V latchStart;
  Quaternion latchFacing;
  bool DoorInReach {
@@ -229,7 +230,8 @@ public partial class Pass {
   if(!DoorInReach)return;
   openingFromInside=InParkHouse;
   latchView=orbit;latchStart=hero.position;latchFacing=hero.rotation;
-  turningLatch=true;latchTime=doorAway=0;
+  approachTime=Max(.32f,Flat(DoorStand(openingFromInside?1:-1)-latchStart).magnitude/2.15f);
+  turningLatch=true;latchTime=.32f-approachTime;doorAway=0;
   Halt();velocity=V.zero;stick=Vector2.zero;drag=touchHeld=false;
   moveFinger=attackFinger=lookFinger=hotbarFinger=-1;
   jumpRequest=attackRequest=rollRequest=0;Play(Act.Idle,.12f);
@@ -237,7 +239,7 @@ public partial class Pass {
  void StepDoor(float dt){
   latchTime+=dt;
   float Phase(float a,float b)=>SmoothStep(0,1,InverseLerp(a,b,latchTime));
-  float align=Phase(0,.32f),grip=Phase(.16f,.5f)*(1-Phase(.83f,1.12f));
+  float align=Phase(.32f-approachTime,.32f),grip=Phase(.16f,.5f)*(1-Phase(.79f,1.02f));
   float turn=Phase(.48f,.69f)*(1-Phase(.83f,1.04f));
   if(latchTime-dt<.64f&&latchTime>=.64f)Cue(1);
   doorOpen=Phase(.65f,1.43f);
@@ -245,13 +247,19 @@ public partial class Pass {
   cottageDoor.localRotation=Quaternion.Euler(0,94*doorOpen,0);
   float side=openingFromInside?1:-1;
   orbit=LerpAngle(latchView,openingFromInside?-90:Lerp(76,90,Phase(.82f,1.43f)),Phase(0,.48f));
-  V stand=parkInterior.position+new V(-3.08f+.58f*side,0,.49f-.17f*side);
-  stand.x+=Phase(.68f,1.28f)*(openingFromInside?1.27f:.23f);
+  V stand=DoorStand(side);
+  stand.x+=openingFromInside?Phase(.68f,1.28f)*1.27f:Phase(.61f,.99f)*.215f;
   if(openingFromInside)stand.z+=Phase(.68f,1.18f)*.44f;
   else stand.z-=Phase(.87f,1.43f)*.38f;
-  hero.SetPositionAndRotation(V.Lerp(latchStart,stand,align),
-    Quaternion.Slerp(latchFacing,Quaternion.LookRotation(-side*V.right),align));
-  Sample(dt,1);
+  V target=V.Lerp(latchStart,stand,align),stride=Flat(target-hero.position);
+  float pace=dt>0?stride.magnitude/dt:0;
+  Quaternion facing=Quaternion.LookRotation(-side*V.right);
+  if(align<1&&stride.sqrMagnitude>.00001f)
+   facing=Quaternion.Slerp(Quaternion.LookRotation(stride),facing,SmoothStep(0,1,align));
+  hero.SetPositionAndRotation(At(target.x,target.z),Quaternion.Slerp(latchFacing,facing,Min(1,align*3)));
+  Act gait=pace>.34f?Act.Walk:Act.Idle;
+  if(act!=gait)Play(gait,.105f);
+  Sample(dt,gait==Act.Walk?Clamp(pace/1.53f,.55f,1.75f):1);
   if(galeHand&&grip>0){
    V wrist=cottageHandle.TransformPoint(new V(.205f*side,0,-.155f));
    SolveGaleLimb(galeUpper,galeFore,galeHand,V.Lerp(galeHand.position,wrist,grip),V.down+hero.right*.34f);
