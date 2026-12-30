@@ -20,7 +20,7 @@ public partial class Pass:MonoBehaviour{
   public System.Collections.Generic.List<Ticket> positions=new(),orders=new();
  }
  Save state=new();
- class Mob{public MineBossRig bossRig,crawlerRig,statueRig;public float crawlerGait,crawlerStrike;public bool crawlerLaunch,spinLift,slam,spitter,spitFlying;public Transform spitOrb;public V spitOrigin,spitDirection;public float spitTravel,spitLimit;public int dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap;public Transform obj;public Renderer surface; public float stun,air,vy,death;public V shove,anchor,skillLag,liftOrigin;public int last,lastSkill,lastGale,lastDamage,lastImpact; public V center;public int hp=3,maxHp=3,kind,pattern; public float windup,recovery,radius;public bool exposed;public Transform warning;public V aim; public V baseScale=V.one;public float down,flash,cool=1;}
+ class Mob{public MineBossRig bossRig,crawlerRig,statueRig;public float crawlerGait,crawlerStrike;public bool crawlerLaunch,spinLift,slam,spitter,spitFlying;public Transform spitOrb;public V spitOrigin,spitDirection;public float spitTravel,spitLimit;public int dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap;public Transform obj;public Renderer surface; public float stun,air,vy,death,wetUntil,hammerStun;public V shove,anchor,skillLag,liftOrigin;public int last,lastSkill,lastGale,lastDamage,lastImpact; public V center;public int hp=3,maxHp=3,kind,pattern; public float windup,recovery,radius;public bool exposed;public Transform warning;public V aim; public V baseScale=V.one;public float down,flash,cool=1;}
  Mob[] mobs=new Mob[8];
  int contract,leverage=1;
  bool toxic;
@@ -133,8 +133,8 @@ public partial class Pass:MonoBehaviour{
   PlayerPrefs.SetString("valley1",JsonUtility.ToJson(state));PlayerPrefs.Save();
  }
  void OnApplicationQuit()=>Persist();
- void OnApplicationPause(bool paused){if(paused){ResetIai();if(ParkRiding)LeaveParkRide();CancelGarden();CancelFishing();Persist();}else CatchUp(true);}
- void OnApplicationFocus(bool focus){if(focus)CatchUp(true);else {ResetIai();if(ParkRiding)LeaveParkRide();CancelGarden();CancelFishing();}}
+ void OnApplicationPause(bool paused){if(paused){ResetWeaponMotion();if(ParkRiding)LeaveParkRide();CancelGarden();CancelFishing();Persist();}else CatchUp(true);}
+ void OnApplicationFocus(bool focus){if(focus)CatchUp(true);else {ResetWeaponMotion();if(ParkRiding)LeaveParkRide();CancelGarden();CancelFishing();}}
  void Swarm(){
   for(int i=0;i<mobs.Length;i++){
    V p=At(new float[]{.63f,-1.82f,1.8f,-.8f,1.4f,-1.8f,1,0}[i],new float[]{4.8f,7.56f,9.1f,19.3f,22.6f,27,32,38}[i]);
@@ -204,7 +204,7 @@ public partial class Pass:MonoBehaviour{
   Cue(10);recoilAxis=direction*(heavy?.115f:.08f);recoilLeft=.16f;
  }
  void CombatCameraFeedback(float strength){
-  if(QuietIai)return;
+  if(ReducedWeaponFx)return;
   if(MineFocused){
    // Keep feedback local to the impact, with no skill-driven dolly or orbit.
    if(recoilLeft>0){
@@ -239,8 +239,8 @@ public partial class Pass:MonoBehaviour{
   bool combatWasFrozen=freeze>0;iaiDelta=0;
   Tick(dt,FishingActive||bucketMenu?Vector2.zero:Axis(),page==0&&!WorkingHere&&!AtFishingSpot&&(touchHeld||iaiMouse||Input.GetKey(KeyCode.J)),true);
   TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();
-  if(UsingIai)PaintIaiLight();
-  TickImpactVfx(UsingIai&&page==0?iaiDelta:dt);HousingTick(dt);
+  if(UsingIai||UsingHammer)PaintIaiLight();
+  TickImpactVfx((UsingIai||UsingHammer)&&page==0?iaiDelta:dt);HousingTick(dt);
  }
  IEnumerator Preview(){
   yield return new WaitForSecondsRealtime(3f);

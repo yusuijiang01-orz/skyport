@@ -36,7 +36,7 @@ public partial class Pass {
   if(naturalMine)SetMineBackdrop(true);else SetCapitalSky(false);
  }
  void LoadQuarryRoom(int stage){
-  ResetIai();
+  ResetWeaponMotion();
   bool walkIn=trial==0&&quarryStage>0;
   ResetTideSkill(false);ResetGaleSkill(false);ResetSkillSpectacleHits();ResetNativeDwarfVisual();ResetBeastEffects();if(act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep)Play(Act.Idle,.10f);
   if(quarryRoot!=null){if(trial==0){ClearQuarryMarkers();DestroyMineObject(quarryRoot);}else{quarryRoot.gameObject.SetActive(false);Destroy(quarryRoot.gameObject);}}
@@ -177,7 +177,7 @@ public partial class Pass {
  }
  void ExitQuarry(string text){
   if(!InQuarry)return;
-  ResetIai();
+  ResetWeaponMotion();
   ResetTideSkill(true);ResetGaleSkill(true);ResetSkillSpectacleHits();ResetNativeDwarfVisual();ResetBeastEffects();if(act==Act.TideSkill||act==Act.GaleSkill||act==Act.CounterStep)Play(Act.Idle,.10f);
   dockJourney=false;counterTarget=null;counterTime=0;
   if(quarryManualSaved){ClearQuarryMarkers();autoFight=quarryOldAuto;quarryManualSaved=false;}
