@@ -197,7 +197,7 @@ public partial class Pass {
   Emblem(Trim.Sword,a+23,y+134,53);
   Heading("随身物品",a+62,y+134,27,paperGold);
   LedgerText(Coins(state.cash)+" 金",a+202,y+134,23,paperGold,230);
-  if(HasIai||HasHammer){
+  if(CanSwitchWeapon){
    Text(EquippedName,a,y+201,20,cream,false,160);
    if(IaiOption(a+166,y+173,267,55,SwitchLabel))EquipWeapon(NextWeapon);
   }else Pair(a,y+201,"武器",EquippedName);

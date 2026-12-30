@@ -79,7 +79,7 @@ public partial class Pass {
   Box(new Rect(x+6,y+6,35,26),lit?mint:brass,3,1);
   Text(key,x+6,y+19,15,cream,true,35);
   Text(remaining>0?remaining.ToString("0.0"):verb,x+41,y+19,16,cream,true,49);
-  if(UsingIai&&symbol==TouchAttack)return false;
+  if(PressAndHoldWeapon&&symbol==TouchAttack)return false;
   if(!GUI.Button(rect,"",GUIStyle.none))return false;
   FlashTouch(symbol);Cue(1);return true;
  }

@@ -20,7 +20,7 @@ public partial class Pass {
   if(full&&GUI.Button(r,"",GUIStyle.none)&&Time.unscaledTime>=touchUntil)RequestFlash();
  }
  void IaiPointer(){
-  if(!UsingIai)return;
+  if(!PressAndHoldWeapon)return;
   if(!Input.GetMouseButton(0)||page!=0||inspect||Input.touchCount>0)iaiMouse=false;
   if(page!=0||inspect||WorkingHere||AtFishingSpot||bucketMenu)return;
   if(Input.GetKeyDown(KeyCode.U)&&IaiControls)RequestFlash();
@@ -32,7 +32,8 @@ public partial class Pass {
   if(attack){iaiMouse=true;FlashTouch(TouchAttack);Strike();}
  }
  void CancelIaiHold(){
-  if(!UsingIai)return;
+  if(UsingWheel){CancelWheelWindup();return;}
+  if(!PressAndHoldWeapon)return;
   attackRequest=0;iaiQueuedHold=false;
   if(act==Act.Iai&&iaiMove==IaiMove.Moon&&current.t<IaiFull)Play(Act.Idle,.075f);
  }

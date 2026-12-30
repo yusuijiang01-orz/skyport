@@ -124,13 +124,17 @@ public partial class Pass {
  }
  static bool IaiTarget(Mob m)=>m!=null&&m.hp>0&&m.down<=0&&m.death<=0&&m.obj&&m.obj.gameObject.activeInHierarchy;
  static float IaiBody(Mob m)=>m.bossRig!=null?(m.bossRig.beast?.86f:.51f):m.crawlerRig!=null?.42f:.375f;
+ static V WeaponBodyAxis(Mob m,V center,float height){
+  float low=center.y+(m.bossRig!=null?.52f:.29f);
+  float high=center.y+(m.bossRig!=null?1.54f:m.crawlerRig!=null||m.kind==0?.59f:1.02f);
+  center.y=Clamp(height,low,high);
+  return center;
+ }
  // Closest approach to an upright enemy capsule, in world metres.
  static bool IaiContact(Mob m,V a,V b,float thickness,out V point){
   V center=m.obj.position,ab=b-a;
-  float low=center.y+(m.bossRig!=null?.52f:.29f);
-  float high=center.y+(m.bossRig!=null?1.54f:m.crawlerRig!=null||m.kind==0?.59f:1.02f);
   float s=Clamp01(V.Dot(Flat(center-a),Flat(ab))/Max(.000001f,Flat(ab).sqrMagnitude));
-  center.y=Clamp(a.y+s*ab.y,low,high);
+  center=WeaponBodyAxis(m,center,a.y+s*ab.y);
   s=Clamp01(V.Dot(center-a,ab)/Max(.000001f,ab.sqrMagnitude));
   point=a+ab*s;
   float r=IaiBody(m)+thickness;

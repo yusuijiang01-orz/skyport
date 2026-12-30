@@ -9,7 +9,7 @@ public partial class Pass{
  Transform hero,blade,weaponGrip;
  int renderedWeaponRank=-1;
  Color ivory=Hex(0xfff7e8),silver=Hex(0xe7e6f3),slate=Hex(0x20203b),teal=Hex(0x226484),skin=Hex(0xffd4c5);
- enum Act{Idle,Walk,Run,Sprint,Jump,Air,Land,Roll,Hurt,Fall,Rise,Knock,Guard,Combo,Recover1,Recover2,TideSkill,GaleSkill,CounterStep,AirStrike,Iai,Hammer}
+ enum Act{Idle,Walk,Run,Sprint,Jump,Air,Land,Roll,Hurt,Fall,Rise,Knock,Guard,Combo,Recover1,Recover2,TideSkill,GaleSkill,CounterStep,AirStrike,Iai,Hammer,Wheel}
  class TrackData{
   public AnimationClipPlayable handle;
   public AnimationCurve travel;
@@ -39,13 +39,13 @@ public partial class Pass{
   AnimationPlayableOutput.Create(rig,"Mio",animator).SetSourcePlayable(mixer);
   for(int i=0;i<clips.Length;i++){
    bool tide=(Act)i==Act.TideSkill,gale=(Act)i==Act.GaleSkill,counter=(Act)i==Act.CounterStep,airStrike=(Act)i==Act.AirStrike;
-   bool iai=(Act)i==Act.Iai,smash=(Act)i==Act.Hammer;
-   string path="Mio/"+(tide||gale||iai||smash?Act.Guard:counter?Act.Run:airStrike?Act.Air:(Act)i);
+   bool iai=(Act)i==Act.Iai,smash=(Act)i==Act.Hammer,wheel=(Act)i==Act.Wheel;
+   string path="Mio/"+(tide||gale||iai||smash||wheel?Act.Guard:counter?Act.Run:airStrike?Act.Air:(Act)i);
    var asset=Resources.Load<AnimationClip>(path);
    var p=AnimationClipPlayable.Create(rig,asset);
    p.SetSpeed(0);
    clips[i]=new TrackData{handle=p,length=tide?TideSkillRules.Duration:gale?GaleSkillRules.Duration:counter?CounterStepDuration:airStrike?.54f:asset.length,offset=tide||gale?.10f:counter?.12f:airStrike?.18f:0,travel=Resources.Load<Travel>(tide?"Mio/ComboTravel":path+"Travel").z,loop=!tide&&!gale&&!counter&&!airStrike&&asset.isLooping};
-   if(iai||smash){clips[i].length=smash?HammerDuration:4;clips[i].loop=false;clips[i].offset=.10f;}
+   if(iai||smash||wheel){clips[i].length=wheel?86400:smash?HammerDuration:4;clips[i].loop=false;clips[i].offset=.10f;}
    rig.Connect(p,0,mixer,i);
   }
   clips[0].weight=1;
@@ -73,7 +73,12 @@ public partial class Pass{
   }
   if(UsingIai&&!iaiSteel)BuildIai();
   if(UsingHammer&&!hammer)BuildHammer();
-  rankBlade.gameObject.SetActive(!UsingIai&&!UsingHammer&&BladeVisible);
+  if(UsingWheel&&!wheelBody)BuildWheel();
+  rankBlade.gameObject.SetActive(!UsesForgedWeapon&&BladeVisible);
+  if(wheelBody){
+   wheelBody.gameObject.SetActive(CarryWheel);
+   if(UsingWheel)PoseWheel();
+  }
   if(hammer){
    hammer.gameObject.SetActive(CarryHammer);
    if(UsingHammer)PoseHammer();
@@ -82,7 +87,7 @@ public partial class Pass{
    iaiSteel.gameObject.SetActive(UsingIai);iaiSaya.gameObject.SetActive(UsingIai);
    if(UsingIai)PoseIai();
   }
-  blade=UsingHammer?hammer:UsingIai?iaiSteel:rankBlade;
+  blade=UsingWheel?wheelBody:UsingHammer?hammer:UsingIai?iaiSteel:rankBlade;
   sword=blade.GetComponent<Renderer>();
  }
  void BuildRankBlade(int rank){
@@ -119,10 +124,10 @@ public partial class Pass{
   // immediately so LateUpdate never uses a stale destroyed renderer.
   sword=blade.GetComponent<Renderer>();
   renderedWeaponRank=rank;
-  blade.gameObject.SetActive(!UsingHammer&&!UsingIai&&BladeVisible);
+  blade.gameObject.SetActive(!UsesForgedWeapon&&BladeVisible);
  }
  bool bladeInRoll,bladeInJump;
- bool BladeVisible=>UsingHammer?CarryHammer:UsingIai||bladeInRoll&&act==Act.Roll||bladeInJump&&(Flying||act==Act.Land)||
+ bool BladeVisible=>UsingWheel?CarryWheel:UsingHammer?CarryHammer:UsingIai||bladeInRoll&&act==Act.Roll||bladeInJump&&(Flying||act==Act.Land)||
   act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||
   act==Act.CounterStep||act==Act.AirStrike||Recovering||spinJump&&Flying||
   airStrikeUsed&&MineFocused&&(act==Act.Air||act==Act.Land);
@@ -150,7 +155,7 @@ public partial class Pass{
    goal=b.offset*.92f;
   }
  }
- void OnDestroy(){ReleaseHammer();ReleaseIai();if(veil)Destroy(veil);if(anglingMat)Destroy(anglingMat);if(bookGrain)Destroy(bookGrain);if(island)Destroy(island);RoomLabReleaseCache();ReleaseBeastVisual();ReleaseNativeDwarfVisual();ReleaseImpactVfx();ReleaseTideWave();ReleaseGaleFx();ReleaseFields();if(rig.IsValid())rig.Destroy();}
+ void OnDestroy(){ReleaseWheel();ReleaseHammer();ReleaseIai();if(veil)Destroy(veil);if(anglingMat)Destroy(anglingMat);if(bookGrain)Destroy(bookGrain);if(island)Destroy(island);RoomLabReleaseCache();ReleaseBeastVisual();ReleaseNativeDwarfVisual();ReleaseImpactVfx();ReleaseTideWave();ReleaseGaleFx();ReleaseFields();if(rig.IsValid())rig.Destroy();}
  // Read-only QA instrumentation for normal-query offline touch play. This
  // call is compiled away in formal builds and never changes controller state.
  [System.Diagnostics.Conditional("SKYPORT_LOCAL_QA")]
@@ -188,12 +193,13 @@ public partial class Pass{
    if(c.weight<=0&&!active)continue;
    c.t+=dt*(active?rate:1);
    if(c.loop)c.t%=c.length;else c.t=Min(c.t,c.length);
-   c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill||i==(int)Act.Iai||i==(int)Act.Hammer)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
+   c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill||i==(int)Act.Iai||i==(int)Act.Hammer||i==(int)Act.Wheel)?c.offset:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
   }
   rig.Evaluate(0);
   var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);CarryBladeInRoll();FootstepAfterPose(dt,footBefore,footAdvance);FollowHair(dt);
   if(UsingIai)PoseIai();
   if(UsingHammer&&blade==hammer)PoseHammer();
+  if(UsingWheel&&blade==wheelBody)PoseWheel();
   blade.gameObject.SetActive(BladeVisible);
  }
  Vector2 Axis(){
@@ -318,6 +324,7 @@ public partial class Pass{
   if(stride>0)TravelBy(tideDirection*TideWallLimit(hero.position,tideDirection,stride));
  }
  void Strike(){
+  if(UsingWheel){if(!Flying&&!WheelBusy)attackRequest=.23f;return;}
   if(UsingHammer){if(!Flying&&act!=Act.Hammer)attackRequest=.24f;return;}
   if(UsingIai&&!Flying){
    iaiQueuedHold=true;
@@ -348,12 +355,17 @@ public partial class Pass{
  void Tick(float dt,Vector2 axis,bool attackHeld,bool simulate){
   // Keep the same elapsed time on slow frames. A fast edge can change
   // direction twice inside one WebGL frame, so sample the actual rig in steps.
-  bool armed=UsingHammer||act==Act.GaleSkill||act==Act.TideSkill||act==Act.AirStrike||UsingIai&&(act==Act.Iai||attackRequest>0||iaiFlashRequest>0||iaiMoonLive);
+  bool armed=UsingWheel&&(WheelBusy||attackRequest>0)||UsingHammer||act==Act.GaleSkill||act==Act.TideSkill||act==Act.AirStrike||UsingIai&&(act==Act.Iai||attackRequest>0||iaiFlashRequest>0||iaiMoonLive);
+  if(UsingWheel&&(page!=0||inspect||!CanCarryWheel)&&(WheelBusy||attackRequest>0||iaiLightActive))ResetWheel();
   if(UsingIai&&(page!=0||inspect||FishingActive||bucketMenu)&&IaiBusy)ResetIai();
   if(UsingHammer&&(page!=0||inspect||FishingActive||bucketMenu)&&(act==Act.Hammer||attackRequest>0))CancelHammerSwing();
   int n=armed?Clamp(CeilToInt(dt*55),1,5):1;
   for(int j=0;j<n;j++){
    float slice=dt/n;
+   if(act==Act.Wheel&&!wheelHeld&&current.t<wheelRelease&&freeze<=0&&current.t+slice>wheelRelease){
+    float first=wheelRelease-current.t;
+    MotionStep(first,axis,attackHeld,simulate);slice-=first;
+   }
    if(act==Act.Hammer&&current.t<HammerContact&&freeze<=0&&current.t+slice>HammerContact){
     float first=HammerContact-current.t;
     MotionStep(first,axis,attackHeld,simulate);slice-=first;
@@ -405,8 +417,9 @@ public partial class Pass{
   }
   if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(airStrikeUsed&&MineFocused?(attackRequest>0?.105f:.18f):axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
   if(UsingIai)PrepareIai(dt,attackHeld,direction);
+  if(UsingWheel)PrepareWheel(dt,attackHeld,direction);
   if(act==Act.Hammer&&current.t>=HammerDuration)Play(Act.Idle,.095f);
-  if(!UsingIai&&!UsingHammer&&attackRequest>0&&CounterReady(axis))BeginCounter(axis);
+  if(!UsesForgedWeapon&&attackRequest>0&&CounterReady(axis))BeginCounter(axis);
   if(rollRequest>0&&cool<=0&&(Ready||Recovering||act==Act.Combo||act==Act.Land||act==Act.TideSkill&&tideSkill.Released||act==Act.GaleSkill&&t>=(undertow?UndertowRules.End:GaleSkillRules.End))){
    // Commit the movement at takeoff. A small joystick release must not reverse the roll.
    V requested=direction.magnitude>.32f?direction.normalized:velocity.sqrMagnitude>1?velocity.normalized:hero.forward;
@@ -416,6 +429,8 @@ public partial class Pass{
   }else if(jumpRequest>0&&(Ready||Recovering||act==Act.Combo||t>=UndertowRules.End&&SpinPursuit)){
    spinJump=SpinPursuit;
    Play(Act.Jump,.105f);safeJump=.58f;airTime=0;jumpRequest=0;airStrikeUsed=false;airStrikeHit=false;
+  }else if(UsingWheel){
+   BeginWheel(direction,target,attackHeld);
   }else if(UsingHammer){
    if(attackRequest>0||pressing)BeginHammer(axis,direction,target);
   }else if(BeginGale(direction)){
@@ -428,7 +443,7 @@ public partial class Pass{
            (attackRequest>0||attackHeld)&&SkillFollowReady()){
    Play(Act.Combo,.083f);chain=autoFight&&target!=null?3:1;attackRequest=0;stance=4;impacts=0;velocity=V.zero;
   }
-  if(!UsingHammer&&Flying&&MineFocused&&page==0&&!airStrikeUsed&&attackRequest>0&&airTime>=.16f&&airTime<=.59f){
+  if(UsesSwordSkills&&Flying&&MineFocused&&page==0&&!airStrikeUsed&&attackRequest>0&&airTime>=.16f&&airTime<=.59f){
    airStrikeUsed=true;airStrikeHit=false;impacts=0;attackRequest=0;stance=3;
    Play(Act.AirStrike,.055f);
   }
@@ -525,6 +540,7 @@ public partial class Pass{
   SampleEdge(before);
   if(UsingIai)TickIai(dt,before,simulate);
   if(UsingHammer)TickHammer(dt,before,simulate);
+  if(UsingWheel)TickWheel(dt,before,simulate);
   Wake(dt);UpdateTide(dt,before,simulate);
   TickCuts(simulate,before);
   if(carried!=null)HoldParcel();

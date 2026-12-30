@@ -295,7 +295,7 @@ public partial class Pass {
   var c=castLine;
   if(!FishingActive){
    if(!held)return;
-    if(UsingHammer?act==Act.Hammer:UsingIai?IaiBusy:blade.gameObject.activeSelf){fishOwner=FishNone;Talk("请先收起武器");return;}
+    if(UsingWheel?WheelBusy:UsingHammer?act==Act.Hammer:UsingIai?IaiBusy:blade.gameObject.activeSelf){fishOwner=FishNone;Talk("请先收起武器");return;}
    BeginAnglingView();
    fishClock=crank=clickClock=fishPulse=fishShake=0;
    tense=buttonReleased=false;

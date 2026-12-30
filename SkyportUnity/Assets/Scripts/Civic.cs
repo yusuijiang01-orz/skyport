@@ -222,7 +222,7 @@ public partial class Pass {
     }
     if(Do(0,price==0?"武器已满阶":WeaponProgression.Name(rank+1)+"  ·  "+price+(rank==0?" 金 · 解锁风刃":" 金 · 升阶"))&&price>0){
      if(WeaponProgression.TryUpgrade(ref life.weaponRank,ref state.cash)){
-      RefreshWeaponVisual();Finish((UsingIai||UsingHammer?"已强化 ":"已装备 ")+WeaponProgression.Name(life.weaponRank)+" · 攻击强化");ProgressionEvidence("weapon-upgraded");
+      RefreshWeaponVisual();Finish((UsesForgedWeapon?"已强化 ":"已装备 ")+WeaponProgression.Name(life.weaponRank)+" · 攻击强化");ProgressionEvidence("weapon-upgraded");
      }else Talk("还需 "+Coins(Max(0,price-state.cash))+" 金 · 码头或农场可赚钱");
     }
     if(Do(1,tuition==0?"潮刃已满阶":"潮刃 "+skill+"→"+(skill+1)+" 阶  ·  "+tuition+" 金  ·  "+TideSkillRules.RankCooldown(skill).ToString("0.0")+"→"+TideSkillRules.RankCooldown(skill+1).ToString("0.0")+" 秒  ·  "+TideSkillRules.RankRange(skill).ToString("0.0")+"→"+TideSkillRules.RankRange(skill+1).ToString("0.0")+" m")&&tuition>0){
@@ -238,9 +238,10 @@ public partial class Pass {
     break;
    case "smith":
     if(iaiSmithPage){IaiSmith(x,y);return;}
-    Info("矿石 "+life.ore+"   ·   装备货物 "+life.gear);
-    if(IaiOption(x+293,y+78,140,56,IaiLabel,true)){OpenForge(false);return;}
-    if(IaiOption(x+445,y+78,140,56,HammerLabel,true)){OpenForge(true);return;}
+    Text("矿 "+life.ore+"  ·  货 "+life.gear,x+26,y+106,17,cream,false,174);
+    if(IaiOption(x+200,y+78,125,56,IaiLabel,true)){OpenForge(iaiPlan);return;}
+    if(IaiOption(x+330,y+78,125,56,HammerLabel,true)){OpenForge(hammerPlan);return;}
+    if(IaiOption(x+460,y+78,125,56,WheelLabel,true)){OpenForge(wheelPlan);return;}
     if(CapitalExploring&&relief!=null){
      if(ReliefLit(2)){
       if(Btn(x+25,y+473,560,46,"广场复明 · 免费休整体力",true)){hp=100;Talk("体力已恢复");}
