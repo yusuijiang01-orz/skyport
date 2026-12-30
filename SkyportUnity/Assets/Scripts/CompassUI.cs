@@ -58,6 +58,7 @@ public partial class Pass {
    if(x>=PierEnd){
     c=z>=SouthRoad-1.5f?paving:ocean;
     if(CausewayFloor(x,z))c=jetty;
+    if(ParkSurface(x,z))c=ParkWalkable(x,z)?paving:block;
    }
    if(capitalGrid!=null&&z>=SouthRoad){
     float cx=x-CapitalOrigin.x,cz=z-CapitalOrigin.z;

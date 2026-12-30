@@ -25,7 +25,7 @@ public partial class Pass {
  // An active dungeon/visitor/boat is never serialized as a resumable instance.
  // Only the entrance/return point is allowed, and actual walkability is rechecked.
  void CaptureTravelCheckpoint(){
-  if(hero==null||FerryAloft||CoasterRiding)return;
+  if(hero==null||FerryAloft||ParkRiding)return;
   V p=hero.position;Quaternion facing=hero.rotation;float view=orbit;
   bool capital=capitalActive,entrance=false;
   if(InQuarry){p=quarryReturn;facing=quarryFacing;view=quarryYaw;entrance=!capital;}

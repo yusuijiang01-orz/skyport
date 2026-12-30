@@ -55,7 +55,7 @@ internal sealed class HarborCoasterMotion {
   float slope=route.Tangent(Distance).y;
   float acc=-9.81f*slope-.0055f*Speed*Speed-.10f;
   // Chain lift maintains a low uphill speed, without making the descent uniform.
-  if(Distance<route.LiftEnd)acc=Mathf.Clamp((4.2f-Speed)*1.6f,-3.5f,2.2f);
+  if(Distance<route.LiftEnd)acc=Mathf.Clamp((1.9f-Speed)*1.6f,-3.5f,2.2f);
   if(Distance>route.BrakeStart){
    float remain=route.Length-Distance;
    float target=Mathf.Min(8.2f,Mathf.Sqrt(Mathf.Max(0,2*2.3f*remain)));

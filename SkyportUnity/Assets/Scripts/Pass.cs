@@ -89,7 +89,7 @@ public partial class Pass:MonoBehaviour{
   if(life.produce[0]+life.produce[1]+life.produce[2]+life.stock[0]>0)state.errands|=FirstCrop;
   time=state.days;signal=state.news;
   if(farmMigrated||starterGranted||state.prologuePending)Persist();
-  World();Hero();SetupUI();Swarm();ParkProximity();
+  World();Hero();SetupUI();Swarm();
 #if !UNITY_WEBGL || UNITY_EDITOR
   if(!checking)playerAudio=gameObject.AddComponent<HarborPlayback>();
 #endif
@@ -97,7 +97,7 @@ public partial class Pass:MonoBehaviour{
   // Harbor footprints are static after World; bake the exact same navigation grid before accepting input.
   if(!checking)BakeWalk();
   if(!checking&&LoadCapital())StartCapitalLife();
-  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();TownTime();Follow();if(!checking){WarmCapitalRenderAtBoot();WarmMineDrawPasses();}
+  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();ParkProximity();ParkDecorTick(0);TownTime();Follow();if(!checking){WarmCapitalRenderAtBoot();WarmMineDrawPasses();}
 #if UNITY_STANDALONE && !UNITY_EDITOR
   if(!checking&&!Array.Exists(Environment.GetCommandLineArgs(),arg=>arg=="-panel"||arg=="-preview")){
    nativeTitle=true;PortPanorama();return;
@@ -132,8 +132,8 @@ public partial class Pass:MonoBehaviour{
   PlayerPrefs.SetString("valley1",JsonUtility.ToJson(state));PlayerPrefs.Save();
  }
  void OnApplicationQuit()=>Persist();
- void OnApplicationPause(bool paused){if(paused){if(CoasterRiding)LeaveCoaster();CancelGarden();CancelFishing();Persist();}else CatchUp(true);}
- void OnApplicationFocus(bool focus){if(focus)CatchUp(true);else {if(CoasterRiding)LeaveCoaster();CancelGarden();CancelFishing();}}
+ void OnApplicationPause(bool paused){if(paused){if(ParkRiding)LeaveParkRide();CancelGarden();CancelFishing();Persist();}else CatchUp(true);}
+ void OnApplicationFocus(bool focus){if(focus)CatchUp(true);else {if(ParkRiding)LeaveParkRide();CancelGarden();CancelFishing();}}
  void Swarm(){
   for(int i=0;i<mobs.Length;i++){
    V p=At(new float[]{.63f,-1.82f,1.8f,-.8f,1.4f,-1.8f,1,0}[i],new float[]{4.8f,7.56f,9.1f,19.3f,22.6f,27,32,38}[i]);
@@ -176,7 +176,7 @@ public partial class Pass:MonoBehaviour{
    CombatCameraFeedback(.65f);return;
   }
   if(CapitalExploring){CapitalCamera(p);return;}
-  if(RoomLabInside(p))RoomLabCamera(p);else HarbourCamera(p);
+  if(InParkHouse)ParkHouseCamera(p);else if(RoomLabInside(p))RoomLabCamera(p);else HarbourCamera(p);
   RoomLabObserve();
   if(inspect&&(!Inside||p.z> -55.1f)){
 
@@ -219,8 +219,8 @@ public partial class Pass:MonoBehaviour{
   if(reliefPending){ReceiveRelief();return;}
   if(checking||probe||walletOpen)return;
   float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}
-  if(CoasterRiding){SafeControls();time+=dt;CoasterTick(dt);TownTime();Meter(dt);if(shared)ReadMarket();else MarketUpdate();return;}
-  ParkProximity();if(ParkCanBoard&&Input.GetKeyDown(KeyCode.F)){BoardCoaster();return;}
+  if(ParkRiding){SafeControls();time+=dt;if(CoasterRiding)CoasterTick(dt);else OtherRideTick(dt);ParkDecorTick(dt);TownTime();Meter(dt);if(shared)ReadMarket();else MarketUpdate();return;}
+  ParkProximity();ParkDecorTick(dt);if(ParkCanBoard&&Input.GetKeyDown(KeyCode.F)){BoardCoaster();return;}if(OtherNear!=ParkRide.None&&Input.GetKeyDown(KeyCode.F)){BoardOther(OtherNear);return;}
   if(FerryAloft){
    float sailing=Min(Time.deltaTime,.08f);time+=sailing;fade-=sailing;
    SafeControls();FerryStep(sailing);TownTime();Meter(sailing);

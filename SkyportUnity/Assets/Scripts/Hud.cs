@@ -239,7 +239,7 @@ public partial class Pass{
   if(nativeTitle){DrawPortTitle();return;}
   if(PrologueActive){DrawPrologue();return;}if(hurt>0)Box(new Rect(0,0,W,Ht),new Color(1,.18f,.06f,hurt*.32f),0);
   if(FishingActive||bucketMenu){FishingHUD();return;}
-  if(CoasterRiding){CoasterHud();return;}if(FerryAloft){VoyageBar();return;}
+  if(CoasterRiding){CoasterHud();return;}if(otherRide!=ParkRide.None){OtherRideHud();return;}if(FerryAloft){VoyageBar();return;}
   if(page==RouteBook){VoyageMap();return;}
   if(page==IslePage){IslandJournalHUD();return;}
   PageTurn();
