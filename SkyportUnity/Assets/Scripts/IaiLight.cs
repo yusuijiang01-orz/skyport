@@ -170,6 +170,7 @@ public partial class Pass {
   iaiVertices.Clear();iaiColours.Clear();iaiIndices.Clear();iaiUV.Clear();
   if(UsingHammer)PaintHammerLight();
   if(UsingWheel)PaintWheelLight();
+  if(UsingSpear)PaintSpear();
   if(UsingPhoton)PaintPhoton();
   foreach(var s in iaiLines)if(s.life>0)PaintIaiStroke(s);
   if(UsingIai){PaintIaiCrests();PaintIaiEdge();PaintIaiSparks();}

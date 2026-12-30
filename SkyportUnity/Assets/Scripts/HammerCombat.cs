@@ -53,6 +53,7 @@ public partial class Pass {
   attackRequest=0;hammerLanded=false;attackFinger=-1;touchHeld=false;
  }
  void ResetWeaponMotion(){
+  if(UsingSpear)ResetSpear();
   if(UsingPhoton)ResetPhoton();
   if(UsingWheel)ResetWheel();
   if(UsingHammer)CancelHammerSwing();

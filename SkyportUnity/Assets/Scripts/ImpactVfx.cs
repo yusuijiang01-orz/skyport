@@ -38,7 +38,7 @@ public partial class Pass {
   V right=V.Cross(V.up,forward);
   int amount=ImpactProfiles.Count(stage,armor);float lifetime=ImpactProfiles.Lifetime(stage,armor),spread=ImpactProfiles.Spread(stage,armor);
   if(ReducedWeaponFx)amount=Max(2,amount/4);
-  V sweep=UsingPhoton?photonAxis:tide?tideDirection:edgeNow.tip-edgeBefore.tip;
+  V sweep=UsingSpear?spearAxis:UsingPhoton?photonAxis:tide?tideDirection:edgeNow.tip-edgeBefore.tip;
   V tangent=sweep.sqrMagnitude>.0001f?sweep.normalized:forward;
   uint seed=unchecked((uint)(++impactSequence*747796405+swingId*2891336453L));
   for(int i=0;i<amount;i++){

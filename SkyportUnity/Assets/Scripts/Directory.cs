@@ -198,10 +198,10 @@ public partial class Pass {
   Heading("随身物品",a+62,y+134,27,paperGold);
   LedgerText(Coins(state.cash)+" 金",a+202,y+134,23,paperGold,230);
   if(CanSwitchWeapon){
-   float slot=439f/(1+(HasIai?1:0)+(HasHammer?1:0)+(HasWheel?1:0)+(HasPhoton?1:0));
+   float slot=439f/(1+(HasIai?1:0)+(HasHammer?1:0)+(HasWheel?1:0)+(HasPhoton?1:0)+(HasSpear?1:0));
    float left=a;
    void WeaponButton(string id,string label){
-    if(IaiOption(left,y+173,slot-6,55,label,Katana.equipped==id))EquipWeapon(id);
+    if(IaiOption(left,y+173,slot-4,55,slot<80&&label.Length==4?label.Substring(2):label,Katana.equipped==id))EquipWeapon(id);
     left+=slot;
    }
    WeaponButton("","原剑");
@@ -209,6 +209,7 @@ public partial class Pass {
    if(HasHammer)WeaponButton(HammerId,HammerLabel);
    if(HasPhoton)WeaponButton(PhotonId,PhotonLabel);
    if(HasWheel)WeaponButton(WheelId,WheelLabel);
+   if(HasSpear)WeaponButton(SpearId,SpearLabel);
   }else Pair(a,y+201,"武器",EquippedName);
   Pair(a,y+253,"矿石",life.ore.ToString());
   Pair(a,y+305,"琥珀",life.amber.ToString());

@@ -239,10 +239,11 @@ public partial class Pass {
    case "smith":
     if(iaiSmithPage){IaiSmith(x,y);return;}
     Text("矿 "+life.ore+"  ·  货 "+life.gear,x+26,y+106,16,cream,false,136);
-    if(IaiOption(x+166,y+78,102,56,IaiLabel,true)){OpenForge(iaiPlan);return;}
-    if(IaiOption(x+272,y+78,102,56,HammerLabel,true)){OpenForge(hammerPlan);return;}
-    if(IaiOption(x+484,y+78,102,56,PhotonLabel,true)){OpenForge(photonPlan);return;}
-    if(IaiOption(x+378,y+78,102,56,WheelLabel,true)){OpenForge(wheelPlan);return;}
+    if(IaiOption(x+166,y+78,81,56,IaiLabel,true)){OpenForge(iaiPlan);return;}
+    if(IaiOption(x+251,y+78,81,56,HammerLabel,true)){OpenForge(hammerPlan);return;}
+    if(IaiOption(x+421,y+78,81,56,PhotonLabel,true)){OpenForge(photonPlan);return;}
+    if(IaiOption(x+506,y+78,81,56,SpearLabel,true)){OpenForge(spearPlan);return;}
+    if(IaiOption(x+336,y+78,81,56,WheelLabel,true)){OpenForge(wheelPlan);return;}
     if(CapitalExploring&&relief!=null){
      if(ReliefLit(2)){
       if(Btn(x+25,y+473,560,46,"广场复明 · 免费休整体力",true)){hp=100;Talk("体力已恢复");}
