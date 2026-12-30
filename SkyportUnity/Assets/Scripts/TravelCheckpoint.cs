@@ -16,7 +16,7 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  bool SafeHarborCheckpoint(float x,float z,bool entrance){
   if(!TravelCheckpoint.Finite(x)||!TravelCheckpoint.Finite(z)||!Free(x,z))return false;
-  if(z< -6||CausewayFloor(x,z)||IsleWorld.Surface(x,z,out _,out _))return true;
+  if(z< -6||ParkSurface(x,z)||CausewayFloor(x,z)||IsleWorld.Surface(x,z,out _,out _))return true;
   if(!entrance)return false;
   var mine=Place("mine");return mine!=null&&(new V(x,0,z)-Flat(mine.point)).sqrMagnitude<=4.0f*4.0f;
  }
@@ -25,7 +25,7 @@ public partial class Pass {
  // An active dungeon/visitor/boat is never serialized as a resumable instance.
  // Only the entrance/return point is allowed, and actual walkability is rechecked.
  void CaptureTravelCheckpoint(){
-  if(hero==null||FerryAloft)return;
+  if(hero==null||FerryAloft||ParkRiding)return;
   V p=hero.position;Quaternion facing=hero.rotation;float view=orbit;
   bool capital=capitalActive,entrance=false;
   if(InQuarry){p=quarryReturn;facing=quarryFacing;view=quarryYaw;entrance=!capital;}

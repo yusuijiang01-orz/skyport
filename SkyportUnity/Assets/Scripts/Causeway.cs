@@ -85,6 +85,7 @@ public partial class Pass {
   else if(SouthSpur(p.x,p.z))sign=velocity.z>.05f?"白帆长桥  ·  向北走  "+CeilToInt(TurnZ-p.z)+" m":
     "听风台  ·  向南走  "+CeilToInt(p.z-BalconyZ-LandingRadius)+" m";
   else if(Abs(p.z-TurnZ)<2.2f&&p.x>TurnX-6)sign="北 · 王城     南 · 听风台     西 · 码头";
+  if(Abs(p.x-TurnX)<2.2f&&Abs(p.z-ParkGateZ)<6)sign="东 · 星愿欢乐港";
   Text(sign,W/2-210,96,23,cream,true,420);
   BridgeControls();
  }
@@ -125,7 +126,7 @@ public partial class Pass {
   Rail(Point(start,0,TurnZ-2.15f),Point(inner,0,TurnZ-2.15f));
   Rail(Point(start,0,TurnZ+2.15f),Point(inner,0,TurnZ+2.15f));
   Rail(Point(inner,0,TurnZ+2.15f),Point(inner,0,SouthRoad));
-  Rail(Point(outer,0,TurnZ-2.15f),Point(outer,0,SouthRoad));
+  Rail(Point(outer,0,TurnZ-2.15f),Point(outer,0,ParkGateZ-2.6f));Rail(Point(outer,0,ParkGateZ+2.6f),Point(outer,0,SouthRoad));
   vista.EndQuayBatch();
   // Overlap the first row of road tiles with a shallow stone abutment.
   deck.Block(Point(TurnX,-.29f,50.82f),new V(4.32f,.60f,1.66f),Hex(0xb6aca0));
