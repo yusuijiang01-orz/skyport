@@ -27,6 +27,7 @@ public partial class Pass {
  bool MineControl(MineHudLayout.Control b,int symbol,bool held=false,float remaining=0){
   var r=new Rect(b.x-b.r,b.y-b.r,b.r*2,b.r*2);
   DrawTouchAction(b.x,b.y,b.r,symbol,held,remaining);
+  if(UsingIai&&symbol==TouchAttack)return false;
   // Touch acquisition uses the exact same hit circles in Controls(); this
   // GUI button is the desktop mouse path only.
   bool clicked=GUI.Button(r,"",GUIStyle.none)&&Time.unscaledTime>=touchUntil;
@@ -41,7 +42,13 @@ public partial class Pass {
   Text("生命",status.x+12,status.y+18,22,minePaper);
   Text(Clamp(hp,0,100)+" / 100",status.x+105,status.y+18,22,minePaper,true,114);
   MineGauge(status.x+12,status.y+36,status.w-24,hp/100f,hp<=25?hot:mineHealth,11);
-  Text("武器 "+life.weaponRank+" 阶",status.x+12,status.y+59,20,minePaper);
+  Text(UsingIai?IaiLabel:"武器 "+life.weaponRank+" 阶",status.x+12,status.y+59,20,minePaper);
+  if(HasIai){
+   var swap=new Rect(l.Auto.x+l.Auto.w+7,l.Auto.y,153,l.Auto.h);
+   Box(new Rect(swap.x,swap.center.y-27,swap.width,54),mineInk,3);
+   Text(UsingIai?"换回原剑":"换居合太刀",swap.x,swap.center.y,19,mineBronze,true,swap.width);
+   if(GUI.Button(swap,"",GUIStyle.none))SwitchIai();
+  }
   if(MineGuiButton(l.Auto,autoFight?"自动攻击":"手动攻击",!autoFight)&&Time.unscaledTime>=touchUntil)autoFight=!autoFight;
   bool leaveArmed=mineLeaveUntil>Time.unscaledTime;
   if(MineGuiButton(l.Leave,leaveArmed?"确认撤离":"撤离",leaveArmed)){
@@ -85,7 +92,8 @@ public partial class Pass {
   DrawTouchJoystick(c,fixedStick.r,stick,drag);
   if(MineControl(l.Roll,TouchRoll,false,cool))RequestRoll(.25f);
   if(MineControl(l.Jump,TouchJump))RequestJump(.28f);
-  if(MineControl(l.Attack,TouchAttack,touchHeld))Strike();
+  if(MineControl(l.Attack,TouchAttack,touchHeld||iaiMouse))Strike();
+  IaiMeter();
   // A transient gold rim on the existing attack button, not a new hit region.
   if(CounterReady(Axis())){
    var a=l.Attack;float r=a.r-3;

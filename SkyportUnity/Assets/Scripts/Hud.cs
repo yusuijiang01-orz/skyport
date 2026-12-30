@@ -116,6 +116,7 @@ public partial class Pass{
   VoyageInput();
   if(CameraPinchInput()){touchUntil=Time.unscaledTime+.32f;drag=false;stick=Vector2.zero;touchHeld=false;return;}
   if(MineFocused)hotbarFinger=-1;else HotbarInput();
+  if(page!=5)iaiSmithPage=false;
   if(page!=1)keypad=0;
   touchHeld=false;
   if(page!=4&&Input.GetKeyDown(KeyCode.Tab)){if(page==1||page==14)page=0;else OpenDesk();}
@@ -139,6 +140,7 @@ public partial class Pass{
    if(!CapitalExploring&&Input.GetKeyDown(KeyCode.F7))Injure(true);
    if(Input.GetKeyDown(KeyCode.F4)){autoFight=!autoFight;Talk(autoFight?"自动攻击已开启":"手动攻击");}
   }
+  IaiPointer();
   if(Input.touchCount>0){
    touchUntil=Time.unscaledTime+.32f;drag=false;
    bool owner=false;
@@ -149,14 +151,20 @@ public partial class Pass{
     var t=Input.GetTouch(i);
     if(!MineFocused)SlotPointer(t.fingerId,t.position,t.phase==TouchPhase.Began,t.phase==TouchPhase.Ended,t.phase==TouchPhase.Canceled);
     if(t.fingerId==hotbarFinger)continue;
-    if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;if(t.fingerId==attackFinger)attackFinger=-1;if(t.fingerId==hotbarFinger)hotbarFinger=-1;continue;}
+    if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){
+     if(t.fingerId==moveFinger)moveFinger=-1;
+     if(t.fingerId==attackFinger){attackFinger=-1;if(t.phase==TouchPhase.Canceled)CancelIaiHold();}
+     if(t.fingerId==hotbarFinger)hotbarFinger=-1;
+     continue;
+    }
     var pos=t.position;
     if(t.phase==TouchPhase.Began){
+     if(IaiControls&&IaiButton.Contains(MapTouch(pos))){RequestFlash();continue;}
      if(MineFocused){
       var q=MapTouch(pos);var layout=MineLayout;
       if(layout.Auto.Contains(q.x,q.y)){autoFight=!autoFight;continue;}
       var hit=layout.Hit(q.x,q.y);
-      if(hit==MineHudLayout.Action.Attack){ManualTrace("touch-attack");attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
+      if(hit==MineHudLayout.Action.Attack){if(UsingIai&&attackFinger>=0)continue;ManualTrace("touch-attack");attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
       else if(hit==MineHudLayout.Action.Roll){ManualTrace("touch-roll");RequestRoll(.25f);}
       else if(hit==MineHudLayout.Action.Jump){ManualTrace("touch-jump");RequestJump(.28f);}
       else if(hit==MineHudLayout.Action.TideSkill){ManualTrace("touch-tide");RequestTideSkill();}
@@ -172,7 +180,7 @@ public partial class Pass{
      if(moveFinger<0&&pos.x<Screen.width*.46f&&pos.y<Screen.height*.6f){moveFinger=t.fingerId;anchor=pos;}
      else{
       var d=new Vector2(Screen.width-padR-pos.x,pos.y-padB)/scale;
-      if(Vector2.Distance(d,attackPos)<=92&&!WorkingHere){attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
+      if(Vector2.Distance(d,attackPos)<=92&&!WorkingHere){if(UsingIai&&attackFinger>=0)continue;attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
       else if(Vector2.Distance(d,jumpPos)<=72)RequestJump(.28f);
       else if(Vector2.Distance(d,rollPos)<=72)RequestRoll(.25f);
      }
@@ -227,6 +235,7 @@ public partial class Pass{
   if(!Handheld&&symbol<=TouchRoll)return KeyAction(symbol,held,remaining);
   var rect=new Rect(x-r,y-r,r*2,r*2);
   DrawTouchAction(x,y,r,symbol,held,remaining);
+  if(UsingIai&&symbol==TouchAttack)return false;
   bool clicked=GUI.Button(rect,"",GUIStyle.none)&&Time.unscaledTime>=touchUntil;
   if(clicked){FlashTouch(symbol);Cue(1);}
   return clicked;
@@ -311,7 +320,8 @@ public partial class Pass{
   DrawTouchJoystick(center,96,stick,drag);
   if(Circle(w-rollPos.x,h-rollPos.y,66,TouchRoll,false,cool))RequestRoll(.25f);
   if(Circle(w-jumpPos.x,h-jumpPos.y,66,TouchJump))RequestJump(.28f);
-  if(!DrawWorkControl()&&!DrawFishingControl()&&Circle(w-attackPos.x,h-attackPos.y,92,TouchAttack,touchHeld))Strike();
+  if(!DrawWorkControl()&&!DrawFishingControl()&&Circle(w-attackPos.x,h-attackPos.y,92,TouchAttack,touchHeld||iaiMouse))Strike();
+  IaiMeter();
 
   if((!Safe||InQuarry)&&Btn(autoRect.x,autoRect.y,autoRect.width,autoRect.height,autoFight?"自动攻击":"手动攻击",!autoFight)&&Time.unscaledTime>=touchUntil)autoFight=!autoFight;
 

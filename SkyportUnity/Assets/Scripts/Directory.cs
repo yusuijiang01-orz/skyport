@@ -197,7 +197,10 @@ public partial class Pass {
   Emblem(Trim.Sword,a+23,y+134,53);
   Heading("随身物品",a+62,y+134,27,paperGold);
   LedgerText(Coins(state.cash)+" 金",a+202,y+134,23,paperGold,230);
-  Pair(a,y+201,"武器",WeaponProgression.Name(life.weaponRank));
+  if(HasIai){
+   Text(EquippedName,a,y+201,20,cream,false,160);
+   if(IaiOption(a+166,y+173,267,55,"换上"+(UsingIai?WeaponProgression.Name(life.weaponRank):IaiLabel)))SwitchIai();
+  }else Pair(a,y+201,"武器",EquippedName);
   Pair(a,y+253,"矿石",life.ore.ToString());
   Pair(a,y+305,"琥珀",life.amber.ToString());
   Pair(a,y+357,"装备货物",life.gear.ToString());

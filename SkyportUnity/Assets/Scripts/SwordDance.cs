@@ -20,7 +20,7 @@ public partial class Pass {
   galeHand.rotation=Quaternion.FromToRotation(weaponGrip.forward,direction)*galeHand.rotation;
  }
  void CarryBladeInRoll(){
-  if(act!=Act.Roll||!BladeVisible||!galeHand)return;
+  if(UsingIai||act!=Act.Roll||!BladeVisible||!galeHand)return;
   // The unarmed roll clip turns the palm under the body. Carry steel
   // outside the rolling shoulder until the hand is clear on the way up.
   float t=current.t,carry=SpinEase(t,.185f,.38f)*(1-SpinEase(t,.665f,.865f));
@@ -29,13 +29,16 @@ public partial class Pass {
  // Cache the exact edge from the last evaluated pose, not an aim vector.
  readonly struct SwordSample {
   public readonly V grip,tip;
-  public SwordSample(Transform sword){grip=sword.position;tip=sword.TransformPoint(V.forward*1.04f);}
-  public V Guard=>V.Lerp(grip,tip,.14f/1.04f);
+  public SwordSample(Transform sword,bool iai=false){
+   grip=sword.position;tip=sword.TransformPoint(iai?IaiTip:V.forward*1.04f);
+   Guard=iai?sword.TransformPoint(V.forward*IaiGuard):V.Lerp(grip,tip,.14f/1.04f);
+  }
+  public V Guard{get;}
  }
  SwordSample edgeBefore,edgeNow;
  float edgeTime0,edgeTime1;
  void SampleEdge(float before){
-  edgeNow=new SwordSample(blade);
+  edgeNow=new SwordSample(blade,UsingIai);
   edgeTime0=before;edgeTime1=current.t;
  }
  // Subdivide ruled surface between the two rendered segments. Local capsule

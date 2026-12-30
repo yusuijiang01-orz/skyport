@@ -15,6 +15,7 @@ public partial class Pass {
  V echoAt;
  bool DeepClear=>PackClear&&(depthHall==1?cartZ>=72:depthHall==2?powerMask==31:true);
  void BeginDepth(int hall,bool retry=false){
+  ResetIai();
   if(hall==5){depthHall=0;hp=Min(100,hp+32);LoadQuarryRoom(3);return;}
   if(!retry)hp=Min(100,hp+12);
   ResetTideSkill(false);ResetGaleSkill(false);ResetSkillSpectacleHits();ResetNativeDwarfVisual();ClearQuarryMarkers();

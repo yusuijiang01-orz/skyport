@@ -94,7 +94,7 @@ public partial class Pass {
   if(!GUI.Button(r,"",GUIStyle.none))return false;
   Cue(1);return true;
  }
- void TabSurface(Rect r,string title,bool on,int size){
+ void TabSurface(Rect r,string title,bool on,int size,bool bodyFont=false){
   bool over=r.Contains(Event.current.mousePosition);
   Box(r,over?Hex(0x365654):on?Hex(0x214744):Wash(Color.black,.14f),1);
   if(on||over){
@@ -105,7 +105,7 @@ public partial class Pass {
    }
   }else BookRule(r.x,r.yMax-1,r.width,.39f);
   size=Min(size,Max(12,FloorToInt((r.width-(on?20:7))/Max(1,title.Length))));
-  if((on||r.height>49)&&title.Length<11)Heading(title,r.x,r.center.y,size,on?paperGold:cream,true,r.width);
+  if(!bodyFont&&(on||r.height>49)&&title.Length<11)Heading(title,r.x,r.center.y,size,on?paperGold:cream,true,r.width);
   else Text(title,r.x,r.center.y,size,over?paperGold:cream,true,r.width);
  }
  bool ClosePage(Rect r){
