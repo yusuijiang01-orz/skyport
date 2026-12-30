@@ -31,7 +31,7 @@ public partial class Pass {
   if(Abs(v.z)<2.86f&&Abs(v.x+3.14f)<.25f&&Abs(v.z)>.82f)return true;
   if(Abs(v.x)<3.25f&&(Abs(v.z-2.74f)<.26f||Abs(v.z+2.74f)<.26f))return true;
   if(HouseInside(p)){
-   if(v.x>1.71f&&v.z>-.3f&&v.z<2.17f)return true;
+   if(v.x>1.82f&&v.z> -1.82f&&v.z<.49f||Circle(houseCenter+new V(2.03f,0,1.43f),.86f))return true;
    if(v.x>-.98f&&v.x<1.23f&&v.z< -1.50f)return true;
    if(v.z>1.57f&&v.x<-.65f)return true;
   }
@@ -106,22 +106,35 @@ public partial class Pass {
  }
  Rect OtherSeatButton=>new Rect(W/2-168,Ht-288,336,65);
  bool ChristmasNear=>InParkHouse&&page==0&&!ParkRiding;
- bool OtherParkHit(Vector2 p)=>OtherNear!=ParkRide.None&&(ParkBoardButton.Contains(p)||OtherNear==ParkRide.Carousel&&OtherSeatButton.Contains(p))||ChristmasNear&&(ParkBoardButton.Contains(p)||OtherSeatButton.Contains(p));
+ bool OtherParkHit(Vector2 p)=>OtherNear!=ParkRide.None&&(ParkBoardButton.Contains(p)||OtherNear==ParkRide.Carousel&&OtherSeatButton.Contains(p))||ChristmasNear&&(ParkBoardButton.Contains(p)||ToyButton.Contains(p)||LightsButton.Contains(p));
  void OtherParkHud(){
   var id=OtherNear;
   if(id==ParkRide.Carousel&&PortAction(OtherSeatButton,"座椅 · "+carouselNames[carouselChoice]+"  →"))carouselChoice=(carouselChoice+1)%carouselSeats.Length;
   if(id!=ParkRide.None&&PortAction(ParkBoardButton,"乘坐"+OtherName(id)))BoardOther(id);
-  if(ChristmasNear&&PortAction(OtherSeatButton,trainPlaying?"玩具火车 · 停止":"玩具火车 · 启动")){trainPlaying=!trainPlaying;Cue(1);}
-  if(ChristmasNear&&PortAction(ParkBoardButton,christmasLit?"圣诞树 · 关灯":"圣诞树 · 点亮")){christmasLit=!christmasLit;christmasTreeGlow.gameObject.SetActive(christmasLit);Cue(1);}
+  if(ChristmasNear)CottageHud();
  }
- void ParkDecorTick(float dt){if(parkHouseLight)parkHouseLight.enabled=InParkHouse;if(parkInterior){bool close=hero&&!CapitalExploring&&!InQuarry&&Flat(hero.position-houseCenter).sqrMagnitude<16*16&&hero.position.y<CapitalOrigin.y+10;if(parkInterior.gameObject.activeSelf!=close)parkInterior.gameObject.SetActive(close);}
-  if(christmasTrain&&trainPlaying){toyTrainAngle+=dt*42;float a=toyTrainAngle*Deg2Rad;
-   christmasTrain.localPosition=new V(Cos(a)*.70f,.04f,1.05f+Sin(a)*.70f);christmasTrain.localRotation=Quaternion.Euler(0,-toyTrainAngle,0);}
+ void ParkDecorTick(float dt){
+  if(!parkInterior)return;
+  parkHouseLight.enabled=InParkHouse;
+  bool close=hero&&!CapitalExploring&&!InQuarry&&Flat(hero.position-houseCenter).sqrMagnitude<16*16&&hero.position.y<CapitalOrigin.y+10;
+  if(parkInterior.gameObject.activeSelf!=close)parkInterior.gameObject.SetActive(close);
+  CottageTick(dt,close);
  }
  void ParkHouseCamera(V p){
-  V focus=p+V.up*1.04f,offset=View*CameraOrbitOffset(new V(0,.68f,-2.75f),true),eye=focus+offset;
+  // Look past the near shoulder. At the threshold a wall-clamped orbit otherwise looks
+  // straight down at the hero's head and hides the room and the star by the rails.
+  V focus=p+V.up*1.08f,offset=View*CameraOrbitOffset(new V(.58f,.71f,-2.75f),true),eye=focus+offset;
   eye.x=Clamp(eye.x,houseCenter.x-2.83f,houseCenter.x+2.83f);eye.z=Clamp(eye.z,houseCenter.z-2.45f,houseCenter.z+2.45f);
   eye.y=Clamp(eye.y,CapitalOrigin.y+HousePlateau+.48f,CapitalOrigin.y+HousePlateau+2.58f);
-  cam.transform.position=eye;cam.transform.LookAt(focus);
+  // Keep the chase camera in front of the tree, cabinet and the mantel.
+  V local=eye-houseCenter;
+  if(local.x>1.02f&&local.z>.37f)eye.x=houseCenter.x+1.02f;
+  if(local.z>1.43f&&local.x<-.48f)eye.z=houseCenter.z+1.43f;
+  if(local.x>1.79f&&local.z> -1.91f&&local.z<=.37f)eye.x=houseCenter.x+1.79f;
+  float depth=V.Dot(p-eye,View*V.forward);
+  float tight=1-SmoothStep(0,1,InverseLerp(.55f,2.32f,depth));
+  V sight=focus+View*new V(.08f,.045f,.12f);
+  V forward=eye+View*CameraOrbitOffset(new V(-.1f,-.58f,2.75f),true);
+  cam.transform.position=eye;cam.transform.LookAt(V.Lerp(sight,forward,tight));
  }
 }

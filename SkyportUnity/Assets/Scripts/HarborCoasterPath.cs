@@ -32,6 +32,8 @@ internal sealed class HarborCoasterPath {
  internal float Takeoff=>At(15);
  internal float Landing=>At(16);
  internal float BrakeStart=>At(47);
+ internal float CottageSpanStart=>At(40)+6.5f;
+ internal float CottageSpanEnd=>At(41)-5;
  internal bool Chain(float s)=>s<LiftEnd||s>=At(22)&&s<At(26)||s>=At(34)&&s<At(37);
  internal bool Flying(float s)=>s>Takeoff&&s<Landing;
  internal bool MovingRail(float s)=>s>=At(8)&&s<=At(10);

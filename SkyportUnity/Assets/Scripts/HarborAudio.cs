@@ -73,6 +73,8 @@ public partial class Pass {
    else if(PrologueActive){
     bool interior=prologueStage==PrologueStage.Shop;
     bed=interior?6:1;score=interior?3:prologueStage==PrologueStage.Chase?4:1;
+   }else if(InParkHouse){
+    bed=6;score=5;
    }else{
     if((InQuarry||grove)&&ActiveEnemies!=null){
      foreach(var m in ActiveEnemies){
@@ -93,7 +95,7 @@ public partial class Pass {
   if(checking||probe||!hero)return;
   var p=hero.position;
   bool deck=OnCauseway||(!CapitalExploring&&!InQuarry&&p.x>12&&Abs(p.z+31)<2.2f);
-  bool wood=deck||Inside||(PrologueActive&&prologueStage==PrologueStage.Shop);
+  bool wood=deck||InParkHouse||Inside||(PrologueActive&&prologueStage==PrologueStage.Shop);
   bool grass=!CapitalExploring&&!InQuarry&&!wood&&p.z>-6;
   int level=gait switch {Act.Walk=>28,Act.Sprint=>41,Act.Land=>58,_=>36};
   if(wood)SampleSound(31,5,RoundToInt(level*.92f));
