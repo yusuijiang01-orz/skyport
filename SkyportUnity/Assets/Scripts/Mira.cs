@@ -180,7 +180,7 @@ public partial class Pass{
  }
  bool Free(float x,float z){
   if(IsleWorld.Surface(x,z,out int islandId,out _))return IsleWorld.Open(islandId,x,z);
-  if(ParkSurface(x,z))return ParkWalkable(x,z);if(CausewayFloor(x,z))return true;
+  if(ParkSurface(x,z))return !DoorBlocks(x,z)&&ParkWalkable(x,z);if(CausewayFloor(x,z))return true;
   if(z< -5){if(z< -56.55f||x< -12.2f||x>12.36f&&(Abs(z+31)>1.85f||x>24.65f))return false;}
   else if(Abs(x)>11||z>43||(!Bridge(x,z)&&Bank(x,z)<2.45f))return false;
   if(roomLabObject&&!RoomLabWalkable(x,z))return false;

@@ -51,7 +51,14 @@ public partial class Pass {
   door.Block(new V(0,1.26f,.82f),new V(.115f,2.51f,1.64f),green);
   for(int i=0;i<7;i++)door.Block(new V(-.06f,1.26f,.12f+i*.231f),new V(.025f,2.43f,.218f),Hex(0x286750));
   foreach(float y in new[]{.16f,1.12f,2.4f})door.Block(new V(-.095f,y,.82f),new V(.06f,.12f,1.63f),beam);
-  foreach(int s in new[]{-1,1})CarEll(door,new V(.139f*s,1.22f,1.46f),V.one*.075f,g,12);
+  var hardware=new Form();
+  foreach(int s in new[]{-1,1}){
+   V pivot=new(0,1.12f,1.46f);
+   door.PropPipe(pivot,pivot+V.right*(s*.106f),.092f,.092f,Hex(0x503322),20);
+   hardware.PropPipe(V.zero,V.right*(s*.179f),.046f,.036f,g,14);
+   hardware.PropPipe(V.right*(s*.174f),new V(s*.174f,0,-.219f),.032f,.025f,g,14);
+   CarEll(hardware,new V(s*.174f,0,-.215f),V.one*.038f,g,12);
+  }
   for(int i=0;i<40;i++){
    float a=i*2*PI/40;V p=new(-.161f,1.81f+.36f*Sin(a),.82f+.36f*Cos(a));
    door.RoundProp(p,new V(.068f,.116f,.112f),green*(.8f+.15f*(i%4)),8);
@@ -63,6 +70,8 @@ public partial class Pass {
   }
   door.RoundProp(new V(-.36f,2.14f,.82f),V.one*.061f,g,10);
   cottageDoor=door.Finish("Holly door",house,parkWood);cottageDoor.localPosition=new V(-3.08f,0,-.82f);
+  cottageHandle=hardware.Finish("Brass lever",cottageDoor,parkMetal);
+  cottageHandle.localPosition=new V(0,1.12f,1.46f);
   for(int i=0;i<11;i++){
    float d=5.95f-i*.185f,y=ParkHill(houseCenter.x-d+.08f,houseCenter.z);
    hillStep(f,new V(-d,y-HousePlateau,0),i);

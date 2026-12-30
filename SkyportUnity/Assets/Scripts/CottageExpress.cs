@@ -205,19 +205,84 @@ public partial class Pass {
   }
   item.model.localPosition=p;
  }
+ Transform cottageHandle;
+ bool turningLatch,openingFromInside;
+ float latchTime,doorAway,latchView;
+ V latchStart;
+ Quaternion latchFacing;
+ bool DoorInReach {
+  get {
+   if(!parkNear||!InPark||ParkRiding||!cottageDoor||turningLatch||doorOpen>0||page!=0||
+      !Ready||lift>.02f||carried!=null||inspect||hp<=0)return false;
+   V p=hero.position-houseCenter;
+   return Abs(p.x+3.08f)<1.46f&&Abs(p.z)<.95f;
+  }
+ }
+ bool DoorBlocks(float x,float z){
+  V p=new V(x,0,z)-houseCenter;
+  if(Abs(p.z)>1.14f||Abs(p.x+3.08f)>2)return false;
+  if(doorOpen<.98f||turningLatch)return Abs(p.x+3.08f)<.29f;
+  // The open leaf rests against the inside wall on the hinge side.
+  return p.x>=-3.37f&&p.x< -1.42f&&p.z<-.64f;
+ }
+ void TurnLatch(){
+  if(!DoorInReach)return;
+  openingFromInside=InParkHouse;
+  latchView=orbit;latchStart=hero.position;latchFacing=hero.rotation;
+  turningLatch=true;latchTime=doorAway=0;
+  Halt();velocity=V.zero;stick=Vector2.zero;drag=touchHeld=false;
+  moveFinger=attackFinger=lookFinger=hotbarFinger=-1;
+  jumpRequest=attackRequest=rollRequest=0;Play(Act.Idle,.12f);
+ }
+ void StepDoor(float dt){
+  latchTime+=dt;
+  float Phase(float a,float b)=>SmoothStep(0,1,InverseLerp(a,b,latchTime));
+  float align=Phase(0,.32f),grip=Phase(.16f,.5f)*(1-Phase(.83f,1.12f));
+  float turn=Phase(.48f,.69f)*(1-Phase(.83f,1.04f));
+  if(latchTime-dt<.64f&&latchTime>=.64f)Cue(1);
+  doorOpen=Phase(.65f,1.43f);
+  cottageHandle.localRotation=Quaternion.Euler(-34*turn,0,0);
+  cottageDoor.localRotation=Quaternion.Euler(0,94*doorOpen,0);
+  float side=openingFromInside?1:-1;
+  orbit=LerpAngle(latchView,openingFromInside?-90:Lerp(76,90,Phase(.82f,1.43f)),Phase(0,.48f));
+  V stand=parkInterior.position+new V(-3.08f+.58f*side,0,.49f-.17f*side);
+  stand.x+=Phase(.68f,1.28f)*(openingFromInside?1.27f:.23f);
+  if(openingFromInside)stand.z+=Phase(.68f,1.18f)*.44f;
+  else stand.z-=Phase(.87f,1.43f)*.38f;
+  hero.SetPositionAndRotation(V.Lerp(latchStart,stand,align),
+    Quaternion.Slerp(latchFacing,Quaternion.LookRotation(-side*V.right),align));
+  Sample(dt,1);
+  if(galeHand&&grip>0){
+   V wrist=cottageHandle.TransformPoint(new V(.205f*side,0,-.155f));
+   SolveGaleLimb(galeUpper,galeFore,galeHand,V.Lerp(galeHand.position,wrist,grip),V.down+hero.right*.34f);
+   galeHand.rotation=Quaternion.AngleAxis(-34*turn,cottageDoor.right)*galeHand.rotation;
+  }
+  if(latchTime>=1.43f){turningLatch=false;doorOpen=1;}
+ }
+ void DoorTick(float dt){
+  if(turningLatch)return;
+  if(DoorInReach&&Input.GetKeyDown(KeyCode.F)){TurnLatch();return;}
+  if(doorOpen==0)return;
+  // Keep the exit open throughout the visit. Only shut after the porch is clear.
+  V p=hero.position-houseCenter;
+  if(!InParkHouse&&(p.x< -5.32f||Abs(p.z)>3.2f||!InPark))doorAway+=dt;
+  else if(doorOpen==1)doorAway=0;
+  if(doorAway>1.25f){
+   doorOpen=MoveTowards(doorOpen,0,dt*1.35f);
+   cottageDoor.localRotation=Quaternion.Euler(0,94*SmoothStep(0,1,doorOpen),0);
+  }
+ }
  void CottageTick(float dt,bool near){
   bool inside=InParkHouse;
   if(!near&&!cottageDirty&&doorOpen==0)return;
   winterTime+=dt;
-  bool open=near&&Flat(hero.position-houseCenter+V.right*3.12f).sqrMagnitude<2.75f*2.75f;
-  doorOpen=MoveTowards(doorOpen,open?1:0,dt*3.2f);
-  cottageDoor.localRotation=Quaternion.Euler(0,-97*SmoothStep(0,1,doorOpen),0);
+  DoorTick(dt);
   parkHouseLight.intensity=.69f+.11f*Sin(winterTime*9)+.043f*Sin(17*winterTime);
   if(inside){
    // Re-entry during the return animation must not leave half-loaded wagons.
    if(outsideSeconds>=5)ResetCottage();
    outsideSeconds=0;
-   if(ChristmasNear&&Input.GetKeyDown(KeyCode.F))CottageAction();
+   if(ChristmasNear&&!turningLatch&&!DoorInReach&&Input.GetKeyDown(KeyCode.F))CottageAction();
   }else{
    if(carried!=null){Toss(carried,V.up*.22f);carried=null;}
    if(cottageDirty)outsideSeconds+=dt;
