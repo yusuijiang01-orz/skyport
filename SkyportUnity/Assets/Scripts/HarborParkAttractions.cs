@@ -11,8 +11,8 @@ public partial class Pass {
  Transform carouselDeck,dropCab,dropSeat,wheelRotor;
  Transform[] carouselSeats,wheelCabins;
  readonly string[] carouselNames={"大笑","独角兽","爱心","墨镜","小猫","青蛙","熊猫","火箭"};
- static readonly V carouselCenter=new(64.5f,0,23.5f),dropCenter=new(72.8f,0,15.5f),wheelCenter=new(51.7f,0,9.5f);
- static readonly V carouselBoard=new(64.5f,0,17.9f),dropBoard=new(72.8f,0,19.2f),wheelBoard=new(49.4f,0,9.5f),houseCenter=new(79,0,-1);
+ static readonly V carouselCenter=new(64.5f,0,23.5f),dropCenter=new(72.8f,0,15.5f),wheelCenter=new(38,0,21);
+ static readonly V carouselBoard=new(64.5f,0,17.9f),dropBoard=new(72.8f,0,19.2f),wheelBoard=wheelCenter+V.right*2.55f,houseCenter=new(79,0,-1);
  const float WheelRadius=24.5f,WheelAxle=27.1f,CarouselRadius=3.85f,HousePlateau=1.65f;
  static readonly Color steelRide=Hex(0xa5c5cc);
  Transform christmasTrain,christmasTreeGlow,parkInterior;

@@ -7,16 +7,20 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  // The park connects physically to the east side of the existing bridge.
  const float ParkGateZ=-20f, ParkWest=48.0f,ParkEast=85f,ParkSouth=-28f,ParkNorth=42f;
- static bool ParkSurface(float x,float z)=> (x>=ParkWest&&x<=ParkEast&&z>=ParkSouth&&z<=ParkNorth)||
+ const float WheelWest=33,WheelSouth=15,WheelNorth=27;
+ static bool WheelPier(float x,float z)=>x>=WheelWest&&x<=ParkWest&&z>=WheelSouth&&z<=WheelNorth;
+ static bool ParkSurface(float x,float z)=>WheelPier(x,z)|| (x>=ParkWest&&x<=ParkEast&&z>=ParkSouth&&z<=ParkNorth)||
   (x>=47.55f&&x<ParkWest&&Abs(z-ParkGateZ)<2.5f);
  static float ParkHeight(float x,float z)=>CapitalOrigin.y+ParkHill(x,z);
  static bool ParkWalkable(float x,float z){
   if(!ParkSurface(x,z))return false;
-  if(x<ParkWest+.28f&&Abs(z-ParkGateZ)>2.15f)return false;
+  if(x<ParkWest+.28f&&Abs(z-ParkGateZ)>2.15f){
+   if(x<WheelWest+.32f||z<WheelSouth+.32f||z>WheelNorth-.32f)return false;
+  }
   if(x>ParkEast-.30f||z<ParkSouth+.30f||z>ParkNorth-.30f)return false;
   // Track station is separate from the pedestrian platform; the rail support
   // feet and the other attraction footprints are kept outside walk lanes.
-  if(x>55.0f&&x<57.7f&&z< -8.0f)return false;
+  if(x>54.64f&&x<57.7f&&z< -8.0f)return false;
   for(int i=0;i<parkFeet.Count;i++)if((new V(x,0,z)-parkFeet[i]).sqrMagnitude<.45f*.45f)return false;
   return !OtherParkObstacle(x,z);
  }
@@ -36,6 +40,7 @@ public partial class Pass {
  Quaternion coasterSavedRotation;
  Renderer[] coasterHideRenderers;
  bool[] coasterHideStates;
+ bool[] carouselRenderOff;
  int coasterFinger=-1;
  AudioSource coasterWind,coasterClick;
  AudioClip coasterWindClip,coasterClackClip;
@@ -55,7 +60,7 @@ public partial class Pass {
  void ParkProximity(){
   if(!hero||parkRoot==null)return;
   var p=hero.position;
-  bool close=!InQuarry&&!CapitalExploring&&(p.x-54)*(p.x-54)+(p.z+12)*(p.z+12)<62*62;
+  bool close=ParkRiding||!InQuarry&&!CapitalExploring&&(p.x-54)*(p.x-54)+(p.z+12)*(p.z+12)<62*62;
   if(close&&!parkNear){CreateParkCoaster();CreateOtherAttractions();parkNear=true;}
   if(parkRoot.gameObject.activeSelf!=close)parkRoot.gameObject.SetActive(close);
  }
@@ -78,8 +83,24 @@ public partial class Pass {
    for(int i=0;i<=n;i++){V p=V.Lerp(a,b,i/(float)n);deck.Block(p+V.up*.5f,new V(.16f,1,.16f),dark);deck.RoundProp(p+V.up*1.07f,V.one*.13f,golden,8);}
   }
   Rail(new V(ParkWest,h,ParkSouth),new V(ParkWest,h,ParkGateZ-2.5f));
-  Rail(new V(ParkWest,h,ParkGateZ+2.5f),new V(ParkWest,h,ParkNorth));
-  Rail(new V(ParkWest,h,ParkSouth),new V(ParkEast,h,ParkSouth));
+  Rail(new V(ParkWest,h,ParkGateZ+2.5f),new V(ParkWest,h,WheelSouth));
+  Rail(new V(ParkWest,h,WheelNorth),new V(ParkWest,h,ParkNorth));
+  // Independent observation pier, flush with the promenade over the whole opening.
+  float mx=(WheelWest+ParkWest)*.5f;
+  deck.Block(new V(mx,h-.27f,wheelCenter.z),new V(ParkWest-WheelWest,.48f,WheelNorth-WheelSouth),dark);
+  for(int i=0;i<40;i++)
+   deck.Block(new V(mx,h-.02f,WheelSouth+(i+.5f)*.3f),new V(ParkWest-WheelWest,.062f,.293f),wood*(.89f+.045f*(i%4)));
+  Rail(new V(WheelWest,h,WheelSouth),new V(WheelWest,h,WheelNorth));
+  foreach(float z in new[]{WheelNorth,WheelSouth}){
+   Rail(new V(WheelWest,h,z),new V(ParkWest,h,z));
+   for(int i=0;i<5;i++){
+    V post=new V(WheelWest+.35f+i*3.55f,h,z+Sign(wheelCenter.z-z)*.32f);
+    deck.PropPipe(post-V.up*3.4f,post,.26f,.22f,dark,12);
+    deck.PropPipe(post-V.up*.42f,post-V.up*.24f,.265f,.265f,golden,12);
+   }
+  }
+  Rail(new V(ParkWest,h,ParkSouth),new V(54.7f,h,ParkSouth));
+  Rail(new V(57.4f,h,ParkSouth),new V(ParkEast,h,ParkSouth));
   Rail(new V(ParkEast,h,ParkSouth),new V(ParkEast,h,ParkNorth));
   Rail(new V(ParkEast,h,ParkNorth),new V(ParkWest,h,ParkNorth));
   deck.Finish("Amusement pier masonry and paving",parkRoot,parkPaving);
@@ -117,72 +138,143 @@ public partial class Pass {
   coasterRoot=Node("Windrunner railway",parkRoot,V.zero);
   coasterTrack=new HarborCoasterPath(h);
   var rails=new Form();var supports=new Form();var ties=new Form();
-  V RailAt(float d,float s)=>coasterTrack.Point(d)+coasterTrack.Frame(d)*new V(s,0,0);
-  int segments=CeilToInt(coasterTrack.Length/.42f);
-  for(int i=0;i<segments;i++){
-   float a=coasterTrack.Length*i/segments,b=coasterTrack.Length*(i+1)/segments;
-   foreach(float s in new[]{-.57f,.57f}) rails.PropPipe(RailAt(a,s),RailAt(b,s),.071f,.071f,steel,8,false);
-  }
-  int tieCount=CeilToInt(coasterTrack.Length/.90f);
-  for(int i=0;i<tieCount;i++){
-   float d=coasterTrack.Length*i/tieCount;
-   var p=coasterTrack.Point(d);var rot=coasterTrack.Frame(d);
-   ties.Block(p-rot*V.up*.10f,new V(1.49f,.13f,.20f),dark,rot);
-   if(d<coasterTrack.LiftEnd)ties.Block(p-rot*V.up*.18f,new V(.19f,.11f,.39f),golden,rot);
-  }
-  int supportsCount=CeilToInt(coasterTrack.Length/7.6f);
-  for(int i=0;i<supportsCount;i++){
-   float d=coasterTrack.Length*i/supportsCount;
-   V p=coasterTrack.Point(d);if(p.y<h+2.6f)continue;
-   V side=coasterTrack.Frame(d)*V.right;
-   V a=p+side*.76f-V.up*.18f,b=p-side*.76f-V.up*.18f;
-   V feetA=new V(a.x,h+.15f,a.z)+Flat(side).normalized*.48f;
-   V feetB=new V(b.x,h+.15f,b.z)-Flat(side).normalized*.48f;
-   supports.PropPipe(feetA,a,.16f,.10f,dark,10);supports.PropPipe(feetB,b,.16f,.10f,dark,10);
-   supports.Beam(a,b,.17f,golden);
-   parkFeet.Add(Flat(feetA));parkFeet.Add(Flat(feetB));
-   supports.Block(feetA-V.up*.10f,new V(.65f,.28f,.65f),stone);
-   supports.Block(feetB-V.up*.10f,new V(.65f,.28f,.65f),stone);
-   if(p.y>h+5)for(float y=h+3;y<p.y-1.1f;y+=3.6f){
-    float k=(y-h)/(p.y-h);V ca=V.Lerp(feetA,a,k),cb=V.Lerp(feetB,b,Min(1,k+.11f));
-    supports.Beam(ca,cb,.095f,dark);
+  var path=coasterTrack;
+  var center=path.Point(path.Pivot);
+  float left=path.Pivot-7,right=path.Pivot+7;
+  // Reuse profile vertices so a long coastal run stays inexpensive.
+  void Run(float start,float end){
+   int steps=CeilToInt((end-start)/.57f);
+   for(int i=0;i<=steps;i++){
+    float d=Lerp(start,end,i/(float)steps);
+    V p=path.Point(d);Quaternion q=path.Frame(d);
+    for(int side=-1;side<=1;side+=2){
+     int ring=rails.pts.Count;
+     for(int j=0;j<8;j++){
+      float a=PI*.25f*j;
+      rails.Add(p+q*new V(side*.57f+.071f*Cos(a),.071f*Sin(a),0),steel);
+     }
+     if(i>0)for(int j=0;j<8;j++){
+      int u=ring+j,v=ring+(j+1)%8;
+      rails.Join(u-16,v-16,v,u);
+     }
+    }
    }
   }
+  Run(0,left);Run(right,path.Takeoff);Run(path.Landing,path.Length);
+  for(float d=0;d<path.Length;d+=.9f){
+   if(path.MovingRail(d)||path.Flying(d))continue;
+   var p=path.Point(d);var rot=path.Frame(d);
+   ties.Block(p-rot*V.up*.306f,new V(1.38f,.095f,.17f),dark,rot);
+   foreach(int side in new[]{-1,1})ties.Beam(p+rot*new V(.34f*side,-.29f,0),p+rot*new V(.516f*side,-.047f,0),.062f,brushed);
+   if(path.Chain(d))ties.Block(p-rot*V.up*.18f,new V(.19f,.11f,.55f),golden,rot);
+  }
+  var rocker=new Form();
+  foreach(int sign in new[]{-1,1}){
+   rocker.PropPipe(new V(-7,0,sign*.57f),new V(7,0,sign*.57f),.071f,.071f,steel,12);
+   rocker.Beam(new V(-7,-.47f,sign*.58f),new V(7,-.47f,sign*.58f),.24f,red,.34f);
+   rocker.PropPipe(new V(0,0,sign*.64f),new V(0,0,sign*1.32f),.24f,.24f,golden,16);
+   V top=center+V.forward*(sign*1.28f);
+   for(int leg=-1;leg<=1;leg+=2){
+    V foot=new V(top.x+leg*4,h-1.6f,top.z+sign*3);
+    supports.PropPipe(foot,top,.55f,.28f,dark,10);
+    for(int j=1;j<9;j++){
+     float u=j*.1f;
+     V a=V.Lerp(foot,top,u),b=V.Lerp(foot,top,u+.1f);
+     if(leg==1)supports.Beam(a,new V(2*top.x-b.x,b.y,b.z),.17f,red);
+     else supports.Beam(a,new V(a.x,a.y,2*center.z-a.z),.17f,golden);
+    }
+   }
+   supports.PropPipe(top,top+V.forward*sign*.25f,.58f,.52f,red,20);
+  }
+  for(int j=-8;j<=8;j++)rocker.Block(new V(j*.81f,-.31f,0),new V(.18f,.13f,1.46f),golden);
+  coasterBridge=rocker.Finish("Summit balance rail",coasterRoot,parkMetal);
+  coasterBridge.position=center;
+  void Support(float d,bool lip=false){
+   V p=path.Point(d);if(p.y<h+2.6f)return;
+   V side=path.Frame(d)*V.right;
+   V a=p+side*.67f-path.Frame(d)*V.up*.395f,b=p-side*.67f-path.Frame(d)*V.up*.395f;
+   bool pier=ParkSurface(p.x,p.z);
+   float floor=pier?h+.15f:h-1.7f;
+   V feetA=new V(a.x,floor,a.z)+Flat(side).normalized*.48f;
+   V feetB=new V(b.x,floor,b.z)-Flat(side).normalized*.48f;
+   supports.PropPipe(feetA,a,.19f,.105f,dark,8);supports.PropPipe(feetB,b,.19f,.105f,dark,8);
+   supports.Beam(a,b,.17f,golden);
+   if(pier){parkFeet.Add(Flat(feetA));parkFeet.Add(Flat(feetB));}
+   supports.Block(feetA-V.up*.10f,new V(.65f,.28f,.65f),stone);
+   supports.Block(feetB-V.up*.10f,new V(.65f,.28f,.65f),stone);
+   for(float y=floor+2;y<p.y-1.1f;y+=4.6f){
+    float k=(y-floor)/(p.y-floor);
+    supports.Beam(V.Lerp(feetA,a,k),V.Lerp(feetB,b,Min(1,k+3.6f/(p.y-floor))),.11f,dark);
+   }
+   if(!lip)return;
+   // Paired striped beacons mark the actual rail ends, outside the swept car.
+   foreach(int sign in new[]{-1,1}){
+    V post=p+side*sign*1.78f;
+    supports.Beam(p-V.up*.39f,post-V.up*.39f,.20f,golden);
+    for(int j=0;j<7;j++)supports.PropPipe(post+V.up*(j*.36f-.39f),post+V.up*((j+1)*.36f-.39f),.099f,.099f,j%2==0?red:creamStone,10);
+    supports.RoundProp(post+V.up*2.3f,V.one*.19f,golden,12);
+   }
+  }
+  for(float d=4;d<path.Length;d+=8.4f){
+   V high=path.Point(d);bool crossing=false;
+   for(float other=0;other<path.Length;other+=1.2f){
+    V low=path.Point(other);
+    if(low.y<high.y-4&&Flat(low-high).sqrMagnitude<12.25f){crossing=true;break;}
+   }
+   if(crossing)continue;
+   if(Abs(d-path.Pivot)<9||d>=path.Takeoff-4&&d<=path.Landing+4)continue;
+   Support(d);
+  }
+  Support(left-.35f);Support(right+.35f);Support(path.Takeoff,true);Support(path.Landing,true);
   rails.Finish("Seamless paired steel rails",coasterRoot,parkMetal);
   ties.Finish("Cross ties and lift chain",coasterRoot,parkMetal);
   supports.Finish("Braced steel supports",coasterRoot,parkMetal);
-  coasterCars=new Transform[3];coasterRestraints=new Transform[3];
-  for(int i=0;i<coasterCars.Length;i++){
-   var car=new Form();
-   car.Block(new V(0,.31f,0),new V(1.45f,.39f,1.86f),dark);
-   car.RoundProp(new V(0,.48f,.78f),new V(.72f,.29f,.45f),red,16);
-   car.Block(new V(0,.48f,-.22f),new V(1.40f,.15f,1.13f),red);
-   car.Block(new V(0,.62f,-.14f),new V(1.28f,.18f,.73f),green);
-   car.Block(new V(0,.94f,-.51f),new V(1.28f,.75f,.18f),green);
-   foreach(int s in new[]{-1,1}){
-    car.RoundProp(new V(s*.67f,.54f,0),new V(.16f,.42f,.79f),red,12);
-    foreach(float z in new[]{-.63f,.63f}){
-     car.PropPipe(new V(s*.48f,.035f,z),new V(s*.75f,.035f,z),.16f,.16f,dark,16);
-     car.PropPipe(new V(s*.75f,.035f,z),new V(s*.78f,.035f,z),.095f,.095f,steel,12);
-    }
-
-   }
-
-   coasterCars[i]=car.Finish("Windrunner coach "+(i+1),coasterRoot,parkPaint);
-   var bar=new Form();foreach(float s in new[]{-.57f,.57f}){bar.PropPipe(new V(s,0,0),new V(s,.30f,.81f),.042f,.042f,golden,12);bar.RoundProp(new V(s,0,0),V.one*.095f,steel,16);}
-   bar.PropPipe(new V(-.57f,.30f,.81f),new V(.57f,.30f,.81f),.055f,.055f,golden,16);
-   coasterRestraints[i]=bar.Finish("Hinged safety restraint",coasterCars[i],parkPaint);
-   coasterRestraints[i].localPosition=new V(0,.67f,-.38f);
-   coasterRestraints[i].localRotation=Quaternion.Euler(-67,0,0);
+  BuildWindrunner();
+ }
+ Transform coasterBridge;
+ readonly Transform[] coasterHeads=new Transform[CoachCount*2];
+ readonly Quaternion[] coasterRest=new Quaternion[CoachCount*2];
+ void SeatCoasterGuest(int i,int lane){
+  int slot=i*2+(lane>0?1:0);
+  var car=Node("Guest seat",coasterCars[i],new V(lane*RowOffset,SeatRise,0));
+  if(!CapitalImportedActor.TryCreate(car,slot,out var guest))return;
+  guest.UseHarborLighting(true);guest.DressForDock(lane==1);guest.SetMotion(false,0,0);
+  var bones=guest.GetComponentsInChildren<Transform>(true);
+  Transform Bone(string key)=>System.Array.Find(bones,b=>b.name==key);
+  Transform hip=Bone("pelvis");
+  V axis=Bone("thigh_r").position-Bone("thigh_l").position;
+  guest.transform.rotation=Quaternion.FromToRotation(Flat(axis).normalized,car.right)*guest.transform.rotation;
+  guest.transform.position+=car.TransformPoint(new V(0,.80f,-.17f))-hip.position;
+  foreach(int side in new[]{-1,1}){
+   string suffix=side<0?"_l":"_r";
+   SolveGaleLimb(Bone("thigh"+suffix),Bone("calf"+suffix),Bone("foot"+suffix),car.TransformPoint(new V(side*.19f,.51f,.43f)),car.forward);
+   SolveGaleLimb(Bone("upperarm"+suffix),Bone("lowerarm"+suffix),Bone("hand"+suffix),car.TransformPoint(new V(side*.25f,1f,.224f)),-car.up);
   }
-  SetCoasterCars(0,0);
+  coasterHeads[slot]=Bone("neck_01");coasterRest[slot]=coasterHeads[slot].localRotation;
  }
  void SetCoasterCars(float distance,float speed){
+  float tilt=coasterMotion?.Tilt??0;
+  coasterBridge.localRotation=Quaternion.AngleAxis(tilt,V.forward);
   for(int i=0;i<coasterCars.Length;i++){
-   float s=distance-i*2.20f;
-   // The chassis uses a geometrically banked track frame, independent of
-   // speed: wheels remain glued to the exact same rail gauge.
-   coasterCars[i].SetPositionAndRotation(coasterTrack.Point(s),coasterTrack.Frame(s));
+   float s=distance-i*2.2f;
+   V p=coasterTrack.Point(s);Quaternion rot=coasterTrack.Frame(s);
+   if(tilt!=0){
+    V pivot=coasterBridge.position;
+    p=pivot+coasterBridge.rotation*(p-pivot);rot=coasterBridge.rotation*rot;
+   }
+   coasterCars[i].SetPositionAndRotation(p,rot);
+   if(i>0){
+    var link=drawbars[i-1];
+    V start=coasterCars[i].TransformPoint(new V(0,.405f,.78f));
+    V end=coasterCars[i-1].TransformPoint(new V(0,.405f,-.78f));
+    link.SetPositionAndRotation(start,Quaternion.LookRotation(end-start,rot*V.up));
+    link.localScale=new V(1,1,V.Distance(start,end));
+   }
+   for(int slot=i*2;slot<i*2+2;slot++)if(coasterHeads[slot]){
+    var neck=coasterHeads[slot];neck.localRotation=coasterRest[slot];
+    float nod=Clamp(speed*.24f*Sin(s*.45f)+tilt*.4f,-10,10);
+    neck.rotation=Quaternion.AngleAxis(nod,rot*V.right)*Quaternion.AngleAxis(12*Sin(s*.105f+slot*3),rot*V.up)*neck.rotation;
+   }
   }
  }
  void ToggleCoasterView(){
@@ -191,6 +283,18 @@ public partial class Pass {
  }
  void CoasterVisibility(){
   if(coasterHideRenderers==null)return;
+  // Leave the skinned renderers bound when the carousel camera passes inside the
+  // rider. Restore each previous override even when dismounting in first person.
+  if(otherRide==ParkRide.Carousel&&carouselRenderOff==null){
+   carouselRenderOff=new bool[coasterHideRenderers.Length];
+   for(int i=0;i<carouselRenderOff.Length;i++)carouselRenderOff[i]=coasterHideRenderers[i].forceRenderingOff;
+  }
+  if(carouselRenderOff!=null){
+   for(int i=0;i<carouselRenderOff.Length;i++)if(coasterHideRenderers[i])
+    coasterHideRenderers[i].forceRenderingOff=carouselRenderOff[i]||coasterFirst;
+   if(otherRide!=ParkRide.Carousel)carouselRenderOff=null;
+   return;
+  }
   for(int i=0;i<coasterHideRenderers.Length;i++)if(coasterHideRenderers[i])
    coasterHideRenderers[i].enabled=coasterHideStates[i]&&!coasterFirst;
  }
@@ -209,26 +313,48 @@ public partial class Pass {
   CoasterSeat(0);return true;
  }
  void CoasterSeat(float dt){
-  ParkSeat(coasterCars[0],0,coasterMotion.Speed,coasterMotion.Distance);
+  ParkSeat(frontBucket,0,coasterMotion.Speed,coasterMotion.Distance);
  }
  void ParkSeat(Transform car,float seatY,float v,float travel){
   V Seat(V p)=>car.TransformPoint(p+V.up*seatY);
+  bool carousel=otherRide==ParkRide.Carousel;
   hero.SetPositionAndRotation(Seat(new V(0,.04f,0)),car.rotation);
-  Sample(0,1);
+  // BoardOther seeds the manual graph at age zero. The carousel has a fixed
+  // seat pose, so a camera change must not resample standing idle over the IK.
+  if(!carousel||otherAge==0)Sample(0,1);
   if(galeHip){
    galeHip.position=Seat(new V(0,.76f,-.18f));
    SolveGaleLimb(galeThighL,galeShinL,galeFootL,Seat(new V(-.21f,.38f,.46f)),car.forward);
    SolveGaleLimb(galeThighR,galeShinR,galeFootR,Seat(new V(.21f,.38f,.46f)),car.forward);
-   SolveGaleLimb(galeLeftUpper,galeLeftFore,galeLeftHand,Seat(new V(-.31f,1.03f,.43f)),-car.up);
-   SolveGaleLimb(galeUpper,galeFore,galeHand,Seat(new V(.31f,1.03f,.43f)),-car.up);
+   // Hand bones sit at the wrist, just behind and above the palm on the grip.
+   V wrist=carousel?CarouselGrip(1)+new V(-.005f,.020f,-.047f):CoasterRiding?new V(.234f,1.012f,.159f):new V(.31f,1.03f,.43f);
+   SolveGaleLimb(galeLeftUpper,galeLeftFore,galeLeftHand,Seat(new V(-wrist.x,wrist.y,wrist.z)),-car.up);
+   SolveGaleLimb(galeUpper,galeFore,galeHand,Seat(wrist),-car.up);
   }
   var look=car.rotation*Quaternion.Euler(coasterPitch,coasterYaw,0);
 
   float j=coasterReduced?0:Min(.028f,.003f+v*.0009f);
   V tremor=car.up*j*Sin(travel*2*PI/.90f)+car.right*j*.38f*Sin(travel*4.3f);
-  var eye=Seat(new V(0,1.34f,.02f));
+  var eye=Seat(carousel?new V(0,1.46f,-.055f):new V(0,1.34f,.02f));
+  if(CoasterRiding&&!coasterReduced){
+   float s=coasterMotion.Distance;
+   float impact=Exp(-Max(0,s-coasterTrack.Landing)*.37f);
+   if(coasterTrack.Flying(s))tremor=V.zero;
+   else if(s>=coasterTrack.Landing)tremor+=car.up*(.068f*impact*Sin((s-coasterTrack.Landing)*1.9f));
+   else if(coasterTrack.Chain(s))tremor+=car.forward*.014f*Sin(s*2*PI/.62f);
+   else tremor+=car.right*.016f*Sin(s*3.8f)*Abs(coasterTrack.Bank(s))/52;
+  }
   if(coasterFirst){cam.transform.SetPositionAndRotation(eye+tremor,look);}
-  else{V pos=otherRide==ParkRide.Carousel?eye+look*new V(-1.9f,.72f,2.8f):eye-look*V.forward*3.4f+car.up*1.10f;cam.transform.SetPositionAndRotation(pos+tremor,look);cam.transform.LookAt(eye+car.forward*.18f);}
+  else if(carousel){
+   // Orbit the space between the rider and the prow. Local -X is outside the ride.
+   V focus=Seat(new V(0,1.0f,.35f));
+   cam.transform.position=focus+look*new V(-2.16f,.97f,2.45f)+tremor;
+   cam.transform.LookAt(focus);
+  }else if(CoasterRiding){
+   V focus=eye-car.forward*1.4f;
+   cam.transform.position=focus+look*new V(-4.2f,1.75f,5.8f)+tremor;
+   cam.transform.LookAt(focus);
+  }else{V pos=eye-look*V.forward*3.4f+car.up*1.10f;cam.transform.SetPositionAndRotation(pos+tremor,look);cam.transform.LookAt(eye+car.forward*.18f);}
  }
  void CoasterInput(){
   if(Input.GetKeyDown(KeyCode.V))ToggleCoasterView();
@@ -258,9 +384,17 @@ public partial class Pass {
   float speed=coasterMotion.Speed;
   coasterWind.volume=coasterReduced?.03f:Clamp01(speed/25)*.17f;
   coasterWind.pitch=.72f+speed*.032f;
-  int joint=FloorToInt(coasterMotion.Distance/(coasterMotion.Distance<coasterTrack.LiftEnd?.62f:1.8f));
-  if(joint!=lastCoasterJoint&&speed>1.5f){lastCoasterJoint=joint;coasterClick.pitch=.76f+speed*.017f;coasterClick.PlayOneShot(coasterClackClip,.13f);}
-  if(!coasterReduced&&speed>12&&Time.unscaledTime-parkLastRumble>1.4f&&Abs(coasterMotion.Acceleration)>3.5f){parkLastRumble=Time.unscaledTime;FishBuzz(2);}
+  float s=coasterMotion.Distance;
+  bool chain=coasterTrack.Chain(s),flight=coasterTrack.Flying(s);
+  int joint=FloorToInt(s/(chain?.62f:1.8f));
+  if(!flight&&joint!=lastCoasterJoint&&speed>1.5f){lastCoasterJoint=joint;coasterClick.pitch=.76f+speed*.017f;coasterClick.PlayOneShot(coasterClackClip,.13f);}
+  if(!coasterReduced&&!flight&&speed>1){
+   bool impact=s>=coasterTrack.Landing&&s<coasterTrack.Landing+4;
+   bool fast=speed>12&&(Abs(coasterMotion.Acceleration)>3.5f||Abs(coasterTrack.Bank(s))>30);
+   if(Time.unscaledTime-parkLastRumble>(impact?.4f:chain?4:1.6f)&&(chain||fast||impact)){
+    parkLastRumble=Time.unscaledTime;FishBuzz(chain?1:2);
+   }
+  }
   if(coasterMotion.Complete)LeaveCoaster();
  }
  void LeaveCoaster(){
@@ -310,40 +444,130 @@ public partial class Pass {
    System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder,name+".png"),tex.EncodeToPNG());Destroy(tex);
   }finally{cam.targetTexture=old;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(target);}
  }
- IEnumerator ParkNativeQA(){
-  try{
+ void CheckCarouselPose(Transform seat,string stage){
+  if(!galeHip||!galeFootL||!galeFootR||!galeHand||!galeLeftHand)throw new System.Exception("carousel rider bones missing");
+  V Local(Transform bone)=>seat.InverseTransformPoint(bone.position);
+  V hip=Local(galeHip),left=Local(galeFootL),right=Local(galeFootR);
+  V handL=Local(galeLeftHand),handR=Local(galeHand);
+  float reach=Min(handL.z,handR.z);
+  string hands=$"handL={handL.ToString("F3")} handR={handR.ToString("F3")}";
+  if(V.Distance(hip,new V(0,.76f,-.18f))>.025f||Min(left.z,right.z)<.15f||reach<.12f)
+   throw new System.Exception($"carousel pose {stage} hip={hip} feet={left},{right} reach={reach} {hands}");
+  for(int i=0;i<coasterHideRenderers.Length;i++){
+   var r=coasterHideRenderers[i];
+   if(r&&(r.forceRenderingOff!=(carouselRenderOff[i]||coasterFirst)||r.enabled!=coasterHideStates[i]))
+    throw new System.Exception("carousel visibility "+stage+" "+r.name);
+  }
+  Debug.Log($"PARK_CAROUSEL_POSE_PASS {stage} frame={Time.frameCount} hip={hip} feet={left},{right} reach={reach} {hands}");
+ }
+ IEnumerator ParkNativeChecks(){
    ParkProximity();if(!parkNear){CreateParkCoaster();parkNear=true;}
    hero.position=At(coasterBoard.x,coasterBoard.z);ParkProximity();
    if(!ParkCanBoard||!ParkWalkable(coasterBoard.x,coasterBoard.z)||!Free(47.65f,ParkGateZ)||!Free(48.4f,ParkGateZ))throw new System.Exception("Park access");
    const float gridStep=.25f;
-   int nx=149,nz=279;var seen=new bool[nx*nz];var queue=new System.Collections.Generic.Queue<int>();
-   int Cell(V v)=>Clamp(RoundToInt((v.x-ParkWest)/gridStep),0,nx-1)+Clamp(RoundToInt((v.z-ParkSouth)/gridStep),0,nz-1)*nx;
+   int nx=RoundToInt((ParkEast-WheelWest)/gridStep)+1,nz=279;var seen=new bool[nx*nz];var queue=new System.Collections.Generic.Queue<int>();
+   int Cell(V v)=>Clamp(RoundToInt((v.x-WheelWest)/gridStep),0,nx-1)+Clamp(RoundToInt((v.z-ParkSouth)/gridStep),0,nz-1)*nx;
    int origin=Cell(new V(48.35f,0,ParkGateZ));seen[origin]=true;queue.Enqueue(origin);
    while(queue.Count>0){int n=queue.Dequeue();int cx=n%nx,cz=n/nx;
     foreach(var d in new[]{new Vector2Int(-1,0),new Vector2Int(1,0),new Vector2Int(0,-1),new Vector2Int(0,1)}){
      int x=cx+d.x,z=cz+d.y;if(x<0||x>=nx||z<0||z>=nz)continue;int k=x+z*nx;
-     if(seen[k]||!Free(ParkWest+x*gridStep,ParkSouth+z*gridStep))continue;
+     if(seen[k]||!Free(WheelWest+x*gridStep,ParkSouth+z*gridStep))continue;
      seen[k]=true;queue.Enqueue(k);
     }
    }
    foreach(V p in new[]{coasterBoard,carouselBoard,dropBoard,wheelBoard,new V(78,0,-1)})if(!seen[Cell(p)])throw new System.Exception("unreachable park venue "+p);
+   // Swept volume of the wheel (including cabins and its axle) vs the full train path.
+   float wheelGap=float.PositiveInfinity;
+   for(float d=0;d<coasterTrack.Length;d+=.25f){
+    V p=coasterTrack.Point(d)-wheelCenter-V.up*(CapitalOrigin.y+WheelAxle);
+    float lateral=Max(0,Abs(p.x)-2.25f);
+    float radial=Max(0,new Vector2(p.y,p.z).magnitude-WheelRadius-2.2f);
+    wheelGap=Min(wheelGap,Sqrt(lateral*lateral+radial*radial)-2.6f);
+   }
+   if(wheelGap<6)throw new System.Exception("Wheel and rail clearance "+wheelGap);
+   Debug.Log("PARK_WHEEL_CLEARANCE_PASS margin="+wheelGap);
    int tris=0,verts=0;var meshes=parkRoot.GetComponentsInChildren<MeshFilter>(true);foreach(var m in meshes){verts+=m.sharedMesh.vertexCount;tris+=(int)m.sharedMesh.GetIndexCount(0)/3;}
    Debug.Log("PARK_ASSET_BUDGET meshes="+meshes.Length+" triangles="+tris+" vertices="+verts);
    Debug.Log("PARK_WALKABLE_PASS "+System.Array.FindAll(seen,b=>b).Length+" connected cells");
    Debug.Log("PARK_ROUTE_PASS length="+coasterTrack.Length+" lift="+coasterTrack.LiftEnd);
+   for(float d=0;d<coasterTrack.Length;d+=.35f){
+    V point=coasterTrack.Point(d);
+    foreach(var link in IsleWorld.links)
+     if(link.Locate(point,out float t)&&Abs(point.y-link.Deck(t).y)<4)
+      throw new System.Exception("Bridge clearance "+point);
+    for(int island=-1;island<IsleWorld.Count;island++)
+     if(Flat(point-IsleWorld.Center(island)).magnitude<IsleWorld.Radius(island)+2)
+      throw new System.Exception("Island clearance "+island+" "+point);
+   }
    var motion=new HarborCoasterMotion(coasterTrack);float max=0;int count=0;
-   while(!motion.Complete&&count++<120*160){motion.Advance(1f/120);max=Max(max,motion.Speed);}
-   if(!motion.Complete||max<12||motion.Age<25||motion.Age>130)throw new System.Exception("Coaster dynamics");
+   float peakTilt=0,air=0,impactSpeed=0;
+   while(!motion.Complete&&count++<120*365){
+    motion.Advance(1f/120);max=Max(max,motion.Speed);
+    peakTilt=Max(peakTilt,Abs(motion.Tilt));
+    if(coasterTrack.Flying(motion.Distance)){air+=HarborCoasterMotion.Step;impactSpeed=motion.Speed;}
+   }
+   Debug.Log($"PARK_COASTER_METRICS seconds={motion.Age} peakKmH={max*3.6f} peakTilt={peakTilt} air={air} landing={impactSpeed}");
+   if(!motion.Complete||max<12||motion.Age<180||motion.Age>360||peakTilt<15||Abs(air-1.3f)>.03f||motion.Speed!=0)
+    throw new System.Exception("Coaster dynamics");
+   if(!coasterHeads[2]||!coasterHeads[3]||!coasterHeads[5]||!coasterHeads[6])throw new System.Exception("Missing passengers");
    Debug.Log("PARK_MOTION_PASS seconds="+motion.Age+" maxKmH="+max*3.6f);
    TownTime();
    cam.fieldOfView=55;cam.transform.position=new V(23,CapitalOrigin.y+40,-62);cam.transform.LookAt(new V(65,CapitalOrigin.y+21,7));ParkEvidence("01-park-overview");cam.fieldOfView=48;
+   cam.fieldOfView=54;cam.transform.position=new V(5,CapitalOrigin.y+37,-45);
+   cam.transform.LookAt(new V(50,CapitalOrigin.y+21,17));ParkEvidence("18-wheel-pier");cam.fieldOfView=48;
    if(!BoardCoaster())throw new System.Exception("Board failed");
-   coasterMotion.Advance(.15f);SetCoasterCars(coasterTrack.LiftEnd+10,9);CoasterSeat(0);
+   foreach(var bar in coasterRestraints)bar.localRotation=Quaternion.identity;
+   void Seek(float s){
+    while(!coasterMotion.Complete&&coasterMotion.Distance<s&&coasterMotion.Age<360)coasterMotion.Advance(1f/60);
+    SetCoasterCars(coasterMotion.Distance,coasterMotion.Speed);CoasterSeat(0);
+   }
+   void View(string title,V offset){
+    cam.transform.position=coasterCars[1].position+offset;cam.transform.LookAt(coasterCars[1].position+V.up*.8f);
+    ParkEvidence(title);
+   }
+   ToggleCoasterView();
+   Seek(coasterTrack.Stop);yield return null;
+   cam.fieldOfView=39;
+   cam.transform.position=coasterCars[0].TransformPoint(new V(-4.45f,2.27f,4.43f));
+   cam.transform.LookAt(coasterCars[0].TransformPoint(new V(0,.94f,-1.52f)));
+   ParkEvidence("17-windrunner");
+   cam.fieldOfView=69;
+   for(int n=0;n<270;n++)coasterMotion.Advance(1f/60);
+   SetCoasterCars(coasterMotion.Distance,0);CoasterSeat(0);
+   if(Abs(coasterMotion.Tilt)<15||V.Distance((coasterCars[1].position+coasterCars[2].position)*.5f,coasterBridge.position)>.01f)throw new System.Exception("Summit hinge");
+   View("10-summit",new V(4,3,12));
+   ToggleCoasterView();Seek(coasterTrack.Takeoff-3);
+   cam.fieldOfView=69;CoasterSeat(0);ParkEvidence("11-approach");
+   ToggleCoasterView();Seek((coasterTrack.Takeoff+coasterTrack.Landing)*.5f+3.3f);
+   yield return null;
+   View("12-airborne",new V(3,6,-17));
+   cam.fieldOfView=49;
+   View("13-guests",new V(5.7f,1.65f,4.3f));
+   ToggleCoasterView();
+   cam.fieldOfView=69;Seek(coasterTrack.Landing+10);CoasterSeat(0);
    foreach(var bar in coasterRestraints)bar.localRotation=Quaternion.identity;ParkEvidence("02-coaster-first-person");
    var before=cam.transform.rotation;coasterYaw=65;CoasterSeat(0);
    if(Quaternion.Angle(before,cam.transform.rotation)<50)throw new System.Exception("Look");
    ToggleCoasterView();if(coasterFirst)throw new System.Exception("View toggle");
-   LeaveCoaster();if(CoasterRiding||V.Distance(hero.position,At(coasterBoard.x,coasterBoard.z))>.08f)throw new System.Exception("Exit");
+   coasterYaw=0;
+   Seek(coasterTrack.Landing+182);yield return null;
+   View("14-offshore",new V(13,8,7));
+   Seek(coasterTrack.Length);coasterWait=0;CoasterTick(0);
+   if(CoasterRiding||V.Distance(hero.position,At(coasterBoard.x,coasterBoard.z))>.08f)throw new System.Exception("Exit");
+   yield return null;
+   for(int i=0;i<CoachCount;i++)if(Quaternion.Angle(coasterCars[i].rotation,Quaternion.identity)>.2f)throw new System.Exception("Station train is tilted "+i+" "+coasterCars[i].eulerAngles.ToString("F4"));
+   cam.fieldOfView=37;
+   void TrainDetail(string name,V offset,V focus){
+    cam.transform.position=coasterCars[0].TransformPoint(offset);
+    cam.transform.LookAt(coasterCars[0].TransformPoint(focus));ParkEvidence(name);
+   }
+   TrainDetail("15-train",new V(3.2f,1.77f,4.28f),new V(0,1.05f,-1.54f));
+   TrainDetail("16-bogie",new V(-2.64f,.58f,1.525f),new V(-.68f,.354f,.18f));
+   cam.fieldOfView=48;
+   if(!BoardCoaster())throw new System.Exception("Reboard");
+   Seek(coasterTrack.Stop);coasterMotion.Advance(.25f);SetCoasterCars(coasterMotion.Distance,0);LeaveCoaster();
+   if(CoasterRiding||Quaternion.Angle(coasterBridge.localRotation,Quaternion.identity)>.1f)throw new System.Exception("Summit reset");
+   Debug.Log("PARK_TRAIN_PASS stations=4 guests=4 fullRide=true earlyExit=true");
    int tangentChecks=0;float tangentMin=1;
    foreach(float phase in new[]{0f,.031f,.125f,.37f,.72f,.999f,1f,2.84f,3f}){
     PositionCarousel(phase);V[] start=new V[8],forward=new V[8];
@@ -353,6 +577,14 @@ public partial class Pass {
      tangentMin=Min(tangentMin,dot);if(dot<.999f)throw new System.Exception("Seat direction is not the forward tangent");tangentChecks++;}
    }
    PositionCarousel(0);Debug.Log("PARK_CAROUSEL_TANGENT_PASS checks="+tangentChecks+" minimumDot="+tangentMin);
+   // Actual exterior and face-level evidence; the ride test below still checks mounted POV.
+   cam.fieldOfView=46;cam.transform.position=new V(58.2f,CapitalOrigin.y+3.7f,12.4f);cam.transform.LookAt(carouselCenter+V.up*(CapitalOrigin.y+3.0f));ParkEvidence("05-carousel-exterior");
+   carouselChoice=0;
+   Transform chariot=carouselSeats[carouselChoice];
+   cam.fieldOfView=48;
+   // Give each change of pose and visibility its own skinning frame. Camera.Render
+   // calls made in the same frame can otherwise reuse the stationary hero mesh.
+   yield return null;
    foreach(var id in new[]{ParkRide.Carousel,ParkRide.Drop,ParkRide.Wheel}){
     V p=OtherBoard(id);hero.position=At(p.x,p.z);
     if(!Free(p.x,p.z)||OtherNear!=id)throw new System.Exception("ride station "+id);
@@ -361,11 +593,34 @@ public partial class Pass {
     if(id==ParkRide.Drop&&Abs(dropHeight-30)>.001f)throw new System.Exception("drop height");
     if(id==ParkRide.Wheel&&(Abs(wheelCabins[0].up.y-1)>.01f||wheelCabins[0].position.y<CapitalOrigin.y+50))throw new System.Exception("wheel upright top");
     if(id==ParkRide.Carousel){
+     yield return null;
+     CheckCarouselPose(chariot,"third");
      if(carouselSeats.Length!=8||V.Dot(hero.forward,carouselSeats[carouselChoice].forward)<.9999f)throw new System.Exception("mounted passenger tangent");
      Debug.Log("PARK_CAROUSEL_RIDER_TANGENT_PASS");
     }
     ParkEvidence("03-"+id);
+    if(id==ParkRide.Carousel){
+     ToggleCoasterView();OtherPose(0);
+     yield return null;
+     if(!coasterFirst||V.Dot(cam.transform.forward,chariot.forward)<.999f)throw new System.Exception("carousel first-person view");
+     CheckCarouselPose(chariot,"first");
+     ParkEvidence("08-carousel-first-person");
+     ToggleCoasterView();OtherPose(0);
+     yield return null;
+     if(coasterFirst)throw new System.Exception("carousel third-person restore");
+     CheckCarouselPose(chariot,"restored");
+     ParkEvidence("09-carousel-third-person-restored");
+    }
     LeaveOtherRide();if(ParkRiding||V.Distance(hero.position,At(p.x,p.z))>.08f)throw new System.Exception("dismount "+id);
+    if(id==ParkRide.Carousel){
+     // Dismount resets the deck to phase zero. Shoot the empty car only after all rider views.
+     yield return null;
+     cam.fieldOfView=34;cam.transform.position=chariot.TransformPoint(new V(-.66f,1.03f,3.52f));
+     cam.transform.LookAt(chariot.TransformPoint(new V(0,.79f,1.06f)));ParkEvidence("06-carousel-chariot-detail");
+     cam.fieldOfView=32;cam.transform.position=chariot.TransformPoint(new V(-2.40f,1.61f,2.75f));
+     cam.transform.LookAt(chariot.TransformPoint(new V(0,.77f,.43f)));ParkEvidence("07-carousel-three-quarter");
+     cam.fieldOfView=48;
+    }
     Debug.Log("PARK_RIDE_PASS "+id);
    }
    // Move through the actual door using the standard movement controller.
@@ -379,7 +634,14 @@ public partial class Pass {
    if(InParkHouse)throw new System.Exception("Cottage exit");
    Debug.Log("PARK_COTTAGE_PASS");
    Debug.Log("PARK_NATIVE_QA_PASS");
-  }catch(System.Exception ex){Debug.LogError(ex);Application.Quit(1);yield break;}
+ }
+ IEnumerator ParkNativeQA(){
+  var checks=ParkNativeChecks();
+  while(true){
+   try{if(!checks.MoveNext())break;}
+   catch(System.Exception ex){Debug.LogError(ex);Application.Quit(1);yield break;}
+   yield return checks.Current;
+  }
   string frames=System.Environment.GetEnvironmentVariable("SKYPORT_PARK_RIDE_CAPTURE");
   if(!string.IsNullOrEmpty(frames))yield return StartCoroutine(ParkRideCapture(frames));
   yield return null;Application.Quit(0);
@@ -390,20 +652,43 @@ public partial class Pass {
   const int fps=30,w=960,h=540;var rt=RenderTexture.GetTemporary(w,h,24,RenderTextureFormat.ARGB32);
   var pixels=new Texture2D(w,h,TextureFormat.RGB24,false);var old=cam.targetTexture;var oldActive=RenderTexture.active;
   int frame=0;float ride=0;cam.targetTexture=rt;
-  while(CoasterRiding&&frame<fps*100){
-   float t=frame/(float)fps;coasterWait=Max(0,1.5f-t);
+  bool showSummit=System.Environment.GetEnvironmentVariable("SKYPORT_WINDRUNNER_PREVIEW")=="1";
+  if(showSummit){
+   while(!coasterMotion.Rocking&&!coasterMotion.Complete&&coasterMotion.Age<360)coasterMotion.Advance(1f/fps);
+   ToggleCoasterView();
+  }
+  while(CoasterRiding&&frame<fps*365){
+   float t=frame/(float)fps+(showSummit?1.5f:0);coasterWait=Max(0,1.5f-t);
    foreach(var bar in coasterRestraints)bar.localRotation=Quaternion.Euler(-67*Clamp01(coasterWait/1.5f),0,0);
    if(t>=1.5f){coasterMotion.Advance(1f/fps);ride=coasterMotion.Age;}
    SetCoasterCars(coasterMotion.Distance,coasterMotion.Speed);
    coasterYaw=38*Sin(PI*Clamp01((ride-10)/8))-42*Sin(PI*Clamp01((ride-32)/6));
    coasterPitch=-10*Sin(PI*Clamp01((ride-19)/6));
-   CoasterSeat(1f/fps);cam.Render();RenderTexture.active=rt;
+   if(showSummit){
+    bool pov=!coasterMotion.Rocking&&coasterMotion.Distance<coasterTrack.Takeoff-9;
+    if(pov!=coasterFirst)ToggleCoasterView();
+    coasterPitch=pov?8:0;coasterYaw=0;
+   }
+   CoasterSeat(1f/fps);
+   if(showSummit&&!coasterFirst){
+    V origin=coasterCars[1].position;
+    if(coasterMotion.Rocking){
+     float u=Clamp01(frame/(fps*9f));
+     cam.fieldOfView=43+10*u;
+     cam.transform.position=origin+new V(7-5*u,2+u*2,5+5*u);
+    }else{
+     cam.fieldOfView=53;
+     cam.transform.position=origin+new V(6,3.2f,8);
+    }
+    cam.transform.LookAt(origin+V.up*.79f-V.right*.75f);
+   }else cam.fieldOfView=69;
+   cam.Render();RenderTexture.active=rt;
    pixels.ReadPixels(new Rect(0,0,w,h),0,0);pixels.Apply();
    System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder,"ride-"+frame.ToString("D05")+".jpg"),pixels.EncodeToJPG(88));frame++;
-   if(coasterMotion.Complete)break;
+   if(coasterMotion.Complete||showSummit&&coasterMotion.Distance>=coasterTrack.Landing+16)break;
    yield return null;
   }
-  bool pass=CoasterRiding&&coasterMotion.Complete;
+  bool pass=CoasterRiding&&(showSummit?coasterMotion.Distance>=coasterTrack.Landing+16:coasterMotion.Complete);
   cam.targetTexture=old;RenderTexture.active=oldActive;RenderTexture.ReleaseTemporary(rt);Destroy(pixels);
   LeaveCoaster();Debug.Log("PARK_CAPTURE "+pass+" frames="+frame+" fps="+fps+" rideSeconds="+ride);
   if(!pass)Application.Quit(1);
