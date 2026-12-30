@@ -9,6 +9,7 @@ Shader "Hidden/Headland/Film" {
  UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
  float4 _MainTex_TexelSize, _BloomTex_TexelSize;
  float4 _Atmosphere, _LightOnScreen;
+ float _IaiIris;
  float lum(half3 c){return dot(c,half3(.2126,.7152,.0722));}
  half3 box4(sampler2D tex,float2 p,float2 d){
     return .25*(tex2D(tex,p-d).rgb+tex2D(tex,p+d).rgb+tex2D(tex,p+float2(d.x,-d.y)).rgb+tex2D(tex,p+float2(-d.x,d.y)).rgb);
@@ -102,6 +103,11 @@ Shader "Hidden/Headland/Film" {
      c+=glow*(.178+mine*.12+night*.13+scatter*.31);
      c+=scatter*half3(.12,.09,.065)*(.3+.7*y);
      c*=1-.125*smoothstep(.27,1.14,dot(ss,ss));
+     if(_IaiIris>0){
+       float2 radius=(uv-.5)*float2(1.24,1);
+       half edge=smoothstep(.31-.18*_IaiIris,.55,dot(radius,radius));
+       c*=1-.47*_IaiIris*edge;
+     }
      half3 over=max(c-.743,0);
      c=min(c,.743)+over/(1+over*1.51);
      return half4(saturate(c),1);

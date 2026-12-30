@@ -49,6 +49,7 @@ public partial class Pass {
   System.Array.Clear(iaiSparks,0,iaiSparks.Length);
  }
  void ReleaseIaiLight(){
+  ClearIaiSweep();
   if(iaiLightMesh)Destroy(iaiLightMesh);
   if(iaiLightMaterial)Destroy(iaiLightMaterial);
   foreach(var e in iaiEchoes)if(e!=null){Destroy(e.mesh);Destroy(e.mat);}
@@ -82,21 +83,26 @@ public partial class Pass {
   if(path.sqrMagnitude<.000001f)return;
   V width=V.Cross(path,cam.transform.position-(a+b)*.5f).normalized;
   if(width.sqrMagnitude<.01f)width=cam.transform.right;
+  IaiStrip(a,b,width*radiusA,width*radiusB,tint,alphaA,alphaB,core);
+ }
+ // Curved strands share the same cross-section at every joint, so the
+ // outside of a fast turn doesn't split into a fan of separate quads.
+ void IaiStrip(V a,V b,V widthA,V widthB,Color tint,float alphaA,float alphaB,float core){
   int id=iaiVertices.Count;
-  void Pair(V p,float radius,float alpha){
+  void Pair(V p,V width,float alpha){
    var c=tint;c.a=Clamp01(alpha*(ReducedWeaponFx?.43f:1));
-   iaiVertices.Add(p-width*radius);iaiVertices.Add(p+width*radius);
+   iaiVertices.Add(p-width);iaiVertices.Add(p+width);
    iaiColours.Add(c);iaiColours.Add(c);
    iaiUV.Add(new Vector2(-1,core));iaiUV.Add(new Vector2(1,core));
   }
-  Pair(a,radiusA,alphaA);Pair(b,radiusB,alphaB);
+  Pair(a,widthA,alphaA);Pair(b,widthB,alphaB);
   iaiIndices.Add(id);iaiIndices.Add(id+1);iaiIndices.Add(id+2);
   iaiIndices.Add(id+2);iaiIndices.Add(id+1);iaiIndices.Add(id+3);
  }
  void PaintIaiStroke(IaiStroke s){
   // Delay the crest along the cut. The sharp core dies first, leaving a
   // spreading translucent film and a fine displaced silver thread.
-  float width=s.final?1.65f:1;
+  float width=s.final?2.15f:1.3f;
   V perp=V.Cross((s.b-s.a).normalized,cam.transform.forward).normalized;
   V a=s.a;float prev=0,old=0;
   for(int j=1;j<=16;j++){
@@ -106,11 +112,11 @@ public partial class Pass {
    float power=fade*Min(1,Sin(u*PI)*3);
    float open=IaiEase(0,.41f,age);
    V b=V.Lerp(s.a,s.b,u);
-   IaiBeam(a,b,width*(.052f+.052f*old),width*(.052f+.052f*open),iaiSilver,prev*1.26f,power*1.26f,1);
-   IaiBeam(a,b,width*(.089f+.18f*old),width*(.089f+.18f*open),iaiBlue,prev*.54f,power*.54f,0);
+   IaiBeam(a,b,width*(.059f+.052f*old),width*(.059f+.052f*open),iaiPearl,prev*1.26f,power*1.26f,.76f);
+   IaiBeam(a,b,width*(.137f+.18f*old),width*(.137f+.18f*open),iaiRose,prev*.72f,power*.72f,0);
    if(!QuietIai&&open>.01f){
     V offset=perp*(.067f*width);
-    IaiBeam(a+offset*old,b+offset*open,.009f,.009f,iaiSilver,prev*.47f,power*.47f,.15f);
+    IaiBeam(a+offset*old,b+offset*open,.014f,.014f,s.final?iaiSilver:iaiPearl,prev*.72f,power*.72f,.15f);
    }
    prev=power;old=open;a=b;
   }
@@ -119,17 +125,13 @@ public partial class Pass {
   if(act!=Act.Iai)return;
   float stroke=current.t-iaiContact;
   if(iaiMove==IaiMove.Flash){
-   int i=Clamp(iaiBeat-1,0,iaiBeats.Length-1);
-   if(i+1<iaiBeats.Length&&Abs(current.t-iaiBeats[i+1])<Abs(current.t-iaiBeats[i]))i++;
-   stroke=current.t-iaiBeats[i];
+   stroke=current.t-iaiBeats[iaiSwings[IaiSwing(current.t)]];
   }
   float energy=IaiEase(-.065f,-.015f,stroke)*(1-IaiEase(.023f,.128f,stroke));
   if(energy<=0)return;
   V a=edgeNow.Guard,b=edgeNow.tip;
-  IaiBeam(a,b,.029f,.059f,iaiSilver,energy*.36f,energy,.82f);
-  IaiBeam(a,b,.055f,.139f,iaiBlue,energy*.16f,energy*.54f,0);
-  if(!QuietIai&&stroke>-.04f&&stroke<.087f)
-   IaiBeam(edgeBefore.tip,b,.013f,.039f,iaiSilver,.28f*energy,.94f*energy,.61f);
+  IaiBeam(a,b,.033f,.071f,iaiPearl,energy*.36f,energy,.82f);
+  IaiBeam(a,b,.075f,.165f,iaiRose,energy*.22f,energy*.65f,0);
  }
  void PaintIaiCharge(float q){
   V hilt=iaiSteel.TransformPoint(V.forward*IaiGuard);
@@ -143,9 +145,25 @@ public partial class Pass {
    float r=(1-phase)*(1-phase)*(.27f+.48f*q);
    V p=hilt+route*r;
    float alpha=Sin(phase*PI)*(.32f+.62f*q);
-   IaiBeam(p,p+route*(.013f+.057f*r),.015f,.002f,iaiSilver,alpha,.04f,0);
+   IaiBeam(p,p+route*(.013f+.057f*r),.015f,.002f,i%4==0?iaiSilver:iaiPearl,alpha,.04f,0);
   }
-  IaiBeam(hilt-hero.right*.081f,hilt+hero.right*.081f,.072f,.072f,iaiBlue,.17f+.55f*q,.17f+.55f*q,0);
+  IaiBeam(hilt-hero.right*.081f,hilt+hero.right*.081f,.072f,.072f,iaiRose,.17f+.55f*q,.17f+.55f*q,0);
+  if(QuietIai)return;
+  float glow=IaiEase(.16f,.89f,q);
+  if(glow<=0)return;
+  for(int i=0;i<3;i++){
+   V a=hilt;
+   float phase=Repeat(i/3f+t*1.7f,1);
+   for(int j=1;j<=6;j++){
+    float u=j/6f,angle=2*PI*phase+u*1.6f;
+    V radial=hero.right*Cos(angle)+V.up*Sin(angle);
+    V b=hilt+radial*(u*(.24f+.34f*q))+hero.forward*(.12f*Sin(j*7.1f+t*38)*u);
+    float alpha=glow*(1-u*.81f);
+    IaiBeam(a,b,.028f,.013f,i==1?iaiSilver:iaiPearl,alpha,alpha*.8f,.32f);
+    IaiBeam(a,b,.073f,.045f,iaiRose,alpha*.7f,alpha*.48f,0);
+    a=b;
+   }
+  }
  }
  void AdvanceIaiLight(float dt){
   iaiDelta+=dt;
@@ -173,7 +191,7 @@ public partial class Pass {
   if(UsingSpear)PaintSpear();
   if(UsingPhoton)PaintPhoton();
   foreach(var s in iaiLines)if(s.life>0)PaintIaiStroke(s);
-  if(UsingIai){PaintIaiCrests();PaintIaiEdge();PaintIaiSparks();}
+  if(UsingIai){PaintIaiCrests();PaintIaiEdge();PaintIaiSparks();PaintIaiRush();PaintIaiLighting();}
   if(IaiCharge>0)PaintIaiCharge(IaiCharge);
   iaiLightActive=iaiVertices.Count>0;
   iaiLightRenderer.enabled=iaiLightActive;

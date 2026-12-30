@@ -418,6 +418,9 @@ public partial class Pass {
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
+#if UNITY_EDITOR
+   if(scenario=="katana-combat"){PreviewIai();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
+#endif
    if(scenario.StartsWith("world-",StringComparison.Ordinal)){PreviewVoyage(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario.StartsWith("isles-",StringComparison.Ordinal)){PreviewArchipelago(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario.StartsWith("camera-gesture-",StringComparison.Ordinal)){PreviewCameraGesture(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}

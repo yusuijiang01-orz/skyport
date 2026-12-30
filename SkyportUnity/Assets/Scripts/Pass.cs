@@ -20,7 +20,9 @@ public partial class Pass:MonoBehaviour{
   public System.Collections.Generic.List<Ticket> positions=new(),orders=new();
  }
  Save state=new();
- class Mob{public MineBossRig bossRig,crawlerRig,statueRig;public float crawlerGait,crawlerStrike;public bool crawlerLaunch,spinLift,slam,spitter,spitFlying;public Transform spitOrb;public V spitOrigin,spitDirection;public float spitTravel,spitLimit;public int dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap;public Transform obj;public Renderer surface; public float stun,air,vy,death,wetUntil,hammerStun;public V shove,anchor,skillLag,liftOrigin;public int last,lastSkill,lastGale,lastDamage,lastImpact; public V center;public int hp=3,maxHp=3,kind,pattern; public float windup,recovery,radius;public bool exposed;public Transform warning;public V aim; public V baseScale=V.one;public float down,flash,cool=1;}
+ class Mob{
+  public bool iaiFlight;public V iaiKnock;public float iaiHang;
+  public MineBossRig bossRig,crawlerRig,statueRig;public float crawlerGait,crawlerStrike;public bool crawlerLaunch,spinLift,slam,spitter,spitFlying;public Transform spitOrb;public V spitOrigin,spitDirection;public float spitTravel,spitLimit;public int dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap;public Transform obj;public Renderer surface; public float stun,air,vy,death,wetUntil,hammerStun;public V shove,anchor,skillLag,liftOrigin;public int last,lastSkill,lastGale,lastDamage,lastImpact; public V center;public int hp=3,maxHp=3,kind,pattern; public float windup,recovery,radius;public bool exposed;public Transform warning;public V aim; public V baseScale=V.one;public float down,flash,cool=1;}
  Mob[] mobs=new Mob[8];
  int contract,leverage=1;
  bool toxic;
@@ -176,7 +178,7 @@ public partial class Pass:MonoBehaviour{
    cam.transform.position=focus+View*lookOffset;cam.transform.LookAt(focus);
    CombatCameraFeedback(.65f);return;
   }
-  if(CapitalExploring){CapitalCamera(p);return;}
+  if(CapitalExploring){CapitalCamera(p);if(UsingIai)IaiCamera();return;}
   if(RoomLensNeeded())ParkHouseCamera(p);
   else{roomLensActive=false;if(RoomLabInside(p))RoomLabCamera(p);else HarbourCamera(p);}
   RoomLabObserve();
@@ -204,16 +206,10 @@ public partial class Pass:MonoBehaviour{
   Cue(10);recoilAxis=direction*(heavy?.115f:.08f);recoilLeft=.16f;
  }
  void CombatCameraFeedback(float strength){
+  if(UsingIai)IaiCamera();
   if(ReducedWeaponFx)return;
-  if(UsingIai&&iaiPunch>0){
-   // A single short impulse across the cut, with a damped return.
-   float t=1-iaiPunch/.138f;
-   float scale=iaiPunchSize*(1-t)*(1-t);
-   cam.transform.position+=scale*(cam.transform.right*(.033f*Cos(8*t))+
-    cam.transform.up*(.016f*Sin(7*t))-cam.transform.forward*(.048f*Cos(5*t)));
-  }
   if(MineFocused){
-   // Keep feedback local to the impact, with no skill-driven dolly or orbit.
+   // Other skills keep the existing local recoil.
    if(recoilLeft>0){
     float u=1-recoilLeft/.16f;
     cam.transform.position+=(cam.transform.up*.016f-recoilAxis*.24f)*(Cos(9*u)*(1-u)*(1-u));

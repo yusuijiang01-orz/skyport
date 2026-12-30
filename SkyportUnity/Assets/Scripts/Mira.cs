@@ -45,7 +45,7 @@ public partial class Pass{
    var p=AnimationClipPlayable.Create(rig,asset);
    p.SetSpeed(0);
    clips[i]=new TrackData{handle=p,length=tide?TideSkillRules.Duration:gale?GaleSkillRules.Duration:counter?CounterStepDuration:airStrike?.54f:asset.length,offset=tide||gale?.10f:counter?.12f:airStrike?.18f:0,travel=Resources.Load<Travel>(tide?"Mio/ComboTravel":path+"Travel").z,loop=!tide&&!gale&&!counter&&!airStrike&&asset.isLooping};
-   if(iai||smash||wheel){clips[i].length=wheel||(Act)i==Act.Spear?86400:smash?HammerDuration:4;clips[i].loop=false;clips[i].offset=.10f;}
+   if(iai||smash||wheel){clips[i].length=wheel||(Act)i==Act.Spear?86400:smash?HammerDuration:6;clips[i].loop=false;clips[i].offset=.10f;}
    rig.Connect(p,0,mixer,i);
   }
   clips[0].weight=1;
@@ -341,7 +341,8 @@ public partial class Pass{
   if(UsingIai&&!Flying){
    iaiQueuedHold=true;
    if(act!=Act.Iai)attackRequest=.21f;
-   else if(current.t>IaiEnd-.27f||iaiMove==IaiMove.Draw&&current.t>=iaiContact-.028f)
+   else if(current.t>IaiEnd-.27f||iaiMove==IaiMove.Draw&&current.t>=iaiContact-.126f||
+           IaiLiftHeight>0&&current.t>=(iaiMove==IaiMove.Flash?IaiFinal:iaiContact)-.075f)
     attackRequest=IaiEnd-current.t+.13f;
    return;
   }

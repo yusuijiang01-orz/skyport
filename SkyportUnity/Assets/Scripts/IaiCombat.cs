@@ -5,11 +5,15 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  enum IaiMove { Draw, Moon, Flash }
  const float IaiFull=3f,IaiFinal=1.30f,IaiTap=.202f,IaiSeat=.41f,IaiRecover=.515f;
- static readonly float[] iaiBeats={.214f,.298f,.382f,.466f,.55f,.634f,.718f,.802f,.886f,.97f,1.054f,1.138f,IaiFinal};
- static readonly float[] iaiAngles={24,-49,74,-9,42,-65,7,-32,60,-17,35,-77,-38};
+ // Seven weight transfers. The other contacts are delayed cuts left by the blade.
+ static readonly float[] iaiBeats={.270f,.355f,.416f,.474f,.636f,.712f,.773f,.837f,.916f,.980f,1.046f,1.112f,IaiFinal};
+ static readonly float[] iaiAngles={24,31,-46,-12,-52,52,38,6,68,46,-36,16,-39};
+ static readonly int[] iaiSwings={0,3,4,7,9,11,12};
+ static bool IaiAccent(int index)=>index==0||index==4||index==7||index==12;
  IaiMove iaiMove;
- float iaiContact,iaiFlashRequest,iaiDash,iaiGripStart;
- int iaiBeat;
+ float iaiContact,iaiFlashRequest,iaiDash,iaiGripStart,iaiCameraSide;
+ int iaiBeat,iaiCut,iaiPreviousCut;
+ float iaiLinkTime;
  bool iaiDashStopped,iaiMouse,iaiQueuedHold;
  V iaiFacing;
  Quaternion iaiTurnStart;
@@ -25,6 +29,7 @@ public partial class Pass {
    attackRequest=0;attackFinger=-1;touchHeld=false;points=0;if(glint)glint.enabled=false;
   }
   iaiMouse=iaiQueuedHold=false;iaiFlashRequest=iaiPunch=iaiGripStart=0;
+  iaiJuggleTarget=null;ClearIaiSweep();
   iaiDrawWave.Clear();iaiFullWave.Clear();ClearIaiLight();
  }
  void RequestFlash(){
@@ -37,6 +42,22 @@ public partial class Pass {
   iaiFlashRequest=Max(0,iaiFlashRequest-dt);
   if(act!=Act.Iai){iaiGripStart=0;return;}
   float t=current.t;
+  if(iaiMove==IaiMove.Draw&&iaiFlashRequest<=0&&t>=iaiContact+.085f&&t<=iaiContact+.196f&&
+     (attackRequest>0||autoFight&&iaiDrawWave.hit&&!held)){
+   // The blade stays free. Each input consumes exactly one buffer slot.
+   iaiPreviousCut=iaiCut;
+   if(iaiCut==4){
+    // Rebase the clip clock at the end of each repeat. Do not replay
+    // the draw or leave traces dated in the future.
+    current.t=t=IaiTap+(t-iaiContact);iaiContact=IaiTap;
+    traceHead=traceCount=0;iaiBlinkAt=-1;iaiCut=0;
+   }
+   iaiLinkTime=t;
+   iaiCut++;iaiContact+=Max(iaiGaps[iaiCut],t-iaiContact+.16f);
+   attackRequest=0;iaiQueuedHold=iaiDashStopped=false;
+   if(iaiCut==2)PlanIaiBlink();
+   return;
+  }
   bool link=attackRequest>0||iaiFlashRequest>0;
   if(t>=IaiEnd||t>=IaiEnd-.045f&&(jumpRequest>0||rollRequest>0||direction.sqrMagnitude>.04f||link)){
    // Preserve the current grip when the next press is already queued.
@@ -83,24 +104,39 @@ public partial class Pass {
   }
   iaiFacing=aim.sqrMagnitude>.001f?aim.normalized:Flat(hero.forward).normalized;
   if(iaiFacing.sqrMagnitude<.01f)iaiFacing=V.forward;
+  if(!IaiTarget(iaiJuggleTarget)||!iaiJuggleTarget.iaiFlight||
+     V.Dot(Flat(iaiJuggleTarget.obj.position-hero.position).normalized,iaiFacing)<.85f)iaiJuggleTarget=null;
   iaiTurnStart=hero.rotation;
+  iaiCameraSide=V.Dot(iaiFacing,View*V.right)<-.08f?-1:1;
   velocity=V.zero;chain=impacts=0;stance=0;attackRequest=iaiFlashRequest=0;
-  iaiBeat=0;iaiDash=0;iaiDashStopped=false;
+  iaiCut=iaiBeat=0;iaiBlinkAt=-1;iaiCrossed=false;iaiDash=0;iaiDashStopped=false;ClearIaiSweep();
   iaiMove=flash?IaiMove.Flash:held&&manual&&!counter?IaiMove.Moon:IaiMove.Draw;
   iaiContact=flash?iaiBeats[0]:iaiMove==IaiMove.Moon?IaiFull:IaiTap;
   if(flash){
+   PlanIaiBlink();
    Katana.intent=0;immune=Max(immune,.32f);Persist();
   }
   Play(Act.Iai,.085f);
  }
- static void IaiStrokePose(float t,out float yaw,out float tilt){
+ static int IaiSwing(float t){
   int k=0;
-  while(k<iaiBeats.Length-1&&t>iaiBeats[k]+.039f)k++;
-  float u=IaiEase(iaiBeats[k]-(k==12?.092f:.043f),iaiBeats[k]+(k==12?.067f:.039f),t);
+  while(k+1<iaiSwings.Length&&t>(iaiBeats[iaiSwings[k]]+iaiBeats[iaiSwings[k+1]])*.5f)k++;
+  return k;
+ }
+ // Match both endpoints at each reversal. The tip crosses forward on the
+ // actual contact, even when the two halves have different amplitudes.
+ static readonly float[] iaiStops={-85,108,-81,101,-86,93,-91,124};
+ static readonly float[] iaiHeights={-18,24,34,-28,-23,30,39,-31};
+ static void IaiStrokePose(float t,out float yaw,out float tilt){
+  int k=IaiSwing(t);
+  float dt=t-iaiBeats[iaiSwings[k]];
+  float span=k==6?.076f:k<=2?.063f:.055f;
+  float u=IaiEase(-span,span,dt);
   float sign=k%2==0?1:-1;
-  yaw=sign*Lerp(-63,k==12?107:63,u);
-  float from=k==0?-12:-Sin(iaiAngles[k-1]*Deg2Rad)*sign*42;
-  tilt=Lerp(from,Sin(iaiAngles[k]*Deg2Rad)*sign*42,u);
+  yaw=dt<0?Lerp(iaiStops[k],0,2*u):Lerp(0,iaiStops[k+1],2*u-1);
+  // The arm comes through the centre of the body before lifting again.
+  tilt=Lerp(iaiHeights[k],iaiHeights[k+1],u)-
+       (.5f*(iaiHeights[k]+iaiHeights[k+1])+sign*2)*4*u*(1-u);
  }
  // Walk the same occupancy data as TravelBy, including mine gates and standing columns.
  float IaiLimit(V from,V direction,float distance){
@@ -127,10 +163,21 @@ public partial class Pass {
   bool flash=iaiMove==IaiMove.Flash;
   float turnTime=flash?.056f:.086f;
   if(before<turnTime)hero.rotation=Quaternion.Slerp(iaiTurnStart,Quaternion.LookRotation(iaiFacing),IaiEase(0,turnTime,after));
+  if(flash){
+   iaiCameraLift=MoveTowards(iaiCameraLift,IaiLiftHeight,(after-before)*4.7f);
+   StepIaiBlink(before,after);return;
+  }
+  if(iaiCut==2){
+   iaiCrossed=false;
+   float blink=iaiContact-.102f;
+   if(before<blink&&after>=blink&&IaiTarget(iaiMark)){
+    CommitIaiBlink(0,after);
+    if(iaiCrossed)iaiDashStopped=true;
+   }
+  }
   if(iaiDashStopped)return;
-  float stride=flash?2.35f:iaiMove==IaiMove.Moon?.43f:.32f;
-  float launch=flash?.056f:iaiContact-.115f,plant=flash?.245f:iaiContact+.03f;
-  float delta=stride*(IaiEase(launch,plant,after)-IaiEase(launch,plant,before));
+  float Step(float a,float b)=>IaiEase(a,b,after)-IaiEase(a,b,before);
+  float delta=(iaiMove==IaiMove.Moon?.69f:iaiStrides[iaiCut])*Step(iaiContact-.104f,iaiContact+.019f);
   if(delta<=0)return;
   V start=hero.position;
   float allowed=IaiLimit(start,iaiFacing,delta);
@@ -138,7 +185,10 @@ public partial class Pass {
    if(!IaiTarget(m))continue;
    V d=m.obj.position-start;float along=V.Dot(iaiFacing,d);
    if(along<=0||Abs(d.y)>1.5f||Abs(V.Dot(hero.right,d))>TideTargetRadius(m)+.34f)continue;
-   allowed=Min(allowed,Max(0,along-GaleStop(m)));
+   // Small enemies sway by up to .36 m even in stun. Leave space for
+   // the next sway and for the extended lead leg on a low landing.
+   float gap=GaleStop(m)+(m.bossRig==null?.16f:0);
+   allowed=Min(allowed,Max(0,along-gap));
   }
   // Stop at first contact. Do not bank blocked travel for the next step.
   for(float s=0;s<allowed;s+=.075f){
@@ -169,7 +219,7 @@ public partial class Pass {
   float r=IaiBody(m)+thickness;
   return (point-center).sqrMagnitude<=r*r;
  }
- float iaiPunch,iaiPunchSize;
+ float iaiPunch,iaiPunchSize,iaiPunchTime,iaiPunchAngle;
  void TickIai(float dt,float before,bool simulate){
   if(page!=0||inspect||!simulate||FishingActive||bucketMenu)return;
   AdvanceIaiLight(dt);
@@ -177,16 +227,13 @@ public partial class Pass {
   if(act==Act.Iai){
    float t=current.t;
    bool flash=iaiMove==IaiMove.Flash;
-   if(flash&&iaiDash>.045f){
-    if(before<.119f&&t>=.119f)IaiGhost(0);
-    if(before<.184f&&t>=.184f)IaiGhost(1);
-   }
+   if(!iaiCrossed)RecordIaiSweep(before,t);
    if(iaiMove==IaiMove.Moon&&before<.31f&&t>=.31f)Cue(18);
-   if(before<iaiContact-.126f&&t>=iaiContact-.126f&&!checking&&!probe)
+   if(iaiCut==0&&before<iaiContact-.126f&&t>=iaiContact-.126f&&!checking&&!probe)
     SampleSound(64,1,QuietIai?11:22);
    if(before<iaiContact-.059f&&t>=iaiContact-.059f){
-    BladeSound(iaiMove==IaiMove.Moon?3:2,false,false);
-    IaiGlint(iaiSaya.position,false);
+    BladeSound(iaiMove==IaiMove.Moon||iaiCut==4?3:iaiCut==3?1:2,false,false);
+    IaiGlint(iaiCut==0?iaiSaya.position:iaiSteel.TransformPoint(IaiTip),false);
    }
    if(flash){
     while(iaiBeat<iaiBeats.Length&&t>=iaiBeats[iaiBeat]){
@@ -211,14 +258,15 @@ public partial class Pass {
   bool heavy=index==12;
   V origin=hero.position;
   float reach=IaiLimit(origin,iaiFacing,2.65f);
-  float focus=Min(reach,1.28f),best=3f;
+  float focus=Min(reach,1.28f),best=3f,raise=0;
   foreach(var m in ActiveEnemies){
    if(!IaiTarget(m))continue;
    V d=m.obj.position-origin;float f=V.Dot(iaiFacing,d);
    if(f<0||f>reach||f>=best||Abs(d.y)>1.4f||Abs(V.Dot(hero.right,d))>1.05f||!IaiClear(origin,m.obj.position))continue;
    best=focus=f;
+   raise=m.iaiFlight?Max(0,d.y-.24f):0;
   }
-  V mid=origin+iaiFacing*focus+V.up*(.79f+.085f*Sin(index*5));
+  V mid=origin+iaiFacing*focus+V.up*(.79f+raise+.085f*Sin(index*5));
   float angle=iaiAngles[index]*Deg2Rad;
   V axis=(hero.right*Cos(angle)+V.up*Sin(angle)+iaiFacing*(index%2==0?.28f:-.28f)).normalized;
   float extent=heavy?1.95f:1.45f;
@@ -230,19 +278,21 @@ public partial class Pass {
   IaiLine(a,b,heavy,age);
   if(heavy)BladeSound(3,false,false);
   else if(!checking&&!probe)SampleSound(54+index%2,1,19);
-  bool hit=false;
+  bool hit=false,kill=false;
   foreach(var m in ActiveEnemies){
    if(!IaiTarget(m)||!IaiContact(m,a,b,heavy?.40f:.23f,out var contact)||!IaiClear(origin,m.obj.position))continue;
    hit|=IaiHit(m,contact,iaiFacing,IaiMove.Flash,heavy);
-   if(m.hp==0)FinishSwordKill(m,iaiFacing);
+   if(m.hp==0){kill=true;FinishSwordKill(m,iaiFacing);}
   }
-  if(hit&&(heavy||index==0||index==6))IaiImpact(heavy?3:1,heavy?.082f:.012f);
+  if(hit&&(IaiAccent(index)||kill))IaiImpact(heavy?3:1,heavy?.103f:kill?.061f:index==0?.046f:.028f,angle);
  }
- void IaiImpact(int stage,float hold){
+ void IaiImpact(int stage,float hold,float angle=.19f){
   BladeSound(stage,false,true);
   if(hold>=.04f&&!checking&&!probe)SampleSound(25,4,stage==3?51:38);
-  if(!QuietIai&&hold>=.04f){
-   iaiPunch=.138f;iaiPunchSize=stage==3?1:.72f;
+  if(!QuietIai){
+   iaiPunchTime=stage==3?.226f:stage==2?.143f:.105f;
+   iaiPunch=iaiPunchTime;iaiPunchAngle=angle;
+   iaiPunchSize=hold>.09f?1:stage==3?.78f:stage==2?.42f:hold>.04f?.55f:.31f;
   }
   freeze=Max(freeze,hold);
  }
@@ -261,7 +311,7 @@ public partial class Pass {
   if(m.exposed&&(move!=IaiMove.Flash||heavy))power++;
   m.lastImpact=stage;m.lastDamage=Min(power,m.hp);m.hp-=m.lastDamage;
   if(QuarryGuardian(m))GuardianHealth(m);
-  bool accent=move!=IaiMove.Flash||heavy||iaiBeat%3==0;
+  bool accent=move!=IaiMove.Flash||IaiAccent(iaiBeat)||m.hp==0;
   if(accent){
    EmitImpact(m,stage,false,point);
    IaiBurstAt(point,direction,stage==3);
@@ -270,7 +320,7 @@ public partial class Pass {
   if(m.kind==0)m.cool=1.05f;
   if(m.windup<=0&&m.maxHp<=5&&m.bossRig==null){
    m.stun=Max(m.stun,move==IaiMove.Flash?.22f:.39f);
-   if(move!=IaiMove.Flash||heavy){
+   if(!IaiLaunch(m,move,heavy,direction)&&(move!=IaiMove.Flash||heavy)){
     V push=(direction+V.Cross(V.up,direction)*(move==IaiMove.Draw?.41f:0)).normalized;
     SkillPush(m,push,IaiLimit(m.obj.position,push,stage==3?.36f:.235f));
    }

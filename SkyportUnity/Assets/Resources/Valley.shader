@@ -21,6 +21,7 @@ SubShader {
   return dot(saturate((heights-height)*90),half4(.25,.25,.25,.25));
  }
  float _Mode, _Flash, _HarbourDusk, _CloseProp;
+ #include "IaiLighting.cginc"
  struct Input {float2 uv_MainTex;float4 color:COLOR;float3 worldPos;float3 worldNormal;};
  void vert(inout appdata_full v){
   if(_Mode==1||_Mode==8){
@@ -75,7 +76,11 @@ SubShader {
   }
   o.Albedo=IN.color.rgb*tex.rgb;
   if(_Mode==3&&_CloseProp<.5)RevealWalker(IN.worldPos);
-  if(_Mode==3)o.Emission=o.Albedo*CapitalLocalFill(IN.worldPos,normalize(IN.worldNormal));
+  if(_Mode==3){
+   float3 n=normalize(IN.worldNormal);
+   o.Emission=o.Albedo*CapitalLocalFill(IN.worldPos,n);
+   o.Emission+=IaiBounce(IN.worldPos,n);
+  }else o.Albedo*=1-.63*_IaiShade;
   float3 w=IN.worldPos;
   // Only hide the nearby tree parts directly between the chase camera and player.
   if(_Mode==0 && w.z < -5.01 && w.y>4.14 && w.x>3.3 && w.x<15.4)

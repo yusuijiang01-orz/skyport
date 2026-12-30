@@ -22,6 +22,8 @@ Shader "Skyport/MineBossLit" {
    #pragma fragment frag
    #include "UnityCG.cginc"
  #include "../Headland/Surface.cginc"
+   #include "../IaiLighting.cginc"
+   float4 _IaiDuel;
    sampler2D _MainTex,_Stone,_RockRelief;
    float _MineDetail;
    float4 _MainTex_ST,_Tint,_EmissionTint;
@@ -30,7 +32,10 @@ Shader "Skyport/MineBossLit" {
    struct v {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;half3 n:TEXCOORD1;float3 view:TEXCOORD2;half4 tangent:TEXCOORD3;};
    v vert(a i){v o;o.pos=UnityObjectToClipPos(i.vertex);o.uv=TRANSFORM_TEX(i.uv,_MainTex);o.n=UnityObjectToWorldNormal(i.normal);o.tangent=half4(mul((float3x3)unity_ObjectToWorld,i.tangent.xyz),i.tangent.w*unity_WorldTransformParams.w);o.view=_WorldSpaceCameraPos.xyz-mul(unity_ObjectToWorld,i.vertex).xyz;return o;}
    fixed4 frag(v i):SV_Target{
-    ClearSight(_WorldSpaceCameraPos.xyz-i.view,1);
+    // Keep the actual opponent solid when the hero crosses behind it.
+    float3 world=_WorldSpaceCameraPos.xyz-i.view;
+    float2 d=world.xz-_IaiDuel.xz;
+    if(_IaiDuel.w<.5||dot(d,d)>2.56)ClearSight(world,1);
     half3 n=normalize(i.n),view=normalize(i.view);
     half3 rock=tex2D(_MainTex,i.uv).rgb;
     half rough=.78;
@@ -89,6 +94,7 @@ Shader "Skyport/MineBossLit" {
     // One short opaque screen-space dissolve, no blend sorting, texture,
     // extra pass or added particles. Living materials remain fully opaque.
     if(_DeathFade>0){float2 p=floor(i.pos.xy);float threshold=frac(dot(p,float2(.75487766,.56984029)));clip(threshold-_DeathFade);}
+    c+=IaiBounce(world,n)*.67;
     return fixed4(c,1);
    }
    ENDCG

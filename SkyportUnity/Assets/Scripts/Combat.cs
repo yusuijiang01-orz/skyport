@@ -102,6 +102,7 @@ public partial class Pass{
     }
     if(m.statueRig!=null){PoseAstraStatueDefeat(m,u);if(m.death<=0){m.obj.gameObject.SetActive(false);m.down=15;}continue;}
     if(m.crawlerRig!=null){
+     if(m.iaiFlight)StepIaiFlight(m,dt);
      PoseCrawlerDefeat(m,u);
      if(m.death<=0){m.obj.gameObject.SetActive(false);m.down=15;}
      continue;
@@ -116,7 +117,8 @@ public partial class Pass{
    V prior=m.obj.position;
    m.crawlerStrike=Max(0,m.crawlerStrike-dt);
    m.stun=Max(0,m.stun-dt);m.hammerStun=Max(0,m.hammerStun-dt);
-   if(m.spinLift){
+   if(m.iaiFlight)StepIaiFlight(m,dt);
+   else if(m.spinLift){
     if(UndertowRules.StepAir(ref m.air,ref m.vy,dt)){
      m.spinLift=false;
      if(m.slam)ShellImpact(m);
@@ -145,7 +147,7 @@ public partial class Pass{
     }
    }
    V q=(trial==4&&m.maxHp>5||QuarryGuardian(m)||m.bossRig!=null)?m.center:m.center+(m.spitter?V.zero:new V(.36f*bob,0,Cos(time*1.9f+i)*.27f))+m.shove;
-   if(m.spinLift)q=m.liftOrigin;
+   if(m.spinLift||m.iaiFlight)q=m.liftOrigin;
    else if(m.liftOrigin!=V.zero){
     // Ease back into the idle sway instead of snapping sideways on landing.
     V resting=Flat(q);
@@ -252,6 +254,7 @@ public partial class Pass{
  }
  void FinishSwordKill(Mob m,V direction){
   if(m.death>0)return;
+  if(m.iaiFlight&&m.crawlerRig==null){m.iaiFlight=false;m.iaiKnock=m.liftOrigin=V.zero;}
   if(m.warning!=null)m.warning.gameObject.SetActive(false);
   m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=m.slam?V.zero:direction*.84f;
   if(m.kind!=0)return;
