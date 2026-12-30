@@ -222,6 +222,7 @@ public partial class Pass:MonoBehaviour{
   if(reliefPending){ReceiveRelief();return;}
   if(checking||probe||walletOpen)return;
   float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}
+  if(UsingWheel&&(ParkRiding||FerryAloft||turningLatch)&&(WheelBusy||attackRequest>0||iaiLightActive))ResetWheel();
   if(ParkRiding){SafeControls();time+=dt;if(CoasterRiding)CoasterTick(dt);else OtherRideTick(dt);ParkDecorTick(dt);TownTime();Meter(dt);if(shared)ReadMarket();else MarketUpdate();return;}
   ParkProximity();ParkDecorTick(dt);
   if(turningLatch){SafeControls();time+=dt;StepDoor(dt);TownTime();Follow();return;}
@@ -239,8 +240,8 @@ public partial class Pass:MonoBehaviour{
   bool combatWasFrozen=freeze>0;iaiDelta=0;
   Tick(dt,FishingActive||bucketMenu?Vector2.zero:Axis(),page==0&&!WorkingHere&&!AtFishingSpot&&(touchHeld||iaiMouse||Input.GetKey(KeyCode.J)),true);
   TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();
-  if(UsingIai||UsingHammer)PaintIaiLight();
-  TickImpactVfx((UsingIai||UsingHammer)&&page==0?iaiDelta:dt);HousingTick(dt);
+  if(UsesForgedWeapon)PaintIaiLight();
+  TickImpactVfx(UsesForgedWeapon&&page==0?iaiDelta:dt);HousingTick(dt);
  }
  IEnumerator Preview(){
   yield return new WaitForSecondsRealtime(3f);

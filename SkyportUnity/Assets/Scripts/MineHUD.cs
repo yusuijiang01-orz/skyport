@@ -27,7 +27,7 @@ public partial class Pass {
  bool MineControl(MineHudLayout.Control b,int symbol,bool held=false,float remaining=0){
   var r=new Rect(b.x-b.r,b.y-b.r,b.r*2,b.r*2);
   DrawTouchAction(b.x,b.y,b.r,symbol,held,remaining);
-  if(UsingIai&&symbol==TouchAttack)return false;
+  if(PressAndHoldWeapon&&symbol==TouchAttack)return false;
   // Touch acquisition uses the exact same hit circles in Controls(); this
   // GUI button is the desktop mouse path only.
   bool clicked=GUI.Button(r,"",GUIStyle.none)&&Time.unscaledTime>=touchUntil;
@@ -42,8 +42,8 @@ public partial class Pass {
   Text("生命",status.x+12,status.y+18,22,minePaper);
   Text(Clamp(hp,0,100)+" / 100",status.x+105,status.y+18,22,minePaper,true,114);
   MineGauge(status.x+12,status.y+36,status.w-24,hp/100f,hp<=25?hot:mineHealth,11);
-  Text(UsingIai||UsingHammer?EquippedName:"武器 "+life.weaponRank+" 阶",status.x+12,status.y+59,20,minePaper);
-  if(HasIai||HasHammer){
+  Text(UsesForgedWeapon?EquippedName:"武器 "+life.weaponRank+" 阶",status.x+12,status.y+59,20,minePaper);
+  if(CanSwitchWeapon){
    var swap=new Rect(l.Auto.x+l.Auto.w+7,l.Auto.y,153,l.Auto.h);
    Box(new Rect(swap.x,swap.center.y-27,swap.width,54),mineInk,3);
    Text(SwitchLabel,swap.x,swap.center.y,19,mineBronze,true,swap.width);
@@ -95,25 +95,25 @@ public partial class Pass {
   if(MineControl(l.Attack,TouchAttack,touchHeld||iaiMouse))Strike();
   IaiMeter();
   // A transient gold rim on the existing attack button, not a new hit region.
-  if(CounterReady(Axis())){
+  if(!UsingWheel&&CounterReady(Axis())){
    var a=l.Attack;float r=a.r-3;
    Box(new Rect(a.x-r,a.y-r,r*2,r*2),new Color(1f,.76f,.36f,.96f),r,4);
   }
   // Cyan is a launch follow-up, distinct from the gold perfect-dodge cue.
-  if(PursuitJumpReady||PursuitStrikeReady){
+  if(!UsingWheel&&(PursuitJumpReady||PursuitStrikeReady)){
    bool jump=PursuitJumpReady;
    var a=jump?l.Jump:l.Attack;float r=a.r-3;
    if(SpinPursuit||Flying&&CrawlerPursuitTarget()?.spinLift==true)
     Text(jump?"击飞 · 跳跃":"追击 · 攻击",a.x-76,a.y-r-15,17,mint,true,152);
    Box(new Rect(a.x-r,a.y-r,r*2,r*2),new Color(.36f,.90f,1f,.96f),r,4);
   }
-  if(!UsingHammer&&MineControl(l.TideSkill,TouchTideSkill,false,tideCooldown))RequestTideSkill();
-  int tideRank=UsingHammer?0:TideSkillRules.Rank(life.tideRank);
+  if(UsesSwordSkills&&MineControl(l.TideSkill,TouchTideSkill,false,tideCooldown))RequestTideSkill();
+  int tideRank=!UsesSwordSkills?0:TideSkillRules.Rank(life.tideRank);
   for(int i=0;i<tideRank;i++){
    float px=l.TideSkill.x+(i-(tideRank-1)*.5f)*12;
    Box(new Rect(px-4,l.TideSkill.y+l.TideSkill.r*.70f-4,8,8),mineHealth,4);
   }
-  if(!UsingHammer&&l.galeUnlocked&&MineControl(l.GaleSkill,TouchGaleSkill,false,galeCooldown))RequestGaleSkill();
+  if(UsesSwordSkills&&l.galeUnlocked&&MineControl(l.GaleSkill,TouchGaleSkill,false,galeCooldown))RequestGaleSkill();
 
   DamageLabels();
   V p=hero.position;

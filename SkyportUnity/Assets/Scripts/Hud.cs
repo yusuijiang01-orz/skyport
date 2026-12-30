@@ -164,7 +164,7 @@ public partial class Pass{
       var q=MapTouch(pos);var layout=MineLayout;
       if(layout.Auto.Contains(q.x,q.y)){autoFight=!autoFight;continue;}
       var hit=layout.Hit(q.x,q.y);
-      if(hit==MineHudLayout.Action.Attack){if(UsingIai&&attackFinger>=0)continue;ManualTrace("touch-attack");attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
+      if(hit==MineHudLayout.Action.Attack){if(PressAndHoldWeapon&&attackFinger>=0)continue;ManualTrace("touch-attack");attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
       else if(hit==MineHudLayout.Action.Roll){ManualTrace("touch-roll");RequestRoll(.25f);}
       else if(hit==MineHudLayout.Action.Jump){ManualTrace("touch-jump");RequestJump(.28f);}
       else if(hit==MineHudLayout.Action.TideSkill){ManualTrace("touch-tide");RequestTideSkill();}
@@ -180,7 +180,7 @@ public partial class Pass{
      if(moveFinger<0&&pos.x<Screen.width*.46f&&pos.y<Screen.height*.6f){moveFinger=t.fingerId;anchor=pos;}
      else{
       var d=new Vector2(Screen.width-padR-pos.x,pos.y-padB)/scale;
-      if(Vector2.Distance(d,attackPos)<=92&&!WorkingHere){if(UsingIai&&attackFinger>=0)continue;attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
+      if(Vector2.Distance(d,attackPos)<=92&&!WorkingHere){if(PressAndHoldWeapon&&attackFinger>=0)continue;attackFinger=t.fingerId;FlashTouch(TouchAttack);Strike();}
       else if(Vector2.Distance(d,jumpPos)<=72)RequestJump(.28f);
       else if(Vector2.Distance(d,rollPos)<=72)RequestRoll(.25f);
      }
@@ -235,7 +235,7 @@ public partial class Pass{
   if(!Handheld&&symbol<=TouchRoll)return KeyAction(symbol,held,remaining);
   var rect=new Rect(x-r,y-r,r*2,r*2);
   DrawTouchAction(x,y,r,symbol,held,remaining);
-  if(UsingIai&&symbol==TouchAttack)return false;
+  if(PressAndHoldWeapon&&symbol==TouchAttack)return false;
   bool clicked=GUI.Button(rect,"",GUIStyle.none)&&Time.unscaledTime>=touchUntil;
   if(clicked){FlashTouch(symbol);Cue(1);}
   return clicked;

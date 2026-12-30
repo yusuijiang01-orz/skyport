@@ -16,7 +16,7 @@ public partial class Pass {
  int tideCast;float tideWakeLeft,tideCrestLeft;
  float tideCooldown=>tideSkill.CooldownLeft;
  void RequestTideSkill(){
-  if(UsingHammer||!MineFocused||page!=0)return;
+  if(!UsesSwordSkills||!MineFocused||page!=0)return;
   FlashTouch(TouchTideSkill);
   tideSkill.Request();
  }

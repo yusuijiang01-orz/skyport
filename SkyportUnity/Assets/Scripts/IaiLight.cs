@@ -163,6 +163,7 @@ public partial class Pass {
   if(!iaiLightRenderer||!cam)return;
   iaiVertices.Clear();iaiColours.Clear();iaiIndices.Clear();iaiUV.Clear();
   if(UsingHammer)PaintHammerLight();
+  if(UsingWheel)PaintWheelLight();
   foreach(var s in iaiLines)if(s.life>0)PaintIaiStroke(s);
   if(iaiMoonLive||moonFade>0)PaintIaiMoon();
   if(IaiCharge>0)PaintIaiCharge(IaiCharge);
