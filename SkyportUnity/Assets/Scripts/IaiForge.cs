@@ -15,7 +15,7 @@ public partial class Pass {
    if(version==0)version=1;
    if(version!=1)return;
    // Test inventory for both fresh profiles and existing saves. Keep the selected weapon.
-   hammerOwned=wheelOwned=true;
+   owned=hammerOwned=wheelOwned=true;
    blueprint|=owned;hammerBlueprint|=hammerOwned;wheelBlueprint|=wheelOwned;
    if(!(owned&&equipped==IaiId||hammerOwned&&equipped==HammerId||wheelOwned&&equipped==WheelId))equipped="";
    intent=owned?Clamp(intent,0,IntentMax):0;
