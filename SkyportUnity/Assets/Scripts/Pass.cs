@@ -176,14 +176,15 @@ public partial class Pass:MonoBehaviour{
    CombatCameraFeedback(.65f);return;
   }
   if(CapitalExploring){CapitalCamera(p);return;}
-  if(InParkHouse)ParkHouseCamera(p);else if(RoomLabInside(p))RoomLabCamera(p);else HarbourCamera(p);
+  if(RoomLensNeeded())ParkHouseCamera(p);
+  else{roomLensActive=false;if(RoomLabInside(p))RoomLabCamera(p);else HarbourCamera(p);}
   RoomLabObserve();
   if(inspect&&(!Inside||p.z> -55.1f)){
 
    cam.transform.position=p+new V(.035f,1.32f,-1.53f);
    cam.transform.rotation=Quaternion.Euler(2,0,0);
   }
-  CombatCameraFeedback(1);
+  if(!roomLensActive)CombatCameraFeedback(1);
   if(aboard){
    if(velocity.sqrMagnitude>.01f||!life.yacht)aboard=false;
    else{
@@ -220,7 +221,9 @@ public partial class Pass:MonoBehaviour{
   if(checking||probe||walletOpen)return;
   float dt=Min(Time.deltaTime,.08f);if(PrologueActive){PrologueTick(dt);return;}
   if(ParkRiding){SafeControls();time+=dt;if(CoasterRiding)CoasterTick(dt);else OtherRideTick(dt);ParkDecorTick(dt);TownTime();Meter(dt);if(shared)ReadMarket();else MarketUpdate();return;}
-  ParkProximity();ParkDecorTick(dt);if(ParkCanBoard&&Input.GetKeyDown(KeyCode.F)){BoardCoaster();return;}if(OtherNear!=ParkRide.None&&Input.GetKeyDown(KeyCode.F)){BoardOther(OtherNear);return;}
+  ParkProximity();ParkDecorTick(dt);
+  if(turningLatch){SafeControls();time+=dt;StepDoor(dt);TownTime();Follow();return;}
+  if(ParkCanBoard&&Input.GetKeyDown(KeyCode.F)){BoardCoaster();return;}if(OtherNear!=ParkRide.None&&Input.GetKeyDown(KeyCode.F)){BoardOther(OtherNear);return;}
   if(FerryAloft){
    float sailing=Min(Time.deltaTime,.08f);time+=sailing;fade-=sailing;
    SafeControls();FerryStep(sailing);TownTime();Meter(sailing);

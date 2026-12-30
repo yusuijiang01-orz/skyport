@@ -19,7 +19,11 @@ public partial class Pass {
   var boards=new Form();
   for(int j=0;j<19;j++)boards.Block(new V(0,.024f,-2.52f+j*.28f),new V(6.13f,.042f,.273f),wood*(.91f+.045f*(j%4)));
   boards.Finish("Oiled floor planks",house,cottageOak);
-  foreach(int s in new[]{-1,1}){f.Block(new V(-3.14f,1.44f,s*1.82f),new V(.19f,2.88f,1.84f),plaster);f.Block(new V(-3.18f,1.45f,s*.91f),new V(.24f,2.90f,.16f),beam);}
+  foreach(int s in new[]{-1,1})f.Block(new V(-3.14f,1.44f,s*1.82f),new V(.19f,2.88f,1.84f),plaster);
+  // Stop the hinge jamb behind the pivot so the inside stile can swing past 90 degrees.
+  f.Block(new V(-3.222f,1.45f,-.91f),new V(.156f,2.90f,.16f),beam);
+  f.Block(new V(-3.18f,1.45f,.91f),new V(.24f,2.90f,.16f),beam);
+  DressCottageEntry(f);
   f.Block(new V(-3.14f,2.79f,0),new V(.18f,.35f,1.82f),beam);
   f.Block(new V(3.14f,1.44f,0),new V(.22f,2.88f,5.49f),plaster);
   foreach(int s in new[]{-1,1}){
@@ -51,7 +55,14 @@ public partial class Pass {
   door.Block(new V(0,1.26f,.82f),new V(.115f,2.51f,1.64f),green);
   for(int i=0;i<7;i++)door.Block(new V(-.06f,1.26f,.12f+i*.231f),new V(.025f,2.43f,.218f),Hex(0x286750));
   foreach(float y in new[]{.16f,1.12f,2.4f})door.Block(new V(-.095f,y,.82f),new V(.06f,.12f,1.63f),beam);
-  foreach(int s in new[]{-1,1})CarEll(door,new V(.139f*s,1.22f,1.46f),V.one*.075f,g,12);
+  var fittings=new Form();
+  DressHollyLeaf(door,fittings,g);
+  var hardware=new Form();
+  foreach(int s in new[]{-1,1}){
+   hardware.PropPipe(V.zero,V.right*(s*.179f),.046f,.036f,g,14);
+   hardware.PropPipe(V.right*(s*.174f),new V(s*.174f,0,-.219f),.032f,.025f,g,14);
+   CarEll(hardware,new V(s*.174f,0,-.215f),V.one*.038f,g,12);
+  }
   for(int i=0;i<40;i++){
    float a=i*2*PI/40;V p=new(-.161f,1.81f+.36f*Sin(a),.82f+.36f*Cos(a));
    door.RoundProp(p,new V(.068f,.116f,.112f),green*(.8f+.15f*(i%4)),8);
@@ -63,6 +74,9 @@ public partial class Pass {
   }
   door.RoundProp(new V(-.36f,2.14f,.82f),V.one*.061f,g,10);
   cottageDoor=door.Finish("Holly door",house,parkWood);cottageDoor.localPosition=new V(-3.08f,0,-.82f);
+  fittings.Finish("Holly door brasswork",cottageDoor,parkMetal);
+  cottageHandle=hardware.Finish("Brass lever",cottageDoor,parkMetal);
+  cottageHandle.localPosition=new V(0,1.12f,1.46f);
   for(int i=0;i<11;i++){
    float d=5.95f-i*.185f,y=ParkHill(houseCenter.x-d+.08f,houseCenter.z);
    hillStep(f,new V(-d,y-HousePlateau,0),i);
@@ -93,10 +107,77 @@ public partial class Pass {
   CreateGiftExpress();
   parkInterior.gameObject.SetActive(false);
  }
+ static void DressHollyLeaf(Form leaf,Form metal,Color gold){
+  Color oak=Hex(0x895232),edge=Hex(0xb27a46),bronze=Hex(0x805024),dark=Hex(0x392319);
+  foreach(int s in new[]{-1,1}){
+   float z=.82f+s*.725f;
+   leaf.Block(new V(-.089f,1.28f,z),new V(.043f,2.42f,.16f),oak);
+   leaf.Block(new V(-.111f,1.28f,.82f+s*.657f),new V(.012f,2.4f,.018f),edge);
+   leaf.Block(new V(.064f,1.28f,z),new V(.02f,2.43f,.148f),oak);
+   // Two pairs of raised panels. Only the face and four sloping edges are visible.
+   foreach(float y in new[]{.64f,1.76f}){
+    V p=new(.056f,y,.82f+s*.347f),u=V.up*(y<1?.378f:.54f),v=V.forward*.285f;
+    V q=p+V.right*.022f,a=u-V.up*.042f,b=v-V.forward*.042f;
+    leaf.Quad(q-a-b,q+a-b,q+a+b,q-a+b,Hex(0x316653));
+    leaf.Quad(p-u-v,p+u-v,q+a-b,q-a-b,edge);
+    leaf.Quad(p+u-v,p+u+v,q+a+b,q+a-b,edge);
+    leaf.Quad(p+u+v,p-u+v,q-a+b,q+a+b,edge);
+    leaf.Quad(p-u+v,p-u-v,q-a-b,q-a+b,edge);
+   }
+   // The escutcheon stays on the leaf while the spindle turns independently.
+   V axis=V.right*s,pivot=new(0,1.12f,1.46f);
+   float depth=s<0?.127f:.093f;
+   V face=pivot+axis*depth;
+   metal.Block(pivot+axis*((depth+.054f)*.5f)-V.up*.062f,new V(depth-.054f,.392f,.16f),bronze);
+   metal.PropPipe(face-axis*.009f,face+axis*.004f,.099f,.084f,gold,12);
+   metal.PropPipe(face+axis*.003f,face+axis*.008f,.064f,.054f,bronze,12);
+   V key=face-V.up*.15f;
+   metal.PropPipe(key-axis*.002f,key+axis*.005f,.048f,.04f,gold,8);
+   metal.PropPipe(key+axis*.004f,key+axis*.008f,.016f,.016f,dark,8);
+   metal.Block(key+axis*.006f-V.up*.017f,new V(.005f,.027f,.015f),dark);
+   foreach(float y in new[]{-.227f,.111f}){
+    V pin=face+V.up*y;
+    metal.PropPipe(pin-axis*.002f,pin+axis*.005f,.011f,.008f,gold,6);
+   }
+  }
+  leaf.Block(new V(.066f,1.28f,.82f),new V(.024f,2.36f,.085f),oak);
+  foreach(float y in new[]{.16f,1.12f,2.4f})
+   leaf.Block(new V(.07f,y,.82f),new V(.034f,.151f,1.51f),oak);
+  foreach(float y in new[]{.39f,1.38f,2.17f}){
+   V pin=V.up*y;
+   metal.PropPipe(pin-V.up*.103f,pin+V.up*.103f,.033f,.033f,bronze,8);
+   foreach(int s in new[]{-1,1})
+    metal.PropPipe(pin+V.up*(s*.083f),pin+V.up*(s*.106f),.038f,.035f,gold,8);
+   metal.Block(pin-V.forward*.007f,new V(.117f,.113f,.021f),bronze);
+   metal.Block(pin+new V(.064f,0,.026f),new V(.018f,.092f,.064f),gold);
+   metal.Block(pin+new V(.074f,0,.141f),new V(.021f,.096f,.19f),gold);
+   foreach(float z in new[]{.078f,.195f})
+    metal.PropPipe(pin+new V(.083f,0,z),pin+new V(.09f,0,z),.012f,.009f,bronze,6);
+  }
+ }
+ static void DressCottageEntry(Form wall){
+  Color oak=Hex(0x915438),walnut=Hex(0x543022),pine=Hex(0x25534b),trim=Hex(0xc08a53);
+  foreach(int s in new[]{-1,1}){
+   for(int j=0;j<6;j++)
+    wall.Block(new V(-3.034f,1.285f+j*.29f,s*1.79f),new V(.046f,.284f,1.62f),pine*(.94f+.05f*(j%3)));
+   for(int j=0;j<3;j++)
+    wall.Block(new V(-3.021f,.586f,s*(1.278f+j*.521f)),new V(.063f,.85f,.504f),walnut);
+   foreach(float y in new[]{.137f,1.024f,1.121f,2.815f})
+    wall.Block(new V(-2.996f,y,s*1.78f),new V(.104f,.083f,1.56f),oak);
+   float jamb=s<0?1.024f:.925f;
+   wall.Block(new V(-3.001f,1.32f,s*jamb),new V(.129f,2.55f,.18f),walnut);
+   wall.Block(new V(-2.931f,1.33f,s*jamb),new V(.026f,2.42f,.105f),oak);
+   wall.Block(new V(-2.916f,1.34f,s*(jamb+.034f)),new V(.014f,2.38f,.016f),trim);
+   wall.Block(new V(-2.966f,.163f,s*jamb),new V(.148f,.238f,.194f),oak);
+  }
+  wall.Block(new V(-3.033f,2.632f,0),new V(.183f,.208f,2.284f),walnut);
+  wall.Block(new V(-2.941f,2.638f,0),new V(.067f,.109f,2.31f),oak);
+  wall.Block(new V(-2.945f,2.719f,0),new V(.113f,.049f,2.39f),trim);
+ }
  // Weatherboards, deep window reveals and a projecting verge cast relief even at park distance.
  static void DressPorch(Form timber,Form lights,Form snowdrifts){
   Color dark=Hex(0x46261e),oak=Hex(0x89412b),ivory=Hex(0xf0d29b),ice=Hex(0xd5e6f4),pine=Hex(0x184232),gold=Hex(0xffaa33);
-  timber.Block(new V(-3.237f,2.625f,0),new V(.239f,.23f,2.1f),dark);
+  timber.Block(new V(-3.237f,2.633f,0),new V(.239f,.214f,2.1f),dark);
   timber.Block(new V(-3.354f,2.68f,0),new V(.082f,.067f,2.38f),ivory);
   // A recessed, backlit round window in the attic.
   V hub=new(-3.235f,3.33f,0);

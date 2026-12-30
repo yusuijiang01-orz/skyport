@@ -143,7 +143,7 @@ public partial class Pass {
   bool pier=x>=12.7f&&x<=25.15f&&Math.Abs(z+31)<=2.42f;
   bool deck=x>=24.5f&&x<=48.45f&&Math.Abs(z+31)<=2.42f||
    Math.Abs(x-TurnX)<=2.42f&&z>=TurnZ-2.42f&&z<=SouthRoad;
-  if(pier||deck||Bridge(x,z))return false;
+  if(ParkSurface(x,z)||pier||deck||Bridge(x,z))return false;
   if(x>=13.25f&&x<=109f&&z>=-112&&z<=8){
    y=2.73f;return true;
   }
@@ -154,7 +154,8 @@ public partial class Pass {
   return false;
  }
  static bool FindFishingAim(V root,V facing,out V near,out V far){
-  near=far=V.zero;float best=float.PositiveInfinity;
+  near=far=V.zero;if(ParkSurface(root.x,root.z))return false;
+  float best=float.PositiveInfinity;
   for(int i=0;i<16;i++){
    float angle=i*Mathf.PI/8;
    V dir=new V(Mathf.Sin(angle),0,Mathf.Cos(angle));
@@ -180,12 +181,12 @@ public partial class Pass {
  }
  bool AtFishingSpot {
   get {
-   if(hero==null||page!=0||inspect||hidden||WorkingHere||aboard||walletOpen||walking!=null||
+   if(hero==null||InPark||ParkRiding||page!=0||inspect||hidden||WorkingHere||aboard||walletOpen||walking!=null||
     PrologueActive||InQuarry||CapitalExploring||Inside||!Ready||hp<=0)return false;
    if(!Safe&&ActiveEnemies!=null)foreach(var m in ActiveEnemies)
     if(m!=null&&m.obj&&m.obj.gameObject.activeInHierarchy&&m.hp>0&&m.down<=0&&(m.obj.position-hero.position).sqrMagnitude<25)return false;
    if(FishingActive||bucketMenu)return true;
-   if(CurrentIsle>=0||FerryAloft||InParkHouse)return false;
+   if(CurrentIsle>=0||FerryAloft)return false;
    if(fishAimFrame!=Time.frameCount||(hero.position-fishAimRoot).sqrMagnitude>.00001f){
     fishAimFrame=Time.frameCount;fishAimRoot=hero.position;
     fishAimValid=FindFishingAim(hero.position,hero.forward,out fishAimNear,out fishAimFar);

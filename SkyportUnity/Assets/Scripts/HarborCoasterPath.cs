@@ -77,7 +77,34 @@ internal sealed class HarborCoasterMotion {
  readonly HarborCoasterPath route;
  internal float Distance,Speed,Age,Acceleration,Tilt;
  internal bool Complete,Rocking;
- float accumulator,hold;
+ float accumulator,hold,charge;
+ internal const float Beat=1.8f,Window=.31f;
+ internal float RockTime=>hold;
+ internal int Pumps{get;private set;}
+ int attempted;
+ internal int NextBeat=>Clamp(FloorToInt(hold/Beat+.5f),1,3);
+ internal float BeatError=>hold-NextBeat*Beat;
+ internal bool CanPump=>Rocking&&NextBeat>attempted&&Abs(BeatError)<=Window;
+ internal bool Pump(){
+  if(!CanPump)return false;
+  attempted=NextBeat;Pumps++;return true;
+ }
+ // A locked train first swings with the rail, then the brake eases enough
+ // for a short gravity slide. Leave room for both bogies on the 14 m span.
+ void Rock(){
+  hold+=Step;
+  charge=MoveTowards(charge,Pumps,Step*2.7f);
+  float phase=Min(hold,3.5f*Beat)*PI/Beat;
+  float reset=SmoothStep(0,1,InverseLerp(6.94f,8.14f,hold));
+  float amplitude=16+9*SmoothStep(0,1,hold/6.3f)+charge*2.55f;
+  Tilt=amplitude*Sin(phase)*(1-reset);
+  float old=Distance;
+  Distance=route.Stop-1.55f*Sin(Max(0,phase-.42f))*SmoothStep(0,1,hold/3.5f)*(1-reset);
+  Speed=Abs(Distance-old)/Step;Acceleration=0;
+  if(hold>=8.14f){
+   Distance=route.Stop;Tilt=Speed=0;Rocking=false;released=true;
+  }
+ }
  bool released;
  internal HarborCoasterMotion(HarborCoasterPath path){route=path;}
  internal void Advance(float dt){
@@ -86,18 +113,14 @@ internal sealed class HarborCoasterMotion {
  }
  void Tick(){
   Age+=Step;
-  if(Rocking){
-   hold+=Step;
-   float t=Clamp01(hold/9);
-   Tilt=17*Sin(3*PI*t)*Sin(PI*t);
-   if(t>=1){Tilt=0;Rocking=false;released=true;}
-   return;
-  }
+  if(Rocking){Rock();return;}
   float old=Speed,slope=route.Tangent(Distance).y;
   float acc=-HarborCoasterPath.Gravity*slope-.0032f*Speed*Speed-.10f;
-  if(route.Chain(Distance))acc=Clamp((1.65f-Speed)*1.8f,-3.8f,2.1f);
-  else if(!released)acc=Clamp((Min(1.65f,Sqrt(2*Max(0,route.Stop-Distance)))-Speed)*3,-3,2);
-  else if(Distance<route.Pivot+15)acc=2.7f;
+  if(route.Chain(Distance)){
+   float pull=Distance<route.LiftEnd?4.8f:6.5f;
+   acc=Clamp((pull-Speed)*1.8f,-3.8f,2.45f);
+  }else if(!released)acc=Clamp((Min(4.8f,Sqrt(2.4f*Max(0,route.Stop-Distance)))-Speed)*3,-3,2);
+  else if(Distance<route.Pivot+15)acc=3.6f+2.65f*Pumps;
   else if(Distance>route.BrakeStart){
    float remain=route.Length-Distance;
    float target=Min(5.1f,Sqrt(Max(0,2*1.15f*remain)))*Clamp01(remain/1.4f);

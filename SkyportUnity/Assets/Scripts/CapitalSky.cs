@@ -63,6 +63,7 @@ public partial class Pass {
    V p=hero.position;
    float marine=CurrentIsle>=0||FerryAloft?1:SmoothStep(0,1,(p.x-5)/36);
    RenderSettings.fogDensity=Lerp(.022f,Lerp(.0051f,.0019f,SmoothStep(0,1,(p.z+16)/67)),marine);
+   if(otherRide==ParkRide.Drop)RenderSettings.fogDensity=Lerp(RenderSettings.fogDensity,.00115f,SmoothStep(0,1,dropHeight/220));
   }
   V moonKey=capitalMoonDir.y>.04f?capitalMoonDir:-capitalSunDir;
   V luminary=capitalNight>.65f?moonKey:capitalSunDir;
