@@ -20,7 +20,7 @@ public partial class Pass {
  float toyTrainAngle;
  static float ParkHill(float x,float z)=>HousePlateau*(1-SmoothStep(0,1,InverseLerp(4.1f,6f,V.Distance(new V(x,0,z),houseCenter))));
  static bool HouseInside(V p)=>Abs(p.x-houseCenter.x)<2.96f&&Abs(p.z-houseCenter.z)<2.57f;
- bool InParkHouse=>InPark&&!ParkRiding&&HouseInside(hero.position);
+ bool InParkHouse=>parkNear&&InPark&&!ParkRiding&&HouseInside(hero.position);
  static bool OtherParkObstacle(float x,float z){
   V p=new(x,0,z);
   bool Circle(V center,float r)=>(p-center).sqrMagnitude<r*r;
@@ -42,7 +42,7 @@ public partial class Pass {
  string OtherName(ParkRide id)=>id==ParkRide.Carousel?"表情旋转木马":id==ParkRide.Drop?"三十米跳楼机":"观景摩天轮";
  ParkRide OtherNear{
   get{
-   if(!InPark||ParkRiding||page!=0||inspect||!Ready||lift>.02f||FishingActive||bucketMenu||hp<=0)return ParkRide.None;
+   if(!parkNear||!InPark||ParkRiding||page!=0||inspect||!Ready||lift>.02f||FishingActive||bucketMenu||hp<=0)return ParkRide.None;
    foreach(var id in new[]{ParkRide.Carousel,ParkRide.Drop,ParkRide.Wheel})
     if(Flat(hero.position-OtherBoard(id)).sqrMagnitude<2.35f*2.35f)return id;
    return ParkRide.None;

@@ -97,7 +97,7 @@ public partial class Pass:MonoBehaviour{
   // Harbor footprints are static after World; bake the exact same navigation grid before accepting input.
   if(!checking)BakeWalk();
   if(!checking&&LoadCapital())StartCapitalLife();
-  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();ParkProximity();ParkDecorTick(0);TownTime();Follow();if(!checking){WarmCapitalRenderAtBoot();WarmMineDrawPasses();}
+  hero.position=At(0,-53);if(!checking)RestoreTravelCheckpoint();ParkProximity();ParkDecorTick(0);TownTime();Follow();if(!checking&&!LowMemoryBoot){WarmCapitalRenderAtBoot();WarmMineDrawPasses();}else if(LowMemoryBoot)Debug.Log("LOW_MEMORY_FIRST_FRAME");
 #if UNITY_STANDALONE && !UNITY_EDITOR
   if(!checking&&!Array.Exists(Environment.GetCommandLineArgs(),arg=>arg=="-panel"||arg=="-preview")){
    nativeTitle=true;PortPanorama();return;

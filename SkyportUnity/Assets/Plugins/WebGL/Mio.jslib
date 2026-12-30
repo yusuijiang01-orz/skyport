@@ -1,4 +1,5 @@
 mergeInto(LibraryManager.library,{
+ HarborLowMemory:function(){var ua=navigator.userAgent||'';return (window.skyportLowMemory||/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?1:0;},
  HarborTouchDevice:function(){return (navigator.maxTouchPoints>0 && (!window.matchMedia || window.matchMedia("(pointer: coarse)").matches))?1:0;},
  HarborInset:function(i){if(!window.portFirstFrame){window.portFirstFrame=true; window.dispatchEvent(new Event('port-first-frame'));}return window.skyInsets?window.skyInsets[i]:0;},
  HarborDesk:function(i,x,y,w,h){if(window.skyDesk)window.skyDesk(i,x,y,w,h);},

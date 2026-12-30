@@ -60,13 +60,15 @@
 
 <script>
 const label=document.querySelector('#label'),canvas=document.getElementById('game'),bar=document.querySelector('progress')
-let cap=1080
+const lowMemoryWebKit=/iPhone|iPad|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+window.skyportLowMemory=lowMemoryWebKit||new URLSearchParams(location.search).get('lowmem')==='1'
+let cap=window.skyportLowMemory?720:1080
 function resizeGame(){
  const ratio=Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight))
  const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio)
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
 }
-window.setMioWidth=width=>{cap=width;requestAnimationFrame(resizeGame)}
+window.setMioWidth=width=>{cap=window.skyportLowMemory?Math.min(960,width):width;requestAnimationFrame(resizeGame)}
 window.addEventListener('resize',resizeGame)
 resizeGame()
 const loader=document.querySelector('main'), pilot=document.getElementById('voyager'),countText=document.getElementById('voyageCount')

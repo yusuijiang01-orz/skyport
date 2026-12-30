@@ -35,7 +35,7 @@ public partial class Pass {
  HarborCoasterPath coasterTrack;
  HarborCoasterMotion coasterMotion;
  bool CoasterRiding=>coasterMotion!=null;
- bool coasterFirst=true,coasterReduced,coasterStarted,parkNear;
+ bool coasterFirst=true,coasterReduced,coasterStarted,parkNear,parkLoading;
  float coasterWait,coasterYaw,coasterPitch,coasterSavedYaw,coasterSavedPitch,coasterSavedFov;
  Quaternion coasterSavedRotation;
  Renderer[] coasterHideRenderers;
@@ -46,14 +46,16 @@ public partial class Pass {
  AudioClip coasterWindClip,coasterClackClip;
  int lastCoasterJoint;
  Rect ParkBoardButton=>new Rect(W/2-168,Ht-210,336,68);
- bool ParkCanBoard=>InPark&&!ParkRiding&&page==0&&!inspect&&Ready&&lift<.02f&&!FishingActive&&!bucketMenu&&!PrologueActive&&hp>0&&Flat(hero.position-coasterBoard).sqrMagnitude<2.35f*2.35f;
+ bool ParkCanBoard=>parkNear&&InPark&&!ParkRiding&&page==0&&!inspect&&Ready&&lift<.02f&&!FishingActive&&!bucketMenu&&!PrologueActive&&hp>0&&Flat(hero.position-coasterBoard).sqrMagnitude<2.35f*2.35f;
  bool ParkHit(Vector2 p)=>ParkCanBoard&&ParkBoardButton.Contains(p)||OtherParkHit(p);
  void BuildPark(){
   parkRoot=Node("Starwish amusement harbor",transform,V.zero);parkPaint=ParkFinish(.12f,.68f,.025f,.38f);parkMetal=ParkFinish(.62f,.72f,.04f,.34f);parkWood=ParkFinish(.025f,.33f,.08f,.43f);parkSnow=ParkFinish(0,.30f,.055f,.28f);
   parkPaving=ParkFinish(.015f,.27f,.045f,.28f);parkPaving.mainTexture=Resources.Load<Texture2D>("stone_floor");parkPaving.SetFloat("_WorldScale",.35f);
   parkHouseMat=ParkFinish(.005f,.21f,.045f,.34f);parkHouseMat.mainTexture=Resources.Load<Texture2D>("wooden_planks");parkHouseMat.SetFloat("_WorldScale",.55f);parkHouseMat.SetFloat("_House",1);
   parkFoliage=ParkFinish(0,.12f,.07f,.27f);parkEmissive=ParkFinish(.02f,.38f,.02f,1.35f);
-  CreateParkCoaster();CreateOtherAttractions();parkNear=true;parkRoot.gameObject.SetActive(false);
+  if(!LowMemoryBoot){CreateParkCoaster();CreateOtherAttractions();parkNear=true;}
+  parkRoot.gameObject.SetActive(false);
+  if(LowMemoryBoot)Debug.Log("PARK_DEFERRED_BOOT");
  }
  // Delay visual generation until nearby. The deck and bridge use the same
  // coordinate system, and movement never loads another scene.
@@ -61,8 +63,31 @@ public partial class Pass {
   if(!hero||parkRoot==null)return;
   var p=hero.position;
   bool close=ParkRiding||!InQuarry&&!CapitalExploring&&(p.x-54)*(p.x-54)+(p.z+12)*(p.z+12)<62*62;
-  if(close&&!parkNear){CreateParkCoaster();CreateOtherAttractions();parkNear=true;}
-  if(parkRoot.gameObject.activeSelf!=close)parkRoot.gameObject.SetActive(close);
+  if(close&&!parkNear&&!parkLoading&&(!LowMemoryBoot||InPark||p.x>=28f&&!PrologueActive)){
+   if(LowMemoryBoot)StartCoroutine(BuildParkInStages());else{CreateParkCoaster();CreateOtherAttractions();parkNear=true;}
+  }
+  bool show=close&&parkNear;
+  if(parkRoot.gameObject.activeSelf!=show)parkRoot.gameObject.SetActive(show);
+ }
+ // Keep the heaviest procedural meshes out of the first WebKit frame. The
+ // navigable pier is defined analytically; its support collision list is ready
+ // before the player reaches the rides. Each attraction gets a separate frame.
+ IEnumerator BuildParkInStages(){
+  parkLoading=true;
+  yield return null;
+  CreateParkCoaster();yield return null;
+  CreateCarousel();yield return null;
+  CreateDropTower();yield return null;
+  CreateWheel();yield return null;
+  CreateChristmasHouse();yield return null;
+  CreateParkGarden();
+  // These park meshes are never deformed at the vertex level; the animated
+  // seats, toy train and props use transforms. Free their duplicate CPU data.
+  int sealedMeshes=0;foreach(var filter in parkRoot.GetComponentsInChildren<MeshFilter>(true)){
+   var mesh=filter.sharedMesh;if(mesh&&mesh.isReadable){mesh.UploadMeshData(true);sealedMeshes++;}
+  }
+  parkNear=true;parkLoading=false;
+  Debug.Log("PARK_STAGED_READY gpuOnlyMeshes="+sealedMeshes);
  }
  void CreateParkCoaster(){
   parkFeet.Clear();float h=CapitalOrigin.y;

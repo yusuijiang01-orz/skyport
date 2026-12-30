@@ -6,8 +6,16 @@ public partial class Pass {
  // Touch controls stay in the same safe-area coordinates used by Controls.
 #if UNITY_WEBGL && !UNITY_EDITOR
  [System.Runtime.InteropServices.DllImport("__Internal")] static extern int HarborTouchDevice();
+ [System.Runtime.InteropServices.DllImport("__Internal")] static extern int HarborLowMemory();
 #endif
  bool touchDevice;
+ bool LowMemoryBoot {get{
+#if UNITY_WEBGL && !UNITY_EDITOR
+  return HarborLowMemory()!=0;
+#else
+  return false;
+#endif
+ }}
  void DetectDisplay(){
   touchDevice=Application.isMobilePlatform;
 #if UNITY_WEBGL && !UNITY_EDITOR
