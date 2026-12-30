@@ -36,6 +36,7 @@ public partial class Pass {
  Quaternion coasterSavedRotation;
  Renderer[] coasterHideRenderers;
  bool[] coasterHideStates;
+ bool[] carouselRenderOff;
  int coasterFinger=-1;
  AudioSource coasterWind,coasterClick;
  AudioClip coasterWindClip,coasterClackClip;
@@ -191,6 +192,18 @@ public partial class Pass {
  }
  void CoasterVisibility(){
   if(coasterHideRenderers==null)return;
+  // Leave the skinned renderers bound when the carousel camera passes inside the
+  // rider. Restore each previous override even when dismounting in first person.
+  if(otherRide==ParkRide.Carousel&&carouselRenderOff==null){
+   carouselRenderOff=new bool[coasterHideRenderers.Length];
+   for(int i=0;i<carouselRenderOff.Length;i++)carouselRenderOff[i]=coasterHideRenderers[i].forceRenderingOff;
+  }
+  if(carouselRenderOff!=null){
+   for(int i=0;i<carouselRenderOff.Length;i++)if(coasterHideRenderers[i])
+    coasterHideRenderers[i].forceRenderingOff=carouselRenderOff[i]||coasterFirst;
+   if(otherRide!=ParkRide.Carousel)carouselRenderOff=null;
+   return;
+  }
   for(int i=0;i<coasterHideRenderers.Length;i++)if(coasterHideRenderers[i])
    coasterHideRenderers[i].enabled=coasterHideStates[i]&&!coasterFirst;
  }
@@ -213,22 +226,32 @@ public partial class Pass {
  }
  void ParkSeat(Transform car,float seatY,float v,float travel){
   V Seat(V p)=>car.TransformPoint(p+V.up*seatY);
+  bool carousel=otherRide==ParkRide.Carousel;
   hero.SetPositionAndRotation(Seat(new V(0,.04f,0)),car.rotation);
-  Sample(0,1);
+  // BoardOther seeds the manual graph at age zero. The carousel has a fixed
+  // seat pose, so a camera change must not resample standing idle over the IK.
+  if(!carousel||otherAge==0)Sample(0,1);
   if(galeHip){
    galeHip.position=Seat(new V(0,.76f,-.18f));
    SolveGaleLimb(galeThighL,galeShinL,galeFootL,Seat(new V(-.21f,.38f,.46f)),car.forward);
    SolveGaleLimb(galeThighR,galeShinR,galeFootR,Seat(new V(.21f,.38f,.46f)),car.forward);
-   SolveGaleLimb(galeLeftUpper,galeLeftFore,galeLeftHand,Seat(new V(-.31f,1.03f,.43f)),-car.up);
-   SolveGaleLimb(galeUpper,galeFore,galeHand,Seat(new V(.31f,1.03f,.43f)),-car.up);
+   // Hand bones sit at the wrist, just behind and above the palm on the grip.
+   V wrist=carousel?CarouselGrip(1)+new V(-.005f,.020f,-.047f):new V(.31f,1.03f,.43f);
+   SolveGaleLimb(galeLeftUpper,galeLeftFore,galeLeftHand,Seat(new V(-wrist.x,wrist.y,wrist.z)),-car.up);
+   SolveGaleLimb(galeUpper,galeFore,galeHand,Seat(wrist),-car.up);
   }
   var look=car.rotation*Quaternion.Euler(coasterPitch,coasterYaw,0);
 
   float j=coasterReduced?0:Min(.028f,.003f+v*.0009f);
   V tremor=car.up*j*Sin(travel*2*PI/.90f)+car.right*j*.38f*Sin(travel*4.3f);
-  var eye=Seat(new V(0,1.34f,.02f));
+  var eye=Seat(carousel?new V(0,1.46f,-.055f):new V(0,1.34f,.02f));
   if(coasterFirst){cam.transform.SetPositionAndRotation(eye+tremor,look);}
-  else{V pos=otherRide==ParkRide.Carousel?eye+look*new V(-1.9f,.72f,2.8f):eye-look*V.forward*3.4f+car.up*1.10f;cam.transform.SetPositionAndRotation(pos+tremor,look);cam.transform.LookAt(eye+car.forward*.18f);}
+  else if(carousel){
+   // Orbit the space between the rider and the prow. Local -X is outside the ride.
+   V focus=Seat(new V(0,1.0f,.35f));
+   cam.transform.position=focus+look*new V(-2.16f,.97f,2.45f)+tremor;
+   cam.transform.LookAt(focus);
+  }else{V pos=eye-look*V.forward*3.4f+car.up*1.10f;cam.transform.SetPositionAndRotation(pos+tremor,look);cam.transform.LookAt(eye+car.forward*.18f);}
  }
  void CoasterInput(){
   if(Input.GetKeyDown(KeyCode.V))ToggleCoasterView();
@@ -310,8 +333,23 @@ public partial class Pass {
    System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder,name+".png"),tex.EncodeToPNG());Destroy(tex);
   }finally{cam.targetTexture=old;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(target);}
  }
- IEnumerator ParkNativeQA(){
-  try{
+ void CheckCarouselPose(Transform seat,string stage){
+  if(!galeHip||!galeFootL||!galeFootR||!galeHand||!galeLeftHand)throw new System.Exception("carousel rider bones missing");
+  V Local(Transform bone)=>seat.InverseTransformPoint(bone.position);
+  V hip=Local(galeHip),left=Local(galeFootL),right=Local(galeFootR);
+  V handL=Local(galeLeftHand),handR=Local(galeHand);
+  float reach=Min(handL.z,handR.z);
+  string hands=$"handL={handL.ToString("F3")} handR={handR.ToString("F3")}";
+  if(V.Distance(hip,new V(0,.76f,-.18f))>.025f||Min(left.z,right.z)<.15f||reach<.12f)
+   throw new System.Exception($"carousel pose {stage} hip={hip} feet={left},{right} reach={reach} {hands}");
+  for(int i=0;i<coasterHideRenderers.Length;i++){
+   var r=coasterHideRenderers[i];
+   if(r&&(r.forceRenderingOff!=(carouselRenderOff[i]||coasterFirst)||r.enabled!=coasterHideStates[i]))
+    throw new System.Exception("carousel visibility "+stage+" "+r.name);
+  }
+  Debug.Log($"PARK_CAROUSEL_POSE_PASS {stage} frame={Time.frameCount} hip={hip} feet={left},{right} reach={reach} {hands}");
+ }
+ IEnumerator ParkNativeChecks(){
    ParkProximity();if(!parkNear){CreateParkCoaster();parkNear=true;}
    hero.position=At(coasterBoard.x,coasterBoard.z);ParkProximity();
    if(!ParkCanBoard||!ParkWalkable(coasterBoard.x,coasterBoard.z)||!Free(47.65f,ParkGateZ)||!Free(48.4f,ParkGateZ))throw new System.Exception("Park access");
@@ -355,8 +393,12 @@ public partial class Pass {
    PositionCarousel(0);Debug.Log("PARK_CAROUSEL_TANGENT_PASS checks="+tangentChecks+" minimumDot="+tangentMin);
    // Actual exterior and face-level evidence; the ride test below still checks mounted POV.
    cam.fieldOfView=46;cam.transform.position=new V(58.2f,CapitalOrigin.y+3.7f,12.4f);cam.transform.LookAt(carouselCenter+V.up*(CapitalOrigin.y+3.0f));ParkEvidence("05-carousel-exterior");
-   cam.fieldOfView=43;cam.transform.position=new V(71.0f,CapitalOrigin.y+2.07f,27.5f);cam.transform.LookAt(carouselSeats[0].position+V.up*.66f);ParkEvidence("06-carousel-chariot-detail");
+   carouselChoice=0;
+   Transform chariot=carouselSeats[carouselChoice];
    cam.fieldOfView=48;
+   // Give each change of pose and visibility its own skinning frame. Camera.Render
+   // calls made in the same frame can otherwise reuse the stationary hero mesh.
+   yield return null;
    foreach(var id in new[]{ParkRide.Carousel,ParkRide.Drop,ParkRide.Wheel}){
     V p=OtherBoard(id);hero.position=At(p.x,p.z);
     if(!Free(p.x,p.z)||OtherNear!=id)throw new System.Exception("ride station "+id);
@@ -365,11 +407,34 @@ public partial class Pass {
     if(id==ParkRide.Drop&&Abs(dropHeight-30)>.001f)throw new System.Exception("drop height");
     if(id==ParkRide.Wheel&&(Abs(wheelCabins[0].up.y-1)>.01f||wheelCabins[0].position.y<CapitalOrigin.y+50))throw new System.Exception("wheel upright top");
     if(id==ParkRide.Carousel){
+     yield return null;
+     CheckCarouselPose(chariot,"third");
      if(carouselSeats.Length!=8||V.Dot(hero.forward,carouselSeats[carouselChoice].forward)<.9999f)throw new System.Exception("mounted passenger tangent");
      Debug.Log("PARK_CAROUSEL_RIDER_TANGENT_PASS");
     }
     ParkEvidence("03-"+id);
+    if(id==ParkRide.Carousel){
+     ToggleCoasterView();OtherPose(0);
+     yield return null;
+     if(!coasterFirst||V.Dot(cam.transform.forward,chariot.forward)<.999f)throw new System.Exception("carousel first-person view");
+     CheckCarouselPose(chariot,"first");
+     ParkEvidence("08-carousel-first-person");
+     ToggleCoasterView();OtherPose(0);
+     yield return null;
+     if(coasterFirst)throw new System.Exception("carousel third-person restore");
+     CheckCarouselPose(chariot,"restored");
+     ParkEvidence("09-carousel-third-person-restored");
+    }
     LeaveOtherRide();if(ParkRiding||V.Distance(hero.position,At(p.x,p.z))>.08f)throw new System.Exception("dismount "+id);
+    if(id==ParkRide.Carousel){
+     // Dismount resets the deck to phase zero. Shoot the empty car only after all rider views.
+     yield return null;
+     cam.fieldOfView=34;cam.transform.position=chariot.TransformPoint(new V(-.66f,1.03f,3.52f));
+     cam.transform.LookAt(chariot.TransformPoint(new V(0,.79f,1.06f)));ParkEvidence("06-carousel-chariot-detail");
+     cam.fieldOfView=32;cam.transform.position=chariot.TransformPoint(new V(-2.40f,1.61f,2.75f));
+     cam.transform.LookAt(chariot.TransformPoint(new V(0,.77f,.43f)));ParkEvidence("07-carousel-three-quarter");
+     cam.fieldOfView=48;
+    }
     Debug.Log("PARK_RIDE_PASS "+id);
    }
    // Move through the actual door using the standard movement controller.
@@ -383,7 +448,14 @@ public partial class Pass {
    if(InParkHouse)throw new System.Exception("Cottage exit");
    Debug.Log("PARK_COTTAGE_PASS");
    Debug.Log("PARK_NATIVE_QA_PASS");
-  }catch(System.Exception ex){Debug.LogError(ex);Application.Quit(1);yield break;}
+ }
+ IEnumerator ParkNativeQA(){
+  var checks=ParkNativeChecks();
+  while(true){
+   try{if(!checks.MoveNext())break;}
+   catch(System.Exception ex){Debug.LogError(ex);Application.Quit(1);yield break;}
+   yield return checks.Current;
+  }
   string frames=System.Environment.GetEnvironmentVariable("SKYPORT_PARK_RIDE_CAPTURE");
   if(!string.IsNullOrEmpty(frames))yield return StartCoroutine(ParkRideCapture(frames));
   yield return null;Application.Quit(0);
