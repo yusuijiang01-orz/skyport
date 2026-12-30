@@ -80,7 +80,24 @@ public partial class Pass {
   float drop=(.139f+.047f*wind-.089f*release+.033f*check+.01f*breathe+.065f*loaded)*weight;
   float pitch=(22+9*wind-20*release+5*rebound+2*breathe+8*loaded)*weight;
   float lean=0;
-  if(flash){
+  if(iaiCut>0){
+   float stride=IaiEase(-.155f,.026f,beat);
+   float stepSide=(iaiCut%2==0?1:-1)*(2*stride-1);
+   float windUp=Sin(PI*stride);
+   float body=1-unwind;
+   float side=Clamp(bladeYaw/110,-1,1);
+   float rise=iaiCut==1?stride:iaiCut==2?1-stride:0;
+   float low=iaiCut==1?windUp:iaiCut==2?stride:iaiCut==4?windUp:1-stride;
+   hips=(25*side+stepSide*6)*body;
+   twist=side*33*body;
+   pitch=(13+23*low-19*rise+6*rebound)*body;
+   drop=(.115f+.093f*low-.064f*rise)*weight;
+   drive=.5f+.5f*side;
+   lean=(.075f+.11f*low+.042f*windUp)*body;
+   pullback=0;
+   r+=f*(.267f*stepSide*body)+V.up*(.113f*windUp*(iaiCut%2==0?1:0));
+   l-=f*(.267f*stepSide*body)-V.up*(.113f*windUp*(iaiCut%2==1?1:0));
+  }else if(flash){
    float slide=IaiEase(.031f,.10f,t)*(1-IaiEase(.177f,.305f,t));
    float flurry=IaiEase(-.103f,-.027f,beat)*(1-IaiEase(.082f,.222f,exit));
    float finish=IaiEase(-.155f,-.055f,exit)*(1-IaiEase(.091f,.242f,exit));
@@ -147,6 +164,16 @@ public partial class Pass {
    iaiSaya.SetPositionAndRotation(mouth,sheath);
   }
  }
+ // Attack 1 ends at the start of the return cut. The four links each
+ // have a separate chamber, contact and follow-through (yaw, elevation).
+ static readonly float[] iaiGaps={0,.306f,.345f,.265f,.385f};
+ static readonly float[] iaiStrides={.41f,.62f,.85f,.37f,.92f};
+ static readonly float[] iaiStopsTime={.052f,.067f,.057f,.039f,.095f};
+ static readonly float[] iaiSlopes={.196f,-.78f,-.58f,.32f,.04f};
+ static readonly Vector2[] iaiWindups={new Vector2(-82,-14),new Vector2(78,-37),
+  new Vector2(-61,68),new Vector2(115,-12),new Vector2(-135,8)};
+ static readonly Vector2[] iaiEnds={new Vector2(112,17),new Vector2(-72,58),
+  new Vector2(96,-32),new Vector2(-105,29),new Vector2(143,5)};
  void PoseIai(){
   if(!iaiSteel||!galeHip)return;
   bool action=act==Act.Iai,burst=action&&iaiMove==IaiMove.Flash;
@@ -161,13 +188,24 @@ public partial class Pass {
   float pull=IaiEase(-.139f,-.061f,beat)*(1-IaiEase(.254f,IaiSeat,exit));
   float free=IaiEase(-.061f,-.024f,beat)*(1-IaiEase(.158f,.254f,exit));
   float follow=IaiEase(-.055f,.055f,beat);
-  float sweep=IaiEase(.102f,.241f,exit);
+  float sweep=IaiEase(.196f,.254f,exit);
   // Let the point lag the fist on the cut, then come back across the
   // front of the body. It must line up with the mouth before insertion.
   bool charged=iaiMove==IaiMove.Moon;
   float swing=beat<0?Lerp(charged?-94:-82,0,2*follow):Lerp(0,charged?128:112,2*follow-1);
   float yaw=Lerp(swing,-62,sweep);
   float tilt=Lerp(Lerp(charged?-24:-14,charged?28:17,follow),-7,sweep);
+  if(action&&iaiCut>0){
+   pull=1-IaiEase(.254f,IaiSeat,exit);
+   free=1-IaiEase(.196f,.254f,exit);
+   float span=iaiCut==4?.083f:iaiCut==3?.049f:.065f;
+   Vector2 wind=Vector2.Lerp(iaiEnds[iaiPreviousCut],iaiWindups[iaiCut],IaiEase(iaiLinkTime,iaiContact-span,t));
+   Vector2 contact=new Vector2(0,iaiCut==1?-9:iaiCut==2?9:0);
+   Vector2 blade=beat<0?Vector2.Lerp(wind,contact,2*IaiEase(-span,span,beat)):
+     Vector2.Lerp(contact,iaiEnds[iaiCut],2*IaiEase(-span,span,beat)-1);
+   yaw=Lerp(blade.x,-62,sweep);tilt=Lerp(blade.y,-7,sweep);
+   follow=InverseLerp(-85,95,yaw);
+  }
   if(!burst&&action)tilt+=Clamp01(IaiLiftHeight)*27*(1-sweep);
   if(burst){
    IaiStrokePose(t,out float strokeYaw,out float strokeTilt);
@@ -180,7 +218,7 @@ public partial class Pass {
   float gait=Moving?Sin(2*PI*current.t/Max(.01f,current.length)):0;
   V rest=new V(-.177f,.077f+.009f*gait,.107f+.019f*gait);
   V ready=new V(-.134f,.181f,.137f+.013f*IaiCharge*Sin(5.2f*t));
-  float settle=IaiEase(.014f,.097f,beat)*(1-IaiEase(.14f,.245f,exit));
+  float settle=(iaiCut>0?1:IaiEase(.014f,.097f,beat))*(1-IaiEase(.196f,.254f,exit));
   V backhand=new V(-.311f,.303f-.165f*settle,-.206f+.077f*settle);
   V socket=V.Lerp(V.Lerp(rest,ready,brace),backhand,pull);
   V mouth=galeHip.position+hero.TransformDirection(socket);

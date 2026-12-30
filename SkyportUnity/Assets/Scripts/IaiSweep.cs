@@ -21,7 +21,7 @@ public partial class Pass {
   Shader.SetGlobalFloat(iaiShadeId,shade);
  }
  void PaintIaiLighting(){
-  bool duel=act==Act.Iai&&iaiMove==IaiMove.Flash&&iaiMark!=null&&iaiMark.obj&&page==0;
+  bool duel=act==Act.Iai&&(iaiMove==IaiMove.Flash||iaiCut>=2)&&iaiMark!=null&&iaiMark.obj&&page==0;
   if(duel){
    V p=iaiMark.obj.position;
    Shader.SetGlobalVector(iaiDuelId,new Vector4(p.x,p.y,p.z,1));
@@ -104,9 +104,9 @@ public partial class Pass {
  void RecordIaiSweep(float before,float t){
   if(before==0)iaiDashOrigin=hero.position;
   bool rush=iaiMove==IaiMove.Flash;
-  int k=rush?IaiSwing(t):0;
+  int k=rush?IaiSwing(t):iaiCut;
   float beat=rush?iaiBeats[iaiSwings[k]]:iaiContact;
-  bool wide=rush?k==6:iaiMove==IaiMove.Moon;
+  bool wide=rush?k==6:iaiMove==IaiMove.Moon||k==4;
   float start=beat-(rush&&k!=0?.055f:.037f),end=beat+(wide?.076f:.062f);
   if(t<start||before>=end||t<=before)return;
   V v0=edgeBefore.tip-edgeBefore.Guard,v1=edgeNow.tip-edgeNow.Guard;
@@ -116,7 +116,7 @@ public partial class Pass {
    if(at<start||at>end)continue;
    V guard=V.Lerp(edgeBefore.Guard,edgeNow.Guard,u),ray=V.Slerp(v0,v1,u);
    float edge=IaiEase(start,start+.024f,at)*(1-IaiEase(end-.023f,end,at));
-   float boost=wide?.78f:rush?.54f:.32f;
+   float boost=wide?.78f:rush?.54f:k==0?.42f:.64f;
    V tip=guard+ray*(1+boost*(.78f+.22f*edge));
    tip.y=Max(tip.y,hero.position.y+.045f);
    iaiTrace[traceHead]=new BladeTrace{inner=guard+ray*.24f,tip=tip,t=at,weight=edge,swing=k};
@@ -135,7 +135,7 @@ public partial class Pass {
   for(int i=traceCount;i>0;i--){
    int index=(traceHead+iaiTrace.Length-i)%iaiTrace.Length;
    BladeTrace sample=iaiTrace[index],next=iaiTrace[(index+1)%iaiTrace.Length];
-   bool wide=rush?sample.swing==6:iaiMove==IaiMove.Moon;
+   bool wide=rush?sample.swing==6:iaiMove==IaiMove.Moon||sample.swing==4;
    float age=(current.t-sample.t)/(wide?.208f:rush?.123f:.137f);
    if(age>=1)continue;
    float q=sample.weight*(1-age*age);
@@ -170,7 +170,7 @@ public partial class Pass {
   if(act!=Act.Iai||QuietIai)return;
   bool flash=iaiMove==IaiMove.Flash;
   float t=current.t,beat=t-iaiContact;
-  if(flash&&iaiBlinkAt>=0&&t-iaiBlinkAt<.169f){
+  if(iaiBlinkAt>=0&&t-iaiBlinkAt<.169f){
    float fade=1-IaiEase(.012f,.169f,t-iaiBlinkAt);
    V route=Flat(iaiBlinkEnd-iaiDashOrigin).normalized;
    for(int k=0;k<5;k++){
@@ -183,7 +183,7 @@ public partial class Pass {
   }
   // A thin anticipation line at the mouth precedes the bright cutting edge.
   float line=IaiEase(-.145f,-.082f,beat)*(1-IaiEase(-.06f,-.007f,beat));
-  if(line<=0)return;
+  if(line<=0||iaiCut>0)return;
   V p=iaiSaya.position;
   float size=flash?2.06f:iaiMove==IaiMove.Moon?2.34f:.78f;
   for(int k=-1;k<=1;k+=2){

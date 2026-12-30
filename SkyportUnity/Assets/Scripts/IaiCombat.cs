@@ -12,7 +12,8 @@ public partial class Pass {
  static bool IaiAccent(int index)=>index==0||index==4||index==7||index==12;
  IaiMove iaiMove;
  float iaiContact,iaiFlashRequest,iaiDash,iaiGripStart,iaiCameraSide;
- int iaiBeat;
+ int iaiBeat,iaiCut,iaiPreviousCut;
+ float iaiLinkTime;
  bool iaiDashStopped,iaiMouse,iaiQueuedHold;
  V iaiFacing;
  Quaternion iaiTurnStart;
@@ -41,6 +42,22 @@ public partial class Pass {
   iaiFlashRequest=Max(0,iaiFlashRequest-dt);
   if(act!=Act.Iai){iaiGripStart=0;return;}
   float t=current.t;
+  if(iaiMove==IaiMove.Draw&&iaiFlashRequest<=0&&t>=iaiContact+.085f&&t<=iaiContact+.196f&&
+     (attackRequest>0||autoFight&&iaiDrawWave.hit&&!held)){
+   // The blade stays free. Each input consumes exactly one buffer slot.
+   iaiPreviousCut=iaiCut;
+   if(iaiCut==4){
+    // Rebase the clip clock at the end of each repeat. Do not replay
+    // the draw or leave traces dated in the future.
+    current.t=t=IaiTap+(t-iaiContact);iaiContact=IaiTap;
+    traceHead=traceCount=0;iaiBlinkAt=-1;iaiCut=0;
+   }
+   iaiLinkTime=t;
+   iaiCut++;iaiContact+=Max(iaiGaps[iaiCut],t-iaiContact+.16f);
+   attackRequest=0;iaiQueuedHold=iaiDashStopped=false;
+   if(iaiCut==2)PlanIaiBlink();
+   return;
+  }
   bool link=attackRequest>0||iaiFlashRequest>0;
   if(t>=IaiEnd||t>=IaiEnd-.045f&&(jumpRequest>0||rollRequest>0||direction.sqrMagnitude>.04f||link)){
    // Preserve the current grip when the next press is already queued.
@@ -92,7 +109,7 @@ public partial class Pass {
   iaiTurnStart=hero.rotation;
   iaiCameraSide=V.Dot(iaiFacing,View*V.right)<-.08f?-1:1;
   velocity=V.zero;chain=impacts=0;stance=0;attackRequest=iaiFlashRequest=0;
-  iaiBeat=0;iaiDash=0;iaiDashStopped=false;ClearIaiSweep();
+  iaiCut=iaiBeat=0;iaiBlinkAt=-1;iaiCrossed=false;iaiDash=0;iaiDashStopped=false;ClearIaiSweep();
   iaiMove=flash?IaiMove.Flash:held&&manual&&!counter?IaiMove.Moon:IaiMove.Draw;
   iaiContact=flash?iaiBeats[0]:iaiMove==IaiMove.Moon?IaiFull:IaiTap;
   if(flash){
@@ -150,9 +167,17 @@ public partial class Pass {
    iaiCameraLift=MoveTowards(iaiCameraLift,IaiLiftHeight,(after-before)*4.7f);
    StepIaiBlink(before,after);return;
   }
+  if(iaiCut==2){
+   iaiCrossed=false;
+   float blink=iaiContact-.102f;
+   if(before<blink&&after>=blink&&IaiTarget(iaiMark)){
+    CommitIaiBlink(0,after);
+    if(iaiCrossed)iaiDashStopped=true;
+   }
+  }
   if(iaiDashStopped)return;
   float Step(float a,float b)=>IaiEase(a,b,after)-IaiEase(a,b,before);
-  float delta=(iaiMove==IaiMove.Moon?.69f:.41f)*Step(iaiContact-.104f,iaiContact+.019f);
+  float delta=(iaiMove==IaiMove.Moon?.69f:iaiStrides[iaiCut])*Step(iaiContact-.104f,iaiContact+.019f);
   if(delta<=0)return;
   V start=hero.position;
   float allowed=IaiLimit(start,iaiFacing,delta);
@@ -202,13 +227,13 @@ public partial class Pass {
   if(act==Act.Iai){
    float t=current.t;
    bool flash=iaiMove==IaiMove.Flash;
-   if(!flash||!iaiCrossed)RecordIaiSweep(before,t);
+   if(!iaiCrossed)RecordIaiSweep(before,t);
    if(iaiMove==IaiMove.Moon&&before<.31f&&t>=.31f)Cue(18);
-   if(before<iaiContact-.126f&&t>=iaiContact-.126f&&!checking&&!probe)
+   if(iaiCut==0&&before<iaiContact-.126f&&t>=iaiContact-.126f&&!checking&&!probe)
     SampleSound(64,1,QuietIai?11:22);
    if(before<iaiContact-.059f&&t>=iaiContact-.059f){
-    BladeSound(iaiMove==IaiMove.Moon?3:2,false,false);
-    IaiGlint(iaiSaya.position,false);
+    BladeSound(iaiMove==IaiMove.Moon||iaiCut==4?3:iaiCut==3?1:2,false,false);
+    IaiGlint(iaiCut==0?iaiSaya.position:iaiSteel.TransformPoint(IaiTip),false);
    }
    if(flash){
     while(iaiBeat<iaiBeats.Length&&t>=iaiBeats[iaiBeat]){

@@ -50,11 +50,21 @@ public partial class Pass {
     side=enter*(1.12f+.52f*drift+.23f*finish)*iaiCameraSide;
     roll=enter*(-2.35f+3.87f*drift-4.1f*finish);
    }else{
-    float power=iaiMove==IaiMove.Moon?1:.29f;
+    float power=iaiMove==IaiMove.Moon?1:.42f+.13f*iaiCut;
     float enter=IaiEase(0,.145f,t)*IaiEase(-.37f,-.023f,end);
     push=.62f*enter*power;
     side=.42f*power*enter*iaiCameraSide;
     roll=-1.56f*power*enter;
+    if(iaiCut>0){
+     float arc=Sin(PI*IaiEase(-.206f,.20f,end))*(iaiCut%2==0?1:-1);
+     side+=.32f*arc;roll+=2.1f*arc;
+     // Open a side view before the crossing so the rising shell cannot
+     // cover the returning hand. Ease out during the final sweep.
+     float orbitIn=iaiCut==1?IaiEase(-.15f,.14f,end):1;
+     float orbitOut=iaiCut==4?1-IaiEase(-.26f,.09f,end):1;
+     side+=.69f*iaiCameraSide*orbitIn*orbitOut;
+     push+=.10f*orbitIn*orbitOut;
+    }
    }
    // Shift the framing towards the duel without taking aim away from the player.
    float scale=release*(MineFocused?1:.55f);

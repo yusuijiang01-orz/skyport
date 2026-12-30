@@ -9,7 +9,7 @@ public partial class Pass {
  // Ordinary opponents only. A committed attack, an existing launcher,
  // a projectile in flight or an armoured rig retains its own combat rules.
  bool IaiLaunch(Mob m,IaiMove move,bool heavy,V forward){
-  if(move==IaiMove.Draw&&!m.iaiFlight||m.spitter||m.spinLift||m.statueRig!=null||m.bossRig!=null||
+  if(move==IaiMove.Draw&&iaiDrawWave.cut!=1&&!m.iaiFlight||m.spitter||m.spinLift||m.statueRig!=null||m.bossRig!=null||
      m.maxHp>5||m.windup>0||m.crawlerStrike>0||m.crawlerLaunch&&!m.iaiFlight)return false;
   if(m.hp<=0&&m.crawlerRig==null)return false;
   bool moon=move==IaiMove.Moon;
@@ -25,7 +25,7 @@ public partial class Pass {
    // The longer return after a draw/finisher gives time to seat and redraw.
    bool link=heavy||move!=IaiMove.Flash;
    m.iaiHang=link?.43f:.105f;
-   if(link)m.vy=Clamp(1.72f+(1-m.air)*2.24f,.8f,3.7f);
+   if(link)m.vy=Clamp(1.72f+(1-m.air)*2.9f,.24f,3.7f);
    else if(m.air>.57f||m.vy<=0)m.vy=Clamp(.76f+(1-m.air)*4.6f,-.65f,2.7f);
    if(heavy)m.iaiKnock=forward*.18f;
   }

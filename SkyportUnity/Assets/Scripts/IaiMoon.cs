@@ -13,6 +13,7 @@ public partial class Pass {
   public readonly HashSet<Mob> victims=new HashSet<Mob>();
   public V origin,forward,right;
   public float travel,fade,age,lastRow,elevation;
+  public int cut;
   public int first,last,row,rows;
   public bool live,hit;
   public float Range=>full?10.8f:3.35f;
@@ -36,7 +37,7 @@ public partial class Pass {
  readonly IaiWave iaiDrawWave=new IaiWave(false),iaiFullWave=new IaiWave(true);
  bool iaiMoonLive=>iaiDrawWave.live||iaiFullWave.live;
  void LaunchMoon(IaiWave w){
-  w.Clear();w.origin=hero.position;w.forward=iaiFacing;w.right=V.Cross(V.up,w.forward);w.live=true;
+  w.Clear();w.cut=w.full?0:iaiCut;w.origin=hero.position;w.forward=iaiFacing;w.right=V.Cross(V.up,w.forward);w.live=true;
   if(w.full)Cue(9);
   w.elevation=Clamp(IaiLiftHeight-.25f,0,.91f);
   for(int i=0;i<MoonRibs;i++)w.front[i]=w.origin+V.up*(.74f+w.elevation);
@@ -54,7 +55,7 @@ public partial class Pass {
   V p=w.origin+w.forward*along+w.right*((w.full?1.51f:.855f)*width*u);
   if(ContinuousMine)p.y=MineGroundWorld(p);
   else if(!InQuarry&&!CapitalExploring)p.y=At(p.x,p.z).y;
-  p.y+=.74f+w.elevation+(w.full?.118f:.041f)*Sin(PI*w.travel/w.Range)+(w.full?.391f:.196f)*width*u;
+  p.y+=.74f+w.elevation+(w.full?.118f:.041f)*Sin(PI*w.travel/w.Range)+(w.full?.391f:iaiSlopes[w.cut])*width*u;
   return p;
  }
  void MoonContact(IaiWave w,Mob m,V at){
@@ -63,7 +64,7 @@ public partial class Pass {
   if(!w.hit){
    w.hit=true;
    if(!w.full)Katana.intent=Min(IntentMax,Katana.intent+1);
-   IaiImpact(w.full?3:2,w.full?.081f:.048f,w.full?.33f:.15f);
+   IaiImpact(w.full||w.cut==4?3:2,w.full?.081f:iaiStopsTime[w.cut],w.full?.33f:Atan(iaiSlopes[w.cut]*2));
   }
   if(m.hp==0)FinishSwordKill(m,w.forward);
  }

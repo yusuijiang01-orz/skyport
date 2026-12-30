@@ -10,10 +10,14 @@ public partial class Pass {
   PreviewAssert(checking&&!shared&&SkyportLocalQAAllowed()!=0,"Offline editor only");
   foreach(int hz in new[]{15,30,60,120}){
    CheckIaiCast(IaiMove.Draw,hz);
+   CheckIaiCast(IaiMove.Draw,hz,follow:true);
+   CheckIaiCast(IaiMove.Draw,hz,follow:true,repeat:true);
    CheckIaiCast(IaiMove.Moon,hz);
    CheckIaiCast(IaiMove.Flash,hz);
    CheckIaiCast(IaiMove.Flash,hz,follow:true);
   }
+  CheckIaiCast(IaiMove.Draw,60,follow:true,ordinary:true);
+  CheckIaiCast(IaiMove.Draw,60,follow:true,timed:true);
   CheckIaiCast(IaiMove.Flash,60,quiet:true);
   CheckIaiCast(IaiMove.Flash,60,miss:true);
   CheckIaiCast(IaiMove.Flash,60,ordinary:true);
@@ -28,7 +32,7 @@ public partial class Pass {
   CheckIaiWall();
   EquipWeapon("");
   PreviewAssert(!UsingIai&&Shader.GetGlobalFloat(iaiShadeId)==0&&Shader.GetGlobalVector(iaiKeyId).w==0,"Residual katana light");
-  Debug.Log("IAI_PASS 22 casts, wall, cancel and unequip");
+  Debug.Log("IAI_PASS 32 casts, wall, cancel and unequip");
  }
  void CheckIaiWall(){
   V p=hero.position;
@@ -49,7 +53,7 @@ public partial class Pass {
   }
   throw new System.InvalidOperationException("No blocked crossing found in entrance cave");
  }
- void CheckIaiCast(IaiMove move,int hz,bool quiet=false,bool miss=false,bool earlyRelease=false,bool ordinary=false,bool armor=false,bool follow=false){
+ void CheckIaiCast(IaiMove move,int hz,bool quiet=false,bool miss=false,bool earlyRelease=false,bool ordinary=false,bool armor=false,bool follow=false,bool repeat=false,bool timed=false){
   if(InQuarry)ExitQuarry("Next test");
   Katana.equipped=IaiId;Katana.reduceEffects=quiet;
   bool rush=move==IaiMove.Flash,full=move==IaiMove.Moon;
@@ -60,7 +64,7 @@ public partial class Pass {
   if(!ordinary&&!armor)target.hp=100;
   int initialHp=target.hp;
   foreach(var m in quarryEnemies){m.stun=12;m.cool=99;m.shove=V.zero;}
-  if(ordinary&&rush){target.stun=0;target.cool=.7f;}
+  if(ordinary&&(rush||follow)){target.stun=0;target.cool=.7f;}
   if(!rush)hero.position=NaturalEncounterPoint(target.obj.position-hero.forward*1.42f);
   if(miss)hero.rotation=Quaternion.LookRotation(-hero.forward);
   orbit=hero.eulerAngles.y-32;
@@ -70,22 +74,24 @@ public partial class Pass {
   if(rush)RequestFlash();else Strike();
   bool flashSeen=false,tilted=false,released=false,stagger=false;
   float peak=0,maxTurn=0,low=fov,high=fov,maxStep=0;
-  int inputs=0,passes=0;
-  int frames=CeilToInt((full?4:follow?6.6f:rush?2.8f:earlyRelease?1.7f:1.05f)*hz);
+  int inputs=0,passes=0,links=rush?5:ordinary?2:repeat?12:4;
+  int frames=CeilToInt((full?4:repeat?7.5f:follow?6.6f:rush?2.8f:earlyRelease?1.7f:1.05f)*hz);
   for(int i=0;i<frames;i++){
    V from=hero.position;
-   if(follow&&inputs<5&&target.hp==83-inputs&&act==Act.Iai&&current.t>=IaiEnd-.19f){
+   // Fixed time button presses independent of damage and contact timing.
+   if(timed&&inputs<4&&time>=.27f+.35f*inputs){Strike();inputs++;}
+   if(!timed&&follow&&inputs<links&&target.hp==(rush?83:initialHp-1)-inputs&&act==Act.Iai&&current.t>=(iaiMove==IaiMove.Flash?IaiFinal+.15f:iaiContact+.04f)){
     Strike();inputs++;
    }
    time+=dt;iaiDelta=0;Meter(dt);
-   Tick(dt,Vector2.zero,full&&!released||earlyRelease&&time<.58f,true);
+   Tick(dt,Vector2.zero,full&&!released||earlyRelease&&time<.58f||timed&&time<.085f,true);
    if(full&&current.t>=IaiFull)released=true;
    Follow();PaintIaiLight();TickImpactVfx(iaiDelta);
    peak=Max(peak,target.air);
    maxStep=Max(maxStep,Flat(hero.position-from).magnitude);
    if(Flat(hero.position-from).magnitude>1.7f&&
       V.Dot(Flat(from-target.obj.position),Flat(hero.position-target.obj.position))<0)passes++;
-   if(follow&&target.hp<100&&target.hp>78)PreviewAssert(target.iaiFlight,"Air combo dropped at "+target.hp);
+   if(follow&&target.hp<(rush?100:initialHp-1)&&target.hp>(rush?78:initialHp-1-links))PreviewAssert(target.iaiFlight,"Air combo dropped at "+target.hp);
    IaiLensIn(cam);low=Min(low,cam.fieldOfView);high=Max(high,cam.fieldOfView);IaiLensOut(cam);
    stagger|=target.iaiFlight&&target.stun>0&&target.hp>0;
    PreviewAssert(orbit==yaw&&cam.fieldOfView==fov,"Player view changed");
@@ -99,15 +105,16 @@ public partial class Pass {
   Debug.Log($"IAI_CAST {id} hp={target.hp} maxStep={maxStep:F3} crosses={passes} peak={peak:F3} turn={maxTurn:F1} lens={low:F2}/{high:F2}");
   PreviewAssert(act==Act.Idle&&iaiMove==(follow?IaiMove.Draw:move)&&!iaiLightActive&&!iaiMoonLive&&freeze<=0,"Recovery "+id);
   PreviewAssert(!rush||follow||iaiBeat==13,"Dropped beat "+id);
-  PreviewAssert(target.hp==(miss||armor?initialHp:ordinary?0:follow?78:rush?83:full?96:99)&&Katana.intent==(follow?5:rush||full?0:1),"Damage or intent "+id);
-  PreviewAssert(maxStep<=(rush?5.1f:full?.691f:.411f)&&maxStep>0,"Travel "+id);
-  if(rush&&!miss&&!armor)PreviewAssert(passes==(ordinary?2:4),"Wrong crossing count "+id);
+  PreviewAssert(target.hp==(miss||armor?initialHp:ordinary?0:follow?(rush?78:initialHp-1-links):rush?83:full?96:99)&&Katana.intent==(follow?(rush?5:links+1):rush||full?0:1),"Damage or intent "+id);
+  PreviewAssert(maxStep<=(rush||follow?5.1f:full?.691f:.411f)&&maxStep>0,"Travel "+id);
+  if(follow)PreviewAssert(iaiCut==(ordinary?2:4)&&passes==(rush?5:repeat?3:1),"Missing combo "+id);
+  else if(rush&&!miss&&!armor)PreviewAssert(passes==(ordinary?2:4),"Wrong crossing count "+id);
   PreviewAssert(flashSeen?low<fov&&high>fov:low==fov&&high==fov,"Iris pulse "+id);
   PreviewAssert(flashSeen==(!quiet&&!miss&&!armor)&&(!rush||tilted!=quiet),"Camera feedback "+id);
   PreviewAssert(Quaternion.Angle(cam.transform.rotation,rotation)<.1f,"Camera did not return "+id);
   PreviewAssert(target.air==0&&!target.iaiFlight&&!target.crawlerLaunch,"Did not land "+id);
-  if(ordinary&&rush)PreviewAssert(stagger&&target.down>0,"Missing launch or defeat "+id);
-  PreviewAssert((peak>(ordinary?.4f:.70f))==((full||rush)&&!miss&&!armor),"Air trajectory "+id);
+  if(ordinary&&(rush||follow))PreviewAssert(stagger&&target.down>0,"Missing launch or defeat "+id);
+  PreviewAssert((peak>(ordinary?.4f:.70f))==((full||rush||follow)&&!miss&&!armor),"Air trajectory "+id);
  }
 }
 #endif

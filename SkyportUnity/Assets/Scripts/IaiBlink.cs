@@ -45,6 +45,9 @@ public partial class Pass {
   int index=0;
   while(index<iaiWarps.Length&&before>=iaiWarps[index])index++;
   if(index==iaiWarps.Length||after<iaiWarps[index])return;
+  CommitIaiBlink(index,after);
+ }
+ void CommitIaiBlink(int index,float after){
   V start=hero.position;
   bool marked=IaiTarget(iaiMark);
   if(index>0&&(!marked||iaiBlinks==0))return;
@@ -92,7 +95,11 @@ public partial class Pass {
  // Track a continuous point near the duel, not the discontinuous root.
  // This also keeps reduced-motion mode from jumping across the arena.
  V IaiFrameOffset(){
-  if(!UsingIai||act!=Act.Iai||iaiMove!=IaiMove.Flash)return V.zero;
+  if(!UsingIai||act!=Act.Iai)return V.zero;
+  if(iaiMove!=IaiMove.Flash){
+   if(iaiCut<2||iaiBlinkAt<0)return V.zero;
+   return (iaiDashOrigin-iaiBlinkEnd)*(1-IaiEase(0,.31f,current.t-iaiBlinkAt));
+  }
   float t=current.t;
   V center=V.Lerp(iaiStartPoint,iaiDuelCenter,IaiEase(.008f,.226f,t));
   return (center-hero.position)*(1-IaiEase(IaiFinal+.042f,IaiFinal+.391f,t));
