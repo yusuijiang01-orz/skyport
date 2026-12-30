@@ -7,12 +7,16 @@ using V=UnityEngine.Vector3;
 public partial class Pass {
  // The park connects physically to the east side of the existing bridge.
  const float ParkGateZ=-20f, ParkWest=48.0f,ParkEast=85f,ParkSouth=-28f,ParkNorth=42f;
- static bool ParkSurface(float x,float z)=> (x>=ParkWest&&x<=ParkEast&&z>=ParkSouth&&z<=ParkNorth)||
+ const float WheelWest=33,WheelSouth=15,WheelNorth=27;
+ static bool WheelPier(float x,float z)=>x>=WheelWest&&x<=ParkWest&&z>=WheelSouth&&z<=WheelNorth;
+ static bool ParkSurface(float x,float z)=>WheelPier(x,z)|| (x>=ParkWest&&x<=ParkEast&&z>=ParkSouth&&z<=ParkNorth)||
   (x>=47.55f&&x<ParkWest&&Abs(z-ParkGateZ)<2.5f);
  static float ParkHeight(float x,float z)=>CapitalOrigin.y+ParkHill(x,z);
  static bool ParkWalkable(float x,float z){
   if(!ParkSurface(x,z))return false;
-  if(x<ParkWest+.28f&&Abs(z-ParkGateZ)>2.15f)return false;
+  if(x<ParkWest+.28f&&Abs(z-ParkGateZ)>2.15f){
+   if(x<WheelWest+.32f||z<WheelSouth+.32f||z>WheelNorth-.32f)return false;
+  }
   if(x>ParkEast-.30f||z<ParkSouth+.30f||z>ParkNorth-.30f)return false;
   // Track station is separate from the pedestrian platform; the rail support
   // feet and the other attraction footprints are kept outside walk lanes.
@@ -56,7 +60,7 @@ public partial class Pass {
  void ParkProximity(){
   if(!hero||parkRoot==null)return;
   var p=hero.position;
-  bool close=CoasterRiding||!InQuarry&&!CapitalExploring&&(p.x-54)*(p.x-54)+(p.z+12)*(p.z+12)<62*62;
+  bool close=ParkRiding||!InQuarry&&!CapitalExploring&&(p.x-54)*(p.x-54)+(p.z+12)*(p.z+12)<62*62;
   if(close&&!parkNear){CreateParkCoaster();CreateOtherAttractions();parkNear=true;}
   if(parkRoot.gameObject.activeSelf!=close)parkRoot.gameObject.SetActive(close);
  }
@@ -79,7 +83,22 @@ public partial class Pass {
    for(int i=0;i<=n;i++){V p=V.Lerp(a,b,i/(float)n);deck.Block(p+V.up*.5f,new V(.16f,1,.16f),dark);deck.RoundProp(p+V.up*1.07f,V.one*.13f,golden,8);}
   }
   Rail(new V(ParkWest,h,ParkSouth),new V(ParkWest,h,ParkGateZ-2.5f));
-  Rail(new V(ParkWest,h,ParkGateZ+2.5f),new V(ParkWest,h,ParkNorth));
+  Rail(new V(ParkWest,h,ParkGateZ+2.5f),new V(ParkWest,h,WheelSouth));
+  Rail(new V(ParkWest,h,WheelNorth),new V(ParkWest,h,ParkNorth));
+  // Independent observation pier, flush with the promenade over the whole opening.
+  float mx=(WheelWest+ParkWest)*.5f;
+  deck.Block(new V(mx,h-.27f,wheelCenter.z),new V(ParkWest-WheelWest,.48f,WheelNorth-WheelSouth),dark);
+  for(int i=0;i<40;i++)
+   deck.Block(new V(mx,h-.02f,WheelSouth+(i+.5f)*.3f),new V(ParkWest-WheelWest,.062f,.293f),wood*(.89f+.045f*(i%4)));
+  Rail(new V(WheelWest,h,WheelSouth),new V(WheelWest,h,WheelNorth));
+  foreach(float z in new[]{WheelNorth,WheelSouth}){
+   Rail(new V(WheelWest,h,z),new V(ParkWest,h,z));
+   for(int i=0;i<5;i++){
+    V post=new V(WheelWest+.35f+i*3.55f,h,z+Sign(wheelCenter.z-z)*.32f);
+    deck.PropPipe(post-V.up*3.4f,post,.26f,.22f,dark,12);
+    deck.PropPipe(post-V.up*.42f,post-V.up*.24f,.265f,.265f,golden,12);
+   }
+  }
   Rail(new V(ParkWest,h,ParkSouth),new V(54.7f,h,ParkSouth));
   Rail(new V(57.4f,h,ParkSouth),new V(ParkEast,h,ParkSouth));
   Rail(new V(ParkEast,h,ParkSouth),new V(ParkEast,h,ParkNorth));
@@ -446,17 +465,27 @@ public partial class Pass {
    hero.position=At(coasterBoard.x,coasterBoard.z);ParkProximity();
    if(!ParkCanBoard||!ParkWalkable(coasterBoard.x,coasterBoard.z)||!Free(47.65f,ParkGateZ)||!Free(48.4f,ParkGateZ))throw new System.Exception("Park access");
    const float gridStep=.25f;
-   int nx=149,nz=279;var seen=new bool[nx*nz];var queue=new System.Collections.Generic.Queue<int>();
-   int Cell(V v)=>Clamp(RoundToInt((v.x-ParkWest)/gridStep),0,nx-1)+Clamp(RoundToInt((v.z-ParkSouth)/gridStep),0,nz-1)*nx;
+   int nx=RoundToInt((ParkEast-WheelWest)/gridStep)+1,nz=279;var seen=new bool[nx*nz];var queue=new System.Collections.Generic.Queue<int>();
+   int Cell(V v)=>Clamp(RoundToInt((v.x-WheelWest)/gridStep),0,nx-1)+Clamp(RoundToInt((v.z-ParkSouth)/gridStep),0,nz-1)*nx;
    int origin=Cell(new V(48.35f,0,ParkGateZ));seen[origin]=true;queue.Enqueue(origin);
    while(queue.Count>0){int n=queue.Dequeue();int cx=n%nx,cz=n/nx;
     foreach(var d in new[]{new Vector2Int(-1,0),new Vector2Int(1,0),new Vector2Int(0,-1),new Vector2Int(0,1)}){
      int x=cx+d.x,z=cz+d.y;if(x<0||x>=nx||z<0||z>=nz)continue;int k=x+z*nx;
-     if(seen[k]||!Free(ParkWest+x*gridStep,ParkSouth+z*gridStep))continue;
+     if(seen[k]||!Free(WheelWest+x*gridStep,ParkSouth+z*gridStep))continue;
      seen[k]=true;queue.Enqueue(k);
     }
    }
    foreach(V p in new[]{coasterBoard,carouselBoard,dropBoard,wheelBoard,new V(78,0,-1)})if(!seen[Cell(p)])throw new System.Exception("unreachable park venue "+p);
+   // Swept volume of the wheel (including cabins and its axle) vs the full train path.
+   float wheelGap=float.PositiveInfinity;
+   for(float d=0;d<coasterTrack.Length;d+=.25f){
+    V p=coasterTrack.Point(d)-wheelCenter-V.up*(CapitalOrigin.y+WheelAxle);
+    float lateral=Max(0,Abs(p.x)-2.25f);
+    float radial=Max(0,new Vector2(p.y,p.z).magnitude-WheelRadius-2.2f);
+    wheelGap=Min(wheelGap,Sqrt(lateral*lateral+radial*radial)-2.6f);
+   }
+   if(wheelGap<6)throw new System.Exception("Wheel and rail clearance "+wheelGap);
+   Debug.Log("PARK_WHEEL_CLEARANCE_PASS margin="+wheelGap);
    int tris=0,verts=0;var meshes=parkRoot.GetComponentsInChildren<MeshFilter>(true);foreach(var m in meshes){verts+=m.sharedMesh.vertexCount;tris+=(int)m.sharedMesh.GetIndexCount(0)/3;}
    Debug.Log("PARK_ASSET_BUDGET meshes="+meshes.Length+" triangles="+tris+" vertices="+verts);
    Debug.Log("PARK_WALKABLE_PASS "+System.Array.FindAll(seen,b=>b).Length+" connected cells");
@@ -484,6 +513,8 @@ public partial class Pass {
    Debug.Log("PARK_MOTION_PASS seconds="+motion.Age+" maxKmH="+max*3.6f);
    TownTime();
    cam.fieldOfView=55;cam.transform.position=new V(23,CapitalOrigin.y+40,-62);cam.transform.LookAt(new V(65,CapitalOrigin.y+21,7));ParkEvidence("01-park-overview");cam.fieldOfView=48;
+   cam.fieldOfView=54;cam.transform.position=new V(5,CapitalOrigin.y+37,-45);
+   cam.transform.LookAt(new V(50,CapitalOrigin.y+21,17));ParkEvidence("18-wheel-pier");cam.fieldOfView=48;
    if(!BoardCoaster())throw new System.Exception("Board failed");
    foreach(var bar in coasterRestraints)bar.localRotation=Quaternion.identity;
    void Seek(float s){
