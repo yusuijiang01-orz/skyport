@@ -42,7 +42,7 @@ public partial class Pass {
   bool present=false;
   for(int i=0;i<count;i++){
    var t=Input.GetTouch(i);
-   if(t.phase==TouchPhase.Began&&(AtlasHit(MapTouch(t.position))||WorkHit(MapTouch(t.position))||AtFishingSpot&&FishTouch(MapTouch(t.position))))continue;
+   if(t.phase==TouchPhase.Began&&(ParkHit(MapTouch(t.position))||AtlasHit(MapTouch(t.position))||WorkHit(MapTouch(t.position))||AtFishingSpot&&FishTouch(MapTouch(t.position))))continue;
    if(t.fingerId==moveFinger||t.fingerId==attackFinger||t.fingerId==hotbarFinger)continue;
    Vector2 q=(t.position-new Vector2(padL,padB))/scale;
    if(t.phase==TouchPhase.Began)BeginLook(t.fingerId,q);

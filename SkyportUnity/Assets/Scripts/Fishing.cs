@@ -185,7 +185,7 @@ public partial class Pass {
    if(!Safe&&ActiveEnemies!=null)foreach(var m in ActiveEnemies)
     if(m!=null&&m.obj&&m.obj.gameObject.activeInHierarchy&&m.hp>0&&m.down<=0&&(m.obj.position-hero.position).sqrMagnitude<25)return false;
    if(FishingActive||bucketMenu)return true;
-   if(CurrentIsle>=0||FerryAloft)return false;
+   if(CurrentIsle>=0||FerryAloft||InParkHouse)return false;
    if(fishAimFrame!=Time.frameCount||(hero.position-fishAimRoot).sqrMagnitude>.00001f){
     fishAimFrame=Time.frameCount;fishAimRoot=hero.position;
     fishAimValid=FindFishingAim(hero.position,hero.forward,out fishAimNear,out fishAimFar);

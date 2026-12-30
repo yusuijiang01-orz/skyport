@@ -76,7 +76,7 @@ public partial class Pass {
     float rush=ContactTime(next,false)-(next==3?.122f:.085f);
     if(before<rush&&current.t>=rush)BladeSound(next,false,false);
    }
-   if(impacts<3&&current.t>=(impacts==0?7:impacts==1?21:47)/30f){impacts++;swingId++;ManualTrace("contact",impacts);}
+   if(impacts<3&&current.t>=(impacts==0?7:impacts==1?21:47)/30f){impacts++;swingId++;ManualTrace("contact",impacts);if(simulate&&InParkHouse)CottageCut();}
    if(simulate&&impacts>0&&current.t<=(impacts==1?11:impacts==2?25:52)/30f)Sweep();
    return;
   }

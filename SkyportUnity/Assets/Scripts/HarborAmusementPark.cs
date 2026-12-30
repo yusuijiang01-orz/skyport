@@ -217,6 +217,8 @@ public partial class Pass {
   }
   for(float d=4;d<path.Length;d+=8.4f){
    V high=path.Point(d);bool crossing=false;
+   // Span the cottage and its porch instead of planting columns in the walls.
+   if(Flat(high-houseCenter).sqrMagnitude<6.7f*6.7f)continue;
    for(float other=0;other<path.Length;other+=1.2f){
     V low=path.Point(other);
     if(low.y<high.y-4&&Flat(low-high).sqrMagnitude<12.25f){crossing=true;break;}
@@ -224,6 +226,14 @@ public partial class Pass {
    if(crossing)continue;
    if(Abs(d-path.Pivot)<9||d>=path.Takeoff-4&&d<=path.Landing+4)continue;
    Support(d);
+  }
+  float spanStart=path.CottageSpanStart,spanEnd=path.CottageSpanEnd;
+  Support(spanStart);Support(spanEnd);
+  for(int i=0;i<16;i++){
+   float d=Lerp(spanStart,spanEnd,i/16f),e=Lerp(spanStart,spanEnd,(i+1)/16f);
+   V Joint(float at,float depth)=>path.Point(at)-path.Frame(at)*V.up*depth;
+   supports.Beam(Joint(d,1.07f),Joint(e,1.07f),.154f,dark);
+   supports.Beam(Joint(d,i%2==0?.33f:1.07f),Joint(e,i%2==0?1.07f:.33f),.102f,golden);
   }
   Support(left-.35f);Support(right+.35f);Support(path.Takeoff,true);Support(path.Landing,true);
   rails.Finish("Seamless paired steel rails",coasterRoot,parkMetal);
@@ -421,7 +431,8 @@ public partial class Pass {
   coasterClick=gameObject.AddComponent<AudioSource>();coasterClick.playOnAwake=false;
  }
  void ParkHud(){
-  Box(new Rect(W/2-191,70,382,51),night,20);Text("星愿欢乐港",W/2-191,95,24,cream,true,382);
+  if(!InParkHouse)Box(new Rect(W/2-191,70,382,51),night,20);
+  if(!InParkHouse)Text("星愿欢乐港",W/2-191,95,24,cream,true,382);
   BridgeControls();
   if(ParkCanBoard&&PortAction(ParkBoardButton,Handheld?"乘坐过山车":"F  乘坐过山车"))BoardCoaster();else OtherParkHud();
  }
@@ -436,12 +447,14 @@ public partial class Pass {
  #if UNITY_STANDALONE && DEVELOPMENT_BUILD && !UNITY_EDITOR
  void ParkEvidence(string name){
   string folder=System.Environment.GetEnvironmentVariable("SKYPORT_PARK_QA_OUT");if(string.IsNullOrEmpty(folder))return;
+  bool video=name.StartsWith("winter-");
+  if(video)folder=System.IO.Path.Combine(folder,"Reel");
   System.IO.Directory.CreateDirectory(folder);
   var old=cam.targetTexture;var prev=RenderTexture.active;
   var target=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32);
   try{cam.targetTexture=target;cam.Render();RenderTexture.active=target;
    var tex=new Texture2D(1280,720,TextureFormat.RGB24,false);tex.ReadPixels(new Rect(0,0,1280,720),0,0);tex.Apply();
-   System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder,name+".png"),tex.EncodeToPNG());Destroy(tex);
+   System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder,name+(video?".jpg":".png")),video?tex.EncodeToJPG(94):tex.EncodeToPNG());Destroy(tex);
   }finally{cam.targetTexture=old;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(target);}
  }
  void CheckCarouselPose(Transform seat,string stage){
@@ -486,6 +499,8 @@ public partial class Pass {
    }
    if(wheelGap<6)throw new System.Exception("Wheel and rail clearance "+wheelGap);
    Debug.Log("PARK_WHEEL_CLEARANCE_PASS margin="+wheelGap);
+   foreach(var foot in parkFeet)if(Flat(foot-houseCenter).sqrMagnitude<5.4f*5.4f)
+    throw new System.Exception("Foot on cottage hill "+foot);
    int tris=0,verts=0;var meshes=parkRoot.GetComponentsInChildren<MeshFilter>(true);foreach(var m in meshes){verts+=m.sharedMesh.vertexCount;tris+=(int)m.sharedMesh.GetIndexCount(0)/3;}
    Debug.Log("PARK_ASSET_BUDGET meshes="+meshes.Length+" triangles="+tris+" vertices="+verts);
    Debug.Log("PARK_WALKABLE_PASS "+System.Array.FindAll(seen,b=>b).Length+" connected cells");
@@ -624,14 +639,104 @@ public partial class Pass {
     Debug.Log("PARK_RIDE_PASS "+id);
    }
    // Move through the actual door using the standard movement controller.
-   hero.position=At(74.6f,-1);hero.rotation=Quaternion.LookRotation(V.right);
+   hero.position=At(71.3f,-1);hero.rotation=Quaternion.LookRotation(V.right);
+   V roomOrigin=parkInterior.position;
+   void HouseShot(string name,V eye,V target,float fov){
+    cam.fieldOfView=fov;cam.transform.position=roomOrigin+eye;
+    cam.transform.LookAt(roomOrigin+target);ParkEvidence(name);
+   }
+   // Optional walkthrough, recorded frame-by-frame from the live test scene.
+   bool reel=System.Environment.GetEnvironmentVariable("SKYPORT_COTTAGE_REEL")=="1";
+   int frame=0;
+   System.Collections.IEnumerable Dolly(V from,V to,V aim,V end,float fov){
+    if(!reel)yield break;
+    int original=Time.captureFramerate;Time.captureFramerate=24;
+    for(int i=0;i<90;i++){
+     float t=SmoothStep(0,1,i/89f);
+     ParkDecorTick(1/24f);
+     if(carried!=null){Sample(1/24f,1);HoldParcel();}
+     HouseShot("winter-"+(frame++).ToString("D04"),V.Lerp(from,to,t),V.Lerp(aim,end,t),fov);
+     yield return null;
+    }
+    Time.captureFramerate=original;
+   }
+   ParkDecorTick(.1f);
+   HouseShot("19-snow-hill",new V(-10.2f,3.04f,5.33f),new V(0,1.66f,0),49);
+   foreach(var step in Dolly(new V(-11.1f,3.39f,5.23f),new V(-9.36f,2.09f,1.21f),new V(-1.3f,1.54f,0),new V(-2,1.94f,0),49))yield return step;
+   hero.position=At(74.6f,-1);
+   for(int i=0;i<20;i++)ParkDecorTick(.025f);
+   if(doorOpen<.99f)throw new System.Exception("Door did not open");
    for(int i=0;i<35;i++)TravelBy(V.right*.10f);
    if(!InParkHouse||hero.position.x<77.75f)throw new System.Exception("Cottage door passage");
    if(Free(75.86f,-2.5f))throw new System.Exception("Cottage wall collision");
-   ParkDecorTick(0);cam.transform.position=new V(77.15f,CapitalOrigin.y+HousePlateau+1.85f,-.62f);cam.transform.LookAt(new V(81.1f,CapitalOrigin.y+HousePlateau+1.15f,.3f));
-   ParkEvidence("04-cottage-interior");
+   ParkDecorTick(.02f);
+   V entry=hero.position;
+   float beforeYaw=orbit;
+   orbit=90;cam.fieldOfView=48;
+   hero.position=At(76.44f,-1);Sample(.02f,1);ParkHouseCamera(hero.position);ParkEvidence("24-threshold");
+   hero.position=entry;Sample(.02f,1);ParkHouseCamera(hero.position);ParkEvidence("25-in-play");
+   orbit=beforeYaw;
+   hero.position=At(76.46f,-2.15f);
+   HouseShot("04-cottage-interior",new V(-2.245f,1.56f,.22f),new V(2.07f,1.39f,.17f),42);
+   HouseShot("20-mantel",new V(-.17f,1.48f,-.52f),new V(2.55f,1.34f,-.59f),56);
+   HouseShot("21-window",new V(1.13f,1.83f,-1.24f),new V(-1.22f,1.59f,2.3f),53);
+   if(!cottageOak.shader.isSupported||!haloMat.shader.isSupported)throw new System.Exception("Cottage shader");
+   foreach(var step in Dolly(new V(-2.6f,1.43f,.59f),new V(-1.98f,1.57f,-.13f),new V(2,1.37f,.32f),new V(2,1.34f,-.04f),44))yield return step;
+   // Exercise the live input action, hand IK, wagon tracking and return timer.
+   for(int trip=0;trip<3;trip++){
+    V pickup=trip==0?new V(-1.64f,0,-1.12f):trip==1?new V(-1.95f,0,.97f):new V(1.27f,0,.51f);
+    hero.position=roomOrigin+pickup;hero.rotation=Quaternion.LookRotation(V.left);
+    CottageAction();
+    if(carried==null)throw new System.Exception("Pick up "+trip);
+    Sample(0,1);HoldParcel();
+    if(trip==2){
+     yield return null;
+     HouseShot("22-carry",new V(-1.78f,1.46f,-1.22f),new V(1.21f,1.05f,.44f),49);
+     foreach(var step in Dolly(new V(-1.99f,1.59f,-1.4f),new V(-1.46f,1.21f,-.95f),new V(1.21f,1.01f,.44f),new V(1.18f,1.16f,.42f),50))yield return step;
+    }
+    hero.position=roomOrigin+loadingPoint;CottageAction();ParkDecorTick(.03f);
+    if(loadedGifts!=trip+1||carried!=null)throw new System.Exception("Load wagon");
+   }
+   if(!snowfall.gameObject.activeSelf||!trainPlaying)throw new System.Exception("Missing celebration");
+   hero.position=At(76.5f,-2.2f);
+   for(int j=0;j<27;j++)ParkDecorTick(.033f);
+   HouseShot("23-gift-express",new V(-1.71f,1.12f,-.52f),new V(.22f,.44f,1.09f),49);
+   foreach(var step in Dolly(new V(-1.82f,1.17f,-.5f),new V(-1.92f,.78f,.05f),new V(.22f,.44f,1.08f),new V(.11f,.43f,.97f),50))yield return step;
+   foreach(var step in Dolly(new V(-1.43f,1.04f,.46f),new V(-2.65f,1.57f,.14f),new V(2.22f,1.11f,-.18f),new V(1.87f,1.31f,.13f),49))yield return step;
+   hero.position=roomOrigin+new V(.51f,0,-.29f);hero.rotation=Quaternion.LookRotation(V.right);
+   Play(Act.Combo,0);chain=1;impacts=0;current.t=FirstCut+.01f;TickCuts(true,FirstCut-.02f);
+   int tossed=toys.FindAll(o=>o.moving).Count;
+   if(tossed==0)throw new System.Exception("No prop hit");
+   Play(Act.Idle,0);Sample(0,1);
+   for(int i=0;i<12;i++)ParkDecorTick(.025f);
+   hero.position=entry;
    for(int i=0;i<35;i++)TravelBy(V.left*.10f);
    if(InParkHouse)throw new System.Exception("Cottage exit");
+   for(int i=0;i<98;i++)ParkDecorTick(.05f);
+   if(!cottageDirty||loadedGifts!=3)throw new System.Exception("Early reset");
+   for(int i=0;i<36;i++)ParkDecorTick(.05f);
+   if(cottageDirty||loadedGifts!=0||toys.Exists(o=>o.model.localPosition!=o.home))throw new System.Exception("Toy restore");
+   // The player can also return midway through automatic tidying.
+   hero.position=roomOrigin+new V(-1.64f,0,-1.12f);CottageAction();
+   hero.position=roomOrigin+loadingPoint;CottageAction();ParkDecorTick(.02f);
+   if(loadedGifts!=1)throw new System.Exception("Gift replay");
+   hero.position=At(74.6f,-1);
+   for(int i=0;i<106;i++)ParkDecorTick(.05f);
+   hero.position=entry;ParkDecorTick(.02f);
+   if(cottageDirty||loadedGifts!=0||toys.Exists(o=>o.wagon>=0||o.model.localScale!=V.one))throw new System.Exception("Re-entry restore");
+   Debug.Log("PARK_EXPRESS_PASS delivered=3 struck="+tossed+" props="+toys.Count+" restored=true");
+   var audioCheck=gameObject.AddComponent<HarborPlayback>();
+   audioCheck.Message(165);
+   float end=Time.realtimeSinceStartup+12;bool heard=false;
+   do{
+    yield return null;
+    heard=audioCheck.PlayingWinterSong();
+   }while(!heard&&Time.realtimeSinceStartup<end);
+   Debug.Log("PARK_PLAYBACK "+audioCheck.PlaybackState());
+   if(!heard)throw new System.Exception("Cottage soundtrack not playing");
+   audioCheck.Message(113);
+   Debug.Log("PARK_MUSIC_PASS winter loop");
+   cam.fieldOfView=48;
    Debug.Log("PARK_COTTAGE_PASS");
    Debug.Log("PARK_NATIVE_QA_PASS");
  }

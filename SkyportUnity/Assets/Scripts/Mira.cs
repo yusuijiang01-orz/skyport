@@ -476,5 +476,6 @@ public partial class Pass{
   SampleEdge(before);
   Wake(dt);UpdateTide(dt,before,simulate);
   TickCuts(simulate,before);
+  if(carried!=null)HoldParcel();
  }
 }

@@ -97,7 +97,7 @@ s.onload=async()=>{window.townPatch=await patch;return createUnityInstance(canva
 // Shared with HarborAudio.cs. Unlock on a gesture and decode only the current soundscape.
 ;(()=>{
  const channels=['music','sea','effects']
- const scores=['','quay','market','moon','duel'], beds=['','surf','wood','cave','dusk','town','surf']
+ const scores=['','quay','market','moon','duel','snowlight'], beds=['','surf','wood','cave','dusk','town','surf']
  const buses={}, pending=new Map(), decoding=new Map(), voices=new Set(), offsets=new Map()
  const music={}, sea={}
  let ctx, folio, loadingFolio, room=1, score=1, focus=0, side=.09, click=0, filter, echo, retry
