@@ -23,6 +23,7 @@ Shader "Skyport/NaturalMineLit" {
    #pragma target 3.0
    #include "UnityCG.cginc"
    #include "../Headland/Surface.cginc"
+   #include "../IaiLighting.cginc"
    sampler2D _MainTex,_Relief;
    float4 _MainTex_ST,_Tint,_EmissionTint,_MineLampA,_MineLampB,_WagonLamp;
    float _PortalZ;
@@ -136,6 +137,7 @@ Shader "Skyport/NaturalMineLit" {
      c+=pale*(.30*edge+.22*hair*internalGlow+.67*spec)+half3(.22,.10,.025)*warm;
     }
     half fog=saturate((i.distanceFog-5)*.041);
+    c=IaiMineLight(c,i.world,n);
     return fixed4(lerp(c,half3(.069,.143,.181),fog*.66),1);
    }
    ENDCG

@@ -22,6 +22,7 @@ Shader "Skyport/GrottoLit" {
    sampler2D _MainTex;
    float _Mode,_Flash,_DeathFade;
    float4 _MineLampA,_MineLampB,_Walker,_Guardian;
+   #include "../IaiLighting.cginc"
    struct a {float4 vertex:POSITION;float3 n:NORMAL;float2 uv:TEXCOORD0;half4 color:COLOR;};
    struct v {float4 pos:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;float2 uv:TEXCOORD2;half4 c:COLOR;float3 model:TEXCOORD3;};
    v vert(a i){
@@ -148,6 +149,7 @@ Shader "Skyport/GrottoLit" {
     if(_Mode<2.5)c*=1-.65*max(shade(i.p,_Walker,.71),shade(i.p,_Guardian,1.74));
     if(_DeathFade>0)clip(frac(dot(floor(i.pos.xy),float2(.75488,.56984)))-_DeathFade);
     c=lerp(c,float3(1,.91,.72),.7*saturate(_Flash));
+    c=IaiMineLight(c,i.p,n);
     float fog=1-exp2(-max(0,dist-4)*.041);
     float3 haze=lerp(float3(.075,.16,.21),float3(.29,.48,.51),sun*.44+.21);
     return fixed4(lerp(c,haze,fog),1);

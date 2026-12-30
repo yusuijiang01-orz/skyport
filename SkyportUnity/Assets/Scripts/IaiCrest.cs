@@ -31,7 +31,7 @@ public partial class Pass {
  void PaintIaiCrests(){
   if(!iaiCrestRenderer)return;
   iaiCrestVertices.Clear();iaiCrestUV.Clear();iaiCrestColors.Clear();iaiCrestIndices.Clear();
-  PaintIaiMoon(iaiDrawWave);PaintIaiMoon(iaiFullWave);
+  PaintIaiMoon(iaiDrawWave);PaintIaiMoon(iaiFullWave);PaintIaiSweep();
   iaiCrestRenderer.enabled=iaiCrestIndices.Count!=0;
   if(!iaiCrestRenderer.enabled)return;
   iaiCrestMesh.Clear();
@@ -62,8 +62,8 @@ public partial class Pass {
     iaiCrestIndices.Add(id-1);iaiCrestIndices.Add(id-5);iaiCrestIndices.Add(id);
    }
    if(i>w.first){
-    IaiBeam(old,a,.097f*prev*reach,.097f*width*reach,iaiSilver,prev*fade,width*fade,.78f);
-    IaiBeam(old,a,.217f*prev*reach,.217f*width*reach,iaiBlue,.53f*prev*fade,.53f*width*fade,0);
+    IaiBeam(old,a,.097f*prev*reach,.097f*width*reach,iaiPearl,prev*fade,width*fade,.78f);
+    IaiBeam(old,a,.217f*prev*reach,.217f*width*reach,iaiRose,.64f*prev*fade,.64f*width*fade,0);
     if(!QuietIai&&i%2==0){
      V d=a-w.Trail(i,3);
      IaiBeam(a,a-d*(.6f+.35f*Cos(i*3.73f+w.age*29)),.016f,.003f,iaiSilver,.84f*width*fade,0,.34f);
@@ -85,6 +85,7 @@ public partial class Pass {
   iaiSparkIndex=(iaiSparkIndex+1)%iaiSparks.Length;
  }
  void IaiBurstAt(V point,V forward,bool heavy){
+  iaiImpactPoint=point;
   iaiSparks[iaiSparkIndex]=new IaiSpark{point=point,axis=V.Cross(V.up,forward),life=heavy?.224f:.17f,size=heavy?.395f:.275f};
   iaiSparkIndex=(iaiSparkIndex+1)%iaiSparks.Length;
  }
@@ -100,11 +101,11 @@ public partial class Pass {
    if(QuietIai||s.seat)continue;
    // Each splinter is born at the steel / capsule intersection. During
    // hit stop its short initial fan is held along with the blade.
-   for(int k=0;k<7;k++){
+   for(int k=0;k<(s.size>.3f?13:8);k++){
     float a=k*2.39996f;
     V v=s.axis*Cos(a)+V.up*Sin(a)+V.Cross(s.axis,V.up)*(.43f*Cos(a*3));
-    float len=r*(.41f+.5f*Abs(Sin(k*4.2f))+.84f*u);
-    IaiBeam(p+v*(len*u),p+v*len,.023f*(1-u),.002f,k%3==2?new Color(1,.74f,.33f):iaiSilver,alpha,.05f,.48f);
+    float len=r*(.54f+.98f*Abs(Sin(k*4.2f))+1.46f*u);
+    IaiBeam(p+v*(len*u),p+v*len,.043f*(1-u),.002f,k%4==2?iaiSilver:iaiPearl,alpha,.05f,.48f);
    }
   }
  }

@@ -12,6 +12,7 @@ public partial class Pass {
  static V IaiArc(float s)=>new V(0,IaiRadius*(Cos(s/IaiRadius)-1),IaiRadius*Sin(s/IaiRadius));
  static V IaiTip=>V.forward*IaiGuard+IaiArc(IaiLength);
  void BuildIai(){
+  Camera.onPreCull+=IaiLensIn;Camera.onPostRender+=IaiLensOut;
   iaiMetal=new Material(Resources.Load<Shader>("IaiMetal"));
   iaiLacquer=new Material(iaiMetal);
   using(var r=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("WPN017Mesh").bytes))){
@@ -43,6 +44,7 @@ public partial class Pass {
   return part;
  }
  void ReleaseIai(){
+  IaiLensOut(cam);Camera.onPreCull-=IaiLensIn;Camera.onPostRender-=IaiLensOut;
   if(iaiSteel)Destroy(iaiSteel.GetComponent<MeshFilter>().sharedMesh);
   if(iaiSaya)Destroy(iaiSaya.GetComponent<MeshFilter>().sharedMesh);
   if(iaiMetal)Destroy(iaiMetal);
@@ -71,29 +73,39 @@ public partial class Pass {
   float breathe=Sin(t*5.2f)*IaiCharge;
   float pullback=IaiEase(-.112f,.019f,beat)*(1-unwind);
   float drive=release*(1-unwind);
-  float hips=(-14+38*turn-6*check-18*unwind)*weight;
-  float twist=(-18+34*release-7*check-9*unwind)*weight;
+  float hips=(-20+51*turn-8*check-23*unwind)*weight;
+  float twist=(-24+50*release-10*check-16*unwind)*weight;
   float rebound=Sin(PI*IaiEase(.002f,.116f,exit));
-  float drop=(.118f+.034f*wind-.055f*release+.018f*check+.01f*breathe)*weight;
-  float pitch=(17+7*wind-12*release+3*rebound+2*breathe)*weight;
+  float loaded=iaiMove==IaiMove.Moon?IaiEase(-.41f,-.12f,beat)*(1-release):0;
+  float drop=(.139f+.047f*wind-.089f*release+.033f*check+.01f*breathe+.065f*loaded)*weight;
+  float pitch=(22+9*wind-20*release+5*rebound+2*breathe+8*loaded)*weight;
+  float lean=0;
   if(flash){
-   float flurry=IaiEase(-.018f,.081f,beat)*(1-IaiEase(-.14f,0,exit));
-   hips=Lerp(hips,bladeYaw*.14f,flurry);
-   twist=Lerp(twist,bladeYaw*.32f,flurry);
-   drop+=.024f*flurry*(1+Cos(37*t));
-   pitch+=flurry*8;
-   r+=f*.162f*weight+V.up*(.093f*Sin(PI*plant));
-   l-=f*.165f*weight;
+   float slide=IaiEase(.031f,.10f,t)*(1-IaiEase(.177f,.305f,t));
+   float flurry=IaiEase(-.103f,-.027f,beat)*(1-IaiEase(.082f,.222f,exit));
+   float finish=IaiEase(-.155f,-.055f,exit)*(1-IaiEase(.091f,.242f,exit));
+   float brake=Sin(PI*IaiEase(.171f,.291f,t));
+   // Hips initiate each turn. The arm trails the torso by 18 ms.
+   IaiStrokePose(t+.018f,out float lead,out _);
+   hips=Lerp(hips,lead*.265f,flurry);
+   twist=Lerp(twist,bladeYaw*.30f,flurry);
+   drop+=.079f*slide+.034f*brake+flurry*(.063f-.045f*Abs(bladeYaw)/110)+.043f*finish;
+   pitch+=12*slide+flurry*(7-10*finish+23*IaiEase(-.038f,.046f,exit));
+   lean=(.114f*slide+.047f*brake+.066f*finish)*weight;
+   float step=IaiEase(.044f,.194f,t);
+   r+=f*((.247f*step+.068f*finish)*(1-recover))+V.up*(.10f*Sin(PI*step));
+   l-=f*((.216f*step+.083f*slide)*(1-collect));
+   l+=V.up*(.049f*Sin(PI*collect));
   }else{
    // Lift, move, plant, drag the trailing foot up only after the cut.
-   float anchor=Min(.355f,iaiDash);
-   r+=f*((.19f*plant+.032f*anchor)*(1-recover))+
+   float anchor=Min(.382f,iaiDash);
+   r+=f*((.238f*plant+.032f*anchor)*(1-recover))+
       V.up*(.072f*Sin(PI*plant)+.024f*Sin(PI*recover));
    l-=f*anchor*(1-collect);
    l+=V.up*(.046f*Sin(PI*collect)*Clamp01(anchor/.25f));
   }
-  r+=x*.057f*weight;l-=x*.041f*weight;
-  galeHip.position+=f*(-.057f*weight+.131f*pullback-.018f*rebound)
+  r+=x*.09f*weight;l-=x*.079f*weight;
+  galeHip.position+=f*(-.075f*weight+.162f*pullback-.033f*rebound+lean)
                   +x*(-.033f*weight+.074f*drive)-V.up*drop;
   galeHip.rotation=Q.AngleAxis(hips,V.up)*galeHip.rotation;
   galeSpine.rotation=Q.AngleAxis(pitch*.69f,x)*Q.AngleAxis(twist*.35f,V.up)*galeSpine.rotation;
@@ -148,15 +160,20 @@ public partial class Pass {
   float brace=IaiEase(0,.095f,t)*(1-IaiEase(.32f,IaiRecover,exit));
   float pull=IaiEase(-.139f,-.061f,beat)*(1-IaiEase(.254f,IaiSeat,exit));
   float free=IaiEase(-.061f,-.024f,beat)*(1-IaiEase(.158f,.254f,exit));
-  float follow=IaiEase(-.046f,.057f,beat);
-  float sweep=IaiEase(.09f,.229f,exit);
+  float follow=IaiEase(-.055f,.055f,beat);
+  float sweep=IaiEase(.102f,.241f,exit);
   // Let the point lag the fist on the cut, then come back across the
   // front of the body. It must line up with the mouth before insertion.
-  float yaw=Lerp(Lerp(-68,97,follow),-62,sweep);
-  float tilt=Lerp(Lerp(-12,14,follow),-7,sweep);
+  bool charged=iaiMove==IaiMove.Moon;
+  float swing=beat<0?Lerp(charged?-94:-82,0,2*follow):Lerp(0,charged?128:112,2*follow-1);
+  float yaw=Lerp(swing,-62,sweep);
+  float tilt=Lerp(Lerp(charged?-24:-14,charged?28:17,follow),-7,sweep);
+  if(!burst&&action)tilt+=Clamp01(IaiLiftHeight)*27*(1-sweep);
   if(burst){
    IaiStrokePose(t,out float strokeYaw,out float strokeTilt);
+   strokeTilt+=Clamp01(IaiLiftHeight)*27*(1-IaiEase(0,.063f,exit));
    yaw=Lerp(strokeYaw,-62,sweep);tilt=Lerp(strokeTilt,-7,sweep);
+   follow=InverseLerp(-85,95,yaw);
   }
   if(action)IaiBodyPose(t,beat,exit,brace,burst,yaw);
 
@@ -194,8 +211,8 @@ public partial class Pass {
   if(action){
    float arc=yaw*Deg2Rad;
    float impact=Sin(PI*IaiEase(.001f,.095f,exit));
-   V slash=new V(.119f+.312f*Sin(arc),.254f+.17f*Sin(tilt*Deg2Rad)+.047f*sweep,
-                 .28f+.226f*Cos(arc)-.027f*impact);
+   V slash=new V(.094f+.408f*Sin(arc),.248f+.261f*Sin(tilt*Deg2Rad)+.047f*sweep,
+                 .274f+.313f*Cos(arc)-.046f*impact);
    V cut=galeHip.position+hero.TransformDirection(slash);
    Q cutting=hero.rotation*Q.Euler(-tilt,yaw,-84+tilt*.37f+19*sweep);
    bladeQ=Q.Slerp(track,cutting,free);

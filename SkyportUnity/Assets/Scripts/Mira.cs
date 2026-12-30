@@ -341,7 +341,8 @@ public partial class Pass{
   if(UsingIai&&!Flying){
    iaiQueuedHold=true;
    if(act!=Act.Iai)attackRequest=.21f;
-   else if(current.t>IaiEnd-.27f||iaiMove==IaiMove.Draw&&current.t>=iaiContact-.028f)
+   else if(current.t>IaiEnd-.27f||iaiMove==IaiMove.Draw&&current.t>=iaiContact-.028f||
+           IaiLiftHeight>0&&current.t>=(iaiMove==IaiMove.Flash?IaiFinal:iaiContact)-.075f)
     attackRequest=IaiEnd-current.t+.13f;
    return;
   }

@@ -33,7 +33,7 @@ Shader "Port/WPN017/Polished steel" {
     float3 spec=lerp(float3(.75,.88,1),i.c.rgb,.58*metal);
     float3 tint=albedo+spec*(.12+.88*gloss)*(.34*cloud+.59*sun+edge*.24);
     float gleam=saturate(1-abs(i.model.z-(1-_Glow)*.83)*6);
-    tint+=_Glow*float3(.15,.59,1)*(.09+edge*.30+gleam*gleam*.35)*gloss;
+    tint+=_Glow*float3(1,.17,.24)*(.09+edge*.30+gleam*gleam*.35)*gloss;
     fixed4 col=fixed4(tint,1);
     UNITY_APPLY_FOG(i.fogCoord,col);
     return col;

@@ -12,14 +12,14 @@ public partial class Pass {
   public readonly V[] front=new V[MoonRibs],prior=new V[MoonRibs],wake=new V[MoonRibs*MoonRows];
   public readonly HashSet<Mob> victims=new HashSet<Mob>();
   public V origin,forward,right;
-  public float travel,fade,age,lastRow;
+  public float travel,fade,age,lastRow,elevation;
   public int first,last,row,rows;
   public bool live,hit;
   public float Range=>full?10.8f:3.35f;
   public float FadeTime=>full?.19f:.143f;
   public IaiWave(bool charged){full=charged;}
   public void Clear(){
-   live=hit=false;victims.Clear();fade=age=travel=lastRow=0;
+   live=hit=false;victims.Clear();fade=age=travel=lastRow=elevation=0;
    first=0;last=MoonSteps;row=rows=0;
   }
   public void Record(){
@@ -38,12 +38,13 @@ public partial class Pass {
  void LaunchMoon(IaiWave w){
   w.Clear();w.origin=hero.position;w.forward=iaiFacing;w.right=V.Cross(V.up,w.forward);w.live=true;
   if(w.full)Cue(9);
-  for(int i=0;i<MoonRibs;i++)w.front[i]=w.origin+V.up*.74f;
+  w.elevation=Clamp(IaiLiftHeight-.25f,0,.91f);
+  for(int i=0;i<MoonRibs;i++)w.front[i]=w.origin+V.up*(.74f+w.elevation);
   w.Record();
   // A narrow seam appears at the instant the tip passes forward. Its
   // luminous width blooms into the moving crest; only the crest deals ranged damage.
   float reach=IaiLimit(w.origin,w.forward,w.full?3.5f:w.Range);
-  V a=w.origin+V.up*.73f;
+  V a=w.origin+V.up*(.73f+w.elevation);
   if(reach>.08f)IaiLine(a,a+w.forward*reach+V.up*.14f,w.full,0);
  }
  V MoonPoint(IaiWave w,int i){
@@ -53,7 +54,7 @@ public partial class Pass {
   V p=w.origin+w.forward*along+w.right*((w.full?1.51f:.855f)*width*u);
   if(ContinuousMine)p.y=MineGroundWorld(p);
   else if(!InQuarry&&!CapitalExploring)p.y=At(p.x,p.z).y;
-  p.y+=.74f+(w.full?.118f:.041f)*Sin(PI*w.travel/w.Range)+(w.full?.391f:.196f)*width*u;
+  p.y+=.74f+w.elevation+(w.full?.118f:.041f)*Sin(PI*w.travel/w.Range)+(w.full?.391f:.196f)*width*u;
   return p;
  }
  void MoonContact(IaiWave w,Mob m,V at){
@@ -62,7 +63,7 @@ public partial class Pass {
   if(!w.hit){
    w.hit=true;
    if(!w.full)Katana.intent=Min(IntentMax,Katana.intent+1);
-   IaiImpact(w.full?3:2,w.full?.069f:.056f);
+   IaiImpact(w.full?3:2,w.full?.081f:.048f,w.full?.33f:.15f);
   }
   if(m.hp==0)FinishSwordKill(m,w.forward);
  }
