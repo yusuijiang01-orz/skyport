@@ -39,7 +39,8 @@ public partial class Pass {
   public bool starterClaimed;
   public int ore,gear,food,kills,shops,inventory,sold;
   public int amber;
-  public int weaponRank; // equipped weapon, separate from sellable gear
+  public int weaponRank; // original sword progression, separate from sellable gear
+  public IaiEquipment iai=new IaiEquipment();
   public int tideRank; // permanent active skill training, old saves default to zero
   public bool yacht;
   public bool harborRescued;
@@ -154,7 +155,7 @@ public partial class Pass {
   Book(new Rect(x,y,610,528));Frame(x,y,610);
   Text(location.name,x+26,y+45,27,cream);
   Text("现金 "+Coins(state.cash),x+315,y+45,19,gold);
-  if(Btn(x+524,y+18,60,51,"×")){page=0;return;}
+  if(Btn(x+524,y+18,60,51,"×")){iaiSmithPage=false;page=0;return;}
   void Info(string s)=>Text(s,x+27,y+106,18,Color.white);
   bool Do(int row,string label)=>Btn(x+25,y+144+row*84,560,70,label,row==0);
   void Finish(string s){Talk(s);Persist();}
@@ -221,7 +222,7 @@ public partial class Pass {
     }
     if(Do(0,price==0?"武器已满阶":WeaponProgression.Name(rank+1)+"  ·  "+price+(rank==0?" 金 · 解锁风刃":" 金 · 升阶"))&&price>0){
      if(WeaponProgression.TryUpgrade(ref life.weaponRank,ref state.cash)){
-      RefreshWeaponVisual();Finish("已装备 "+WeaponProgression.Name(life.weaponRank)+" · 攻击强化");ProgressionEvidence("weapon-upgraded");
+      RefreshWeaponVisual();Finish((UsingIai?"已强化 ":"已装备 ")+WeaponProgression.Name(life.weaponRank)+" · 攻击强化");ProgressionEvidence("weapon-upgraded");
      }else Talk("还需 "+Coins(Max(0,price-state.cash))+" 金 · 码头或农场可赚钱");
     }
     if(Do(1,tuition==0?"潮刃已满阶":"潮刃 "+skill+"→"+(skill+1)+" 阶  ·  "+tuition+" 金  ·  "+TideSkillRules.RankCooldown(skill).ToString("0.0")+"→"+TideSkillRules.RankCooldown(skill+1).ToString("0.0")+" 秒  ·  "+TideSkillRules.RankRange(skill).ToString("0.0")+"→"+TideSkillRules.RankRange(skill+1).ToString("0.0")+" m")&&tuition>0){
@@ -236,7 +237,9 @@ public partial class Pass {
     if(GaleUnlocked?Btn(x+285,y+396,300,70,"前往矿洞 · 试剑",false):Do(3,"前往矿洞 · 试剑"))Navigate(Place("mine"));
     break;
    case "smith":
+    if(iaiSmithPage){IaiSmith(x,y);return;}
     Info("矿石 "+life.ore+"   ·   装备货物 "+life.gear);
+    if(IaiOption(x+325,y+78,260,56,HasIai?"居合太刀 · 换装":"居合太刀 · 锻造",true)){iaiSmithPage=true;return;}
     if(CapitalExploring&&relief!=null){
      if(ReliefLit(2)){
       if(Btn(x+25,y+473,560,46,"广场复明 · 免费休整体力",true)){hp=100;Talk("体力已恢复");}

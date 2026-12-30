@@ -72,6 +72,7 @@ public partial class Pass{
   moving.DrawRenderer(playerSkin,stamp,0,0);
   moving.DrawRenderer(playerSkin,stamp,1,0);
   if(sword!=null&&sword.gameObject.activeSelf)moving.DrawRenderer(sword,stamp,0,0);
+  if(iaiSayaRenderer&&iaiSaya.gameObject.activeInHierarchy)moving.DrawRenderer(iaiSayaRenderer,stamp,0,0);
   foreach(var npc in people){
    if(!npc.body.gameObject.activeInHierarchy||(npc.body.position-p).sqrMagnitude>=size*size*.43f)continue;
    if(npc.imported==null){moving.DrawRenderer(npc.skin,stamp,0,0);continue;}

@@ -72,6 +72,7 @@ public partial class Pass{
   if(fpsTime>=.7f){fps=RoundToInt(frameCount/fpsTime);fpsTime=0;frameCount=0;AdjustPixels();}
  }
  void Tint(Mob m,float amount){
+  if(QuietIai)amount*=.22f;
   tint.SetFloat(flashId,m.crawlerRig!=null?amount*.60f:amount);tint.SetFloat(deathFadeId,0);m.surface.SetPropertyBlock(tint);
  }
  Mob Enemies(float dt){
@@ -244,13 +245,15 @@ public partial class Pass{
      ManualTrace("spin-spike",RoundToInt(100*m.air));
     }
    }
-   if(m.hp==0){
-    if(m.warning!=null)m.warning.gameObject.SetActive(false);
-    m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=m.slam?V.zero:d.normalized*.84f;
-    if(m.kind!=0)continue;
-    life.ore++;if(++life.kills%2==0)life.gear++;Reward();Talk("讨伐 +30 金 · 矿石 +1"+(life.kills%2==0?" · 装备 +1":""));
-   }
+   if(m.hp==0)FinishSwordKill(m,d.normalized);
   }
+ }
+ void FinishSwordKill(Mob m,V direction){
+  if(m.death>0)return;
+  if(m.warning!=null)m.warning.gameObject.SetActive(false);
+  m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=m.slam?V.zero:direction*.84f;
+  if(m.kind!=0)return;
+  life.ore++;if(++life.kills%2==0)life.gear++;Reward();Talk("讨伐 +30 金 · 矿石 +1"+(life.kills%2==0?" · 装备 +1":""));
  }
  void DamageLabels(){
   foreach(var m in ActiveEnemies){
@@ -262,6 +265,7 @@ public partial class Pass{
    float x=MapTouch(a).x,y=MapTouch(a).y;
    Color c=killed?cream:m.lastDamage==0?Form.Hex(0x96efff):m.lastImpact==3?gold:mint;c.a=1-t*t;
    Text(killed?"击破":m.lastDamage==0?"裂甲":"-"+m.lastDamage,x-65,y-94-t*76,killed?34:m.lastImpact==3?35:29,c,true,130);
+   if(QuietIai)continue;
    for(int i=0;i<(killed?16:9);i++){
     float theta=i*2.4f,r=(27+118*t)*(1+.22f*Sin(i*5)),s=(killed?14:9)*(1-t);
     Box(new Rect(x+r*Cos(theta),y+r*Sin(theta)+46*t*t,s,s),i%2==0?c:new Color(1,1,.82f,c.a),s*.5f);

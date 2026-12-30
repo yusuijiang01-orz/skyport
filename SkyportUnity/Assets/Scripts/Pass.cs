@@ -61,6 +61,7 @@ public partial class Pass:MonoBehaviour{
   if(!checking&&!PlayerPrefs.HasKey("valley1"))state.cash=data.startCash;
   LoadProfile();
   state.life??=new Life();
+  life.iai??=new IaiEquipment();life.iai.Restore();
   if(life.ready==null||life.ready.Length!=3)life.ready=new long[3];
   if(life.stock==null||life.stock.Length!=3)life.stock=new int[3];
   life.branches??=new[]{new Branch(),new Branch(),new Branch()};
@@ -132,8 +133,8 @@ public partial class Pass:MonoBehaviour{
   PlayerPrefs.SetString("valley1",JsonUtility.ToJson(state));PlayerPrefs.Save();
  }
  void OnApplicationQuit()=>Persist();
- void OnApplicationPause(bool paused){if(paused){if(ParkRiding)LeaveParkRide();CancelGarden();CancelFishing();Persist();}else CatchUp(true);}
- void OnApplicationFocus(bool focus){if(focus)CatchUp(true);else {if(ParkRiding)LeaveParkRide();CancelGarden();CancelFishing();}}
+ void OnApplicationPause(bool paused){if(paused){ResetIai();if(ParkRiding)LeaveParkRide();CancelGarden();CancelFishing();Persist();}else CatchUp(true);}
+ void OnApplicationFocus(bool focus){if(focus)CatchUp(true);else {ResetIai();if(ParkRiding)LeaveParkRide();CancelGarden();CancelFishing();}}
  void Swarm(){
   for(int i=0;i<mobs.Length;i++){
    V p=At(new float[]{.63f,-1.82f,1.8f,-.8f,1.4f,-1.8f,1,0}[i],new float[]{4.8f,7.56f,9.1f,19.3f,22.6f,27,32,38}[i]);
@@ -203,6 +204,7 @@ public partial class Pass:MonoBehaviour{
   Cue(10);recoilAxis=direction*(heavy?.115f:.08f);recoilLeft=.16f;
  }
  void CombatCameraFeedback(float strength){
+  if(QuietIai)return;
   if(MineFocused){
    // Keep feedback local to the impact, with no skill-driven dolly or orbit.
    if(recoilLeft>0){
@@ -234,7 +236,11 @@ public partial class Pass:MonoBehaviour{
   time+=dt;fade-=dt;Controls();Lists();Look();Meter(dt);if(shared)ReadMarket();else MarketUpdate();
   if(offlineFade>0f)offlineFade-=dt;
   if(Time.unscaledTime>=saveAt){saveAt=Time.unscaledTime+15f;Persist();}
-  bool combatWasFrozen=freeze>0;Tick(dt,FishingActive||bucketMenu?Vector2.zero:Axis(),page==0&&!WorkingHere&&!AtFishingSpot&&(touchHeld||Input.GetKey(KeyCode.J)),true);TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();TickImpactVfx(dt);HousingTick(dt);
+  bool combatWasFrozen=freeze>0;iaiDelta=0;
+  Tick(dt,FishingActive||bucketMenu?Vector2.zero:Axis(),page==0&&!WorkingHere&&!AtFishingSpot&&(touchHeld||iaiMouse||Input.GetKey(KeyCode.J)),true);
+  TownTime();StoreTick();GardenTick(dt);FishingTick(dt);PigTick(dt);DayLife();if(!combatWasFrozen&&freeze<=0)QuarryTick(dt);Follow();
+  if(UsingIai)PaintIaiLight();
+  TickImpactVfx(UsingIai&&page==0?iaiDelta:dt);HousingTick(dt);
  }
  IEnumerator Preview(){
   yield return new WaitForSecondsRealtime(3f);

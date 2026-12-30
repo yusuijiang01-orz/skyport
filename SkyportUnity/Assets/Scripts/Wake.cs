@@ -32,7 +32,8 @@ public partial class Pass{
   bool heavy=combo&&at==LastCut;
   bool slash=(combo||air&&(t<.221f||airFollow||airReturn))&&Abs(t-at)<(heavy?.118f:air?.075f:.092f)
    ||act==Act.TideSkill&&t>=.318f&&t<=.535f
-   ||act==Act.GaleSkill&&!undertow&&t>=.177f&&t<=.418f;
+   ||act==Act.GaleSkill&&!undertow&&t>=.177f&&t<=.418f
+   ||act==Act.Iai&&IaiWakeActive;
   for(int i=0;i<points;i++)age[i]+=dt;
   while(points>0&&age[points-1]>.115f)points--;
   if(slash){

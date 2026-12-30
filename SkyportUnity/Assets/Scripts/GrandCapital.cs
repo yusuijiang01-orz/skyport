@@ -377,6 +377,7 @@ public partial class Pass {
 #endif
  }
  void ClearCapitalMotion(){
+  ResetIai();
   lift=0;velocity=V.zero;rollRequest=jumpRequest=attackRequest=0;chain=impacts=0;stance=0;rollRecovery=0;freeze=0;drag=false;stick=Vector2.zero;
   attackFinger=moveFinger=hotbarFinger=lookFinger=-1;
   ResetTideSkill(true);ResetGaleSkill(true);Play(Act.Idle,.06f);Sample(0,1);
