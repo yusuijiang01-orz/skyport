@@ -95,12 +95,12 @@ public partial class Pass {
   if(MineControl(l.Attack,TouchAttack,touchHeld||iaiMouse))Strike();
   IaiMeter();
   // A transient gold rim on the existing attack button, not a new hit region.
-  if(!UsingWheel&&CounterReady(Axis())){
+  if(!UsingPhoton&&!UsingWheel&&CounterReady(Axis())){
    var a=l.Attack;float r=a.r-3;
    Box(new Rect(a.x-r,a.y-r,r*2,r*2),new Color(1f,.76f,.36f,.96f),r,4);
   }
   // Cyan is a launch follow-up, distinct from the gold perfect-dodge cue.
-  if(!UsingWheel&&(PursuitJumpReady||PursuitStrikeReady)){
+  if(!UsingPhoton&&!UsingWheel&&(PursuitJumpReady||PursuitStrikeReady)){
    bool jump=PursuitJumpReady;
    var a=jump?l.Jump:l.Attack;float r=a.r-3;
    if(SpinPursuit||Flying&&CrawlerPursuitTarget()?.spinLift==true)

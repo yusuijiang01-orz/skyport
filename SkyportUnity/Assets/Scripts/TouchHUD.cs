@@ -12,14 +12,16 @@ public partial class Pass {
  bool TouchFlashing(int symbol)=>Time.unscaledTime<(symbol==TouchAttack?touchAttackFlash:symbol==TouchJump?touchJumpFlash:symbol==TouchRoll?touchRollFlash:symbol==TouchTideSkill?touchSkillFlash:touchGaleFlash);
  void DrawTouchAction(float x,float y,float radius,int symbol,bool held=false,float remaining=0){
   bool club=symbol==TouchAttack&&UsingHammer;
+  bool photon=symbol==TouchAttack&&UsingPhoton;
   bool wheel=symbol==TouchAttack&&UsingWheel;
   if(club)remaining=hammerCooldown;
   bool pressed=held||TouchFlashing(symbol);bool cooling=remaining>0;
   if(!MineFocused)radius*=.81f;
-  if(club&&hammerIcon||wheel&&wheelIcon){
+  if(photon&&photonIcon||club&&hammerIcon||wheel&&wheelIcon){
    Box(new Rect(x-radius,y-radius,radius*2,radius*2),night,radius);
    Box(new Rect(x-radius,y-radius,radius*2,radius*2),pressed?mint:brass,radius,3);
-   GUI.DrawTexture(new Rect(x-radius*.7f,y-radius*.7f,radius*1.4f,radius*1.4f),wheel?wheelIcon:hammerIcon,ScaleMode.ScaleToFit);
+   GUI.DrawTexture(new Rect(x-radius*.7f,y-radius*.7f,radius*1.4f,radius*1.4f),photon?photonIcon:wheel?wheelIcon:hammerIcon,ScaleMode.ScaleToFit);
+   if(photon)PhotonCue(x,y,radius);
    if(wheel)WheelCue(x,y,radius);
   }else if(symbol==TouchGaleSkill)GaleTile(pressed?1:cooling?2:0,x,y,radius*2);
   else TouchTile(symbol==TouchTideSkill?(pressed?13:cooling?14:12):(pressed?4:cooling?8:0)+symbol,x,y,radius*2);

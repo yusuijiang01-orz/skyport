@@ -9,7 +9,7 @@ public partial class Pass{
  Transform hero,blade,weaponGrip;
  int renderedWeaponRank=-1;
  Color ivory=Hex(0xfff7e8),silver=Hex(0xe7e6f3),slate=Hex(0x20203b),teal=Hex(0x226484),skin=Hex(0xffd4c5);
- enum Act{Idle,Walk,Run,Sprint,Jump,Air,Land,Roll,Hurt,Fall,Rise,Knock,Guard,Combo,Recover1,Recover2,TideSkill,GaleSkill,CounterStep,AirStrike,Iai,Hammer,Wheel}
+ enum Act{Idle,Walk,Run,Sprint,Jump,Air,Land,Roll,Hurt,Fall,Rise,Knock,Guard,Combo,Recover1,Recover2,TideSkill,GaleSkill,CounterStep,AirStrike,Iai,Hammer,Wheel,Photon}
  class TrackData{
   public AnimationClipPlayable handle;
   public AnimationCurve travel;
@@ -39,7 +39,7 @@ public partial class Pass{
   AnimationPlayableOutput.Create(rig,"Mio",animator).SetSourcePlayable(mixer);
   for(int i=0;i<clips.Length;i++){
    bool tide=(Act)i==Act.TideSkill,gale=(Act)i==Act.GaleSkill,counter=(Act)i==Act.CounterStep,airStrike=(Act)i==Act.AirStrike;
-   bool iai=(Act)i==Act.Iai,smash=(Act)i==Act.Hammer,wheel=(Act)i==Act.Wheel;
+   bool iai=(Act)i==Act.Iai,smash=(Act)i==Act.Hammer,wheel=(Act)i==Act.Wheel||(Act)i==Act.Photon;
    string path="Mio/"+(iai?Act.Idle:tide||gale||smash||wheel?Act.Guard:counter?Act.Run:airStrike?Act.Air:(Act)i);
    var asset=Resources.Load<AnimationClip>(path);
    var p=AnimationClipPlayable.Create(rig,asset);
@@ -73,6 +73,8 @@ public partial class Pass{
   }
   if(UsingIai&&!iaiSteel)BuildIai();
   if(UsingHammer&&!hammer)BuildHammer();
+  if(UsingPhoton&&!photonMetal)BuildPhoton();
+  ShowPhoton();
   if(UsingWheel&&!wheelBody)BuildWheel();
   rankBlade.gameObject.SetActive(!UsesForgedWeapon&&BladeVisible);
   if(wheelBody){
@@ -127,7 +129,7 @@ public partial class Pass{
   blade.gameObject.SetActive(!UsesForgedWeapon&&BladeVisible);
  }
  bool bladeInRoll,bladeInJump;
- bool BladeVisible=>UsingWheel?CarryWheel:UsingHammer?CarryHammer:UsingIai||bladeInRoll&&act==Act.Roll||bladeInJump&&(Flying||act==Act.Land)||
+ bool BladeVisible=>UsingPhoton?false:UsingWheel?CarryWheel:UsingHammer?CarryHammer:UsingIai||bladeInRoll&&act==Act.Roll||bladeInJump&&(Flying||act==Act.Land)||
   act==Act.Guard||act==Act.Combo||act==Act.TideSkill||act==Act.GaleSkill||
   act==Act.CounterStep||act==Act.AirStrike||Recovering||spinJump&&Flying||
   airStrikeUsed&&MineFocused&&(act==Act.Air||act==Act.Land);
@@ -155,7 +157,7 @@ public partial class Pass{
    goal=b.offset*.92f;
   }
  }
- void OnDestroy(){ReleaseWheel();ReleaseHammer();ReleaseIai();if(veil)Destroy(veil);if(anglingMat)Destroy(anglingMat);if(bookGrain)Destroy(bookGrain);if(island)Destroy(island);RoomLabReleaseCache();ReleaseBeastVisual();ReleaseNativeDwarfVisual();ReleaseImpactVfx();ReleaseTideWave();ReleaseGaleFx();ReleaseFields();if(rig.IsValid())rig.Destroy();}
+ void OnDestroy(){ReleasePhoton();ReleaseWheel();ReleaseHammer();ReleaseIai();if(veil)Destroy(veil);if(anglingMat)Destroy(anglingMat);if(bookGrain)Destroy(bookGrain);if(island)Destroy(island);RoomLabReleaseCache();ReleaseBeastVisual();ReleaseNativeDwarfVisual();ReleaseImpactVfx();ReleaseTideWave();ReleaseGaleFx();ReleaseFields();if(rig.IsValid())rig.Destroy();}
  // Read-only QA instrumentation for normal-query offline touch play. This
  // call is compiled away in formal builds and never changes controller state.
  [System.Diagnostics.Conditional("SKYPORT_LOCAL_QA")]
@@ -193,11 +195,12 @@ public partial class Pass{
    if(c.weight<=0&&!active)continue;
    c.t+=dt*(active?rate:1);
    if(c.loop)c.t%=c.length;else c.t=Min(c.t,c.length);
-   c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill||i==(int)Act.Hammer||i==(int)Act.Wheel)?c.offset:i==(int)Act.Iai?c.offset+c.t*.78f:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
+   c.handle.SetTime((i==(int)Act.TideSkill||i==(int)Act.GaleSkill||i==(int)Act.Hammer||i==(int)Act.Wheel||i==(int)Act.Photon)?c.offset:i==(int)Act.Iai?c.offset+c.t*.78f:i==(int)Act.CounterStep?c.offset+2.7f*c.t:c.offset+c.t);
   }
   rig.Evaluate(0);
   var tidePose=clips[(int)Act.TideSkill];PoseTide(tidePose.t,tidePose.weight);var galePose=clips[(int)Act.GaleSkill];PoseGale(galePose.t,galePose.weight);var counterPose=clips[(int)Act.CounterStep];PoseCounterStep(counterPose.t,counterPose.weight);var airPose=clips[(int)Act.AirStrike];PoseAirStrike(airPose.t,airPose.weight);GroundHeroFeet(dt);CarryBladeInRoll();FootstepAfterPose(dt,footBefore,footAdvance);
   if(UsingIai)PoseIai();
+  if(UsingPhoton)PosePhoton();
   FollowHair(dt);
   if(UsingHammer&&blade==hammer)PoseHammer();
   if(UsingWheel&&blade==wheelBody)PoseWheel();
@@ -325,6 +328,7 @@ public partial class Pass{
   if(stride>0)TravelBy(tideDirection*TideWallLimit(hero.position,tideDirection,stride));
  }
  void Strike(){
+  if(UsingPhoton){RequestPhoton();return;}
   if(UsingWheel){if(!Flying&&!WheelBusy)attackRequest=.23f;return;}
   if(UsingHammer){if(!Flying&&act!=Act.Hammer)attackRequest=.24f;return;}
   if(UsingIai&&!Flying){
@@ -358,7 +362,8 @@ public partial class Pass{
  void Tick(float dt,Vector2 axis,bool attackHeld,bool simulate){
   // Keep the same elapsed time on slow frames. A fast edge can change
   // direction twice inside one WebGL frame, so sample the actual rig in steps.
-  bool armed=UsingWheel&&(WheelBusy||attackRequest>0)||UsingHammer||act==Act.GaleSkill||act==Act.TideSkill||act==Act.AirStrike||UsingIai&&(act==Act.Iai||attackRequest>0||iaiFlashRequest>0||iaiMoonLive);
+  bool armed=UsingPhoton||UsingWheel&&(WheelBusy||attackRequest>0)||UsingHammer||act==Act.GaleSkill||act==Act.TideSkill||act==Act.AirStrike||UsingIai&&(act==Act.Iai||attackRequest>0||iaiFlashRequest>0||iaiMoonLive);
+  if(UsingPhoton&&(page!=0||inspect||!CanCarryWheel)&&(act==Act.Photon||attackRequest>0||iaiLightActive))ResetPhoton();
   if(UsingWheel&&(page!=0||inspect||!CanCarryWheel)&&(WheelBusy||attackRequest>0||iaiLightActive))ResetWheel();
   if(UsingIai&&(page!=0||inspect||FishingActive||bucketMenu)&&IaiBusy)ResetIai();
   if(UsingHammer&&(page!=0||inspect||FishingActive||bucketMenu)&&(act==Act.Hammer||attackRequest>0))CancelHammerSwing();
@@ -370,6 +375,10 @@ public partial class Pass{
     if(until>.00001f&&until<slice){
      MotionStep(until,axis,attackHeld,simulate);slice-=until;
     }
+   }
+   if(act==Act.Photon&&!photonHolding&&freeze<=0&&current.t<photonBeat&&current.t+slice>photonBeat){
+    float first=photonBeat-current.t;
+    MotionStep(first,axis,attackHeld,simulate);slice-=first;
    }
    if(act==Act.Wheel&&!wheelHeld&&current.t<wheelRelease&&freeze<=0&&current.t+slice>wheelRelease){
     float first=wheelRelease-current.t;
@@ -426,6 +435,7 @@ public partial class Pass{
   }
   if((act==Act.Rise||act==Act.Hurt)&&current.t>=current.length-.06f||act==Act.Roll&&t>=1.18f||act==Act.Land&&t>=(airStrikeUsed&&MineFocused?(attackRequest>0?.105f:.18f):axis.magnitude>.1f?.32f:.77f))Play(Act.Idle,.14f);
   if(UsingIai)PrepareIai(dt,attackHeld,direction);
+  if(UsingPhoton)PreparePhoton(dt,attackHeld,direction);
   if(UsingWheel)PrepareWheel(dt,attackHeld,direction);
   if(act==Act.Hammer&&current.t>=HammerDuration)Play(Act.Idle,.095f);
   if(!UsesForgedWeapon&&attackRequest>0&&CounterReady(axis))BeginCounter(axis);
@@ -438,6 +448,8 @@ public partial class Pass{
   }else if(jumpRequest>0&&(Ready||Recovering||act==Act.Combo||t>=UndertowRules.End&&SpinPursuit)){
    spinJump=SpinPursuit;
    Play(Act.Jump,.105f);safeJump=.58f;airTime=0;jumpRequest=0;airStrikeUsed=false;airStrikeHit=false;
+  }else if(UsingPhoton){
+   BeginPhoton(direction,target,attackHeld);
   }else if(UsingWheel){
    BeginWheel(direction,target,attackHeld);
   }else if(UsingHammer){
@@ -532,6 +544,7 @@ public partial class Pass{
    if(TideSkillRules.CrossedContact(before,next))ManualTrace("tide-step-cm",RoundToInt(100*Flat(hero.position-tideStart).magnitude));
   }
   if(act==Act.Iai)StepIaiDash(before,before+dt);
+  if(act==Act.Photon)StepPhoton(before,before+dt);
   Sample(dt,rate);
   if(act==Act.CounterStep){
    // Consume only this frame's travel. Blocked distance cannot accumulate and
@@ -549,6 +562,7 @@ public partial class Pass{
   SampleEdge(before);
   if(UsingIai)TickIai(dt,before,simulate);
   if(UsingHammer)TickHammer(dt,before,simulate);
+  if(UsingPhoton)TickPhoton(dt,before,simulate);
   if(UsingWheel)TickWheel(dt,before,simulate);
   Wake(dt);UpdateTide(dt,before,simulate);
   TickCuts(simulate,before);

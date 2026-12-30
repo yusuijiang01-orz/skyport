@@ -12,6 +12,7 @@ public partial class Pass {
  readonly List<Vector2> hammerDustUV=new List<Vector2>(900);
  readonly List<int> hammerDustIndices=new List<int>(1350);
  void BuildHammerDebris(){
+  if(hammerDustRenderer)return;
   Transform root=Form.Node("WPN021 · chips and dust",transform,V.zero);
   root.SetPositionAndRotation(V.zero,Quaternion.identity);
   hammerDustMesh=new Mesh{name="WPN021 · impact debris"};hammerDustMesh.MarkDynamic();

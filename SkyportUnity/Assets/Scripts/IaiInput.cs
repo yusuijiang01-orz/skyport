@@ -32,6 +32,7 @@ public partial class Pass {
   if(attack){iaiMouse=true;FlashTouch(TouchAttack);Strike();}
  }
  void CancelIaiHold(){
+  if(UsingPhoton){CancelPhotonHold();return;}
   if(UsingWheel){CancelWheelWindup();return;}
   if(!PressAndHoldWeapon)return;
   attackRequest=0;iaiQueuedHold=false;
