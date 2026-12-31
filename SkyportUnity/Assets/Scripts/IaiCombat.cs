@@ -55,7 +55,7 @@ public partial class Pass {
    iaiLinkTime=t;
    iaiCut++;iaiContact+=Max(iaiGaps[iaiCut],t-iaiContact+.16f);
    attackRequest=0;iaiQueuedHold=iaiDashStopped=false;
-   if(iaiCut==2)PlanIaiBlink();
+   if(iaiCut==2||iaiCut==4)PlanIaiBlink();
    return;
   }
   bool link=attackRequest>0||iaiFlashRequest>0;
@@ -176,11 +176,12 @@ public partial class Pass {
    iaiCameraLift=MoveTowards(iaiCameraLift,IaiLiftHeight,(after-before)*4.7f);
    StepIaiBlink(before,after);return;
   }
-  if(iaiCut==2){
+  if(iaiMove==IaiMove.Draw&&iaiCut>0)StepIaiPursuit(before,after);
+  if(iaiCut==2||iaiCut==4){
    iaiCrossed=false;
    float blink=iaiContact-.102f;
    if(before<blink&&after>=blink&&IaiTarget(iaiMark)){
-    CommitIaiBlink(0,after);
+    CommitIaiBlink(iaiCut==2?0:1,after);
     if(iaiCrossed)iaiDashStopped=true;
    }
   }
@@ -323,6 +324,14 @@ public partial class Pass {
    EmitImpact(m,stage,false,point);
    IaiBurstAt(point,direction,stage==3);
    m.flash=.49f;Tint(m,1);
+   if(m.crawlerRig!=null&&move==IaiMove.Draw){
+    // Cache in world space. A crossing must not reverse a prior impulse.
+    int cut=iaiDrawWave.cut;
+    float yaw=cut%2==0?1:-1;
+    V axis=V.Cross(V.up,direction);
+    m.iaiTorque=direction*(yaw*(cut==4?32:18))+V.up*(yaw*14)+axis*(cut==1?-29:cut==2?23:-7);
+    m.iaiRecoilTime=.21f;
+   }
   }
   if(m.kind==0)m.cool=1.05f;
   if(m.windup<=0&&m.maxHp<=5&&m.bossRig==null){

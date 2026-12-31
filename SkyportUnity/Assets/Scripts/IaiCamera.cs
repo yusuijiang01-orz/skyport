@@ -34,6 +34,7 @@ public partial class Pass {
   Transform lens=cam.transform;
   V offset=IaiFrameOffset();
   lens.position+=offset;
+  if(act==Act.Iai&&iaiMove==IaiMove.Draw)lens.position+=V.up*(.54f*iaiRise);
   if(QuietIai)return;
   if(act==Act.Iai){
    float t=current.t;

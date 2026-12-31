@@ -22,7 +22,7 @@ public partial class Pass {
    if(!IaiTarget(m))continue;
    V d=m.obj.position-hero.position;
    float ahead=V.Dot(iaiFacing,d);
-   if(ahead<.12f||ahead>=best||Abs(d.y)>1.55f||Abs(V.Dot(V.Cross(V.up,iaiFacing),d))>.74f)continue;
+   if(ahead<.12f||ahead>=best||Abs(d.y-m.air)>1.55f||Abs(V.Dot(V.Cross(V.up,iaiFacing),d))>.74f)continue;
    if(!IaiClear(hero.position,m.obj.position))continue;
    best=ahead;iaiMark=m;iaiDuelCenter=hero.position+Flat(d);
   }
@@ -160,7 +160,7 @@ public partial class Pass {
   if(!UsingIai||act!=Act.Iai)return V.zero;
   if(iaiMove!=IaiMove.Flash){
    if(iaiCut<2||iaiBlinkAt<0)return V.zero;
-   return (iaiDashOrigin-iaiBlinkEnd)*(1-IaiEase(0,.31f,current.t-iaiBlinkAt));
+   return (iaiDashOrigin-iaiBlinkEnd)*(1-IaiEase(0,.214f,current.t-iaiBlinkAt));
   }
   float t=current.t;
   V center=V.Lerp(iaiStartPoint,iaiDuelCenter,IaiEase(0,.107f,t-iaiPanStart));

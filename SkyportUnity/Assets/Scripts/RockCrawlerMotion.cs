@@ -24,6 +24,11 @@ public partial class Pass {
   float airborne=m.crawlerLaunch?Clamp01(m.air/.45f):0;
   float tumble=m.spinLift?airborne:m.iaiFlight?airborne*Clamp(m.vy*.28f,-1.4f,1):0;
   r.root.localRotation=Quaternion.Euler(-18*airborne-32*tumble,0,14*airborne+23*tumble);
+  if(m.iaiRecoilTime>0){
+   float elapsed=1-m.iaiRecoilTime/.21f;
+   float kick=Cos(elapsed*5)*(1-elapsed)*(1-elapsed);
+   r.root.rotation=Quaternion.AngleAxis(kick*m.iaiTorque.magnitude,m.iaiTorque)*r.root.rotation;
+  }
   r.Rotate("chest",12*load-17*contact-17*recoil*strength-20*airborne,0,Sin(m.crawlerGait)*2*motion+11*tilt);
   r.Rotate("head",(m.spitter?-28:22)*load-28*contact-18*recoil*strength,Sin(time*2)*2+9*tilt);
   for(int s=-1;s<=1;s+=2){
