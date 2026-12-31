@@ -3,7 +3,7 @@ from pathlib import Path
 
 patch,source,out=map(Path,sys.argv[1:4])
 manifest=json.loads((patch/'manifest.json').read_text())
-expected='61c67b9748a585a1ab53fec1c8c25235cfe9f559'
+expected='7ae5f5cbf8915963ed94f35cd048d6011937d959'
 assert manifest['schema']==1 and manifest['version']==expected
 files=manifest['files']
 assert set(files)=={'MioWeb.loader.js','MioWeb.framework.js','MioWeb.data','MioWeb.wasm'}
