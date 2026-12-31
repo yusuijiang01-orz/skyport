@@ -19,7 +19,8 @@ public partial class Pass {
   CheckIaiCast(IaiMove.Draw,60,follow:true,ordinary:true);
   CheckIaiCast(IaiMove.Draw,60,follow:true,timed:true);
   CheckIaiCast(IaiMove.Flash,60,quiet:true);
-  CheckIaiCast(IaiMove.Flash,60,miss:true);
+  CheckFlashLock();
+  CheckIaiCast(IaiMove.Flash,60,backward:true);
   CheckIaiCast(IaiMove.Flash,60,ordinary:true);
   CheckIaiCast(IaiMove.Moon,60,ordinary:true);
   CheckIaiCast(IaiMove.Flash,60,armor:true);
@@ -32,7 +33,44 @@ public partial class Pass {
   CheckIaiWall();
   EquipWeapon("");
   PreviewAssert(!UsingIai&&Shader.GetGlobalFloat(iaiShadeId)==0&&Shader.GetGlobalVector(iaiKeyId).w==0,"Residual katana light");
-  Debug.Log("IAI_PASS 32 casts, wall, cancel and unequip");
+  Debug.Log("IAI_PASS 32 casts, lock, retarget, no-target, wall, cancel and unequip");
+ }
+ void CheckFlashLock(){
+  if(InQuarry)ExitQuarry("Test lock");
+  Katana.equipped=IaiId;Katana.reduceEffects=false;
+  ResetIai();Play(Act.Idle,0);autoFight=false;page=0;
+  Mob first=PrepareGaleQA(1);
+  Mob[] all=quarryEnemies;
+  V start=hero.position;
+  quarryEnemies=System.Array.Empty<Mob>();
+  Katana.intent=IntentMax;
+  RequestFlash();Tick(.04f,Vector2.zero,false,true);
+  PreviewAssert(act!=Act.Iai&&Katana.intent==IntentMax&&hero.position==start&&iaiFlashRequest<=0,"Empty cast");
+  quarryEnemies=new[]{first};
+  V p=first.obj.position;
+  bool placed=false;
+  for(int j=0;j<24;j++){
+   V axis=Quaternion.AngleAxis(15*j,V.up)*V.forward;
+   V from=NaturalEncounterPoint(p+axis*5.1f);
+   if(Flat(from-p).magnitude<4.2f||!IaiClear(from,p))continue;
+   hero.SetPositionAndRotation(from,Quaternion.LookRotation(axis));placed=true;break;
+  }
+  PreviewAssert(placed,"Long blink fixture");
+  first.hp=1;first.stun=4;
+  var other=all[1];other.stun=4;other.hp=100;
+  V outward=Flat(p-hero.position).normalized;
+  other.center=other.obj.position=NaturalEncounterPoint(p+outward*2.6f);
+  quarryEnemies=new[]{other,first};
+  RequestFlash();Tick(.016f,new Vector2(1,0),false,true);
+  PreviewAssert(iaiMark==first&&Flat(hero.position-p).magnitude<2.4f&&iaiDash>2.5f,"Wrong nearest or no first-step teleport");
+  for(int i=0;i<48&&other.hp==100;i++)Tick(.016f,Vector2.zero,false,true);
+  PreviewAssert(first.hp==0&&other.hp<100&&iaiMark==other,"Lost second target");
+  quarryEnemies=System.Array.Empty<Mob>();
+  int seen=iaiBeat;
+  for(int i=0;i<70;i++)Tick(.016f,Vector2.zero,false,true);
+  PreviewAssert(iaiBeat==seen&&act==Act.Idle,"Attacked air after last kill");
+  quarryEnemies=all;
+  Debug.Log("IAI_LOCK_PASS far + backward + stick, no-target refund, retarget and stop");
  }
  void CheckIaiWall(){
   V p=hero.position;
@@ -45,15 +83,15 @@ public partial class Pass {
    V start=NaturalEncounterPoint(victim-dir*2.11f);
    if(!IaiClear(start,victim)||IaiLimit(victim,dir,1.32f)>.74f)continue;
    target.obj.position=target.center=victim;hero.position=start;
-   iaiFacing=dir;PlanIaiBlink();
-   if(iaiMark!=target)continue;
-   StepIaiBlink(.15f,.16f);
+   iaiFacing=dir;iaiBlinks=0;
+   if(!IaiLanding(target,out V land))continue;
+   PreviewAssert(StartFlashAt(target,land,0),"Wall approach failed");
    PreviewAssert(iaiBlinks==0&&V.Dot(victim-hero.position,dir)>.77f&&IaiClear(start,hero.position),"Blink passed through wall");
    ResetIai();return;
   }
   throw new System.InvalidOperationException("No blocked crossing found in entrance cave");
  }
- void CheckIaiCast(IaiMove move,int hz,bool quiet=false,bool miss=false,bool earlyRelease=false,bool ordinary=false,bool armor=false,bool follow=false,bool repeat=false,bool timed=false){
+ void CheckIaiCast(IaiMove move,int hz,bool quiet=false,bool backward=false,bool earlyRelease=false,bool ordinary=false,bool armor=false,bool follow=false,bool repeat=false,bool timed=false){
   if(InQuarry)ExitQuarry("Next test");
   Katana.equipped=IaiId;Katana.reduceEffects=quiet;
   bool rush=move==IaiMove.Flash,full=move==IaiMove.Moon;
@@ -62,17 +100,18 @@ public partial class Pass {
   ResetIai();ResetImpactVfx();Play(Act.Idle,0);
   var target=PrepareGaleQA(1,armor);
   if(!ordinary&&!armor)target.hp=100;
+  if(rush&&ordinary)quarryEnemies=new[]{target};
   int initialHp=target.hp;
   foreach(var m in quarryEnemies){m.stun=12;m.cool=99;m.shove=V.zero;}
   if(ordinary&&(rush||follow)){target.stun=0;target.cool=.7f;}
   if(!rush)hero.position=NaturalEncounterPoint(target.obj.position-hero.forward*1.42f);
-  if(miss)hero.rotation=Quaternion.LookRotation(-hero.forward);
+  if(backward)hero.rotation=Quaternion.LookRotation(-hero.forward);
   orbit=hero.eulerAngles.y-32;
   Play(Act.Idle,0);Sample(0,1);Follow();
   var rotation=cam.transform.rotation;
   float yaw=orbit,fov=cam.fieldOfView,dt=1f/hz;
   if(rush)RequestFlash();else Strike();
-  bool flashSeen=false,tilted=false,released=false,stagger=false;
+  bool wind=false,storm=false,flashSeen=false,tilted=false,released=false,stagger=false;
   float peak=0,maxTurn=0,low=fov,high=fov,maxStep=0;
   int inputs=0,passes=0,links=rush?5:ordinary?2:repeat?12:4;
   int frames=CeilToInt((full?4:repeat?7.5f:follow?6.6f:rush?2.8f:earlyRelease?1.7f:1.05f)*hz);
@@ -87,6 +126,7 @@ public partial class Pass {
    Tick(dt,Vector2.zero,full&&!released||earlyRelease&&time<.58f||timed&&time<.085f,true);
    if(full&&current.t>=IaiFull)released=true;
    Follow();PaintIaiLight();TickImpactVfx(iaiDelta);
+   wind|=iaiWind&&iaiWind.enabled;storm|=iaiStorm.seconds>0;
    peak=Max(peak,target.air);
    maxStep=Max(maxStep,Flat(hero.position-from).magnitude);
    if(Flat(hero.position-from).magnitude>1.7f&&
@@ -98,23 +138,23 @@ public partial class Pass {
    maxTurn=Max(maxTurn,Quaternion.Angle(cam.transform.rotation,rotation));
    tilted|=maxTurn>.35f;
    flashSeen|=iaiPunch>0;
-   if(miss)PreviewAssert(freeze<=0&&target.hp==100,"Whiff hit stop");
    if(quiet)PreviewAssert(Shader.GetGlobalVector(iaiKeyId).w==0&&Shader.GetGlobalFloat(iaiShadeId)==0,"Reduced effects lit the mine");
   }
-  string id=$"{move} {hz} Hz quiet={quiet} miss={miss} early={earlyRelease} ordinary={ordinary} armor={armor} link={inputs}";
+  string id=$"{move} {hz} Hz quiet={quiet} backward={backward} early={earlyRelease} ordinary={ordinary} armor={armor} link={inputs}";
   Debug.Log($"IAI_CAST {id} hp={target.hp} maxStep={maxStep:F3} crosses={passes} peak={peak:F3} turn={maxTurn:F1} lens={low:F2}/{high:F2}");
   PreviewAssert(act==Act.Idle&&iaiMove==(follow?IaiMove.Draw:move)&&!iaiLightActive&&!iaiMoonLive&&freeze<=0,"Recovery "+id);
-  PreviewAssert(!rush||follow||iaiBeat==13,"Dropped beat "+id);
-  PreviewAssert(target.hp==(miss||armor?initialHp:ordinary?0:follow?(rush?78:initialHp-1-links):rush?83:full?96:99)&&Katana.intent==(follow?(rush?5:links+1):rush||full?0:1),"Damage or intent "+id);
+  PreviewAssert(wind==(rush&&!quiet)&&storm==(rush&&!quiet&&!armor)&&(!iaiWind||!iaiWind.enabled)&&iaiStorm.seconds==0,"Storm visibility "+id);
+  PreviewAssert(!rush||follow||iaiBeat==(ordinary?3:13),"Dropped beat "+id);
+  PreviewAssert(target.hp==(armor?initialHp:ordinary?0:follow?(rush?78:initialHp-1-links):rush?83:full?96:99)&&Katana.intent==(follow?(rush?5:links+1):rush||full?0:1),"Damage or intent "+id);
   PreviewAssert(maxStep<=(rush||follow?5.1f:full?.691f:.411f)&&maxStep>0,"Travel "+id);
   if(follow)PreviewAssert(iaiCut==(ordinary?2:4)&&passes==(rush?5:repeat?3:1),"Missing combo "+id);
-  else if(rush&&!miss&&!armor)PreviewAssert(passes==(ordinary?2:4),"Wrong crossing count "+id);
+  else if(rush&&!armor)PreviewAssert(passes==(ordinary?2:4),"Wrong crossing count "+id);
   PreviewAssert(flashSeen?low<fov&&high>fov:low==fov&&high==fov,"Iris pulse "+id);
-  PreviewAssert(flashSeen==(!quiet&&!miss&&!armor)&&(!rush||tilted!=quiet),"Camera feedback "+id);
+  PreviewAssert(flashSeen==(!quiet&&!armor)&&(!rush||tilted!=quiet),"Camera feedback "+id);
   PreviewAssert(Quaternion.Angle(cam.transform.rotation,rotation)<.1f,"Camera did not return "+id);
   PreviewAssert(target.air==0&&!target.iaiFlight&&!target.crawlerLaunch,"Did not land "+id);
   if(ordinary&&(rush||follow))PreviewAssert(stagger&&target.down>0,"Missing launch or defeat "+id);
-  PreviewAssert((peak>(ordinary?.4f:.70f))==((full||rush||follow)&&!miss&&!armor),"Air trajectory "+id);
+  PreviewAssert((peak>(ordinary?.4f:.70f))==((full||rush||follow)&&!armor),"Air trajectory "+id);
  }
 }
 #endif

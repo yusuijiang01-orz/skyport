@@ -10,7 +10,7 @@ public partial class Pass {
   Rect r=IaiButton;
   bool full=Katana.intent==IntentMax;
   float charge=IaiCharge;
-  string label=charge>0?"月牙斩  "+(3-current.t).ToString("0.0"):
+  string label=full&&time<iaiNoTargetUntil?"无可达目标":charge>0?"月牙斩  "+(3-current.t).ToString("0.0"):
    full?(Handheld?"刹那  15/15":"U  刹那  15/15"):"剑意  "+Katana.intent+"/15";
   Box(r,full?enamel:night,10);
   Box(r,full?brass:new Color(.41f,.77f,.94f,.56f),10,1.7f);

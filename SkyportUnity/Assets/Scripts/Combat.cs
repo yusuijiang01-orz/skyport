@@ -66,6 +66,11 @@ public partial class Pass{
   m.skillLag+=next-m.shove;m.shove=next;
  }
  void Meter(float dt){
+  if(iaiRushTime<1)iaiRushTime+=dt;
+  if(iaiStorm.seconds>0){
+   iaiStorm.seconds+=dt;
+   if(iaiStorm.seconds>=.325f)iaiStorm=default;
+  }
   recoilLeft=Max(0,recoilLeft-dt);iaiPunch=Max(0,iaiPunch-dt);
   kick=MoveTowards(kick,0,dt*.5f);
   frameCount++;fpsTime+=Time.unscaledDeltaTime;

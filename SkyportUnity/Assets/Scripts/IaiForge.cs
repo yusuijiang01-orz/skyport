@@ -98,7 +98,7 @@ public partial class Pass {
   Text(made?(spear?"直刺  ·  横扫  ·  前冲重刺":photon?"左直拳  ·  右勾拳  ·  转身重拳":wheel?"投掷  ·  回收  ·  弦月回旋":smithHammer?"重砸  ·  震荡击退  ·  雷霆判决":"剑意 "+Katana.intent+" / 15  ·  换装保留剑意"):
    $"矿石 {life.ore}/{plan.ore}  ·  琥珀 {life.amber}/{plan.amber}  ·  {plan.gold} 金",x+166,y+190,19,mint,false,415);
   Text(spear?"连续轻点接三段枪法。出枪时可预输入，闪避可中断。":photon?"连续轻点出拳，第三拳命中时击退附近小型敌人。":wheel?"轻点掷出月轮刃，去程和回程各能切割同一目标一次。":smithHammer?"双手重砸，中心伤害更高。潮湿敌人之间可传导雷电。":"轻点拔刀，命中得 1 剑意。长按 3 秒，摇杆瞄准月牙斩。",x+28,y+240,18,cream,false,555);
-  Text(spear?"长按瞄准，松开释放流星贯空。蓄满增强终结一击。":photon?"长按聚能，摇杆瞄准，松开踏步打出光子爆拳。":wheel?"长按后松开释放弦月回旋。移动可改变回收路线。":smithHammer?"最多连接 8 个目标，连到 3 个触发雷霆判决。":"剑意满 15，点刹那或按 U。可在随身物品中换剑。",x+28,y+273,18,cream,false,555);
+  Text(spear?"长按瞄准，松开释放流星贯空。蓄满增强终结一击。":photon?"长按聚能，摇杆瞄准，松开踏步打出光子爆拳。":wheel?"长按后松开释放弦月回旋。移动可改变回收路线。":smithHammer?"最多连接 8 个目标，连到 3 个触发雷霆判决。":"剑意满 15，点刹那或按 U，闪至最近敌人身边追斩。",x+28,y+273,18,cream,false,555);
   string swap=Katana.equipped==plan.id?"":plan.id;
   string action=made?"换上"+WeaponLabel(swap):known?"打造"+name+"  ·  "+plan.gold+" 金":"领取"+name+"蓝图";
   if(IaiOption(x+25,y+307,560,69,action,true)){

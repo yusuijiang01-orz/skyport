@@ -4,7 +4,7 @@ using V=UnityEngine.Vector3;
 
 public partial class Pass {
  enum IaiMove { Draw, Moon, Flash }
- const float IaiFull=3f,IaiFinal=1.30f,IaiTap=.202f,IaiSeat=.41f,IaiRecover=.515f;
+ const float IaiFlashStart=.134f,IaiFull=3f,IaiFinal=1.30f,IaiTap=.202f,IaiSeat=.41f,IaiRecover=.515f;
  // Seven weight transfers. The other contacts are delayed cuts left by the blade.
  static readonly float[] iaiBeats={.270f,.355f,.416f,.474f,.636f,.712f,.773f,.837f,.916f,.980f,1.046f,1.112f,IaiFinal};
  static readonly float[] iaiAngles={24,31,-46,-12,-52,52,38,6,68,46,-36,16,-39};
@@ -17,12 +17,12 @@ public partial class Pass {
  bool iaiDashStopped,iaiMouse,iaiQueuedHold;
  V iaiFacing;
  Quaternion iaiTurnStart;
- float IaiEnd=>(iaiMove==IaiMove.Flash?IaiFinal:iaiContact)+IaiRecover;
+ float IaiEnd=>(iaiMove==IaiMove.Flash?iaiFinish:iaiContact)+IaiRecover;
  float NextIaiContact=>iaiMove==IaiMove.Flash&&iaiBeat<iaiBeats.Length?iaiBeats[iaiBeat]:iaiContact;
  bool IaiBusy=>act==Act.Iai||iaiMoonLive||iaiFlashRequest>0||iaiMouse||attackRequest>0||iaiLightActive;
  float IaiCharge=>act==Act.Iai&&iaiMove==IaiMove.Moon&&current.t<IaiFull?Clamp01((current.t-.14f)/(IaiFull-.14f)):0;
  bool IaiWakeActive=>!QuietIai&&(iaiMove!=IaiMove.Flash?Abs(current.t-iaiContact)<.075f:
-  Abs(current.t-iaiBeats[0])<.073f||Abs(current.t-IaiFinal)<.074f);
+  Abs(current.t-iaiBeats[0])<.073f||Abs(current.t-iaiFinish)<.074f);
  void ResetIai(){
   if(act==Act.Iai)Play(Act.Idle,.08f);
   if(iaiSteel&&UsingIai){
@@ -81,11 +81,17 @@ public partial class Pass {
   bool flash=iaiFlashRequest>0&&Katana.intent>=IntentMax;
   bool manual=attackRequest>0||iaiQueuedHold&&held;
   if(!flash&&!manual&&(!autoFight||target==null||safeJump>0||held||walking!=null))return;
+  V landing=hero.position;
+  Mob lockOn=flash?NearestFlashTarget(out landing):null;
+  if(flash&&lockOn==null){
+   iaiFlashRequest=0;iaiNoTargetUntil=time+1.15f;return;
+  }
   iaiQueuedHold=false;
   if(walking!=null)Halt();
   bool counter=!flash&&manual&&CounterReady(axis);
   V aim=Flat(direction);
-  if(counter){aim=Flat(counterTarget.obj.position-hero.position);counterTime=0;}
+  if(flash)aim=Flat(lockOn.obj.position-hero.position);
+  else if(counter){aim=Flat(counterTarget.obj.position-hero.position);counterTime=0;}
   else if((aim.sqrMagnitude<.04f||!manual&&!flash)&&target!=null&&
           (!manual||V.Dot(target.obj.position-hero.position,hero.forward)>0)&&IaiClear(hero.position,target.obj.position))
    aim=Flat(target.obj.position-hero.position);
@@ -113,10 +119,13 @@ public partial class Pass {
   iaiMove=flash?IaiMove.Flash:held&&manual&&!counter?IaiMove.Moon:IaiMove.Draw;
   iaiContact=flash?iaiBeats[0]:iaiMove==IaiMove.Moon?IaiFull:IaiTap;
   if(flash){
-   PlanIaiBlink();
-   Katana.intent=0;immune=Max(immune,.32f);Persist();
+   iaiBlinks=0;iaiFinish=IaiFinal;
+   if(!StartFlashAt(lockOn,landing,IaiFlashStart)){iaiNoTargetUntil=time+1.15f;return;}
+   iaiNoTargetUntil=0;
+   immune=Max(immune,.32f);
   }
   Play(Act.Iai,.085f);
+  if(flash)current.t=IaiFlashStart;
  }
  static int IaiSwing(float t){
   int k=0;
@@ -227,16 +236,17 @@ public partial class Pass {
   if(act==Act.Iai){
    float t=current.t;
    bool flash=iaiMove==IaiMove.Flash;
-   if(!iaiCrossed)RecordIaiSweep(before,t);
+   if(!iaiCrossed&&(!flash||iaiFinish==IaiFinal))RecordIaiSweep(before,t);
    if(iaiMove==IaiMove.Moon&&before<.31f&&t>=.31f)Cue(18);
-   if(iaiCut==0&&before<iaiContact-.126f&&t>=iaiContact-.126f&&!checking&&!probe)
+   if(iaiCut==0&&(!flash||iaiFinish==IaiFinal)&&before<iaiContact-.126f&&t>=iaiContact-.126f&&!checking&&!probe)
     SampleSound(64,1,QuietIai?11:22);
-   if(before<iaiContact-.059f&&t>=iaiContact-.059f){
+   if((!flash||iaiFinish==IaiFinal)&&before<iaiContact-.059f&&t>=iaiContact-.059f){
     BladeSound(iaiMove==IaiMove.Moon||iaiCut==4?3:iaiCut==3?1:2,false,false);
     IaiGlint(iaiCut==0?iaiSaya.position:iaiSteel.TransformPoint(IaiTip),false);
    }
    if(flash){
-    while(iaiBeat<iaiBeats.Length&&t>=iaiBeats[iaiBeat]){
+    while(iaiFinish==IaiFinal&&iaiBeat<iaiBeats.Length&&t>=iaiBeats[iaiBeat]){
+     if(iaiBeat==0){Katana.intent=0;Persist();}
      IaiCross(iaiBeat,t-iaiBeats[iaiBeat]);iaiBeat++;
     }
    }else if(before<iaiContact&&t>=iaiContact){
@@ -245,7 +255,7 @@ public partial class Pass {
     else{LaunchMoon(iaiDrawWave);shortStep=t-iaiContact;}
     if(InParkHouse)CottageCut();
    }
-   float seat=(flash?IaiFinal:iaiContact)+IaiSeat;
+   float seat=(flash?iaiFinish:iaiContact)+IaiSeat;
    if(before<seat&&t>=seat){
     IaiGlint(iaiSaya.position,true);
     if(!checking&&!probe)SampleSound(64,1,QuietIai?15:31);
@@ -257,16 +267,10 @@ public partial class Pass {
  void IaiCross(int index,float age){
   bool heavy=index==12;
   V origin=hero.position;
-  float reach=IaiLimit(origin,iaiFacing,2.65f);
-  float focus=Min(reach,1.28f),best=3f,raise=0;
-  foreach(var m in ActiveEnemies){
-   if(!IaiTarget(m))continue;
-   V d=m.obj.position-origin;float f=V.Dot(iaiFacing,d);
-   if(f<0||f>reach||f>=best||Abs(d.y)>1.4f||Abs(V.Dot(hero.right,d))>1.05f||!IaiClear(origin,m.obj.position))continue;
-   best=focus=f;
-   raise=m.iaiFlight?Max(0,d.y-.24f):0;
-  }
-  V mid=origin+iaiFacing*focus+V.up*(.79f+raise+.085f*Sin(index*5));
+  // Center the real damage segment on the selected capsule, including
+  // elevation changes, rather than guessing the height of a nearby mob.
+  V body=iaiMark.obj.position;
+  V mid=WeaponBodyAxis(iaiMark,body,body.y+(iaiMark.bossRig!=null?.96f:.52f)+.085f*Sin(index*5));
   float angle=iaiAngles[index]*Deg2Rad;
   V axis=(hero.right*Cos(angle)+V.up*Sin(angle)+iaiFacing*(index%2==0?.28f:-.28f)).normalized;
   float extent=heavy?1.95f:1.45f;
@@ -284,7 +288,10 @@ public partial class Pass {
    hit|=IaiHit(m,contact,iaiFacing,IaiMove.Flash,heavy);
    if(m.hp==0){kill=true;FinishSwordKill(m,iaiFacing);}
   }
-  if(hit&&(IaiAccent(index)||kill))IaiImpact(heavy?3:1,heavy?.103f:kill?.061f:index==0?.046f:.028f,angle);
+  if(hit&&(IaiAccent(index)||kill)){
+   StartIaiStorm(iaiImpactPoint,angle,index,kill);
+   IaiImpact(heavy?3:1,heavy?.103f:kill?.061f:index==0?.046f:.028f,angle);
+  }
  }
  void IaiImpact(int stage,float hold,float angle=.19f){
   BladeSound(stage,false,true);

@@ -41,6 +41,7 @@ public partial class Pass {
   iaiLightRenderer.receiveShadows=false;iaiLightRenderer.enabled=false;
  }
  void ClearIaiLight(){
+  ClearIaiStorm();
   if(iaiLightRenderer)iaiLightRenderer.enabled=false;
   foreach(var e in iaiEchoes)if(e!=null){e.skin.enabled=false;e.remaining=0;}
   System.Array.Clear(iaiLines,0,iaiLines.Length);
@@ -50,6 +51,8 @@ public partial class Pass {
  }
  void ReleaseIaiLight(){
   ClearIaiSweep();
+  if(iaiWindMesh)Destroy(iaiWindMesh);
+  if(iaiWindMaterial)Destroy(iaiWindMaterial);
   if(iaiLightMesh)Destroy(iaiLightMesh);
   if(iaiLightMaterial)Destroy(iaiLightMaterial);
   foreach(var e in iaiEchoes)if(e!=null){Destroy(e.mesh);Destroy(e.mat);}
@@ -122,7 +125,7 @@ public partial class Pass {
   }
  }
  void PaintIaiEdge(){
-  if(act!=Act.Iai)return;
+  if(act!=Act.Iai||iaiMove==IaiMove.Flash&&iaiFinish<IaiFinal)return;
   float stroke=current.t-iaiContact;
   if(iaiMove==IaiMove.Flash){
    stroke=current.t-iaiBeats[iaiSwings[IaiSwing(current.t)]];
@@ -186,6 +189,7 @@ public partial class Pass {
  void PaintIaiLight(){
   if(!iaiLightRenderer||!cam)return;
   iaiVertices.Clear();iaiColours.Clear();iaiIndices.Clear();iaiUV.Clear();
+  PaintIaiWind();
   if(UsingHammer)PaintHammerLight();
   if(UsingWheel)PaintWheelLight();
   if(UsingSpear)PaintSpear();

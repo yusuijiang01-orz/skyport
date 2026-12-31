@@ -38,11 +38,11 @@ public partial class Pass {
   if(act==Act.Iai){
    float t=current.t;
    bool rush=iaiMove==IaiMove.Flash;
-   float end=t-(rush?IaiFinal:iaiContact);
+   float end=t-(rush?iaiFinish:iaiContact);
    float release=1-IaiEase(.068f,.39f,end);
    float push,side,roll;
    if(rush){
-    float enter=IaiEase(.025f,.226f,t);
+    float enter=IaiEase(IaiFlashStart,.254f,t);
     float dash=Sin(PI*IaiEase(.053f,.242f,t));
     float finish=IaiEase(-.179f,-.015f,end);
     float drift=IaiEase(.27f,1.114f,t);
