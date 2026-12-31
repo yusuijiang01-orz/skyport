@@ -4,6 +4,30 @@ using V=UnityEngine.Vector3;
 
 public partial class Pass {
  Mob iaiJuggleTarget;
+ // Leave the navigation capsule on the floor. Raise both the rig and its
+ // sampled weapon edge, without entering the free-jump attack state.
+ float iaiRise,iaiPursuitTime,iaiLandingWeight;
+ void StepIaiPursuit(float before,float after){
+  float dt=after-before;
+  iaiPursuitTime=Max(0,iaiPursuitTime-dt);
+  float height=iaiPursuitTime>0?Clamp(IaiLiftHeight-.19f,0,1.15f):0;
+  height*=1-IaiEase(.16f,.34f,after-iaiContact);
+  iaiRise=MoveTowards(iaiRise,height,dt*(height>iaiRise?5.8f:7.6f));
+  if(after<=iaiContact+.16f)iaiLandingWeight=IaiEase(0,.53f,iaiRise);
+  // A quick lateral cut around the victim between the two crossings.
+  if(iaiCut!=3||iaiDashStopped||!IaiTarget(iaiMark))return;
+  float Arc(float t)=>IaiEase(-.153f,.018f,t-iaiContact);
+  float angle=(Arc(after)-Arc(before))*39*iaiCameraSide;
+  V start=hero.position,radial=Flat(start-iaiMark.obj.position);
+  if(angle==0||radial.magnitude>1.85f||radial.magnitude<.87f)return;
+  V delta=Quaternion.AngleAxis(angle,V.up)*radial-radial;
+  if(!CanIaiLand(start,start+delta)||!IaiClear(start+delta,iaiMark.obj.position))return;
+  TravelBy(delta);
+  if((Flat(hero.position-start)-delta).sqrMagnitude>.0004f||Abs(hero.position.y-start.y)>.4f){
+   hero.position=start;iaiDashStopped=true;return;
+  }
+  iaiDash+=delta.magnitude;FaceFlashTarget();
+ }
  float IaiLiftHeight=>iaiJuggleTarget!=null&&iaiJuggleTarget.iaiFlight&&iaiJuggleTarget.hp>0?iaiJuggleTarget.air:0;
 
  // Ordinary opponents only. A committed attack, an existing launcher,
@@ -30,6 +54,8 @@ public partial class Pass {
    if(heavy)m.iaiKnock=forward*.18f;
   }
   if(!IaiTarget(iaiJuggleTarget)||!iaiJuggleTarget.iaiFlight)iaiJuggleTarget=m;
+  if(move==IaiMove.Draw&&act==Act.Iai&&iaiMove==move&&iaiCut>0&&m.hp>0&&
+     m==iaiJuggleTarget&&Flat(m.obj.position-hero.position).sqrMagnitude<4.84f)iaiPursuitTime=.45f;
   if(m.hp==0){
    // Do not keep a defeated target alive to finish the animation.
    // Its shell completes a shorter arc inside the normal defeat clock.

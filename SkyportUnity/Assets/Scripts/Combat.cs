@@ -85,6 +85,7 @@ public partial class Pass{
   var enemies=ActiveEnemies;
   for(int i=0;i<enemies.Length;i++){
    var m=enemies[i];
+   if(m.iaiRecoilTime>0)m.iaiRecoilTime=Max(0,m.iaiRecoilTime-dt);
    if(m.spitter&&m.hp<=0)StopSpit(m);
    if(m.kind!=0&&m.hp<=0&&m.death<=0)continue;
    if(m.down>0){

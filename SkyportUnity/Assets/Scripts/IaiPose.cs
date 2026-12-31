@@ -81,22 +81,34 @@ public partial class Pass {
   float pitch=(22+9*wind-20*release+5*rebound+2*breathe+8*loaded)*weight;
   float lean=0;
   if(iaiCut>0){
-   float stride=IaiEase(-.155f,.026f,beat);
-   float stepSide=(iaiCut%2==0?1:-1)*(2*stride-1);
-   float windUp=Sin(PI*stride);
-   float body=1-unwind;
-   float side=Clamp(bladeYaw/110,-1,1);
-   float rise=iaiCut==1?stride:iaiCut==2?1-stride:0;
-   float low=iaiCut==1?windUp:iaiCut==2?stride:iaiCut==4?windUp:1-stride;
-   hips=(25*side+stepSide*6)*body;
-   twist=side*33*body;
-   pitch=(13+23*low-19*rise+6*rebound)*body;
-   drop=(.115f+.093f*low-.064f*rise)*weight;
-   drive=.5f+.5f*side;
-   lean=(.075f+.11f*low+.042f*windUp)*body;
+   // Blend from the preceding follow-through into a distinct load and release.
+   float gather=IaiEase(iaiLinkTime,iaiContact-.103f,t);
+   float span=iaiCut==4?.104f:iaiCut==3?.061f:.083f;
+   float pelvis=IaiEase(-span-.047f,span-.036f,beat);
+   float shoulder=IaiEase(-span-.019f,span-.009f,beat);
+   float body=(1-unwind)*weight;
+   Vector4 a=Vector4.Lerp(iaiRelease[iaiPreviousCut],iaiLoad[iaiCut],gather);
+   Vector4 b=iaiRelease[iaiCut];
+   hips=Lerp(a.x,b.x,pelvis)*body;
+   twist=Lerp(a.y,b.y,shoulder)*body;
+   pitch=(Lerp(a.z,b.z,shoulder)+7*rebound)*body;
+   drop=Lerp(a.w,b.w,pelvis)*body;
+   drive=(.5f+.5f*Clamp(bladeYaw/105,-1,1))*body;
    pullback=0;
-   r+=f*(.267f*stepSide*body)+V.up*(.113f*windUp*(iaiCut%2==0?1:0));
-   l-=f*(.267f*stepSide*body)-V.up*(.113f*windUp*(iaiCut%2==1?1:0));
+   float step=IaiEase(iaiLinkTime,iaiContact+.021f,t);
+   float leg=Lerp(iaiLead[iaiPreviousCut],iaiLead[iaiCut],step)*body;
+   float airborne=IaiEase(0,.48f,iaiRise);
+   float tuck=Sin(PI*step)*body;
+   lean=(.091f+.15f*Sin(PI*pelvis)+.055f*airborne)*body;
+   // Exchange the tucked knee and trailing leg as the body turns in air.
+   float high=Clamp01(.5f+leg*2);
+   r+=f*leg+V.up*(iaiRise+(.09f+.29f*high)*airborne+.105f*tuck*high);
+   l+=-f*leg+V.up*(iaiRise+(.38f-.29f*high)*airborne+.105f*tuck*(1-high));
+   float bank=Lerp(iaiBank[iaiPreviousCut],iaiBank[iaiCut],shoulder)*body;
+   galeChest.rotation=Q.AngleAxis(bank,f)*galeChest.rotation;
+   // Compress only on the unlinked landing, then stand up into the sheath.
+   float land=Sin(PI*IaiEase(.258f,.469f,exit))*iaiLandingWeight;
+   drop+=.183f*land;pitch+=24*land;
   }else if(flash){
    float slide=IaiEase(.031f,.10f,t)*(1-IaiEase(.177f,.305f,t));
    float flurry=IaiEase(-.103f,-.027f,beat)*(1-IaiEase(.082f,.222f,exit));
@@ -121,9 +133,15 @@ public partial class Pass {
    l-=f*anchor*(1-collect);
    l+=V.up*(.046f*Sin(PI*collect)*Clamp01(anchor/.25f));
   }
+  if(iaiCut==0&&iaiMove==IaiMove.Draw){
+   float coil=IaiEase(0,.093f,t)*(1-IaiEase(-.086f,.026f,beat));
+   drop+=.101f*coil;pitch+=12*coil;
+   hips-=16*coil;twist-=11*coil;
+   lean+=.105f*Sin(PI*IaiEase(-.108f,.127f,beat));
+  }
   r+=x*.09f*weight;l-=x*.079f*weight;
   galeHip.position+=f*(-.075f*weight+.162f*pullback-.033f*rebound+lean)
-                  +x*(-.033f*weight+.074f*drive)-V.up*drop;
+                  +x*(-.033f*weight+.074f*drive)+V.up*(iaiRise-drop);
   galeHip.rotation=Q.AngleAxis(hips,V.up)*galeHip.rotation;
   galeSpine.rotation=Q.AngleAxis(pitch*.69f,x)*Q.AngleAxis(twist*.35f,V.up)*galeSpine.rotation;
   galeChest.rotation=Q.AngleAxis(twist*.65f,V.up)*Q.AngleAxis(pitch*.31f,x)
@@ -166,6 +184,13 @@ public partial class Pass {
  }
  // Attack 1 ends at the start of the return cut. The four links each
  // have a separate chamber, contact and follow-through (yaw, elevation).
+ // Hip yaw, thoracic twist, forward pitch and crouch in metres.
+ static readonly Vector4[] iaiLoad={Vector4.zero,new Vector4(39,32,37,.272f),
+  new Vector4(-38,-34,-17,.042f),new Vector4(32,44,29,.18f),new Vector4(-56,-42,21,.217f)};
+ static readonly Vector4[] iaiRelease={new Vector4(26,20,11,.102f),new Vector4(-26,-32,-13,.025f),
+  new Vector4(37,29,38,.21f),new Vector4(-33,-40,4,.071f),new Vector4(52,37,24,.183f)};
+ static readonly float[] iaiLead={.25f,-.24f,.289f,-.206f,.32f};
+ static readonly float[] iaiBank={0,-17,23,-24,13};
  static readonly float[] iaiGaps={0,.306f,.345f,.265f,.385f};
  static readonly float[] iaiStrides={.41f,.62f,.85f,.37f,.92f};
  static readonly float[] iaiStopsTime={.052f,.067f,.057f,.039f,.095f};
@@ -206,7 +231,7 @@ public partial class Pass {
    yaw=Lerp(blade.x,-62,sweep);tilt=Lerp(blade.y,-7,sweep);
    follow=InverseLerp(-85,95,yaw);
   }
-  if(!burst&&action)tilt+=Clamp01(IaiLiftHeight)*27*(1-sweep);
+  if(!burst&&action)tilt+=Clamp01(IaiLiftHeight-iaiRise)*27*(1-sweep);
   if(burst){
    IaiStrokePose(Min(t,iaiFinish+.044f),out float strokeYaw,out float strokeTilt);
    strokeTilt+=Clamp01(IaiLiftHeight)*27*(1-IaiEase(0,.063f,exit));

@@ -37,12 +37,13 @@ public partial class Pass {
   if(iaiWind)iaiWind.enabled=false;
  }
  void PaintIaiWind(){
-  if(!UsingIai||QuietIai||page!=0||inspect||act!=Act.Iai||iaiMove!=IaiMove.Flash){
+  bool cross=iaiMove==IaiMove.Draw&&iaiBlinkAt>=0&&iaiRushTime<.19f;
+  if(!UsingIai||QuietIai||page!=0||inspect||act!=Act.Iai||(!cross&&iaiMove!=IaiMove.Flash)){
    if(iaiWind)iaiWind.enabled=false;
    return;
   }
   float t=current.t;
-  float release=1-IaiEase(.034f,.34f,t-iaiFinish);
+  float release=cross?.68f*(1-IaiEase(.064f,.19f,iaiRushTime)):1-IaiEase(.034f,.34f,t-iaiFinish);
   float rush=(1-IaiEase(.033f,.19f,iaiRushTime))*release;
   if(release<=0){if(iaiWind)iaiWind.enabled=false;return;}
   if(!iaiWind)CreateIaiWind();
