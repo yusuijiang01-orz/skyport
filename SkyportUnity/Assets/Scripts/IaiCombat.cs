@@ -42,6 +42,9 @@ public partial class Pass {
   iaiFlashRequest=Max(0,iaiFlashRequest-dt);
   if(act!=Act.Iai){iaiGripStart=0;return;}
   float t=current.t;
+  if(iaiMove==IaiMove.Draw&&t>=iaiContact+.068f&&rollRequest>0&&cool<=0){
+   ResetIai();velocity=iaiFrameLag=V.zero;return;
+  }
   if(iaiMove==IaiMove.Draw&&iaiFlashRequest<=0&&t>=iaiContact+.085f&&t<=iaiContact+.274f&&
      (attackRequest>0||autoFight&&iaiDrawWave.hit&&!held)){
    // The blade stays free. Each input consumes exactly one buffer slot.
@@ -310,7 +313,7 @@ public partial class Pass {
  }
  void IaiImpact(int stage,float hold,float angle=.19f){
   BladeSound(stage,false,true);
-  if(hold>=.04f&&!checking&&!probe)SampleSound(25,4,stage==3?51:38);
+  if((hold>=.04f||iaiMove==IaiMove.Draw)&&!checking&&!probe)SampleSound(25,4,stage==3?51:38);
   if(!QuietIai){
    iaiPunchTime=stage==3?.226f:stage==2?.143f:.105f;
    iaiPunch=iaiPunchTime;iaiPunchAngle=angle;
@@ -351,8 +354,8 @@ public partial class Pass {
   if(m.windup<=0&&!m.Heavy&&m.bossRig==null){
    m.stun=Max(m.stun,move==IaiMove.Flash?.22f:.39f);
    if(!IaiLaunch(m,move,heavy,direction)&&(move!=IaiMove.Flash||heavy)){
-    V push=(direction+V.Cross(V.up,direction)*(move==IaiMove.Draw?.41f:0)).normalized;
-    SkillPush(m,push,IaiLimit(m.obj.position,push,stage==3?.36f:.235f));
+    V push=(direction+V.Cross(V.up,direction)*(move==IaiMove.Draw?.79f:0)).normalized;
+    SkillPush(m,push,IaiLimit(m.obj.position,push,stage==3?.36f:move==IaiMove.Draw?.34f:.235f));
    }
   }
   return m.lastDamage>0;

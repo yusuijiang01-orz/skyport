@@ -77,14 +77,16 @@ public partial class Pass{
   if(fpsTime>=.7f){fps=RoundToInt(frameCount/fpsTime);fpsTime=0;frameCount=0;AdjustPixels();}
  }
  void Tint(Mob m,float amount){
+  if(BareIai)amount=0;
   if(ReducedWeaponFx)amount*=.22f;
   tint.SetFloat(flashId,m.crawlerRig!=null?amount*.60f:amount);tint.SetFloat(deathFadeId,0);m.surface.SetPropertyBlock(tint);
  }
- Mob Enemies(float dt){
+ Mob Enemies(float dt,bool iaiPause=false){
   Mob best=null;float score=100;
   var enemies=ActiveEnemies;
   for(int i=0;i<enemies.Length;i++){
    var m=enemies[i];
+   if(iaiPause&&iaiDrawWave.victims.Contains(m))continue;
    if(m.iaiRecoilTime>0)m.iaiRecoilTime=Max(0,m.iaiRecoilTime-dt);
    if(m.spitter&&m.hp<=0)StopSpit(m);
    if(m.kind!=0&&m.hp<=0&&m.death<=0)continue;

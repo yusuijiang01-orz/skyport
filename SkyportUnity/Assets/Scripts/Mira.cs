@@ -341,8 +341,10 @@ public partial class Pass{
   if(UsingIai&&!Flying){
    iaiQueuedHold=true;
    if(act!=Act.Iai)attackRequest=.21f;
-   else if(current.t>IaiEnd-.27f||iaiMove==IaiMove.Draw&&current.t>=iaiContact-.126f||
-           IaiLiftHeight>0&&current.t>=(iaiMove==IaiMove.Flash?iaiFinish:iaiContact)-.075f)
+   else if(iaiMove==IaiMove.Draw&&current.t>=iaiContact-.045f&&current.t<=iaiContact+.274f)
+    attackRequest=.15f;
+   else if(current.t>IaiEnd-.27f||
+           iaiMove!=IaiMove.Draw&&IaiLiftHeight>0&&current.t>=(iaiMove==IaiMove.Flash?iaiFinish:iaiContact)-.075f)
     attackRequest=IaiEnd-current.t+.13f;
    return;
   }
@@ -411,6 +413,9 @@ public partial class Pass{
   if(freeze>0){
    if(act==Act.Combo){freeze-=dt;return;}
    float paused=Min(dt,freeze);freeze-=paused;dt-=paused;
+   // During a normal cut only the attacker and confirmed victims stop.
+   if(simulate&&act==Act.Iai&&iaiMove==IaiMove.Draw&&iaiDrawWave.hit)
+    Enemies(paused,true);
    if(dt<.00001f)return;
   }
   edgeBefore=new SwordSample(blade,UsingIai);

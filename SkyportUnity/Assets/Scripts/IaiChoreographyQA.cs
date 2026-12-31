@@ -9,6 +9,7 @@ public partial class Pass {
  void PreviewIai(){
   PreviewAssert(checking&&!shared&&SkyportLocalQAAllowed()!=0,"Offline editor only");
   foreach(int hz in new[]{15,30,60,120}){
+   CheckBareCuts(hz);
    CheckIaiCast(IaiMove.Draw,hz);
    CheckIaiCast(IaiMove.Draw,hz,follow:true);
    CheckIaiCast(IaiMove.Draw,hz,follow:true,repeat:true);
@@ -21,6 +22,7 @@ public partial class Pass {
   CheckIaiCast(IaiMove.Draw,60,follow:true,timed:true,stock:true);
   CheckIaiCast(IaiMove.Draw,60,follow:true,quiet:true);
   CheckIaiMiss();
+  for(int cut=1;cut<5;cut++)CheckBareCuts(60,cut);
   CheckIaiCast(IaiMove.Flash,60,quiet:true);
   CheckFlashLock();
   CheckIaiCast(IaiMove.Flash,60,backward:true);
@@ -93,6 +95,82 @@ public partial class Pass {
    ResetIai();return;
   }
   throw new System.InvalidOperationException("No blocked crossing found in entrance cave");
+ }
+ void CaptureBareCut(int cut,string phase,V focus){
+  string dir=System.Environment.GetEnvironmentVariable("SKYPORT_FAST_OUTPUT");
+  if(string.IsNullOrEmpty(dir))return;
+  // Multiple simulation samples share one Editor frame. Bake now so
+  // camera.Render cannot reuse the first pose's GPU skinning buffer.
+  var skin=(SkinnedMeshRenderer)playerSkin;
+  var baked=new Mesh();
+  var proxy=new GameObject("Iai QA pose");
+  proxy.transform.SetParent(skin.transform,false);
+  skin.BakeMesh(baked);
+  proxy.AddComponent<MeshFilter>().sharedMesh=baked;
+  proxy.AddComponent<MeshRenderer>().sharedMaterials=skin.sharedMaterials;
+  bool enabledBefore=skin.enabled;
+  var old=cam.targetTexture;var active=RenderTexture.active;
+  V pos=cam.transform.position;var rot=cam.transform.rotation;
+  var rt=RenderTexture.GetTemporary(640,400,24);
+  var tex=new Texture2D(640,400,TextureFormat.RGB24,false);
+  try{
+   skin.enabled=false;
+   cam.targetTexture=rt;cam.transform.position=focus+new V(-1.50f,1.51f,-4.21f);
+   cam.transform.LookAt(focus);cam.Render();RenderTexture.active=rt;
+   tex.ReadPixels(new Rect(0,0,640,400),0,0);tex.Apply();
+   System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir,$"cut-{cut+1}-{phase}.png"),tex.EncodeToPNG());
+  }finally{
+   cam.targetTexture=old;RenderTexture.active=active;cam.transform.SetPositionAndRotation(pos,rot);
+   skin.enabled=enabledBefore;proxy.SetActive(false);Destroy(proxy);Destroy(baked);
+   RenderTexture.ReleaseTemporary(rt);Destroy(tex);
+  }
+ }
+ void CheckBareCuts(int hz,int count=5){
+  if(InQuarry)ExitQuarry("Bare cuts");
+  Katana.equipped=IaiId;Katana.bareIai=true;Katana.intent=0;
+  page=0;inspect=hidden=autoFight=false;orbit=time=lift=freeze=cool=0;velocity=V.zero;hp=100;Halt();
+  ResetIai();ResetImpactVfx();Play(Act.Idle,0);
+  var target=PrepareGaleQA(1);
+  foreach(var m in quarryEnemies){m.stun=12;m.cool=99;m.shove=V.zero;}
+  V focus=target.obj.position+V.up*1.1f;
+  hero.position=NaturalEncounterPoint(target.obj.position-hero.forward*1.42f);
+  int hp0=target.hp,seen=0,queued=0,last=-1;
+  float dt=1f/hz,path=0;
+  V start=hero.position;
+  bool windup=false;
+  Strike();
+  for(int i=0;i<hz*4;i++){
+   V from=hero.position;
+   if(seen>queued&&current.t>=iaiContact+.069f){
+    if(seen<count)Strike();
+    else if(hz==60){Strike();rollRequest=.15f;}
+    if(hz==60&&count==5)CaptureBareCut(seen-1,"c",focus);
+    queued++;
+   }
+   float clock=current.t;
+   time+=dt;Meter(dt);Tick(dt,Vector2.zero,false,true);Follow();PaintIaiLight();TickImpactVfx(dt);
+   PreviewAssert(!iaiLightActive&&!iaiCrestRenderer.enabled&&!impactRenderer.enabled&&iaiPunch==0&&iaiStorm.seconds==0,"Bare FX leak");
+   if(queued==count&&hz==60){
+    PreviewAssert(act==Act.Roll&&attackRequest<=0&&!iaiDrawWave.live,"Dodge lost to combo");
+    Debug.Log($"IAI_CANCEL_PASS {count}");break;
+   }
+   if(act!=Act.Iai)break;
+   if(last!=iaiCut){last=iaiCut;path=0;start=from;windup=false;}
+   path+=Flat(hero.position-from).magnitude;
+   if(!windup&&hz==60&&count==5&&current.t>=iaiContact-.136f){CaptureBareCut(last,"a",focus);windup=true;}
+   if(target.hp==hp0-seen)continue;
+   float net=Flat(hero.position-start).magnitude;
+   float stop=freeze+dt-(current.t-clock);
+   PreviewAssert(Abs(stop-iaiStopsTime[last])<.001f,"Contact stop timing");
+   if(count==5)Debug.Log($"IAI_CUT {hz} #{last+1} path={path:F2} net={net:F2} stop={stop:F3} hp={target.hp} lift={iaiRise:F2}");
+   PreviewAssert(last==seen&&target.hp==hp0-seen-1&&target.iaiRecoilTime>0&&target.stun>0,"Wrong victim response");
+   PreviewAssert(net>(last==0?1.05f:last==1?1.35f:last==3?1.5f:2f),"Insufficient displacement");
+   PreviewAssert(hz<60||freeze>0,"Missing stop");
+   if(hz==60&&count==5)CaptureBareCut(last,"b",focus);
+   seen++;
+  }
+  PreviewAssert(seen==count&&Katana.intent==count,"Incomplete bare chain");
+  Katana.bareIai=false;cool=rollRecovery=0;Play(Act.Idle,0);
  }
  void CheckIaiMiss(){
   if(InQuarry)ExitQuarry("Empty room");

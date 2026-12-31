@@ -66,7 +66,7 @@ public partial class Pass {
    // One short discharge at the confirmed return cut, never on a miss.
    if(!w.full&&w.cut==4)StartIaiStorm(at,.12f,4,false);
    if(!w.full)Katana.intent=Min(IntentMax,Katana.intent+1);
-   IaiImpact(w.full||w.cut==4?3:2,w.full?.081f:iaiStopsTime[w.cut],w.full?.33f:Atan(iaiSlopes[w.cut]*2));
+   IaiImpact(w.full||w.cut==4?3:2,w.full?.081f:m.hp==0?.128f:iaiStopsTime[w.cut],w.full?.33f:Atan(iaiSlopes[w.cut]*2));
   }
   if(m.hp==0)FinishSwordKill(m,w.forward);
  }

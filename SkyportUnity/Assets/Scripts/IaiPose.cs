@@ -104,6 +104,13 @@ public partial class Pass {
    float high=Clamp01(.5f+leg*2);
    r+=f*leg+V.up*(iaiRise+(.09f+.29f*high)*airborne+.105f*tuck*high);
    l+=-f*leg+V.up*(iaiRise+(.38f-.29f*high)*airborne+.105f*tuck*(1-high));
+   // Load the outside leg, then let the chest follow the hips through contact.
+   float load=Sin(PI*step)*body;
+   float burst=Sin(PI*IaiEase(-span,.111f,beat))*body;
+   if(iaiCut==1){drop+=.076f*load;pitch-=13*pelvis*body;lean+=.09f*burst;}
+   if(iaiCut==2){pitch+=18*load;lean+=.127f*load;}
+   if(iaiCut==3){hips-=19*burst;lean-=.107f*burst;}
+   if(iaiCut==4){drop+=.084f*load;lean+=.14f*burst;pitch+=12*burst;}
    float bank=Lerp(iaiBank[iaiPreviousCut],iaiBank[iaiCut],shoulder)*body;
    galeChest.rotation=Q.AngleAxis(bank,f)*galeChest.rotation;
    // Compress only on the unlinked landing, then stand up into the sheath.
@@ -135,7 +142,7 @@ public partial class Pass {
   }
   if(iaiCut==0&&iaiMove==IaiMove.Draw){
    float coil=IaiEase(0,.093f,t)*(1-IaiEase(-.086f,.026f,beat));
-   drop+=.101f*coil;pitch+=12*coil;
+   drop+=.125f*coil;pitch+=16*coil;
    hips-=16*coil;twist-=11*coil;
    lean+=.105f*Sin(PI*IaiEase(-.108f,.127f,beat));
   }
@@ -190,10 +197,10 @@ public partial class Pass {
  static readonly Vector4[] iaiRelease={new Vector4(26,20,11,.102f),new Vector4(-26,-32,-13,.025f),
   new Vector4(37,29,38,.21f),new Vector4(-33,-40,4,.071f),new Vector4(52,37,24,.183f)};
  static readonly float[] iaiLead={.25f,-.24f,.289f,-.206f,.32f};
- static readonly float[] iaiBank={0,-17,23,-24,13};
- static readonly float[] iaiGaps={0,.306f,.345f,.265f,.385f};
- static readonly float[] iaiStrides={.41f,.62f,.85f,.37f,.92f};
- static readonly float[] iaiStopsTime={.052f,.067f,.057f,.039f,.095f};
+ static readonly float[] iaiBank={0,-24,31,-33,19};
+ static readonly float[] iaiGaps={0,.284f,.338f,.251f,.412f};
+ static readonly float[] iaiStrides={1.12f,1.31f,1.94f,1.06f,2.18f};
+ static readonly float[] iaiStopsTime={.042f,.068f,.05f,.034f,.112f};
  static readonly float[] iaiSlopes={.196f,-.78f,-.58f,.32f,.04f};
  static readonly Vector2[] iaiWindups={new Vector2(-82,-14),new Vector2(78,-37),
   new Vector2(-61,68),new Vector2(115,-12),new Vector2(-135,8)};
@@ -291,7 +298,7 @@ public partial class Pass {
   }else if(otherSkill){grip=weaponGrip.position;bladeQ=weaponGrip.rotation;}
   iaiSteel.SetPositionAndRotation(grip,bladeQ);
   float seat=IaiEase(IaiSeat-.069f,IaiSeat,exit)*(1-IaiEase(IaiSeat,IaiRecover,exit));
-  float power=QuietIai?.32f:1;
+  float power=BareIai?0:QuietIai?.32f:1;
   iaiLacquer.SetFloat("_Glow",power*(.095f+.033f*Sin(time*2.4f)+seat*.85f+IaiCharge*.51f));
   iaiMetal.SetFloat("_Glow",power*(.84f*free+.24f*IaiCharge));
  }
