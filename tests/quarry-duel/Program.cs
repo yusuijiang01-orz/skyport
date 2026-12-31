@@ -14,7 +14,7 @@ public partial class Pass {
  void SetCapitalSky(bool on){}
  bool TryBuildGrocer(string name,V center,float yaw)=>false;
  bool TryBuildTradeCounter(int kind,string name,V center,float yaw)=>false;
- class Mob {
+ class Mob { public bool Heavy=>kind==2&&maxHp>5;
   public Transform obj,warning;public Renderer surface;public V center,baseScale,aim;public MineBossRig bossRig;public int pattern,dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap,windup,radius,recovery;
   public int kind,hp,maxHp,lastDamage,lastImpact;public float cool,death,flash;public bool exposed;
  }
@@ -361,9 +361,9 @@ public partial class Pass {
   Assert(WeaponProgression.AmberPlan(4,100,2,35)==WeaponProgression.AmberGuide.None&&WeaponProgression.AmberPlan(1,float.NaN,2,35)==WeaponProgression.AmberGuide.None,"max rank and malformed state do not recommend amber spending");
 
   float endless=float.PositiveInfinity;Assert(!WeaponProgression.TryUpgrade(ref gearRank,ref endless)&&gearRank==1,"invalid balance never equips");
-  Assert(UndertowRules.CanLift(1,3,.4f,false)&&UndertowRules.CanLift(1,3,0,false),"lift on early warning or idle");
-  Assert(!UndertowRules.CanLift(0,3,0,false)&&!UndertowRules.CanLift(1,6,0,false)&&
-   !UndertowRules.CanLift(1,3,.15f,false)&&!UndertowRules.CanLift(1,3,0,true),"no lethal, elite, committed or repeated launch");
+  Assert(UndertowRules.CanLift(1,false,.4f,false)&&UndertowRules.CanLift(1,false,0,false),"lift on early warning or idle");
+  Assert(!UndertowRules.CanLift(0,false,0,false)&&!UndertowRules.CanLift(1,true,0,false)&&
+   !UndertowRules.CanLift(1,false,.15f,false)&&!UndertowRules.CanLift(1,false,0,true),"no lethal, elite, committed or repeated launch");
   foreach(float dt in new[]{.08f,1f/30,1f/60,1f/120}){
    float y=0,vy=UndertowRules.LiftSpeed,peak=0,elapsed=0;
    while(elapsed<1.1f){

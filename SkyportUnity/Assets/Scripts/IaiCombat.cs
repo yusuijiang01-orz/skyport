@@ -42,7 +42,7 @@ public partial class Pass {
   iaiFlashRequest=Max(0,iaiFlashRequest-dt);
   if(act!=Act.Iai){iaiGripStart=0;return;}
   float t=current.t;
-  if(iaiMove==IaiMove.Draw&&iaiFlashRequest<=0&&t>=iaiContact+.085f&&t<=iaiContact+.196f&&
+  if(iaiMove==IaiMove.Draw&&iaiFlashRequest<=0&&t>=iaiContact+.085f&&t<=iaiContact+.274f&&
      (attackRequest>0||autoFight&&iaiDrawWave.hit&&!held)){
    // The blade stays free. Each input consumes exactly one buffer slot.
    iaiPreviousCut=iaiCut;
@@ -55,7 +55,7 @@ public partial class Pass {
    iaiLinkTime=t;
    iaiCut++;iaiContact+=Max(iaiGaps[iaiCut],t-iaiContact+.16f);
    attackRequest=0;iaiQueuedHold=iaiDashStopped=false;
-   if(iaiCut==2||iaiCut==4)PlanIaiBlink();
+   PlanIaiBlink();
    return;
   }
   bool link=attackRequest>0||iaiFlashRequest>0;
@@ -74,7 +74,7 @@ public partial class Pass {
    else{Face(direction,dt);iaiFacing=Flat(hero.forward).normalized;}
   }
   // A release before the three-second contact is always a plain draw.
-  if(!held){iaiMove=IaiMove.Draw;iaiContact=Clamp(t+.142f,IaiTap,IaiFull);}
+  if(!held){iaiMove=IaiMove.Draw;iaiContact=Clamp(t+.142f,IaiTap,IaiFull);PlanIaiBlink();}
  }
  void BeginIai(Vector2 axis,V direction,Mob target,bool held){
   if(page!=0||inspect||FishingActive||bucketMenu||WorkingHere||!Ready&&!SkillFollowReady())return;
@@ -124,6 +124,7 @@ public partial class Pass {
    iaiNoTargetUntil=0;
    immune=Max(immune,.32f);
   }
+  else{iaiFrameLag=V.zero;if(iaiMove==IaiMove.Draw)PlanIaiBlink();}
   Play(Act.Iai,.085f);
   if(flash)current.t=IaiFlashStart;
  }
@@ -168,7 +169,17 @@ public partial class Pass {
   V d=Flat(to-from);float distance=d.magnitude;
   return distance<.01f||IaiLimit(from,d/distance,distance)>=distance-.005f;
  }
+ V iaiFrameLag;
  void StepIaiDash(float before,float after){
+  V from=hero.position;
+  MoveIaiRoot(before,after);
+  if(iaiMove!=IaiMove.Draw)return;
+  // Let the fighter travel across the frame. A crossing retains the old
+  // camera origin for one step, then settles towards the centre of combat.
+  V focus=IaiTarget(iaiMark)?V.ClampMagnitude(Flat(iaiMark.obj.position-hero.position)*.62f,1.1f):V.zero;
+  iaiFrameLag=V.Lerp(iaiFrameLag+from-hero.position,focus,iaiCrossed?0:1-Exp(-14*(after-before)));
+ }
+ void MoveIaiRoot(float before,float after){
   bool flash=iaiMove==IaiMove.Flash;
   float turnTime=flash?.056f:.086f;
   if(before<turnTime)hero.rotation=Quaternion.Slerp(iaiTurnStart,Quaternion.LookRotation(iaiFacing),IaiEase(0,turnTime,after));
@@ -176,9 +187,12 @@ public partial class Pass {
    iaiCameraLift=MoveTowards(iaiCameraLift,IaiLiftHeight,(after-before)*4.7f);
    StepIaiBlink(before,after);return;
   }
-  if(iaiMove==IaiMove.Draw&&iaiCut>0)StepIaiPursuit(before,after);
+  iaiCrossed=false;
+  if(iaiMove==IaiMove.Draw){
+   if(iaiCut>0)StepIaiPursuit(before,after);
+   if(StepIaiFlank(before,after))return;
+  }
   if(iaiCut==2||iaiCut==4){
-   iaiCrossed=false;
    float blink=iaiContact-.102f;
    if(before<blink&&after>=blink&&IaiTarget(iaiMark)){
     CommitIaiBlink(iaiCut==2?0:1,after);
@@ -311,7 +325,7 @@ public partial class Pass {
    if(move!=IaiMove.Flash||heavy||iaiBeat==0)GuardianArmoredHit(m,heavy?3:1,point);
    return false;
   }
-  if(TrialBoss&&m.maxHp>5&&step<(trial==7||trial==9?3:1)){
+  if(TrialBoss&&m.Heavy&&step<(trial==7||trial==9?3:1)){
    if(trial==4&&crabMove==CrabMove.Stuck&&move==IaiMove.Draw&&++shellHits>=3)BreakShell(m);
    EmitImpact(m,stage,true,point);return false;
   }
@@ -334,7 +348,7 @@ public partial class Pass {
    }
   }
   if(m.kind==0)m.cool=1.05f;
-  if(m.windup<=0&&m.maxHp<=5&&m.bossRig==null){
+  if(m.windup<=0&&!m.Heavy&&m.bossRig==null){
    m.stun=Max(m.stun,move==IaiMove.Flash?.22f:.39f);
    if(!IaiLaunch(m,move,heavy,direction)&&(move!=IaiMove.Flash||heavy)){
     V push=(direction+V.Cross(V.up,direction)*(move==IaiMove.Draw?.41f:0)).normalized;

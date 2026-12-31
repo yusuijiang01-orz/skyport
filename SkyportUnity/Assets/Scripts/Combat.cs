@@ -8,7 +8,7 @@ public partial class Pass{
   // A non-committed crawler cannot start an attack in a real launch arc.
   if(m.spitter){SpitterThreat(m,dt);return;}
   if(m.crawlerLaunch)return;
-  bool boss=m.maxHp>5;
+  bool boss=m.Heavy;
   float reach=boss?2.45f:m.kind==2?1.85f:1.36f;
   V delta=hero.position-m.obj.position;delta.y=0;
   if(m.windup>0){
@@ -91,7 +91,7 @@ public partial class Pass{
    if(m.down>0){
     m.down-=dt;
     if(m.down<=0){
-     m.hp=3;m.cool=1;m.hammerStun=m.wetUntil=0;m.shove=m.skillLag=V.zero;m.air=m.vy=m.stun=m.flash=0;m.crawlerLaunch=false;
+     m.hp=m.maxHp;m.cool=1;m.hammerStun=m.wetUntil=0;m.shove=m.skillLag=V.zero;m.air=m.vy=m.stun=m.flash=0;m.crawlerLaunch=false;
      m.obj.localScale=V.one;Tint(m,0);m.obj.gameObject.SetActive(true);
     }else continue;
    }
@@ -142,7 +142,7 @@ public partial class Pass{
     if(pursuit.magnitude<4.6f&&pursuit.magnitude>1.1f&&page==0&&!inspect)
      m.shove=V.MoveTowards(m.shove,V.ClampMagnitude(pursuit,1.65f),dt*2.4f);
    }
-   if(m.kind!=0&&m.windup<=0&&m.recovery<=0&&!m.spitFlying&&m.dwarfGap<=0&&!(trial==4&&m.maxHp>5)&&!QuarryGuardian(m)){
+   if(m.kind!=0&&m.windup<=0&&m.recovery<=0&&!m.spitFlying&&m.dwarfGap<=0&&!(trial==4&&m.Heavy)&&!QuarryGuardian(m)){
     V chase=hero.position-m.center;chase.y=0;
     if(chase.magnitude>(m.spitter?4.1f:1.02f)&&chase.magnitude<7.8f&&m.stun<=0){
      V next=V.MoveTowards(m.center,hero.position-V.up*lift,dt*(m.kind==1?1.76f:.94f));
@@ -152,7 +152,7 @@ public partial class Pass{
      }else m.center=next;
     }
    }
-   V q=(trial==4&&m.maxHp>5||QuarryGuardian(m)||m.bossRig!=null)?m.center:m.center+(m.spitter?V.zero:new V(.36f*bob,0,Cos(time*1.9f+i)*.27f))+m.shove;
+   V q=(trial==4&&m.Heavy||QuarryGuardian(m)||m.bossRig!=null)?m.center:m.center+(m.spitter?V.zero:new V(.36f*bob,0,Cos(time*1.9f+i)*.27f))+m.shove;
    if(m.spinLift||m.iaiFlight)q=m.liftOrigin;
    else if(m.liftOrigin!=V.zero){
     // Ease back into the idle sway instead of snapping sideways on landing.
@@ -170,7 +170,7 @@ public partial class Pass{
    m.obj.localScale=m.bossRig!=null||m.crawlerRig!=null||m.statueRig!=null?m.baseScale:V.Scale(m.baseScale,new V(1+squash*.68f,1-squash+(m.stun>0?0:.16f*bob),1+squash*.68f));
    V d=m.obj.position-hero.position;d.y=0;
    float dist=d.magnitude;
-   if(trial==4&&m.maxHp>5)CrabPose(m);
+   if(trial==4&&m.Heavy)CrabPose(m);
    else if(!QuarryGuardian(m)&&dist>.01f&&(m.bossRig==null||m.windup<=0&&m.dwarfGap<=0&&!DwarfVisualCommitted(m))){
     // Freeze the real crawler facing during its committed warning; the
     // original target and damage circle remain authoritative.
@@ -182,7 +182,7 @@ public partial class Pass{
    float facing=V.Dot(hero.forward,d.normalized);
    float rank=dist-.48f*facing-(m.stun>0?.45f:0);
    if(dist<(act==Act.Combo?2.65f:1.95f)&&rank<score){score=rank;best=m;}
-   if(m.kind!=0&&!(trial==4&&InQuarry&&m.maxHp>5)&&!QuarryGuardian(m)){
+   if(m.kind!=0&&!(trial==4&&InQuarry&&m.Heavy)&&!QuarryGuardian(m)){
     if(m.hammerStun<=0||m.spitFlying)Threat(m,dt);
    }
    else if(m.kind==0&&dist<1.13f&&m.stun<=0&&!Down&&!Flying&&act!=Act.Roll&&immune<=0&&(m.cool-=dt)<0){
@@ -209,18 +209,18 @@ public partial class Pass{
     contact=hit;
    }
    if((traced||aerial)&&ContinuousMine&&d.magnitude>.20f&&TideWallLimit(hero.position,d.normalized,d.magnitude-.1f)<d.magnitude-.20f)continue;
-   if(trial==4&&m.maxHp>5&&step==0&&crabMove==CrabMove.Stuck){
+   if(trial==4&&m.Heavy&&step==0&&crabMove==CrabMove.Stuck){
     m.last=swingId;
     if(++shellHits>=3)BreakShell(m);
     else Talk("钳甲裂纹 · "+shellHits+"/3");
     continue;
    }
    if(QuarryGuardian(m)&&step==0){m.last=swingId;GuardianArmoredHit(m,impacts,contact);continue;}
-   if(m.maxHp>5&&TrialBoss&&step<(trial==7||trial==9?3:1)){
+   if(m.Heavy&&TrialBoss&&step<(trial==7||trial==9?3:1)){
     m.last=swingId;EmitImpact(m,impacts,true,contact);Talk(trial==7||trial==9?"先解除场地装置":"引守卫撞柱破甲");
     continue;
    }
-   if(trial==7&&m.maxHp>5&&impacts==3&&m.windup>0){
+   if(trial==7&&m.Heavy&&impacts==3&&m.windup>0){
     m.windup=0;m.recovery=1.6f;m.warning.gameObject.SetActive(false);Talk("已打断喷雾");
    }
    bool pursuit=aerial&&m.crawlerLaunch&&m.air>.10f;
@@ -230,7 +230,7 @@ public partial class Pass{
    m.stun=impacts==1?.46f:.83f;
    m.shove=V.ClampMagnitude(m.shove+d.normalized*.22f,.44f);
    m.vy=pursuit?(impacts==1&&!m.spinLift?1.46f:-3.4f):aerial?1.75f:impacts==1?1.75f:4.95f;
-   if(m.kind!=0&&(m.windup>0||m.maxHp>5)){
+   if(m.kind!=0&&(m.windup>0||m.Heavy)){
     m.stun=m.vy=0;m.shove=V.zero;
    }
    Tint(m,1);

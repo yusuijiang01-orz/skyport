@@ -80,12 +80,13 @@ public partial class Pass {
   Talk(trial==10?"潮落礁滩":trial==0?(stage==1?"旧采石场 · 沿矿轨走向入口矿区":stage==2?"左路放桥得补给 · 右路引落石取琥珀":"矿晶巨兽 · 引导冲锋撞柱"):trials[trial]);
  }
  Mob QuarryEnemy(int kind,float x,float z,bool elite=false,bool legacyCrawler=false,bool amberCrawler=false){
+  int smallHealth=trial==0&&!amberCrawler?FieldMobHealth:3;
   if(kind==1&&trial==0&&!legacyCrawler){
    var actor=Node("碎岩虫",quarryRoot,new V(x,0,z));
    var crawler=LoadMineRig(actor,amberCrawler?"astra-suncrown":"astra-jade")??LoadMineRig(actor,"crawler");
    if(crawler!=null){
     if(ContinuousMine&&naturalMine)actor.position=NaturalEncounterPoint(actor.position);
-    return new Mob{obj=actor,surface=crawler.surface,crawlerRig=crawler,center=actor.position,kind=kind,hp=3,maxHp=3,baseScale=V.one,cool=.7f};
+    return new Mob{obj=actor,surface=crawler.surface,crawlerRig=crawler,center=actor.position,kind=kind,hp=smallHealth,maxHp=smallHealth,baseScale=V.one,cool=.7f};
    }
    actor.gameObject.SetActive(false);Destroy(actor.gameObject);
   }
@@ -148,7 +149,7 @@ public partial class Pass {
   obj.localPosition=new V(x,0,z);
   if(ContinuousMine&&naturalMine)obj.position=NaturalEncounterPoint(obj.position);
   if(elite)obj.localScale=V.one*1.25f;
-  int health=kind==1?3:elite?15:5;
+  int health=kind==1?smallHealth:elite?15:5;
   return new Mob{obj=obj,surface=obj.GetComponent<Renderer>(),center=obj.position,kind=kind,hp=health,maxHp=health,baseScale=obj.localScale,cool=.7f};
  }
  void QuarryAdvance(){

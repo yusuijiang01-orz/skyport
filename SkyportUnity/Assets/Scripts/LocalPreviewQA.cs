@@ -249,7 +249,7 @@ public partial class Pass {
   PreviewAssert(V.Dot(hero.forward,blade.forward)>.85f,"blade forward axis must align with actual thrust contact");
   Debug.Log("GALE_INDEPENDENT_POSE strike sword="+hero.InverseTransformDirection(blade.forward)+" leftFoot="+hero.InverseTransformPoint(galeFootL.position)+" rightFoot="+hero.InverseTransformPoint(galeFootR.position)+" distance="+galeDistance+" t="+current.t);
   if(armor){PreviewAssert(target.hp==initial&&target.lastDamage==0&&step==0&&Flat(target.obj.position-hero.position).magnitude>=1.70f,"wind-step bypassed armored Boss or entered its model");Debug.Log("GALE_ARMOR_PASS");}
-  else{PreviewAssert(galeSpectacle!=null&&galeSpectacle.renderer.enabled&&galeSpectacle.VertexCount>100,"visible layered kinetic wind ribbon missing");PreviewAssert(target.hp==0&&target.lastDamage==3&&galeRenderer!=null&&galeRenderer.enabled,"wind-step first weapon hit did not kill or render");Debug.Log("GALE_HIT_PASS damage=3 travel="+galeDistance);}
+  else{PreviewAssert(galeSpectacle!=null&&galeSpectacle.renderer.enabled&&galeSpectacle.VertexCount>100,"visible layered kinetic wind ribbon missing");PreviewAssert(target.hp==initial-3&&target.lastDamage==3&&galeRenderer!=null&&galeRenderer.enabled,"wind-step first weapon hit did not damage or render");Debug.Log("GALE_HIT_PASS damage=3 travel="+galeDistance);}
   Follow();TickImpactVfx(.04f);freeze=.9f;
   PreviewAssert(armor?(skillImpactSpectacle==null||!skillImpactSpectacle.renderer.enabled):(skillImpactSpectacle!=null&&skillImpactSpectacle.renderer.enabled),"actual gale hit-only elemental impact");
  }
@@ -468,7 +468,7 @@ public partial class Pass {
     for(int n=0;n<70&&tideSkill.WaveActive&&far.hp==initial;n++)Tick(1/60f,Vector2.zero,false,true);
     int echoIndex=(TideSegments/2)*TideBands+TidePrimary+1;
     PreviewAssert(tideRenderer.enabled&&tideMesh.vertexCount==(TideSegments+1)*TideBands,"rank visual strips must render on pooled mesh");
-    if(trained){PreviewAssert(initial==3&&far.hp==0&&far.lastDamage==3&&far.lastSkill==tideCast&&tideColors[echoIndex].a>0,"trained-only hit and echo crest missing");Debug.Log("TIDE_EARNED_RANGE_PASS "+scenario+" distance="+along+" damage=3 cooldown=4.7");}
+    if(trained){PreviewAssert(initial==FieldMobHealth&&far.hp==initial-3&&far.lastDamage==3&&far.lastSkill==tideCast&&tideColors[echoIndex].a>0,"trained-only hit and echo crest missing");Debug.Log("TIDE_EARNED_RANGE_PASS "+scenario+" distance="+along+" damage=3 cooldown=4.7");}
     else{PreviewAssert(far.hp==initial&&tideColors[echoIndex].a==0,"baseline must miss at extended range, no echo");Debug.Log("TIDE_BASE_RANGE_MISS_PASS distance="+along);}
     Follow();TickImpactVfx(.04f);freeze=.9f;Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;
    }
@@ -957,6 +957,7 @@ public partial class Pass {
     undertow=scenario.StartsWith("gale-spin-",StringComparison.Ordinal);
     bool armor=scenario=="gale-armor"||scenario=="gale-spin-armor";var target=PrepareGaleQA(scenario=="gale-locked"?0:1,armor);
     if(scenario=="gale-spin-setup"){
+     target.hp=3; // Wounded target for the lethal slam sequence.
      qaGaleTouchTarget=target;target.obj.position=target.center=NaturalEncounterPoint(hero.position+hero.forward*1.45f);
     }else if(scenario=="gale-spin-wall"||scenario=="gale-spin-interrupt"){
      bool wall=scenario=="gale-spin-wall";
@@ -1070,13 +1071,16 @@ public partial class Pass {
     life.quarryReady=0;trial=0;EnterQuarry();time=0;immune=0;hurt=0;
     PreviewAssert(naturalMine&&InQuarry&&quarryEnemies.Length==2,"crawler original room unavailable");
     var target=quarryEnemies[0];
-    PreviewAssert(target.crawlerRig!=null&&target.bossRig==null&&target.hp==3&&target.kind==1,"crawler model missing or incorrectly classified as Boss");
+    PreviewAssert(target.crawlerRig!=null&&target.bossRig==null&&target.hp==FieldMobHealth&&!target.Heavy&&target.kind==1,"crawler model missing or incorrectly classified as Boss");
     var skin=target.crawlerRig.surface;
     PreviewAssert(skin!=null&&skin.sharedMesh!=null&&target.crawlerRig.key=="astra-jade"&&skin.bones.Length==30&&skin.sharedMesh.vertexCount==40380,"actual crawler native skin invalid");
     if(scenario=="crawler-legacy"){
      DestroyMineObject(target.obj);target=QuarryEnemy(1,-1.2f,0,false,true);quarryEnemies[0]=target;
-     PreviewAssert(target.crawlerRig==null&&target.hp==3,"original comparison mesh not present");
+     PreviewAssert(target.crawlerRig==null&&target.hp==FieldMobHealth,"original comparison mesh not present");
     }
+    // Preserve the three-HP wounded fixture for the original sword's kill checks.
+    if(scenario.StartsWith("crawler-air-")||scenario.StartsWith("crawler-pursuit-")||scenario=="crawler-launch-expiry"||
+       scenario=="crawler-hit-react"||scenario=="crawler-collapse"||scenario=="crawler-fade"||scenario=="crawler-dodge")target.hp=3;
     V p=target.obj.position;V approach=NaturalEncounterPoint(p+new V(.65f,0,-1.85f));
     V away=Flat(p-approach);hero.SetPositionAndRotation(approach,Quaternion.LookRotation(away));
     target.obj.rotation=Quaternion.LookRotation(away);
@@ -1252,11 +1256,11 @@ public partial class Pass {
      PreviewAssert(target.hp==Math.Max(0,initial-TideSkillRules.Damage(life.weaponRank,target.exposed,false))&&tideSkill.Released,"actual skill damage/time failed");
      PreviewAssert(tideSpectacle!=null&&tideSpectacle.renderer.enabled&&tideSpectacle.VertexCount>100,"visible layered tide crest missing");PreviewAssert(tideRenderer!=null&&tideRenderer.enabled,"actual blade wave was not rendered");
      if(scenario=="tide-upgraded"){
-      PreviewAssert(initial==3&&target.hp==0&&target.lastDamage==3,"earned first sword should kill ordinary crawler with one wave");
-      Debug.Log("PROGRESSION_COMBAT_UPGRADED_PASS initial=3 remaining=0 damage=3");
+      PreviewAssert(initial==FieldMobHealth&&target.hp==initial-3&&target.lastDamage==3,"upgraded wave damage");
+      Debug.Log( $"PROGRESSION_COMBAT_UPGRADED_PASS initial={initial} remaining={target.hp} damage=3");
      }else if(scenario=="tide-skill"){
-      PreviewAssert(initial==3&&target.hp==1&&target.lastDamage==2,"baseline sword should leave one HP");
-      Debug.Log("PROGRESSION_COMBAT_BASE_PASS initial=3 remaining=1 damage=2");
+      PreviewAssert(initial==FieldMobHealth&&target.hp==initial-2&&target.lastDamage==2,"baseline wave damage");
+      Debug.Log( $"PROGRESSION_COMBAT_BASE_PASS initial={initial} remaining={target.hp} damage=2");
      }
     }
     Follow();TickImpactVfx(.04f);freeze=.9f; // Hold the real requested frame for screenshot.

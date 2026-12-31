@@ -100,7 +100,7 @@ public partial class Pass{
   // beast is close enough to cover the avatar. No other scenes pay for it.
   bool nearby=false;
   if(naturalMine&&QuarryDuel&&quarryEnemies!=null&&hp>0)
-   foreach(var m in quarryEnemies)if(m!=null&&m.hp>0&&m.maxHp>5&&V.Distance(m.center,hero.position)<3.1f){nearby=true;break;}
+   foreach(var m in quarryEnemies)if(m!=null&&m.hp>0&&m.Heavy&&V.Distance(m.center,hero.position)<3.1f){nearby=true;break;}
   if(mineHeroReveal!=null)mineHeroReveal.Clear();
   if(!nearby||!playerSkin||!playerSkin.enabled||!cam)return;
   if(mineHeroReveal==null){

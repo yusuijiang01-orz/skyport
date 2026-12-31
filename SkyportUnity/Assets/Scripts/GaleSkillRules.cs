@@ -21,8 +21,8 @@ public static class UndertowRules {
  // Hook the shell during preparation. The last part of a telegraphed
  // strike is committed and an airborne target cannot be launched again.
  public const float LiftSpeed=6f,DropSpeed=9f;
- public static bool CanLift(int hp,int maxHp,float windup,bool airborne)=>
-  hp>0&&maxHp<=5&&!airborne&&(windup<=0||windup>.18f);
+ public static bool CanLift(int hp,bool heavy,float windup,bool airborne)=>
+  hp>0&&!heavy&&!airborne&&(windup<=0||windup>.18f);
  public static bool StepAir(ref float height,ref float speed,float dt){
   height=Math.Max(0,height+speed*dt-6.5f*dt*dt);
   speed=height>0?speed-13*dt:0;

@@ -18,7 +18,7 @@ public partial class Pass {
  V rockTarget;
  float rockWait,rockTime,rockFade;
  bool QuarryDuel=>InQuarry&&trial==0&&quarryStage==3;
- bool QuarryGuardian(Mob m)=>QuarryDuel&&m.maxHp>5;
+ bool QuarryGuardian(Mob m)=>QuarryDuel&&m.Heavy;
  void QuarryArt(int stage){
   // Built into the existing chamber; all trim uses the project's Form
   // geometry and materials. No external art, or collision surprises.

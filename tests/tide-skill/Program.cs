@@ -5,6 +5,11 @@ using V=UnityEngine.Vector3;
 using Rule=TideSkillRules;
 public partial class Pass {
  enum Act { Idle,Combo,TideSkill,Hurt,Recover1,GaleSkill,AirStrike }
+ bool UsesSwordSkills=>true;
+ float time;
+ (V tip,V guard) edgeBefore,edgeNow;
+ static float InverseLerp(float a,float b,float t)=>a==b?0:Mathf.Clamp01((t-a)/(b-a));
+ void GuardianHealth(Mob m){}
  bool airStrikeHit;float airTime,lift;
  class FrameData { public float t; }
  FrameData current=new();Act act=Act.Idle;bool Ready=>act==Act.Idle;bool Recovering=>act==Act.Recover1;
@@ -14,7 +19,7 @@ public partial class Pass {
  static readonly V MineOrigin=new(220,0,0);readonly Transform transform=new();Transform hero=new(){position=MineOrigin};readonly Transform blade=new(){position=MineOrigin+V.up};
  float wall=99;
  class Boss {public bool beast=true;}
- class Mob {public Transform obj;public int hp,maxHp,lastSkill,lastImpact,lastDamage;public bool guardian,exposed,crawlerLaunch;public Boss bossRig;public float down,flash,windup,stun,death;public V shove,anchor;public Transform warning;}
+ class Mob { public bool Heavy=>guardian;public Transform obj;public int hp,maxHp,lastSkill,lastImpact,lastDamage;public bool guardian,exposed,crawlerLaunch;public Boss bossRig;public float wetUntil,down,flash,windup,stun,death;public V shove,anchor;public Transform warning;}
  Mob[] ActiveEnemies=Array.Empty<Mob>();
  class Life {public int weaponRank,tideRank;}
  Life life=new();
@@ -39,7 +44,7 @@ public partial class Pass {
  bool MineWalkable(float x,float z,bool clear)=>z<wall;
  bool QuarryGuardian(Mob m)=>m.guardian;
  void Tint(Mob m,float a){}
- void EmitImpact(Mob m,int s,bool armor,V? pos=null){Assert(pos.HasValue,"remote FX uses actual contact");if(armor)seenArmor++;else seenHit++;}
+ void EmitImpact(Mob m,int s,bool armor,V? pos=null,bool tide=false){Assert(pos.HasValue,"remote FX uses actual contact");if(armor)seenArmor++;else seenHit++;}
  Mob Create(float x,float z,bool guardian=false,int hp=8,bool exposed=false,float height=0)=>new(){obj=new Transform(){position=MineOrigin+new V(x,height,z)},hp=hp,maxHp=hp,guardian=guardian,bossRig=guardian?new Boss():null,exposed=exposed};
  static int checks;
  static void Assert(bool yes,string message){checks++;if(!yes)throw new Exception("FAIL "+message);}
