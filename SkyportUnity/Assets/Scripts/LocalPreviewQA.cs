@@ -500,6 +500,7 @@ public partial class Pass {
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
 #if UNITY_EDITOR
+   if(scenario=="iai-opening"){PreviewIaiOpening();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="spear-combat"){PreviewSpear();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="katana-combat"){PreviewIai();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
 #endif

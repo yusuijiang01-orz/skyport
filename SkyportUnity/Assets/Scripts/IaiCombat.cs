@@ -77,7 +77,10 @@ public partial class Pass {
    else{Face(direction,dt);iaiFacing=Flat(hero.forward).normalized;}
   }
   // A release before the three-second contact is always a plain draw.
-  if(!held){iaiMove=IaiMove.Draw;iaiContact=Clamp(t+.142f,IaiTap,IaiFull);PlanIaiBlink();}
+  if(!held){
+   if(t>.095f)CaptureDrawStance();
+   iaiMove=IaiMove.Draw;iaiContact=Clamp(t+.142f,IaiTap,IaiFull);PlanIaiBlink();
+  }
  }
  void BeginIai(Vector2 axis,V direction,Mob target,bool held){
   if(page!=0||inspect||FishingActive||bucketMenu||WorkingHere||!Ready&&!SkillFollowReady())return;
@@ -116,6 +119,7 @@ public partial class Pass {
   if(!IaiTarget(iaiJuggleTarget)||!iaiJuggleTarget.iaiFlight||
      V.Dot(Flat(iaiJuggleTarget.obj.position-hero.position).normalized,iaiFacing)<.85f)iaiJuggleTarget=null;
   iaiTurnStart=hero.rotation;
+  if(!flash)CaptureDrawStance();
   iaiCameraSide=V.Dot(iaiFacing,View*V.right)<-.08f?-1:1;
   velocity=V.zero;chain=impacts=0;stance=0;attackRequest=iaiFlashRequest=0;
   iaiCut=iaiBeat=0;iaiBlinkAt=-1;iaiCrossed=false;iaiDash=0;iaiDashStopped=false;ClearIaiSweep();
@@ -177,6 +181,11 @@ public partial class Pass {
   V from=hero.position;
   MoveIaiRoot(before,after);
   if(iaiMove!=IaiMove.Draw)return;
+  if(iaiCut==0){
+   // Let a single step happen inside the frame. Catch up once, after contact.
+   iaiFrameLag=(drawOrigin-hero.position)*(1-IaiEase(.083f,.44f,after-iaiContact));
+   return;
+  }
   // Let the fighter travel across the frame. A crossing retains the old
   // camera origin for one step, then settles towards the centre of combat.
   V focus=IaiTarget(iaiMark)?V.ClampMagnitude(Flat(iaiMark.obj.position-hero.position)*.45f,.81f):V.zero;
@@ -191,12 +200,13 @@ public partial class Pass {
    StepIaiBlink(before,after);return;
   }
   iaiCrossed=false;
-  if(iaiMove==IaiMove.Draw){
+  if(iaiMove==IaiMove.Draw&&iaiCut>0){
    if(StepIaiFlank(before,after))return;
   }
   if(iaiDashStopped)return;
   float Step(float a,float b)=>IaiEase(a,b,after)-IaiEase(a,b,before);
-  float delta=(iaiMove==IaiMove.Moon?.69f:iaiStrides[iaiCut])*Step(iaiContact-.104f,iaiContact+.019f);
+  float delta=OpeningDraw?drawReach*Step(iaiContact-.135f,iaiContact-.022f):
+   (iaiMove==IaiMove.Moon?.69f:iaiStrides[iaiCut])*Step(iaiContact-.104f,iaiContact+.019f);
   if(delta<=0)return;
   V start=hero.position;
   float allowed=IaiLimit(start,iaiFacing,delta);
@@ -347,8 +357,12 @@ public partial class Pass {
   if(m.windup<=0&&!m.Heavy&&m.bossRig==null){
    m.stun=Max(m.stun,move==IaiMove.Flash?.22f:.39f);
    if(!IaiLaunch(m,move,heavy,direction)&&(move!=IaiMove.Flash||heavy)){
-    V push=(direction+V.Cross(V.up,direction)*(move==IaiMove.Draw?.79f:0)).normalized;
-    SkillPush(m,push,IaiLimit(m.obj.position,push,stage==3?.36f:move==IaiMove.Draw?.34f:.235f));
+    // On the short draw let the torso twist absorb the cut before the feet give.
+    bool opening=move==IaiMove.Draw&&iaiDrawWave.cut==0;
+    float side=opening?.28f:move==IaiMove.Draw?.79f:0;
+    V push=(direction+V.Cross(V.up,direction)*side).normalized;
+    float distance=opening?.18f:stage==3?.36f:move==IaiMove.Draw?.34f:.235f;
+    SkillPush(m,push,IaiLimit(m.obj.position,push,distance));
    }
   }
   return m.lastDamage>0;

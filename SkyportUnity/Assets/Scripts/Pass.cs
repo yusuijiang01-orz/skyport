@@ -211,7 +211,7 @@ public partial class Pass:MonoBehaviour{
  void CombatCameraFeedback(float strength){
   SpearCamera();
   if(UsingIai)IaiCamera();
-  if(ReducedWeaponFx)return;
+  if(OpeningDraw||ReducedWeaponFx)return;
   if(MineFocused){
    // Other skills keep the existing local recoil.
    if(recoilLeft>0){

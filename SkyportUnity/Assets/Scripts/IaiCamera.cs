@@ -10,7 +10,7 @@ public partial class Pass {
  float iaiBaseFov;
  static readonly int iaiIrisId=Shader.PropertyToID("_IaiIris");
  float IaiIris(){
-  if(iaiPunch<=0||QuietIai||!UsingIai||page!=0||inspect)return 0;
+  if(OpeningDraw||iaiPunch<=0||QuietIai||!UsingIai||page!=0||inspect)return 0;
   float u=1-iaiPunch/iaiPunchTime;
   float squeeze=(.59f+.41f*IaiEase(0,.15f,u))*(1-IaiEase(.15f,.40f,u));
   float rebound=IaiEase(.27f,.51f,u)*(1-IaiEase(.51f,1,u));
@@ -34,7 +34,7 @@ public partial class Pass {
   Transform lens=cam.transform;
   V offset=IaiFrameOffset();
   lens.position+=offset;
-  if(QuietIai)return;
+  if(OpeningDraw||QuietIai)return;
   if(act==Act.Iai){
    float t=current.t;
    bool rush=iaiMove==IaiMove.Flash;
