@@ -31,7 +31,7 @@ public partial class Pass {
  void PaintIaiCrests(){
   if(!iaiCrestRenderer)return;
   iaiCrestVertices.Clear();iaiCrestUV.Clear();iaiCrestColors.Clear();iaiCrestIndices.Clear();
-  PaintIaiMoon(iaiDrawWave);PaintIaiMoon(iaiFullWave);PaintIaiSweep();
+  PaintIaiMoon(iaiDrawWave);PaintIaiMoon(iaiFullWave);PaintIaiSweep();PaintIaiStorm();
   iaiCrestRenderer.enabled=iaiCrestIndices.Count!=0;
   if(!iaiCrestRenderer.enabled)return;
   iaiCrestMesh.Clear();

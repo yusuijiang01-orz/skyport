@@ -103,7 +103,7 @@ public partial class Pass {
    float finish=IaiEase(-.155f,-.055f,exit)*(1-IaiEase(.091f,.242f,exit));
    float brake=Sin(PI*IaiEase(.171f,.291f,t));
    // Hips initiate each turn. The arm trails the torso by 18 ms.
-   IaiStrokePose(t+.018f,out float lead,out _);
+   IaiStrokePose(Min(t+.018f,iaiFinish+.044f),out float lead,out _);
    hips=Lerp(hips,lead*.265f,flurry);
    twist=Lerp(twist,bladeYaw*.30f,flurry);
    drop+=.079f*slide+.034f*brake+flurry*(.063f-.045f*Abs(bladeYaw)/110)+.043f*finish;
@@ -182,7 +182,7 @@ public partial class Pass {
             carried==null&&!ParkRiding&&!FerryAloft&&!PrologueActive&&!turningLatch;
   float t=action?current.t:0;
   float beat=action?t-iaiContact:-1;
-  float exit=burst?t-IaiFinal:beat;
+  float exit=burst?t-iaiFinish:beat;
   float hold=Lerp(iaiGripStart,1,IaiEase(0,.062f,t))*(1-IaiEase(IaiSeat,IaiRecover,exit));
   float brace=IaiEase(0,.095f,t)*(1-IaiEase(.32f,IaiRecover,exit));
   float pull=IaiEase(-.139f,-.061f,beat)*(1-IaiEase(.254f,IaiSeat,exit));
@@ -208,7 +208,7 @@ public partial class Pass {
   }
   if(!burst&&action)tilt+=Clamp01(IaiLiftHeight)*27*(1-sweep);
   if(burst){
-   IaiStrokePose(t,out float strokeYaw,out float strokeTilt);
+   IaiStrokePose(Min(t,iaiFinish+.044f),out float strokeYaw,out float strokeTilt);
    strokeTilt+=Clamp01(IaiLiftHeight)*27*(1-IaiEase(0,.063f,exit));
    yaw=Lerp(strokeYaw,-62,sweep);tilt=Lerp(strokeTilt,-7,sweep);
    follow=InverseLerp(-85,95,yaw);

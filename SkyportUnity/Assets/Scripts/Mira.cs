@@ -342,7 +342,7 @@ public partial class Pass{
    iaiQueuedHold=true;
    if(act!=Act.Iai)attackRequest=.21f;
    else if(current.t>IaiEnd-.27f||iaiMove==IaiMove.Draw&&current.t>=iaiContact-.126f||
-           IaiLiftHeight>0&&current.t>=(iaiMove==IaiMove.Flash?IaiFinal:iaiContact)-.075f)
+           IaiLiftHeight>0&&current.t>=(iaiMove==IaiMove.Flash?iaiFinish:iaiContact)-.075f)
     attackRequest=IaiEnd-current.t+.13f;
    return;
   }
@@ -363,7 +363,7 @@ public partial class Pass{
   velocity=V.zero;
   // After the invulnerable dash, incoming hits still cost health. A surviving
   // cast finishes its committed crossings. Death always interrupts the pose.
-  if(hp>0&&act==Act.Iai&&iaiMove==IaiMove.Flash&&current.t<=IaiFinal)return;
+  if(hp>0&&act==Act.Iai&&iaiMove==IaiMove.Flash&&current.t<=iaiFinish)return;
   if(act==Act.TideSkill&&tideSkill.Casting){tideSkill.InterruptWindup();HideTideWave();}
   Play(hp==0?Act.Fall:knock?Act.Knock:Act.Hurt,.075f);
  }

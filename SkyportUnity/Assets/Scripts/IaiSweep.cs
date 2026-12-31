@@ -34,11 +34,11 @@ public partial class Pass {
    bool rush=iaiMove==IaiMove.Flash;
    float dt=t-(rush?iaiBeats[iaiSwings[IaiSwing(t)]]:iaiContact);
    float edge=IaiEase(-.074f,-.012f,dt)*(1-IaiEase(.006f,.12f,dt));
-   power=.42f*edge+.23f*IaiCharge;
+   power=rush&&iaiFinish<IaiFinal?0:.42f*edge+.23f*IaiCharge;
    if(IaiCharge>0)center=iaiSaya.position;
    if(rush){
-    float last=t-IaiFinal;
-    shade=IaiEase(.045f,.211f,t)*(.22f+.38f*IaiEase(-.156f,-.024f,last))*(1-IaiEase(0,.275f,last));
+    float last=t-iaiFinish;
+    shade=IaiEase(.09f,.191f,t)*(.44f+.28f*IaiEase(-.156f,-.024f,last))*(1-IaiEase(0,.275f,last));
    }else shade=.18f*IaiCharge+.11f*edge;
   }
   if(iaiPunch>0){
@@ -96,7 +96,7 @@ public partial class Pass {
   }
  }
  void ClearIaiSweep(){
-  iaiMark=null;iaiCameraLift=0;
+  ClearIaiStorm();iaiMark=null;iaiCameraLift=0;
   Shader.SetGlobalVector(iaiDuelId,Vector4.zero);
   traceHead=traceCount=0;
   SetIaiLight(V.zero,0,0);
