@@ -96,7 +96,7 @@ public partial class Pass {
   }
   throw new System.InvalidOperationException("No blocked crossing found in entrance cave");
  }
- void CaptureBareCut(int cut,string phase,V focus){
+ void CaptureBareCut(int cut,string phase,V focus,string prefix="cut"){
   string dir=System.Environment.GetEnvironmentVariable("SKYPORT_FAST_OUTPUT");
   if(string.IsNullOrEmpty(dir))return;
   // Multiple simulation samples share one Editor frame. Bake now so
@@ -118,7 +118,7 @@ public partial class Pass {
    cam.targetTexture=rt;cam.transform.position=focus+new V(-1.50f,1.51f,-4.21f);
    cam.transform.LookAt(focus);cam.Render();RenderTexture.active=rt;
    tex.ReadPixels(new Rect(0,0,640,400),0,0);tex.Apply();
-   System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir,$"cut-{cut+1}-{phase}.png"),tex.EncodeToPNG());
+   System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir,$"{prefix}-{cut+1}-{phase}.png"),tex.EncodeToPNG());
   }finally{
    cam.targetTexture=old;RenderTexture.active=active;cam.transform.SetPositionAndRotation(pos,rot);
    skin.enabled=enabledBefore;proxy.SetActive(false);Destroy(proxy);Destroy(baked);

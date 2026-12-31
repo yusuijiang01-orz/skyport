@@ -23,7 +23,7 @@ public partial class Pass:MonoBehaviour{
  const int FieldMobHealth=16;
  class Mob{
   public bool Heavy=>kind==2&&maxHp>5;
-  public float iaiRecoilTime;public V iaiTorque;
+  public float spearOpening,iaiRecoilTime;public V iaiTorque;
   public bool iaiFlight;public V iaiKnock;public float iaiHang;
   public MineBossRig bossRig,crawlerRig,statueRig;public float crawlerGait,crawlerStrike;public bool crawlerLaunch,spinLift,slam,spitter,spitFlying;public Transform spitOrb;public V spitOrigin,spitDirection;public float spitTravel,spitLimit;public int dwarfAttack=-1,dwarfChain;public float dwarfDuration,dwarfImpact,dwarfGap;public Transform obj;public Renderer surface; public float stun,air,vy,death,wetUntil,hammerStun;public V shove,anchor,skillLag,liftOrigin;public int last,lastSkill,lastGale,lastDamage,lastImpact; public V center;public int hp=FieldMobHealth,maxHp=FieldMobHealth,kind,pattern; public float windup,recovery,radius;public bool exposed;public Transform warning;public V aim; public V baseScale=V.one;public float down,flash,cool=1;}
  Mob[] mobs=new Mob[8];
@@ -181,7 +181,7 @@ public partial class Pass:MonoBehaviour{
    cam.transform.position=focus+View*lookOffset;cam.transform.LookAt(focus);
    CombatCameraFeedback(.65f);return;
   }
-  if(CapitalExploring){CapitalCamera(p);if(UsingIai)IaiCamera();return;}
+  if(CapitalExploring){CapitalCamera(p);if(UsingIai)IaiCamera();SpearCamera();return;}
   if(RoomLensNeeded())ParkHouseCamera(p);
   else{roomLensActive=false;if(RoomLabInside(p))RoomLabCamera(p);else HarbourCamera(p);}
   RoomLabObserve();
@@ -209,6 +209,7 @@ public partial class Pass:MonoBehaviour{
   Cue(10);recoilAxis=direction*(heavy?.115f:.08f);recoilLeft=.16f;
  }
  void CombatCameraFeedback(float strength){
+  SpearCamera();
   if(UsingIai)IaiCamera();
   if(ReducedWeaponFx)return;
   if(MineFocused){

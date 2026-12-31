@@ -415,10 +415,60 @@ public partial class Pass {
   hero.SetPositionAndRotation(point,View);cam.fieldOfView=48;page=0;fade=0;terrainLift=0;
   UpdateCityView();TownTime();Follow();
  }
+#if UNITY_EDITOR
+ void PreviewSpear(){
+  foreach(int hz in new[]{15,30,60,120}){
+   CheckSpear(hz,false,true);CheckSpear(hz,true,true);
+  }
+  CheckSpear(60,false,false);CheckSpear(60,true,false);
+  CheckSpear(60,false,false,true);CheckSpear(60,true,false,true);
+  CheckSpear(60,true,true,cancel:true);
+  CheckSpear(60,false,true,armor:true);
+  EquipWeapon("");
+ }
+ void CheckSpear(int hz,bool burst,bool bare,bool miss=false,bool cancel=false,bool armor=false){
+  if(InQuarry)ExitQuarry("Lance test");
+  page=0;autoFight=inspect=false;time=orbit=freeze=0;hp=100;Halt();
+  Katana.equipped=SpearId;Katana.bareSpear=bare;
+  ResetSpear();ResetImpactVfx();Play(Act.Idle,0);
+  Mob target=PrepareGaleQA(1,armor);
+  var saved=quarryEnemies;
+  quarryEnemies=miss?System.Array.Empty<Mob>():new[]{target};
+  V focus=target.obj.position+V.up*.87f;
+  hero.position=NaturalEncounterPoint(target.obj.position-hero.forward*1.46f);
+  int seen=0,queued=0,prior=target.hp,initial=target.hp;
+  float dt=1f/hz;V start=hero.position;
+  bool fx=false,shot=false,blocked=false,dodged=false;
+  Strike();
+  for(int i=0;i<hz*4;i++){
+   if(!burst&&act==Act.Spear&&queued<2&&queued==spearMove&&SpearTime>=SpearEnd-.13f){Strike();queued++;}
+   if(cancel&&!dodged&&time>.42f){cool=0;rollRequest=.15f;dodged=true;}
+   time+=dt;Meter(dt);Tick(dt,Vector2.zero,burst&&time<1.15f,true);Follow();PaintIaiLight();TickImpactVfx(dt);
+   if(cancel&&dodged){PreviewAssert(act==Act.Roll&&!spearHolding&&target.hp==initial,"Spear dodge");break;}
+   if(armor&&spearHits.Contains(target)){blocked=true;break;}
+   fx|=iaiLightActive||impactRenderer.enabled;
+   if(miss)PreviewAssert(freeze==0&&spearShockAge>=1,"False spear hit");
+   if(act!=Act.Spear||spearHolding)continue;
+   if(!cancel&&!armor&&!shot&&bare&&hz==60&&SpearTime>.027f&&seen==0){CaptureBareCut(0,"start",focus,burst?"rush":"lance");shot=true;}
+   if(target.hp==prior)continue;
+   float net=Flat(hero.position-start).magnitude;
+   Debug.Log($"SPEAR_HIT {hz} burst={burst} bare={bare} move={spearMove} beat={spearHitIndex} net={net:F2} dmg={prior-target.hp} hp={target.hp}");
+   PreviewAssert((burst?spearHitIndex:spearMove)==seen&&net>.15f&&target.iaiRecoilTime>0,"Missing step or thrust");
+   if(hz==60&&bare)CaptureBareCut(seen,"hit",focus,burst?"rush":"lance");
+   prior=target.hp;start=hero.position;seen++;
+  }
+  quarryEnemies=saved;
+  Debug.Log($"SPEAR_END {hz} burst={burst} miss={miss} hits={seen} hp={prior} fx={fx}");
+  if(cancel){PreviewAssert(dodged,"Missing cancel");return;}
+  if(armor){PreviewAssert(blocked&&target.hp==initial&&target.spearOpening<=0,"Spear armor");ResetSpear();return;}
+  PreviewAssert(seen==(miss?0:burst?5:3)&&prior==(miss?16:burst?4:8)&&fx!=bare&&act!=Act.Spear,"Spear chain");
+ }
+#endif
  public void LocalPreviewQA(string scenario){
   if(!checking||shared||SkyportLocalQAAllowed()==0){Debug.LogWarning("SKYPORT_LOCAL_QA denied");return;}
   try{
 #if UNITY_EDITOR
+   if(scenario=="spear-combat"){PreviewSpear();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
    if(scenario=="katana-combat"){PreviewIai();Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}
 #endif
    if(scenario.StartsWith("world-",StringComparison.Ordinal)){PreviewVoyage(scenario);Debug.Log("SKYPORT_LOCAL_QA_OK "+scenario);return;}

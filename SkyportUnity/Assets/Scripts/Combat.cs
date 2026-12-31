@@ -77,7 +77,7 @@ public partial class Pass{
   if(fpsTime>=.7f){fps=RoundToInt(frameCount/fpsTime);fpsTime=0;frameCount=0;AdjustPixels();}
  }
  void Tint(Mob m,float amount){
-  if(BareIai)amount=0;
+  if(BareIai||BareSpear)amount=0;
   if(ReducedWeaponFx)amount*=.22f;
   tint.SetFloat(flashId,m.crawlerRig!=null?amount*.60f:amount);tint.SetFloat(deathFadeId,0);m.surface.SetPropertyBlock(tint);
  }
@@ -87,6 +87,7 @@ public partial class Pass{
   for(int i=0;i<enemies.Length;i++){
    var m=enemies[i];
    if(iaiPause&&iaiDrawWave.victims.Contains(m))continue;
+   if(m.spearOpening>0)m.spearOpening=m.hp<=0?0:Max(0,m.spearOpening-dt);
    if(m.iaiRecoilTime>0)m.iaiRecoilTime=Max(0,m.iaiRecoilTime-dt);
    if(m.spitter&&m.hp<=0)StopSpit(m);
    if(m.kind!=0&&m.hp<=0&&m.death<=0)continue;

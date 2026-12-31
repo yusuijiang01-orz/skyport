@@ -29,7 +29,7 @@ public partial class Pass {
  }
  static float ImpactRandom(ref uint state){state=unchecked(state*1664525+1013904223);return (state>>8)*(1f/16777216f);}
  void EmitImpact(Mob m,int stage,bool armor,V? contactOverride=null,bool tide=false){
-  if(BareIai||impactMesh==null||blade==null)return;
+  if(BareIai||BareSpear||impactMesh==null||blade==null)return;
   // Closest point on the real sampled sword blade to the target's torso.
   V anchor=m.obj.position+V.up*(m.bossRig!=null?1.02f:m.kind==1?.32f:.70f);
   V a=blade.TransformPoint(V.forward*.14f),b=blade.TransformPoint(V.forward*1.04f),line=b-a;

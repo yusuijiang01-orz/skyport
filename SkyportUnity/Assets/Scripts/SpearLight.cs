@@ -48,7 +48,16 @@ public partial class Pass {
    last=next;
   }
  }
+ bool BareSpear=>UsingSpear&&Katana.bareSpear;
+ void SpearCamera(){
+  if(act!=Act.Spear||spearHolding||!UsingSpear||ReducedWeaponFx)return;
+  cam.transform.position+=spearLag;
+  if(spearShockAge>=.16f)return;
+  float u=spearShockAge/.16f;
+  cam.transform.position-=spearShockDir*(.085f*spearShockScale*Cos(8*u)*(1-u)*(1-u));
+ }
  void PaintSpear(){
+  if(BareSpear)return;
   if(!spearBody||!spearBody.gameObject.activeSelf)return;
   float q=SpearCharge;
   V tip=SpearTip,f=hero.forward,r=hero.right;
