@@ -56,6 +56,36 @@ public partial class Pass {
  Q iaiLeftGrip;
  V iaiLeftPalm;
  static readonly V iaiCollar=IaiArc(.051f);
+ bool OpeningDraw=>act==Act.Iai&&iaiMove==IaiMove.Draw&&iaiCut==0;
+ V drawOrigin,drawLeft,drawRight;
+ Q drawLeftRot,drawRightRot,drawFacing;
+ float drawReach;
+ void CaptureDrawStance(){
+  drawOrigin=hero.position;drawFacing=hero.rotation;
+  drawLeft=galeFootL.position;drawRight=galeFootR.position;
+  drawLeftRot=galeFootL.rotation;drawRightRot=galeFootR.rotation;
+ }
+ // Keep the supporting left foot planted until the right heel has landed.
+ // Move one foot at a time and derive the final plant from the accepted step.
+ void DrawFootwork(float beat,ref V l,ref V r,ref Q left,ref Q right){
+  float step=IaiEase(-.142f,-.019f,beat);
+  float collect=IaiEase(.079f,.259f,beat);
+  float recover=IaiEase(.28f,.496f,beat);
+  V normalL=galeFootL.position,normalR=galeFootR.position;
+  Q normalLRot=galeFootL.rotation,normalRRot=galeFootR.rotation;
+  V travel=iaiDashStopped?hero.position:drawOrigin+iaiFacing*drawReach;
+  V lead=travel+iaiFacing*.23f+V.Cross(V.up,iaiFacing)*.126f;
+  lead.y=HammerFloor(lead)+drawRight.y-drawOrigin.y;
+  float pivot=IaiEase(-.14f,-.025f,beat);
+  Q rotation=hero.rotation*Q.Inverse(drawFacing);
+  Q plant=Q.Slerp(drawRightRot,rotation*drawRightRot,pivot);
+  V raised=V.Lerp(drawRight,lead,step)+V.up*(.088f*Sin(PI*step));
+  l=V.Lerp(drawLeft,normalL,collect)+V.up*(.063f*Sin(PI*collect));
+  r=V.Lerp(raised,normalR,recover)+V.up*(.087f*Sin(PI*recover));
+  left=Q.Slerp(drawLeftRot,normalLRot,collect);
+  right=Q.Slerp(plant,normalRRot,recover);
+  right=Q.AngleAxis(12*Sin(2*PI*step)+8*Sin(2*PI*recover),hero.right)*right;
+ }
  // Keep the right foot ahead of the shifting pelvis. The rear foot absorbs
  // actual travel, not the requested distance if a pillar stopped the step.
  void IaiBodyPose(float t,float beat,float exit,float weight,bool flash,float bladeYaw){
@@ -139,7 +169,7 @@ public partial class Pass {
    r+=f*((.247f*step+.068f*finish)*(1-recover))+V.up*(.10f*Sin(PI*step));
    l-=f*((.216f*step+.083f*slide)*(1-collect));
    l+=V.up*(.049f*Sin(PI*collect));
-  }else{
+  }else if(!OpeningDraw){
    // Lift, move, plant, drag the trailing foot up only after the cut.
    float anchor=Min(.382f,iaiDash);
    r+=f*((.238f*plant+.032f*anchor)*(1-recover))+
@@ -147,13 +177,36 @@ public partial class Pass {
    l-=f*anchor*(1-collect);
    l+=V.up*(.046f*Sin(PI*collect)*Clamp01(anchor/.25f));
   }
-  if(iaiCut==0&&iaiMove==IaiMove.Draw){
-   float coil=IaiEase(0,.093f,t)*(1-IaiEase(-.086f,.026f,beat));
-   drop+=.125f*coil;pitch+=16*coil;
-   hips-=16*coil;twist-=11*coil;
-   lean+=.105f*Sin(PI*IaiEase(-.108f,.127f,beat));
+  if(OpeningDraw){
+   float load=IaiEase(0,.087f,t)*(1-IaiEase(-.116f,-.012f,beat));
+   float send=IaiEase(-.118f,-.011f,beat)*(1-IaiEase(.082f,.273f,exit));
+   float catchStep=Sin(PI*IaiEase(-.024f,.118f,beat));
+   float relax=1-IaiEase(.109f,.365f,exit);
+   hips=(-18+44*IaiEase(-.124f,.008f,beat)-6*check)*relax*weight;
+   twist=(-23+44*IaiEase(-.079f,.064f,beat)-6*check)*relax*weight;
+   drop=(.096f+.073f*load+.032f*send+.042f*catchStep)*weight;
+   pitch=(10+15*load+8*send+4*catchStep)*weight;
+   // Stay above the lead leg while the other foot is in transit.
+   float support=IaiEase(.048f,.204f,beat)*(1-IaiEase(.277f,.477f,beat));
+   lean=-.014f*load+.071f*send+.146f*support;
+   pullback*=.39f;
+   // Transfer weight onto the stepping foot, then over the supporting leg.
+   float across=IaiEase(-.112f,.018f,beat)-IaiEase(.169f,.322f,beat);
+   float shiftLeft=Sin(PI*IaiEase(.237f,.494f,beat));
+   galeHip.position+=x*(.07f*across-.044f*load-.058f*shiftLeft);
+   drive=across;
+   galeChest.rotation=Q.AngleAxis((6*load-5*across)*weight,f)*galeChest.rotation;
   }
   r+=x*.09f*weight;l-=x*.079f*weight;
+  float footTurn=weight;
+  if(OpeningDraw)DrawFootwork(beat,ref l,ref r,ref left,ref right);
+  else if(iaiMove==IaiMove.Moon&&t<.18f){
+   // A tap and a hold share their first frames until the button is released.
+   float blend=IaiEase(.095f,.18f,t);
+   l=V.Lerp(drawLeft,l,blend);r=V.Lerp(drawRight,r,blend);
+   left=Q.Slerp(drawLeftRot,left,blend);right=Q.Slerp(drawRightRot,right,blend);
+   footTurn*=blend;
+  }
   galeHip.position+=f*(-.075f*weight+.162f*pullback-.033f*rebound+lean)
                   +x*(-.033f*weight+.074f*drive)-V.up*drop;
   galeHip.rotation=Q.AngleAxis(hips,V.up)*galeHip.rotation;
@@ -162,15 +215,15 @@ public partial class Pass {
                     *Q.AngleAxis((4-10*drive)*weight,f)*galeChest.rotation;
   if(iaiHead)iaiHead.rotation=Q.AngleAxis(-.78f*(hips+twist),V.up)
                    *Q.AngleAxis(-pitch*.72f,x)*iaiHead.rotation;
-  if(iaiMove==IaiMove.Draw){
+  if(iaiMove==IaiMove.Draw&&!OpeningDraw){
    // Keep the trailing knee bent instead of reaching back with a locked leg.
    l+=V.ClampMagnitude(Flat(l-galeThighL.position),.38f)-Flat(l-galeThighL.position);
    r+=V.ClampMagnitude(Flat(r-galeThighR.position),.38f)-Flat(r-galeThighR.position);
   }
   SolveGaleLimb(galeThighL,galeShinL,galeFootL,l,f-x*.31f);
   SolveGaleLimb(galeThighR,galeShinR,galeFootR,r,f+x*.26f);
-  galeFootL.rotation=Q.AngleAxis(-13*weight,V.up)*left;
-  galeFootR.rotation=Q.AngleAxis(8*weight,V.up)*right;
+  galeFootL.rotation=OpeningDraw?left:Q.AngleAxis(-13*footTurn,V.up)*left;
+  galeFootR.rotation=OpeningDraw?right:Q.AngleAxis(8*footTurn,V.up)*right;
  }
  // Each wrist describes a reachable ball for the same scabbard mouth.
  // Project into their intersection before moving either arm. The grip
@@ -211,7 +264,7 @@ public partial class Pass {
  static readonly float[] iaiLead={.25f,-.24f,.289f,-.206f,.32f};
  static readonly float[] iaiBank={0,-14,17,-18,11};
  static readonly float[] iaiGaps={0,.284f,.338f,.251f,.412f};
- static readonly float[] iaiStrides={1.12f,1.31f,1.94f,1.06f,2.18f};
+ static readonly float[] iaiStrides={.385f,1.31f,1.94f,1.06f,2.18f};
  static readonly float[] iaiStopsTime={.042f,.068f,.05f,.034f,.112f};
  static readonly float[] iaiSlopes={.196f,-.78f,-.58f,.32f,.04f};
  static readonly Vector2[] iaiWindups={new Vector2(-82,-14),new Vector2(78,-37),
@@ -237,8 +290,19 @@ public partial class Pass {
   // front of the body. It must line up with the mouth before insertion.
   bool charged=iaiMove==IaiMove.Moon;
   float swing=beat<0?Lerp(charged?-94:-82,0,2*follow):Lerp(0,charged?128:112,2*follow-1);
+  if(OpeningDraw){
+   // The hip opens first. The edge accelerates through centre and decays
+   // into a long follow-through instead of snapping back to the sheath.
+   float u=Clamp01((beat+.078f)/.078f);
+   float v=Clamp01(beat/.108f);
+   swing=beat<0?Lerp(-82,0,u*u):Lerp(0,112,1-(1-v)*(1-v));
+   sweep=IaiEase(.121f,.284f,exit);
+   follow=IaiEase(-.073f,.073f,beat)*(1-sweep);
+   free=IaiEase(-.076f,-.035f,beat)*(1-IaiEase(.218f,.292f,exit));
+  }
   float yaw=Lerp(swing,-62,sweep);
   float tilt=Lerp(Lerp(charged?-24:-14,charged?28:17,follow),-7,sweep);
+  if(OpeningDraw)tilt=Lerp(Lerp(-15,12,IaiEase(-.03f,.085f,beat)),-7,sweep);
   if(action&&iaiCut>0){
    pull=1-IaiEase(.254f,IaiSeat,exit);
    free=1-IaiEase(.196f,.254f,exit);
@@ -264,6 +328,7 @@ public partial class Pass {
   V ready=new V(-.134f,.181f,.137f+.013f*IaiCharge*Sin(5.2f*t));
   float settle=(iaiCut>0?1:IaiEase(.014f,.097f,beat))*(1-IaiEase(.196f,.254f,exit));
   V backhand=new V(-.311f,.303f-.165f*settle,-.206f+.077f*settle);
+  if(OpeningDraw)backhand=V.Lerp(backhand,new V(-.225f,.114f,-.143f),free);
   V socket=V.Lerp(V.Lerp(rest,ready,brace),backhand,pull);
   V mouth=galeHip.position+hero.TransformDirection(socket);
   float angle=Lerp(-166,-149,brace)+24*pull-16*settle;
@@ -295,12 +360,27 @@ public partial class Pass {
    float impact=Sin(PI*IaiEase(.001f,.095f,exit));
    V slash=new V(.094f+.408f*Sin(arc),.248f+.261f*Sin(tilt*Deg2Rad)+.047f*sweep,
                  .274f+.313f*Cos(arc)-.046f*impact);
+   if(OpeningDraw){
+    // The hand precedes the point. Fold the elbow and roll the edge down
+    // on the way back to the scabbard, keeping the return inside the cut.
+    float fold=Sin(PI*sweep);
+    float hand=arc+.26f*Sin(PI*follow);
+    slash=new V(.104f+.375f*Sin(hand),.231f+.188f*Sin(tilt*Deg2Rad)-.098f*fold,
+                .302f+.275f*Cos(hand)-.029f*impact-.186f*fold);
+    tilt-=26*fold;
+   }
    V cut=galeHip.position+hero.TransformDirection(slash);
    Q cutting=hero.rotation*Q.Euler(-tilt,yaw,-84+tilt*.37f+19*sweep);
    bladeQ=Q.Slerp(track,cutting,free);
    Q wrist=bladeQ*Q.Inverse(weaponGrip.localRotation);
    V target=V.Lerp(grip,cut,free)-wrist*weaponGrip.localPosition;
    V pole=hero.right*(.74f-.45f*follow)+hero.forward*(.08f-.37f*follow)-V.up*.72f;
+   if(OpeningDraw){
+    float extension=IaiReach(galeUpper,galeFore,galeHand);
+    float bend=.046f-.037f*Sin(PI*follow);
+    target=V.Lerp(target,galeUpper.position+V.ClampMagnitude(target-galeUpper.position,extension-bend),free);
+    pole=hero.right*(.64f-.33f*follow)-hero.forward*(.22f+.24f*follow)-V.up*.87f;
+   }
    Q baseUpper=galeUpper.rotation,baseElbow=galeFore.localRotation,baseHand=galeHand.rotation;
    SolveGaleLimb(galeUpper,galeFore,galeHand,target,pole);
    galeUpper.rotation=Q.Slerp(baseUpper,galeUpper.rotation,hold);

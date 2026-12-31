@@ -26,6 +26,10 @@ public partial class Pass {
    if(!IaiClear(hero.position,m.obj.position))continue;
    best=ahead;iaiMark=m;iaiDuelCenter=hero.position+Flat(d);
   }
+  if(iaiCut==0){
+   drawReach=IaiLimit(hero.position,iaiFacing,iaiStrides[0]);
+   if(iaiMark!=null)drawReach=Min(drawReach,Max(0,best-Max(1.09f,GaleStop(iaiMark)+.13f)));
+  }
  }
  bool CanIaiLand(V from,V to){
   if(!IaiClear(from,to))return false;

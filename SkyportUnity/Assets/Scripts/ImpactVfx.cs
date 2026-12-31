@@ -49,7 +49,7 @@ public partial class Pass {
    impactSparks[impactCursor]=new ImpactSpark{point=contact,velocity=direction*(spread*(.7f+w*.7f)),age=0,life=lifetime*(.7f+v*.5f),size=stage==3?.018f:.012f,color=color};
    impactCursor=(impactCursor+1)%ImpactCapacity;
   }
-  kick=Max(kick,ImpactProfiles.CameraKick(stage,armor)*.4f);
+  if(!OpeningDraw)kick=Max(kick,ImpactProfiles.CameraKick(stage,armor)*.4f);
  }
  void TickImpactVfx(float dt){
   if(impactMesh==null||cam==null)return;
