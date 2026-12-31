@@ -96,7 +96,7 @@ public partial class Pass {
   }
  }
  void ClearIaiSweep(){
-  ClearIaiStorm();iaiMark=null;iaiCameraLift=iaiRise=iaiPursuitTime=iaiLandingWeight=0;
+  ClearIaiStorm();iaiMark=null;iaiCameraLift=0;iaiPass=default;
   Shader.SetGlobalVector(iaiDuelId,Vector4.zero);
   traceHead=traceCount=0;
   SetIaiLight(V.zero,0,0);

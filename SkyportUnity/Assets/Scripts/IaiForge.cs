@@ -7,7 +7,7 @@ public partial class Pass {
  // flags deserialize as false. One selection and one feedback preference.
  [Serializable] public sealed class IaiEquipment {
   public int version;
-  public bool blueprint,owned,reduceEffects,bareIai,softIai,customIaiFx;
+  public bool blueprint,owned,reduceEffects,bareSpear,bareIai,softIai,customIaiFx;
   public bool hammerBlueprint,hammerOwned,wheelBlueprint,wheelOwned,photonOwned,photonBlueprint,spearOwned,spearBlueprint;
   public string equipped;
   public int intent;
@@ -48,7 +48,7 @@ public partial class Pass {
  bool BareIai=>UsingIai&&Katana.bareIai;
  bool SoftIai=>Katana.customIaiFx?Katana.softIai:Katana.reduceEffects;
  bool QuietIai=>UsingIai&&(SoftIai||Katana.bareIai);
- bool ReducedWeaponFx=>UsingIai?QuietIai:UsesForgedWeapon&&Katana.reduceEffects;
+ bool ReducedWeaponFx=>UsingIai?QuietIai:BareSpear||UsesForgedWeapon&&Katana.reduceEffects;
  string WeaponLabel(string id)=>id==SpearId?SpearLabel:id==PhotonId?PhotonLabel:id==WheelId?WheelLabel:id==HammerId?HammerLabel:id==IaiId?IaiLabel:WeaponProgression.Name(life.weaponRank);
  string EquippedName=>WeaponLabel(UsesForgedWeapon?Katana.equipped:"");
  string NextWeapon{
@@ -97,10 +97,10 @@ public partial class Pass {
   Text(name+"  ·  "+plan.id,x+166,y+117,21,gold,false,406);
   Text(made?"已拥有  ·  当前装备 "+EquippedName:known?"已持有蓝图":
    $"旧采石场通关 {life.quarryClears}/{plan.clears} 次  ·  免费领取蓝图",x+166,y+155,19,cream,false,418);
-  Text(made?(spear?"直刺  ·  横扫  ·  前冲重刺":photon?"左直拳  ·  右勾拳  ·  转身重拳":wheel?"投掷  ·  回收  ·  弦月回旋":smithHammer?"重砸  ·  震荡击退  ·  雷霆判决":"剑意 "+Katana.intent+" / 15  ·  换装保留剑意"):
+  Text(made?(spear?"斜步刺  ·  旋身扫  ·  破势重刺":photon?"左直拳  ·  右勾拳  ·  转身重拳":wheel?"投掷  ·  回收  ·  弦月回旋":smithHammer?"重砸  ·  震荡击退  ·  雷霆判决":"剑意 "+Katana.intent+" / 15  ·  换装保留剑意"):
    $"矿石 {life.ore}/{plan.ore}  ·  琥珀 {life.amber}/{plan.amber}  ·  {plan.gold} 金",x+166,y+190,19,mint,false,415);
-  Text(spear?"连续轻点接三段枪法。出枪时可预输入，闪避可中断。":photon?"连续轻点出拳，第三拳命中时击退附近小型敌人。":wheel?"轻点掷出月轮刃，去程和回程各能切割同一目标一次。":smithHammer?"双手重砸，中心伤害更高。潮湿敌人之间可传导雷电。":"轻点拔刀，命中得 1 剑意。长按 3 秒，摇杆瞄准月牙斩。",x+28,y+240,18,cream,false,555);
-  Text(spear?"长按瞄准，松开释放流星贯空。蓄满增强终结一击。":photon?"长按聚能，摇杆瞄准，松开踏步打出光子爆拳。":wheel?"长按后松开释放弦月回旋。移动可改变回收路线。":smithHammer?"最多连接 8 个目标，连到 3 个触发雷霆判决。":"剑意满 15，点刹那或按 U，闪至最近敌人身边追斩。",x+28,y+273,18,cream,false,555);
+  Text(spear?"连点三段，扫中拉近敌人，1.45 秒内重刺追加 2 伤害。":photon?"连续轻点出拳，第三拳命中时击退附近小型敌人。":wheel?"轻点掷出月轮刃，去程和回程各能切割同一目标一次。":smithHammer?"双手重砸，中心伤害更高。潮湿敌人之间可传导雷电。":"轻点拔刀，命中得 1 剑意。长按 3 秒，摇杆瞄准月牙斩。",x+28,y+240,18,cream,false,555);
+  Text(spear?"长按瞄准，松开冲锋三刺、旋扫，蓄满增强贯空终击。":photon?"长按聚能，摇杆瞄准，松开踏步打出光子爆拳。":wheel?"长按后松开释放弦月回旋。移动可改变回收路线。":smithHammer?"最多连接 8 个目标，连到 3 个触发雷霆判决。":"剑意满 15，点刹那或按 U，闪至最近敌人身边追斩。",x+28,y+273,18,cream,false,555);
   string swap=Katana.equipped==plan.id?"":plan.id;
   string action=made?"换上"+WeaponLabel(swap):known?"打造"+name+"  ·  "+plan.gold+" 金":"领取"+name+"蓝图";
   if(IaiOption(x+25,y+307,560,69,action,true)){
@@ -113,8 +113,9 @@ public partial class Pass {
    Katana.customIaiFx=true;
    Persist();
   }
-  if(plan.id!=IaiId&&IaiOption(x+25,y+395,335,68,"减少闪光与震动  ·  "+(Katana.reduceEffects?"开":"关"))){
-   Katana.reduceEffects=!Katana.reduceEffects;Persist();
+  if(plan.id!=IaiId&&IaiOption(x+25,y+395,335,68,spear?"长枪特效  ·  "+(Katana.bareSpear?"关闭":"开启"):"减少闪光与震动  ·  "+(Katana.reduceEffects?"开":"关"))){
+   if(spear)Katana.bareSpear=!Katana.bareSpear;else Katana.reduceEffects=!Katana.reduceEffects;
+   Persist();
   }
   if(IaiOption(x+375,y+395,210,68,"返回铁匠铺"))iaiSmithPage=false;
  }

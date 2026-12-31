@@ -179,8 +179,8 @@ public partial class Pass {
   if(iaiMove!=IaiMove.Draw)return;
   // Let the fighter travel across the frame. A crossing retains the old
   // camera origin for one step, then settles towards the centre of combat.
-  V focus=IaiTarget(iaiMark)?V.ClampMagnitude(Flat(iaiMark.obj.position-hero.position)*.62f,1.1f):V.zero;
-  iaiFrameLag=V.Lerp(iaiFrameLag+from-hero.position,focus,iaiCrossed?0:1-Exp(-14*(after-before)));
+  V focus=IaiTarget(iaiMark)?V.ClampMagnitude(Flat(iaiMark.obj.position-hero.position)*.45f,.81f):V.zero;
+  iaiFrameLag=V.Lerp(iaiFrameLag+from-hero.position,focus,1-Exp(-11*(after-before)));
  }
  void MoveIaiRoot(float before,float after){
   bool flash=iaiMove==IaiMove.Flash;
@@ -192,15 +192,7 @@ public partial class Pass {
   }
   iaiCrossed=false;
   if(iaiMove==IaiMove.Draw){
-   if(iaiCut>0)StepIaiPursuit(before,after);
    if(StepIaiFlank(before,after))return;
-  }
-  if(iaiCut==2||iaiCut==4){
-   float blink=iaiContact-.102f;
-   if(before<blink&&after>=blink&&IaiTarget(iaiMark)){
-    CommitIaiBlink(iaiCut==2?0:1,after);
-    if(iaiCrossed)iaiDashStopped=true;
-   }
   }
   if(iaiDashStopped)return;
   float Step(float a,float b)=>IaiEase(a,b,after)-IaiEase(a,b,before);
@@ -254,7 +246,8 @@ public partial class Pass {
   if(act==Act.Iai){
    float t=current.t;
    bool flash=iaiMove==IaiMove.Flash;
-   if(!iaiCrossed&&(!flash||iaiFinish==IaiFinal))RecordIaiSweep(before,t);
+   bool sliding=iaiMove==IaiMove.Draw&&iaiPass.active&&iaiPass.progress<1;
+   if(!sliding&&!iaiCrossed&&(!flash||iaiFinish==IaiFinal))RecordIaiSweep(before,t);
    if(iaiMove==IaiMove.Moon&&before<.31f&&t>=.31f)Cue(18);
    if(iaiCut==0&&(!flash||iaiFinish==IaiFinal)&&before<iaiContact-.126f&&t>=iaiContact-.126f&&!checking&&!probe)
     SampleSound(64,1,QuietIai?11:22);
