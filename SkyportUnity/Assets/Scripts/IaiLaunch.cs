@@ -14,19 +14,30 @@ public partial class Pass {
   height*=1-IaiEase(.16f,.34f,after-iaiContact);
   iaiRise=MoveTowards(iaiRise,height,dt*(height>iaiRise?5.8f:7.6f));
   if(after<=iaiContact+.16f)iaiLandingWeight=IaiEase(0,.53f,iaiRise);
-  // A quick lateral cut around the victim between the two crossings.
-  if(iaiCut!=3||iaiDashStopped||!IaiTarget(iaiMark))return;
-  float Arc(float t)=>IaiEase(-.153f,.018f,t-iaiContact);
-  float angle=(Arc(after)-Arc(before))*39*iaiCameraSide;
+ }
+ // Step outside, reverse into the launcher, sweep wide after passing through.
+ bool StepIaiFlank(float before,float after){
+  if(iaiDashStopped||!IaiTarget(iaiMark)||iaiCut==2||iaiCut==4)return false;
+  float span=iaiCut==0?.144f:.16f;
+  float Arc(float t)=>IaiEase(-span,-.012f,t-iaiContact);
+  float step=Arc(after)-Arc(before);
+  if(step<=0)return false;
   V start=hero.position,radial=Flat(start-iaiMark.obj.position);
-  if(angle==0||radial.magnitude>1.85f||radial.magnitude<.87f)return;
-  V delta=Quaternion.AngleAxis(angle,V.up)*radial-radial;
-  if(!CanIaiLand(start,start+delta)||!IaiClear(start+delta,iaiMark.obj.position))return;
-  TravelBy(delta);
-  if((Flat(hero.position-start)-delta).sqrMagnitude>.0004f||Abs(hero.position.y-start.y)>.4f){
-   hero.position=start;iaiDashStopped=true;return;
+  float radius=radial.magnitude;
+  if(radius<.1f||radius>3.55f)return false;
+  float degrees=iaiCut==0?54:iaiCut==1?-78:104;
+  float gap=Max(1.34f,GaleStop(iaiMark)+.16f);
+  float length=Lerp(radius,gap,step/Max(.001f,1-Arc(before)));
+  // Shorten the arc near walls before falling back to the straight step.
+  for(int i=0;i<4;i++){
+   float angle=degrees*iaiCameraSide*step*(i==3?0:1f/(1<<i));
+   V delta=Quaternion.AngleAxis(angle,V.up)*radial.normalized*length-radial;
+   if(!CanIaiLand(start,start+delta)||!IaiClear(start+delta,iaiMark.obj.position))continue;
+   TravelBy(delta);
+   if((Flat(hero.position-start)-delta).sqrMagnitude>.0004f||Abs(hero.position.y-start.y)>.4f){hero.position=start;continue;}
+   iaiDash+=delta.magnitude;FaceFlashTarget();return true;
   }
-  iaiDash+=delta.magnitude;FaceFlashTarget();
+  return false;
  }
  float IaiLiftHeight=>iaiJuggleTarget!=null&&iaiJuggleTarget.iaiFlight&&iaiJuggleTarget.hp>0?iaiJuggleTarget.air:0;
 
@@ -34,7 +45,7 @@ public partial class Pass {
  // a projectile in flight or an armoured rig retains its own combat rules.
  bool IaiLaunch(Mob m,IaiMove move,bool heavy,V forward){
   if(move==IaiMove.Draw&&iaiDrawWave.cut!=1&&!m.iaiFlight||m.spitter||m.spinLift||m.statueRig!=null||m.bossRig!=null||
-     m.maxHp>5||m.windup>0||m.crawlerStrike>0||m.crawlerLaunch&&!m.iaiFlight)return false;
+     m.Heavy||m.windup>0||m.crawlerStrike>0||m.crawlerLaunch&&!m.iaiFlight)return false;
   if(m.hp<=0&&m.crawlerRig==null)return false;
   bool moon=move==IaiMove.Moon;
   if(!m.iaiFlight){

@@ -142,7 +142,7 @@ public partial class Pass {
     SkillRecoil(tideDirection,true);
    }
    m.flash=.49f;Tint(m,1);kick=Max(kick,.058f);
-   if(m.maxHp<=5&&m.windup<=0){
+   if(!m.Heavy&&m.windup<=0){
     m.stun=Max(m.stun,.40f);
     SkillPush(m,tideDirection,.40f);
    }

@@ -7,7 +7,7 @@ public partial class Pass {
  // follows still has to intersect the victim, with its own damage ledger.
  static readonly float[] iaiWarps={.388f,.739f,1.19f};
  float iaiFinish,iaiPanStart,iaiNoTargetUntil;
- // The third normal cut keeps the player's directional input. Flash has
+ // Normal cuts keep the player's directional input. Flash has
  // its own omnidirectional acquisition and never travels without a target.
  Mob iaiMark;
  V iaiStartPoint,iaiDuelCenter,iaiBlinkEnd;
@@ -159,8 +159,7 @@ public partial class Pass {
  V IaiFrameOffset(){
   if(!UsingIai||act!=Act.Iai)return V.zero;
   if(iaiMove!=IaiMove.Flash){
-   if(iaiCut<2||iaiBlinkAt<0)return V.zero;
-   return (iaiDashOrigin-iaiBlinkEnd)*(1-IaiEase(0,.214f,current.t-iaiBlinkAt));
+   return iaiMove==IaiMove.Draw?iaiFrameLag*(1-IaiEase(.28f,.46f,current.t-iaiContact)):V.zero;
   }
   float t=current.t;
   V center=V.Lerp(iaiStartPoint,iaiDuelCenter,IaiEase(0,.107f,t-iaiPanStart));

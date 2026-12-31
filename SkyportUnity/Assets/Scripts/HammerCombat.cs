@@ -45,9 +45,9 @@ public partial class Pass {
   // The existing outdoor Dew swarm changes composition on toxic mutation.
   return m.kind==0&&!toxic?.65f:0;
  }
- bool HammerBoss(Mob m)=>QuarryGuardian(m)||m.bossRig!=null||m.maxHp>5&&(TrialBoss||depthHall==4);
+ bool HammerBoss(Mob m)=>QuarryGuardian(m)||m.bossRig!=null||m.Heavy&&(TrialBoss||depthHall==4);
  bool HammerArmored(Mob m)=>QuarryGuardian(m)&&step==0||
-  m.maxHp>5&&TrialBoss&&step<(trial==7||trial==9?3:1);
+  m.Heavy&&TrialBoss&&step<(trial==7||trial==9?3:1);
  void CancelHammerSwing(){
   if(act==Act.Hammer)Play(Act.Idle,.075f);
   attackRequest=0;hammerLanded=false;attackFinger=-1;touchHeld=false;
@@ -190,7 +190,7 @@ public partial class Pass {
   if(dir.sqrMagnitude<.01f)dir=hero.forward;
   if(m.hp<=0){FinishSwordKill(m,dir);return;}
   if(HammerBoss(m))return;
-  bool elite=m.maxHp>5||m.kind==2;
+  bool elite=m.Heavy||m.kind==2;
   float stun=v.core?.62f:v.hit?.34f:v.judged?.22f:.18f;
   if(elite)stun=Min(stun,v.hit?.18f:.07f);
   m.hammerStun=Max(m.hammerStun,stun);m.stun=Max(m.stun,stun);

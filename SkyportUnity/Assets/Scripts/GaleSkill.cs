@@ -113,7 +113,7 @@ public partial class Pass {
    int damage=undertow?UndertowRules.Damage(life.weaponRank,m.exposed,false):G.Damage(life.weaponRank,m.exposed,false);m.lastDamage=Min(m.hp,damage);m.hp=Max(0,m.hp-damage);if(QuarryGuardian(m))GuardianHealth(m);
    if(m.lastDamage>0){EmitSkillSpectacleHit(hit,direction,false);ManualTrace(undertow?"undertow-damage":"gale-damage",m.lastDamage);}
    bool liftShell=undertow&&m.crawlerRig!=null&&m.bossRig==null&&!m.spitter&&
-    UndertowRules.CanLift(m.hp,m.maxHp,m.windup,m.crawlerLaunch||m.air>0);
+    UndertowRules.CanLift(m.hp,m.Heavy,m.windup,m.crawlerLaunch||m.air>0);
    if(liftShell){
     m.windup=0;m.crawlerStrike=0;
     if(m.warning!=null)m.warning.gameObject.SetActive(false);
@@ -129,7 +129,7 @@ public partial class Pass {
     freeze=Max(freeze,liftShell?.072f:undertow?.032f:.048f);
    }
    m.flash=.49f;Tint(m,1);kick=Max(kick,.065f);
-   if(!liftShell&&m.maxHp<=5&&m.windup<=0){m.stun=Max(m.stun,.52f);SkillPush(m,direction,undertow?.44f:.35f);}
+   if(!liftShell&&!m.Heavy&&m.windup<=0){m.stun=Max(m.stun,.52f);SkillPush(m,direction,undertow?.44f:.35f);}
    if(m.hp==0){if(m.warning!=null)m.warning.gameObject.SetActive(false);m.crawlerLaunch=false;m.death=.68f;m.anchor=m.obj.position;m.shove=direction*.84f;}
  }
  // A reusable, three-ribbon warm kinetic trail; actual position is bounded
