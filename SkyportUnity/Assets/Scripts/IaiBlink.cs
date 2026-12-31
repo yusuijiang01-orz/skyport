@@ -61,6 +61,15 @@ public partial class Pass {
     if(Valid(p)){end=p;return true;}
    }
   }
+  // A pillar or another mob can block a straight return. Fan out on the
+  // far side, applying the same clearance checks as the direct crossing.
+  if(iaiMove==IaiMove.Draw&&m.bossRig==null&&m.statueRig==null){
+   for(int j=1;j<=6;j++){
+    float deg=((j+1)/2)*(j%2==0?-21:21);
+    V p=center+Quaternion.AngleAxis(deg,V.up)*dir*1.27f;
+    if(Valid(p)){end=p;return true;}
+   }
+  }
   // Already within blade reach. No need to push against a guardian or rock.
   if(distance>=GaleStop(m)&&distance<=2.26f)return true;
   float gap=GaleStop(m)+.15f;

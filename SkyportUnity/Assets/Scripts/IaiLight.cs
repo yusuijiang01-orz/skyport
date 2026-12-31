@@ -189,6 +189,9 @@ public partial class Pass {
  void PaintIaiLight(){
   if(!iaiLightRenderer||!cam)return;
   iaiVertices.Clear();iaiColours.Clear();iaiIndices.Clear();iaiUV.Clear();
+  if(BareIai){
+   ClearIaiLight();SetIaiLight(V.zero,0,0);Shader.SetGlobalVector(iaiDuelId,Vector4.zero);return;
+  }
   PaintIaiWind();
   if(UsingHammer)PaintHammerLight();
   if(UsingWheel)PaintWheelLight();

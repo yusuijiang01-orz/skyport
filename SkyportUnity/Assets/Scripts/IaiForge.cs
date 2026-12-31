@@ -7,7 +7,7 @@ public partial class Pass {
  // flags deserialize as false. One selection and one feedback preference.
  [Serializable] public sealed class IaiEquipment {
   public int version;
-  public bool blueprint,owned,reduceEffects;
+  public bool blueprint,owned,reduceEffects,bareIai,softIai,customIaiFx;
   public bool hammerBlueprint,hammerOwned,wheelBlueprint,wheelOwned,photonOwned,photonBlueprint,spearOwned,spearBlueprint;
   public string equipped;
   public int intent;
@@ -45,8 +45,10 @@ public partial class Pass {
  bool CanSwitchWeapon=>HasIai||HasHammer||HasWheel||HasPhoton||HasSpear;
  bool UsingIai=>HasIai&&Katana.equipped==IaiId;
  bool UsingHammer=>HasHammer&&Katana.equipped==HammerId;
- bool QuietIai=>UsingIai&&Katana.reduceEffects;
- bool ReducedWeaponFx=>UsesForgedWeapon&&Katana.reduceEffects;
+ bool BareIai=>UsingIai&&Katana.bareIai;
+ bool SoftIai=>Katana.customIaiFx?Katana.softIai:Katana.reduceEffects;
+ bool QuietIai=>UsingIai&&(SoftIai||Katana.bareIai);
+ bool ReducedWeaponFx=>UsingIai?QuietIai:UsesForgedWeapon&&Katana.reduceEffects;
  string WeaponLabel(string id)=>id==SpearId?SpearLabel:id==PhotonId?PhotonLabel:id==WheelId?WheelLabel:id==HammerId?HammerLabel:id==IaiId?IaiLabel:WeaponProgression.Name(life.weaponRank);
  string EquippedName=>WeaponLabel(UsesForgedWeapon?Katana.equipped:"");
  string NextWeapon{
@@ -104,7 +106,14 @@ public partial class Pass {
   if(IaiOption(x+25,y+307,560,69,action,true)){
    if(made)EquipWeapon(swap);else ForgeWeapon(plan);
   }
-  if(IaiOption(x+25,y+395,335,68,"减少闪光与震动  ·  "+(Katana.reduceEffects?"开":"关"))){
+  if(plan.id==IaiId&&IaiOption(x+25,y+395,335,68,"太刀特效  ·  "+(Katana.bareIai?"关闭":SoftIai?"减弱":"完整"))){
+   if(Katana.bareIai){Katana.bareIai=false;Katana.softIai=false;}
+   else if(SoftIai)Katana.bareIai=true;
+   else Katana.softIai=true;
+   Katana.customIaiFx=true;
+   Persist();
+  }
+  if(plan.id!=IaiId&&IaiOption(x+25,y+395,335,68,"减少闪光与震动  ·  "+(Katana.reduceEffects?"开":"关"))){
    Katana.reduceEffects=!Katana.reduceEffects;Persist();
   }
   if(IaiOption(x+375,y+395,210,68,"返回铁匠铺"))iaiSmithPage=false;

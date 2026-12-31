@@ -17,16 +17,25 @@ public partial class Pass {
  }
  // Step outside, reverse into the launcher, sweep wide after passing through.
  bool StepIaiFlank(float before,float after){
-  if(iaiDashStopped||!IaiTarget(iaiMark)||iaiCut==2||iaiCut==4)return false;
+  if(!IaiTarget(iaiMark))return false;
+  bool cross=iaiCut==2||iaiCut==4;
+  if(iaiDashStopped&&!cross)return false;
+  // Peel off the line before crossing. Brake on a short arc on the far side.
+  if(cross&&!iaiDashStopped&&after>=iaiContact-.102f)return false;
   float span=iaiCut==0?.144f:.16f;
-  float Arc(float t)=>IaiEase(-span,-.012f,t-iaiContact);
+  float Arc(float t)=>cross?
+   (iaiDashStopped?IaiEase(-.099f,.018f,t-iaiContact):IaiEase(-.163f,-.104f,t-iaiContact)):
+   IaiEase(-span,.024f,t-iaiContact);
   float step=Arc(after)-Arc(before);
   if(step<=0)return false;
   V start=hero.position,radial=Flat(start-iaiMark.obj.position);
   float radius=radial.magnitude;
   if(radius<.1f||radius>3.55f)return false;
-  float degrees=iaiCut==0?54:iaiCut==1?-78:104;
+  float degrees=iaiCut==0?76:iaiCut==1?-96:iaiCut==3?123:
+   (iaiCut==2?1:-1)*(iaiDashStopped?29:-18);
   float gap=Max(1.34f,GaleStop(iaiMark)+.16f);
+  if(cross&&!iaiDashStopped)gap=Min(1.84f,radius+.34f);
+  else if(iaiCut==3)gap+=.13f;
   float length=Lerp(radius,gap,step/Max(.001f,1-Arc(before)));
   // Shorten the arc near walls before falling back to the straight step.
   for(int i=0;i<4;i++){
@@ -62,7 +71,12 @@ public partial class Pass {
    m.iaiHang=link?.43f:.105f;
    if(link)m.vy=Clamp(1.72f+(1-m.air)*2.9f,.24f,3.7f);
    else if(m.air>.57f||m.vy<=0)m.vy=Clamp(.76f+(1-m.air)*4.6f,-.65f,2.7f);
-   if(heavy)m.iaiKnock=forward*.18f;
+   if(move==IaiMove.Draw){
+    // Each follow-up changes the flight path, without increasing the height cap.
+    int cut=iaiDrawWave.cut;
+    V tangent=V.Cross(V.up,forward)*(cut%2==0?1:-1);
+    m.iaiKnock=(forward*.54f+tangent).normalized*(cut==4?.34f:cut==3?.19f:.235f);
+   }else if(heavy)m.iaiKnock=forward*.18f;
   }
   if(!IaiTarget(iaiJuggleTarget)||!iaiJuggleTarget.iaiFlight)iaiJuggleTarget=m;
   if(move==IaiMove.Draw&&act==Act.Iai&&iaiMove==move&&iaiCut>0&&m.hp>0&&
