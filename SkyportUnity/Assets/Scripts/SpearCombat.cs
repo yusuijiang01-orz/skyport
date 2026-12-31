@@ -84,7 +84,7 @@ public partial class Pass {
   velocity=V.zero;attackRequest=counterTime=0;stance=1.25f;chain=impacts=0;
   spearMove=spearWindow>0?spearNext:0;spearWindow=0;
   spearHolding=manual&&held;spearPower=spearRelease=0;spearHeight=.91f;
-  spearBlocked=false;spearHitIndex=-1;spearHits.Clear();
+  spearPass=default;spearBlocked=false;spearHitIndex=-1;spearHits.Clear();
   Play(Act.Spear,.068f);
   if(!spearHolding)CommitSpear(0);
  }
@@ -108,16 +108,28 @@ public partial class Pass {
   float faceTime=Min(.065f,SpearBeats[0].Start-.041f);
   if(before-spearRelease<faceTime)hero.rotation=Q.Slerp(spearTurn,Q.LookRotation(spearAim),IaiEase(0,faceTime,t));
   V origin=hero.position;
-  MoveSpear(before,t);
+  var last=SpearBeats[SpearBeats.Length-1];
+  float follow=t-last.End;
+  if(last.cut==3&&follow>=0&&before-spearRelease<last.End&&
+     spearMark!=null&&spearHits.Contains(spearMark))
+   PlanGroundPass(ref spearPass,spearMark,spearAim,1.46f);
+  if(spearPass.active){
+   if(follow<.235f){
+    AdvanceGroundPass(ref spearPass,IaiEase(0,.146f,follow),IaiEase(.082f,.218f,follow),spearMark);
+    spearAim=hero.forward;
+   }
+  }else MoveSpear(before,t);
   // Let the player cross the frame before the follow camera catches up.
-  spearLag=V.ClampMagnitude(spearLag+origin-hero.position,1.05f)*Exp(-9*(after-before));
+  V centre=IaiTarget(spearMark)?V.ClampMagnitude(Flat(spearMark.obj.position-hero.position)*.52f,.92f):V.zero;
+  float exit=1-IaiEase(SpearEnd-.139f,SpearEnd,t);
+  spearLag=V.Lerp(V.ClampMagnitude(spearLag+origin-hero.position,1.46f),centre,1-Exp(-10*(after-before)))*exit;
  }
  bool CircleSpear(LanceBeat b,float phase,float previous){
   if(!IaiTarget(spearMark))return false;
   V start=hero.position,radial=Flat(start-spearMark.obj.position);
   float distance=radial.magnitude;
   if(distance<.1f||distance>2.43f||!IaiClear(start,spearMark.obj.position))return false;
-  float angle=b.sweep?71:b.finish?-52:spearMove==3?(b.cut==2?-31:24):b.cut==3?43:-38;
+  float angle=b.sweep?84:b.finish?-38:spearMove==3?(b.cut==2?-47:36):b.cut==3?32:-53;
   float gap=Max(GaleStop(spearMark)+.15f,b.sweep?1.69f:b.cut==3?1.68f:1.62f);
   float radius=Lerp(distance,gap,phase/Max(.001f,1-previous));
   for(int j=0;j<4;j++){

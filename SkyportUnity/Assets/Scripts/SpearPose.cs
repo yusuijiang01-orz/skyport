@@ -70,6 +70,11 @@ public partial class Pass {
    target+=correction;
    if(phase>=1||step==0)foot.plant+=correction;
   }
+  if(spearPass.active){
+   float pass=spearPass.progress;
+   target=V.Lerp(target,landing,IaiEase(0,.25f,pass));
+   target+=hero.forward*side*.15f*Sin(PI*pass)+V.up*.14f*Sin(PI*IaiEase(left?.5f:0,left?1:.5f,pass));
+  }
   target=V.Lerp(target,basePos,settle)+V.up*(.036f*Sin(PI*settle));
   Q pivot=Q.AngleAxis(turn+twist*(left?.29f:.51f),V.up);
   SolveGaleLimb(thigh,shin,ankle,target,pivot*hero.TransformDirection(new V(side*.32f,0,1)));
@@ -126,6 +131,14 @@ public partial class Pass {
   float push=Sin(PI*arc)*sweep;
   float sink=load*.086f+coil*.088f+drive*.048f+weight*.042f+.057f*brake+.104f*sweepLow+.09f*gather;
   float roll=load*5-extend*8+push*19+thrustSide*12-weight*8;
+  if(active&&spearPass.active&&!spearHolding){
+   float transfer=Sin(PI*spearPass.progress);
+   float catchStep=Sin(PI*IaiEase(.132f,.249f,t-SpearBeats[SpearBeats.Length-1].End));
+   lean+=16*transfer+9*catchStep;
+   twist-=29*transfer;
+   bladeYaw-=43*transfer;
+   sink+=.09f*transfer+.10f*catchStep;
+  }
   if(active){
    Q pivot=Q.AngleAxis(spin,up);
    galeHip.position+=pivot*(f*(-.056f*load-.049f*coil+.217f*drive+.096f*weight-.075f*gather)+r*(.034f*load-.098f*drive+.121f*push+.048f*thrustSide))-up*(sink+breath*coil);

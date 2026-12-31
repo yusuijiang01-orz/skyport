@@ -416,7 +416,39 @@ public partial class Pass {
   UpdateCityView();TownTime();Follow();
  }
 #if UNITY_EDITOR
+ void CheckSpearView(bool automatic,bool charge){
+  if(InQuarry)ExitQuarry("Spear live camera");
+  page=0;inspect=false;time=orbit=freeze=safeJump=rollRecovery=0;hp=100;Halt();
+  Katana.equipped=SpearId;Katana.bareSpear=true;
+  ResetSpear();ResetImpactVfx();Play(Act.Idle,0);
+  Mob target=PrepareGaleQA(1);
+  autoFight=automatic;
+  hero.position=NaturalEncounterPoint(target.obj.position-hero.forward*1.46f);
+  V start=hero.position;
+  float minX=1,maxX=0,maxTravel=0;bool crossed=false;
+  int hits=0,prior=target.hp;
+  const float dt=1f/60;
+  string recording=System.Environment.GetEnvironmentVariable("SPEAR_CAPTURE");
+  for(int i=0;i<(charge?207:156);i++){
+   int tap=i<22?i:i<51?i-22:i-51;
+   if(!automatic&&(charge?i==0:tap==0))Strike();
+   time+=dt;Meter(dt);Tick(dt,Vector2.zero,!automatic&&(charge?i<68:tap<5),true);
+   Follow();PaintIaiLight();TickImpactVfx(dt);
+   crossed|=spearPass.active&&spearPass.progress>=1;
+   V screen=cam.WorldToViewportPoint(hero.position+V.up*.85f);
+   minX=Mathf.Min(minX,screen.x);maxX=Mathf.Max(maxX,screen.x);
+   maxTravel=Mathf.Max(maxTravel,Flat(hero.position-start).magnitude);
+   if(target.hp<prior){hits++;prior=target.hp;}
+   if(automatic&&hits>=3)autoFight=false;
+   if(!automatic&&i%2==0&&!string.IsNullOrEmpty(recording))
+    CaptureBareCut(0,(i/2).ToString("D3"),V.zero,recording+(charge?"rush":"tap"),true);
+  }
+  autoFight=false;
+  Debug.Log($"SPEAR_VIEW auto={automatic} charge={charge} hits={hits} hp={prior} screen={maxX-minX:F3} distance={maxTravel:F2}");
+  PreviewAssert(hits==(charge?5:3)&&crossed&&maxX-minX>.14f&&minX>.035f&&maxX<.965f,"Spear follow view or pass failed");
+ }
  void PreviewSpear(){
+  CheckSpearView(false,false);CheckSpearView(true,false);CheckSpearView(false,true);
   foreach(int hz in new[]{15,30,60,120}){
    CheckSpear(hz,false,true);CheckSpear(hz,true,true);
   }

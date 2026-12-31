@@ -34,7 +34,6 @@ public partial class Pass {
   Transform lens=cam.transform;
   V offset=IaiFrameOffset();
   lens.position+=offset;
-  if(act==Act.Iai&&iaiMove==IaiMove.Draw)lens.position+=V.up*(.54f*iaiRise);
   if(QuietIai)return;
   if(act==Act.Iai){
    float t=current.t;
@@ -56,15 +55,9 @@ public partial class Pass {
     push=.62f*enter*power;
     side=.42f*power*enter*iaiCameraSide;
     roll=-1.56f*power*enter;
-    if(iaiCut>0){
-     float arc=Sin(PI*IaiEase(-.206f,.20f,end))*(iaiCut%2==0?1:-1);
-     side+=.32f*arc;roll+=2.1f*arc;
-     // Open a side view before the crossing so the rising shell cannot
-     // cover the returning hand. Ease out during the final sweep.
-     float orbitIn=iaiCut==1?IaiEase(-.15f,.14f,end):1;
-     float orbitOut=iaiCut==4?1-IaiEase(-.26f,.09f,end):1;
-     side+=.69f*iaiCameraSide*orbitIn*orbitOut;
-     push+=.10f*orbitIn*orbitOut;
+    if(iaiMove==IaiMove.Draw){
+     // Keep the movement axis stable while the feet exchange support.
+     push*=.4f;roll*=.24f;side*=.18f;
     }
    }
    // Shift the framing towards the duel without taking aim away from the player.

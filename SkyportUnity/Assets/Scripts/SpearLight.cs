@@ -50,9 +50,9 @@ public partial class Pass {
  }
  bool BareSpear=>UsingSpear&&Katana.bareSpear;
  void SpearCamera(){
-  if(act!=Act.Spear||spearHolding||!UsingSpear||ReducedWeaponFx)return;
+  if(act!=Act.Spear||spearHolding||!UsingSpear)return;
   cam.transform.position+=spearLag;
-  if(spearShockAge>=.16f)return;
+  if(ReducedWeaponFx||spearShockAge>=.16f)return;
   float u=spearShockAge/.16f;
   cam.transform.position-=spearShockDir*(.085f*spearShockScale*Cos(8*u)*(1-u)*(1-u));
  }

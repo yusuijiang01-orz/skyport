@@ -15,7 +15,7 @@ public partial class Pass {
  int iaiBlinks;
  bool iaiCrossed;
  void PlanIaiBlink(){
-  iaiStartPoint=iaiDuelCenter=hero.position;
+  iaiPass=default;iaiStartPoint=iaiDuelCenter=hero.position;
   iaiBlinks=0;iaiBlinkAt=-1;iaiMark=null;
   float best=3.46f;
   foreach(var m in ActiveEnemies){
@@ -134,12 +134,6 @@ public partial class Pass {
   }
   if(warp&&IaiLanding(iaiMark,out V dest))MoveIaiBlink(iaiMark,dest,iaiBeat,after);
   FaceFlashTarget();
- }
- void CommitIaiBlink(int index,float after){
-  if(!IaiTarget(iaiMark))return;
-  V d=Flat(iaiMark.obj.position-hero.position);
-  if(d.magnitude>3.76f||V.Dot(d,iaiFacing)<.08f||!IaiClear(hero.position,iaiMark.obj.position))return;
-  if(IaiLanding(iaiMark,out V end)&&MoveIaiBlink(iaiMark,end,index,after))FaceFlashTarget();
  }
  bool MoveIaiBlink(Mob mark,V end,int index,float after){
   V start=hero.position;

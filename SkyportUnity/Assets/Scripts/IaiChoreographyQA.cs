@@ -96,7 +96,7 @@ public partial class Pass {
   }
   throw new System.InvalidOperationException("No blocked crossing found in entrance cave");
  }
- void CaptureBareCut(int cut,string phase,V focus,string prefix="cut"){
+ void CaptureBareCut(int cut,string phase,V focus,string prefix="cut",bool gameCamera=false){
   string dir=System.Environment.GetEnvironmentVariable("SKYPORT_FAST_OUTPUT");
   if(string.IsNullOrEmpty(dir))return;
   // Multiple simulation samples share one Editor frame. Bake now so
@@ -115,8 +115,12 @@ public partial class Pass {
   var tex=new Texture2D(640,400,TextureFormat.RGB24,false);
   try{
    skin.enabled=false;
-   cam.targetTexture=rt;cam.transform.position=focus+new V(-1.50f,1.51f,-4.21f);
-   cam.transform.LookAt(focus);cam.Render();RenderTexture.active=rt;
+   cam.targetTexture=rt;
+   if(!gameCamera){
+    cam.transform.position=focus+new V(-1.50f,1.51f,-4.21f);
+    cam.transform.LookAt(focus);
+   }
+   cam.Render();RenderTexture.active=rt;
    tex.ReadPixels(new Rect(0,0,640,400),0,0);tex.Apply();
    System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir,$"{prefix}-{cut+1}-{phase}.png"),tex.EncodeToPNG());
   }finally{
@@ -125,6 +129,7 @@ public partial class Pass {
    RenderTexture.ReleaseTemporary(rt);Destroy(tex);
   }
  }
+ float SupportHeight()=>Min(galeFootL.position.y-HammerFloor(galeFootL.position),galeFootR.position.y-HammerFloor(galeFootR.position));
  void CheckBareCuts(int hz,int count=5){
   if(InQuarry)ExitQuarry("Bare cuts");
   Katana.equipped=IaiId;Katana.bareIai=true;Katana.intent=0;
@@ -139,6 +144,7 @@ public partial class Pass {
   V start=hero.position;
   bool windup=false;
   Strike();
+  string recording=System.Environment.GetEnvironmentVariable("SPEAR_CAPTURE");
   for(int i=0;i<hz*4;i++){
    V from=hero.position;
    if(seen>queued&&current.t>=iaiContact+.069f){
@@ -149,12 +155,15 @@ public partial class Pass {
    }
    float clock=current.t;
    time+=dt;Meter(dt);Tick(dt,Vector2.zero,false,true);Follow();PaintIaiLight();TickImpactVfx(dt);
+   if(hz==60&&count==5&&i%2==0&&!string.IsNullOrEmpty(recording))
+    CaptureBareCut(0,(i/2).ToString("D3"),V.zero,recording+"iai",true);
    PreviewAssert(!iaiLightActive&&!iaiCrestRenderer.enabled&&!impactRenderer.enabled&&iaiPunch==0&&iaiStorm.seconds==0,"Bare FX leak");
    if(queued==count&&hz==60){
     PreviewAssert(act==Act.Roll&&attackRequest<=0&&!iaiDrawWave.live,"Dodge lost to combo");
     Debug.Log($"IAI_CANCEL_PASS {count}");break;
    }
    if(act!=Act.Iai)break;
+   PreviewAssert(SupportHeight()<.185f,"Both katana feet left the floor");
    if(last!=iaiCut){last=iaiCut;path=0;start=from;windup=false;}
    path+=Flat(hero.position-from).magnitude;
    if(!windup&&hz==60&&count==5&&current.t>=iaiContact-.136f){CaptureBareCut(last,"a",focus);windup=true;}
@@ -162,9 +171,9 @@ public partial class Pass {
    float net=Flat(hero.position-start).magnitude;
    float stop=freeze+dt-(current.t-clock);
    PreviewAssert(Abs(stop-iaiStopsTime[last])<.001f,"Contact stop timing");
-   if(count==5)Debug.Log($"IAI_CUT {hz} #{last+1} path={path:F2} net={net:F2} stop={stop:F3} hp={target.hp} lift={iaiRise:F2}");
+   if(count==5)Debug.Log($"IAI_CUT {hz} #{last+1} path={path:F2} net={net:F2} stop={stop:F3} hp={target.hp} foot={SupportHeight():F2}");
    PreviewAssert(last==seen&&target.hp==hp0-seen-1&&target.iaiRecoilTime>0&&target.stun>0,"Wrong victim response");
-   PreviewAssert(net>(last==0?1.05f:last==1?1.35f:last==3?1.5f:2f),"Insufficient displacement");
+   PreviewAssert(net>(last==2?2f:last==3?.92f:.61f),"Insufficient displacement");
    PreviewAssert(hz<60||freeze>0,"Missing stop");
    if(hz==60&&count==5)CaptureBareCut(last,"b",focus);
    seen++;
@@ -183,7 +192,7 @@ public partial class Pass {
    for(int i=0;i<175;i++){
     if(taps<5&&i>=taps*19){Strike();taps++;}
     time+=dt;Meter(dt);Tick(dt,Vector2.zero,false,true);Follow();PaintIaiLight();
-    PreviewAssert(iaiPunch==0&&iaiRise==0&&iaiStorm.seconds==0&&freeze==0&&Katana.intent==0,"Miss triggered hit feedback");
+    PreviewAssert(iaiPunch==0&&iaiStorm.seconds==0&&freeze==0&&Katana.intent==0,"Miss triggered hit feedback");
    }
    PreviewAssert(iaiCut==4&&act==Act.Idle,"Miss did not complete all five cuts");
   }finally{quarryEnemies=saved;}
@@ -211,7 +220,7 @@ public partial class Pass {
   var rotation=cam.transform.rotation;
   float yaw=orbit,fov=cam.fieldOfView,dt=1f/hz;
   if(rush)RequestFlash();else Strike();
-  bool wind=false,storm=false,flashSeen=false,tilted=false,released=false,stagger=false;
+  bool counted=false,wind=false,storm=false,flashSeen=false,tilted=false,released=false,stagger=false;
   float chase=0,flank=0,peak=0,maxTurn=0,low=fov,high=fov,maxStep=0;
   int inputs=0,passes=0,links=rush?5:ordinary?2:stock&&repeat?14:repeat?12:4;
   int frames=CeilToInt((full?4:stock?9f:repeat?7.5f:follow?6.6f:rush?2.8f:earlyRelease?1.7f:1.05f)*hz);
@@ -230,11 +239,16 @@ public partial class Pass {
    peak=Max(peak,target.air);
    if(act==Act.Iai&&iaiMove==IaiMove.Draw){
     travel[iaiCut]+=Flat(hero.position-from).magnitude;
-    chase=Max(chase,iaiRise);
+    chase=Max(chase,SupportHeight());
+    if(iaiCut==2&&iaiPass.active&&iaiPass.progress>=1&&!counted){
+     PreviewAssert(V.Dot(Flat(hero.position-target.obj.position),iaiPass.axis)>.45f,"Did not cross target");
+     passes++;counted=true;
+    }
+    if(iaiCut!=2)counted=false;
     if(iaiCut==3)flank+=Abs(V.Dot(hero.right,hero.position-from));
    }
    maxStep=Max(maxStep,Flat(hero.position-from).magnitude);
-   if(Flat(hero.position-from).magnitude>1.7f&&
+   if(iaiMove==IaiMove.Flash&&Flat(hero.position-from).magnitude>1.7f&&
       V.Dot(Flat(from-target.obj.position),Flat(hero.position-target.obj.position))<0)passes++;
    if(follow&&target.hp<(rush?100:initialHp-1)&&target.hp>(rush?78:initialHp-1-links))PreviewAssert(target.iaiFlight,"Air combo dropped at "+target.hp);
    IaiLensIn(cam);low=Min(low,cam.fieldOfView);high=Max(high,cam.fieldOfView);IaiLensOut(cam);
@@ -246,17 +260,17 @@ public partial class Pass {
    if(quiet)PreviewAssert(Shader.GetGlobalVector(iaiKeyId).w==0&&Shader.GetGlobalFloat(iaiShadeId)==0,"Reduced effects lit the mine");
   }
   string id=$"{move} {hz} Hz quiet={quiet} backward={backward} early={earlyRelease} ordinary={ordinary} armor={armor} link={inputs}";
-  Debug.Log($"IAI_CAST {id} hp={target.hp} maxStep={maxStep:F3} crosses={passes} chase={chase:F3} flank={flank:F3} peak={peak:F3} turn={maxTurn:F1} lens={low:F2}/{high:F2}");
+  Debug.Log($"IAI_CAST {id} hp={target.hp} maxStep={maxStep:F3} crosses={passes} support={chase:F3} flank={flank:F3} peak={peak:F3} turn={maxTurn:F1} lens={low:F2}/{high:F2}");
   Debug.Log($"IAI_ROOT stock={stock} {travel[0]:F2}/{travel[1]:F2}/{travel[2]:F2}/{travel[3]:F2}/{travel[4]:F2}");
-  if(follow&&!rush&&!ordinary)PreviewAssert(travel[0]>.8f&&travel[1]>1&&travel[3]>1.4f,"Stationary combo "+id);
+  if(follow&&!rush&&!ordinary)PreviewAssert(travel[0]>.72f&&travel[1]>.64f&&travel[3]>1.05f&&travel[4]>.76f,"Stationary combo "+id);
   PreviewAssert(act==Act.Idle&&iaiMove==(follow?IaiMove.Draw:move)&&!iaiLightActive&&!iaiMoonLive&&freeze<=0,"Recovery "+id);
   PreviewAssert(wind==((rush||follow)&&!quiet)&&storm==((rush||follow&&!ordinary)&&!quiet&&!armor)&&(!iaiWind||!iaiWind.enabled)&&iaiStorm.seconds==0,"Storm visibility "+id);
   PreviewAssert(!rush||follow||iaiBeat==(ordinary?3:13),"Dropped beat "+id);
   PreviewAssert(target.hp==(armor?initialHp:ordinary?0:follow?(rush?78:initialHp-1-links):rush?83:full?96:99)&&Katana.intent==(follow?(rush?5:links+1):rush||full?0:1),"Damage or intent "+id);
   PreviewAssert(maxStep<=(rush||follow?5.1f:full?.691f:1.5f)&&maxStep>0,"Travel "+id);
   if(stock&&repeat)PreviewAssert(target.hp==1&&Katana.intent==IntentMax,"Could not fill intent on one crawler");
-  if(follow&&!ordinary)PreviewAssert(chase>.46f&&flank>.26f&&iaiRise==0,"Missing pursuit or landing "+id);
-  if(follow)PreviewAssert(iaiCut==(ordinary||stock&&repeat?2:4)&&passes==(rush?6:ordinary?1:stock&&repeat?7:repeat?6:2),"Missing combo "+id);
+  if(follow&&!ordinary)PreviewAssert(chase<.185f&&flank>.26f,"Lost ground support or footwork "+id);
+  if(follow)PreviewAssert(iaiCut==(ordinary||stock&&repeat?2:4)&&passes==(rush?5:stock&&repeat?4:repeat?3:1),"Missing combo "+id);
   else if(rush&&!armor)PreviewAssert(passes==(ordinary?2:4),"Wrong crossing count "+id);
   PreviewAssert(flashSeen?low<fov&&high>fov:low==fov&&high==fov,"Iris pulse "+id);
   PreviewAssert(flashSeen==(!quiet&&!armor)&&(!rush||tilted!=quiet),"Camera feedback "+id);
