@@ -35,6 +35,9 @@ jobs:
           gh release download skyport-webgl-local-a9ec513 --repo "$GITHUB_REPOSITORY" --pattern delta.zip --dir payload/a9ec513
           echo 'ea02d9d3712e8061c2bf5f77b1ac15c8b85c4f04121113def9429d3ffaec52f0  payload/a9ec513/delta.zip' | sha256sum -c -
           unzip -qo payload/a9ec513/delta.zip -d candidate
+          gh release download skyport-webgl-local-6ad59d4 --repo "$GITHUB_REPOSITORY" --pattern delta.zip --dir payload/6ad59d4
+          echo '7e29f954854bb3db1b508280bb778b26b71ba8892fabc51da6eaf90ce93b7bd2  payload/6ad59d4/delta.zip' | sha256sum -c -
+          unzip -qo payload/6ad59d4/delta.zip -d candidate
       - name: Verify and reconstruct guest site
         run: python3 tools/cloud-patch/guest_pages.py candidate server site
       - uses: actions/upload-pages-artifact@v4
